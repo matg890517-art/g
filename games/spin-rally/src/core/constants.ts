@@ -65,3 +65,32 @@ export const SERVE_FIRST_BOUNCE = 0.55; // distance from your end line where the
 export const CPU_SERVE_DELAY = 0.9;
 
 export const POINT_PAUSE = 1.1; // seconds between the point ending and the next serve
+
+// Drills (Target challenge, Bug Squash): a feeder at the CPU's end sends balls to you; it never returns yours.
+export const FEED_DELAY = 0.75; // s the feeder waits before each ball
+export const FEED_SPEED = 4.4; // horizontal speed of a fed ball (m/s)
+export const FEED_SPEED_STEP = 0.04; // + per target hit
+export const FEED_SPEED_MAX = 6.2;
+export const DRILL_PAUSE = 0.45; // s after a ball ends before the feeder gets ready
+
+// Target challenge: a ring sways side to side on the far half; land your return inside it.
+export const RING_R0 = 0.28; // radius at the start (m)
+export const RING_R_STEP = 0.008; // smaller by this per target hit
+export const RING_R_MIN = 0.11;
+export const RING_SWAY = 0.45; // half-width of the ring's side-to-side path
+export const RING_SPEED0 = 0.08; // top sway speed at the start (m/s)
+export const RING_SPEED_STEP = 0.022; // + per target hit
+export const RING_SPEED_MAX = 0.6;
+export const RING_DEPTH_MIN = 0.45; // ring centre distance past the net
+export const RING_DEPTH_MAX = 1.05;
+
+// Bug Squash: bugs wander on the far half; your returns squash them where they bounce.
+export const BUG_TIME = 60; // s per run
+export const BUG_WAVE_BONUS = 5; // s added when a wave is cleared
+export const BUGS_FIRST = 3; // bugs in wave 1, one more each wave
+export const BUGS_MAX = 8;
+export const BUG_SPEED0 = 0.07; // m/s in wave 1
+export const BUG_SPEED_STEP = 0.012; // + per wave
+export const BUG_SPEED_MAX = 0.2;
+export const SQUASH_R = 0.14; // a bounce this close squashes a bug
+export const BUG_AREA = { minX: -0.66, maxX: 0.66, minZ: -1.28, maxZ: -0.22 };
