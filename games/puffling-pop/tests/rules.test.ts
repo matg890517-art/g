@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { boardFromGrid, gridFromBoard, LevelDef, validateLevel } from "../src/logic/level";
 import { traceShot, launchPoint, angleTo, HIT_DIST } from "../src/logic/shot";
 import { cellX, cellY, MIN_X, MAX_X } from "../src/logic/hex";
-import { LevelRun, paidPrice, HELP } from "../src/logic/game";
-import { SCORE } from "../src/logic/board";
+import { LevelRun, paidPrice, HELP, BOOSTS } from "../src/logic/game";
+import { SCORE, RAINBOW, FISH_SHOTS } from "../src/logic/board";
 
 const E10 = " . . . . . . . . . .";
 const E11 = ". . . . . . . . . . .";
@@ -177,11 +177,104 @@ describe("level run (TC6, TC7, TC8, TC9)", () => {
   });
 });
 
+describe("fire and fish bubbles", () => {
+  it("a pop next to fire sets it off: it pops everything around it, stone and ice too", () => {
+    // Shot red at (0,3) pops the reds at (0,1),(0,2); fire at (0,4) is next to the shot.
+    const b = boardFromGrid([". r r . F S . . . . .", " . . . 1 g . . . . ."]);
+    const res = b.placeAndResolve({ r: 0, c: 3 }, 0);
+    expect(res.blasts).toEqual([{ r: 0, c: 4 }]);
+    // Fire's neighbours: (0,3) empty now, (0,5) stone, (1,3) iced red, (1,4) green.
+    const kinds = res.popped.map((p) => p.cell.k).sort();
+    expect(kinds).toEqual(["c", "c", "c", "c", "c", "f", "s"]);
+    expect(res.iceBroken).toEqual([]); // the iced bubble was blown up, not just cracked
+    expect(b.count()).toBe(0);
+  });
+
+  it("fire never matches and a shot that only touches it does nothing", () => {
+    const b = boardFromGrid(["F F . . . . . . . . ."]);
+    const res = b.placeAndResolve({ r: 0, c: 2 }, 0);
+    expect(res.popped.length).toBe(0);
+    expect(res.blasts.length).toBe(0);
+  });
+
+  it("fire next to fire goes off too, and frees pufflings in the blast", () => {
+    // Reds at (0,0),(0,1) + shot (0,2) pop; fire (1,1) touches (0,1),(0,2); fire (1,2) is in its blast.
+    const b = boardFromGrid(["r r . . . . . . . . .", " g F F @ . . . . . .", "y y y y y y . . . . ."]);
+    const res = b.placeAndResolve({ r: 0, c: 2 }, 0);
+    expect(res.blasts.length).toBe(2);
+    expect(res.freed).toContainEqual({ r: 1, c: 3 });
+  });
+
+  it("a fish next to a pop is caught for +3 shots, and so is a falling fish", () => {
+    const b = boardFromGrid(["+ r r . . . . . . . ."]);
+    const res = b.placeAndResolve({ r: 0, c: 3 }, 0);
+    expect(res.caught).toEqual([{ r: 0, c: 0 }]);
+    expect(res.bonusShots).toBe(FISH_SHOTS);
+    // The fish hangs under a blue that loses its hold: it falls, not popped.
+    const falls = boardFromGrid(["r r . . . . . . . . .", " . . b . . . . . . .", ". . . + . . . . . . ."]);
+    const r2 = falls.placeAndResolve({ r: 0, c: 2 }, 0);
+    expect(r2.fallen.map((f) => f.cell.k)).toContain("m");
+    expect(r2.caught.length).toBe(1);
+    expect(r2.bonusShots).toBe(FISH_SHOTS);
+  });
+
+  it("fish shots are added to the shots left", () => {
+    const run = new LevelRun(level(["+ r r . . . . . . . @"], { colors: [0], shots: 5 }), 1);
+    run.current = 0;
+    run.shoot(angleTo(run.board, { x: cellX(0, 3), y: cellY(0) }));
+    expect(run.shotsLeft).toBe(5 - 1 + FISH_SHOTS);
+    expect(run.bonusTaken).toBe(FISH_SHOTS);
+  });
+});
+
+describe("boosts", () => {
+  it("rainbow pops every colour group it touches and costs no shot", () => {
+    const b = boardFromGrid(["r r g . . . . . . . .", " b . . . . . . . . ."]);
+    // Rainbow at (0,3) touches only the green (0,2): a single green still pops with it.
+    const res = b.clone().placeAndResolve({ r: 0, c: 3 }, RAINBOW);
+    expect(res.popped.length).toBe(2);
+    // Rainbow at (1,1) touches reds (0,1),(0,2)? (1,1) odd row: neighbours (0,1),(0,2),(1,0),(1,2)…
+    const res2 = b.clone().placeAndResolve({ r: 1, c: 1 }, RAINBOW);
+    expect(res2.popped.length).toBe(5); // rainbow + r r + g + b
+  });
+
+  it("rainbow shot: free, swap is off while loaded, the old bubble comes back", () => {
+    const def = level(["@ r r g g b b . . . .", E10], { id: 10, colors: [0, 1, 2], shots: 4 });
+    const run = new LevelRun(def, 7);
+    const before = run.current;
+    expect(run.boostLeft("rainbow")).toBe(BOOSTS.rainbow.perTry);
+    expect(run.useRainbow()).toBe(true);
+    expect(run.current).toBe(RAINBOW);
+    const next = run.next;
+    run.swap();
+    expect(run.current).toBe(RAINBOW); // no swap with the rainbow in the shell
+    expect(run.next).toBe(next);
+    const out = run.shoot(angleTo(run.board, { x: cellX(0, 9), y: cellY(0) }));
+    expect(out.free).toBe(true);
+    expect(run.shotsLeft).toBe(4);
+    if (run.board.shotColors(def.colors).includes(before)) expect(run.current).toBe(before);
+    expect(run.boostLeft("rainbow")).toBe(BOOSTS.rainbow.perTry - 1);
+    expect(run.useRainbow()).toBe(BOOSTS.rainbow.perTry > 1);
+  });
+
+  it("boosts open at their level; long aim lasts a few shots", () => {
+    const early = new LevelRun(level(["@ r . . . . . . . . ."], { id: 1, colors: [0] }), 1);
+    expect(early.boostLeft("aim")).toBe(0);
+    expect(early.useLongAim()).toBe(false);
+    const run = new LevelRun(level(["@ r . . . . . . . . .", E10], { id: BOOSTS.aim.from, colors: [0, 1], shots: 20 }), 1);
+    expect(run.useLongAim()).toBe(true);
+    expect(run.aimShots).toBe(BOOSTS.aim.shots);
+    run.current = 1;
+    run.shoot(150);
+    expect(run.aimShots).toBe(BOOSTS.aim.shots - 1);
+  });
+});
+
 describe("level format", () => {
   it("round-trips and validates", () => {
-    const grid = ["r g . R S 1 . . . . .", E10];
+    const grid = ["r g . R S 1 F + . . .", E10];
     const b = boardFromGrid(grid);
-    expect(gridFromBoard(b)).toEqual(["r g . @ S 1 . . . . ."]);
+    expect(gridFromBoard(b)).toEqual(["r g . @ S 1 F + . . ."]);
     expect(validateLevel(level(["r g . R S 1 . . . . ."], { colors: [0, 1] }))).toEqual([]);
     expect(validateLevel(level([E11, " r . . . . . . . . ."]))).toContain("no pufflings");
   });

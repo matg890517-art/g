@@ -1,5 +1,5 @@
 /** Our own sounds, made with WebAudio at run time (no sound files). */
-type Kind = "shoot" | "bounce" | "stick" | "pop" | "fall" | "free" | "ice" | "win" | "lose" | "click" | "swap" | "coin";
+type Kind = "shoot" | "bounce" | "stick" | "pop" | "fall" | "free" | "ice" | "win" | "lose" | "click" | "swap" | "coin" | "boom" | "catch" | "rainbow" | "aim";
 
 class Sfx {
   private ctx: AudioContext | null = null;
@@ -63,6 +63,10 @@ class Sfx {
       case "click": this.tone(900, 0.04, "sine", 0.15); break;
       case "swap": this.tone(500, 0.07, "sine", 0.15, 750); break;
       case "coin": this.tone(1200, 0.08, "square", 0.08); this.tone(1600, 0.12, "square", 0.08, undefined, 0.07); break;
+      case "boom": this.tone(160, 0.35, "sawtooth", 0.22, 40); this.tone(90, 0.3, "square", 0.12, 45, 0.02); break;
+      case "catch": [880, 1320].forEach((f, i) => this.tone(f, 0.1, "triangle", 0.18, f * 1.15, i * 0.06)); break;
+      case "rainbow": [523, 659, 784, 988, 1175].forEach((f, i) => this.tone(f, 0.1, "sine", 0.16, undefined, i * 0.04)); break;
+      case "aim": this.tone(700, 0.12, "sine", 0.15, 1400); break;
     }
   }
 }
