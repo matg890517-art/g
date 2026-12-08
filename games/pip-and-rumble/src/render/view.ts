@@ -33,6 +33,7 @@ export class WorldView {
   private parts: Particle[] = [];
   private linkColor = new Map<string, number>();
   private blockColor: number = COLORS.carton;
+  private swAngle: number[] = [];
   private t = 0;
   selected: 0 | 1 | null = null;
   showSelect = false;
@@ -64,6 +65,7 @@ export class WorldView {
     const ids = [...(lv.doors ?? []).map((d) => d.id), ...(lv.lifts ?? []).map((l) => l.id)];
     ids.forEach((id, i) => this.linkColor.set(id, LINK_COLORS[i % LINK_COLORS.length]));
     this.blockColor = parseInt(zoneOf(lv.id, lv.bonus).block.slice(1), 16);
+    this.swAngle = (lv.switches ?? []).map((sw) => (sw.on ? 1 : -1));
     this.texts.forEach((t) => t.destroy());
     this.texts = [];
 
@@ -97,6 +99,9 @@ export class WorldView {
         tg.fillStyle(COLORS.wall); tg.fillRect(x, y, TILE, TILE);
         if (!this.flat) { tg.lineStyle(1, COLORS.wallLine, 1); tg.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1); tg.lineBetween(x, y + 16, x + TILE, y + 16); tg.lineBetween(x + ((ty % 2) ? 8 : 24), y, x + ((ty % 2) ? 8 : 24), y + 16); }
         if (ty > 0 && w.tileAt(tx, ty - 1) !== 1) { tg.fillStyle(COLORS.wallTop); tg.fillRect(x, y, TILE, 4); }
+      } else if (v === 3) {
+        tg.fillStyle(0xbfe6ff, 0.28); tg.fillRect(x, y, TILE, TILE);
+        tg.lineStyle(2, 0xe8f7ff, 0.7); tg.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2); tg.lineBetween(x + 8, y + 24, x + 24, y + 8);
       } else if (v === 2) {
         tg.fillStyle(COLORS.shelf); tg.fillRect(x, y, TILE, 7);
         tg.fillStyle(0x6b4524); tg.fillRect(x, y + 6, TILE, 2); tg.fillRect(x + 12, y + 7, 4, 7);
@@ -158,6 +163,8 @@ export class WorldView {
     this.drawExit(g);
     for (let i = 0; i < s.lifts.length; i++) this.drawLiftRail(g, i);
     (w.lv.buttons ?? []).forEach((b, i) => this.drawButton(g, i));
+    this.drawSwitches(g, dt);
+    this.drawBells(g);
     for (let i = 0; i < s.guards.length; i++) this.drawBeam(g, i);
     s.doors.forEach((d) => this.drawDoor(g, d));
     s.breaks.forEach((b) => this.drawBreak(g, b));
@@ -165,6 +172,7 @@ export class WorldView {
     s.boxes.forEach((b) => { if (!b.gone) this.drawBox(g, b); });
     w.lv.stars.forEach((st, i) => { if (!s.stars[i]) this.drawStar(g, st.x * TILE + 16, st.y * TILE + 16 + Math.sin(this.t * 3 + i) * 2, 10); });
     s.guards.forEach((gd, i) => this.drawGuard(g, gd, s.caught?.guard === i));
+    s.guards.forEach((gd) => this.drawAlarmMark(g, gd));
     this.drawRumble(g, s.chars[1]);
     this.drawPip(g, s.chars[0]);
     if (this.showSelect && this.selected !== null) this.drawMarker(g, s.chars[this.selected]);
@@ -184,6 +192,8 @@ export class WorldView {
     this.art!.update(w, this.t);
     for (const d of this.art!.dust) this.burst(d.x, d.y - 2, 0xd9d4e8, d.n, d.big ? 90 : 60, true);
     for (let i = 0; i < s.lifts.length; i++) this.drawLiftRail(g, i);
+    this.drawSwitches(g, _dt);
+    this.drawBells(g);
     for (let i = 0; i < s.guards.length; i++) this.drawBeam(g, i, true);
     for (const c of s.chars) if (c.inExit) { g.fillStyle(COLORS.exit, 0.35); g.fillCircle(c.x + c.w / 2, c.y + c.h / 2, c.who ? 36 : 20); }
     // exit: brighter while toys are inside, bouncing arrow
@@ -196,15 +206,18 @@ export class WorldView {
     f.fillStyle(COLORS.white, 1); f.fillTriangle(ax - 8, ay - 5.5, ax + 8, ay - 5.5, ax, ay + 4);
     // link lights: under each button, on top of each gate frame, on each lift
     (w.lv.buttons ?? []).forEach((b, i) => b.links.forEach((id, k) => { f.fillStyle(this.linkColor.get(id) ?? 0xffffff, s.pressed[i] ? 1 : 0.5); f.fillCircle(b.x * TILE + 10 + k * 8, (b.y + 1) * TILE + 6, 3); }));
-    for (const d of s.doors) {
+    s.doors.forEach((d, i) => {
       f.fillStyle(INK); f.fillRoundedRect(d.x - 5, d.y - 8, d.w + 10, 10, 3);
       f.fillStyle(0x6d7896); f.fillRoundedRect(d.x - 3, d.y - 6, d.w + 6, 6, 2);
       f.fillStyle(INK); f.fillCircle(d.x + d.w / 2, d.y - 3, 4.5);
       f.fillStyle(this.linkColor.get(d.id) ?? 0xffffff); f.fillCircle(d.x + d.w / 2, d.y - 3, 3);
-    }
+      // a reversed gate (open until its link is on) has a dark dot in its light
+      if (w.lv.doors?.[i]?.inv) { f.fillStyle(INK); f.fillCircle(d.x + d.w / 2, d.y - 3, 1.4); }
+    });
     for (const L of s.lifts) { f.fillStyle(INK); f.fillCircle(L.x + L.w / 2, L.y + 5, 4.5); f.fillStyle(this.linkColor.get(L.id) ?? 0xffffff); f.fillCircle(L.x + L.w / 2, L.y + 5, 3); }
     s.breaks.forEach((b) => { if (b.broken && b.t < 40) { f.fillStyle(this.blockColor, 1 - b.t / 40); f.fillRoundedRect(b.x - 6, b.y + b.h - 8, b.w + 12, 8, 3); } });
     s.guards.forEach((gd, i) => this.drawGuardFx(f, gd, s.caught?.guard === i));
+    s.guards.forEach((gd) => this.drawAlarmMark(f, gd));
     this.art!.drawLids(f);
     if (this.showSelect && this.selected !== null) this.drawMarker(f, s.chars[this.selected]);
     this.drawParticles(_dt);
@@ -222,6 +235,68 @@ export class WorldView {
       const y = gd.feet - T.guard.h - 30;
       g.fillStyle(0xff4d4d); g.fillRoundedRect(gd.x - 5, y, 10, 18, 3); g.fillCircle(gd.x, y + 23, 3);
     }
+  }
+
+  /** Floor switches: a plate with a lever that leans left (off, red) or right (on, green). */
+  private drawSwitches(g: Phaser.GameObjects.Graphics, dt: number) {
+    const lv = this.world.lv, s = this.world.s;
+    (lv.switches ?? []).forEach((sw, i) => {
+      const on = s.switched[i];
+      const a = (this.swAngle[i] ??= on ? 1 : -1);
+      this.swAngle[i] = a + Math.max(-dt * 9, Math.min(dt * 9, (on ? 1 : -1) - a));
+      const cx = sw.x * TILE + TILE / 2, floor = (sw.y + 1) * TILE;
+      const ang = this.swAngle[i] * 0.6, len = 17;
+      const tx = cx + Math.sin(ang) * len, ty = floor - 6 - Math.cos(ang) * len;
+      g.lineStyle(6, INK, 1); g.lineBetween(cx, floor - 5, tx, ty);
+      g.lineStyle(3, 0xb9c0d6, 1); g.lineBetween(cx, floor - 5, tx, ty);
+      g.fillStyle(INK); g.fillCircle(tx, ty, 6.5);
+      // the knob shows whether its gate is switched on (green) or off (red); the lever shows the switch's own side
+      const lit = sw.links.length ? this.world.linkActive(sw.links[0]) : on;
+      g.fillStyle(lit ? 0x3ccf6e : 0xff5a5a); g.fillCircle(tx, ty, 4.5);
+      g.fillStyle(0xffffff, 0.7); g.fillCircle(tx - 1.5, ty - 1.5, 1.4);
+      g.fillStyle(INK); g.fillRoundedRect(cx - 15, floor - 8, 30, 8, { tl: 4, tr: 4, bl: 0, br: 0 });
+      g.fillStyle(0x6d7896); g.fillRoundedRect(cx - 13, floor - 6, 26, 6, { tl: 3, tr: 3, bl: 0, br: 0 });
+      g.fillStyle(INK); g.fillCircle(cx, floor - 5, 3.5);
+      sw.links.forEach((id, k) => { g.fillStyle(this.linkColor.get(id) ?? 0xffffff, lit ? 1 : 0.5); g.fillCircle(cx - 6 + k * 8, floor + 6, 3); });
+    });
+  }
+
+  /** Alarm bells on the wall; the one that rang shakes. */
+  private drawBells(g: Phaser.GameObjects.Graphics) {
+    const s = this.world.s;
+    s.guards.forEach((gd, i) => {
+      if (gd.bell === undefined) return;
+      const ringing = s.caught?.alarm && s.caught.guard === i;
+      const sh = ringing ? Math.sin(this.t * 45) * 2.5 : 0;
+      const x = gd.bell, y = gd.feet - 78;
+      g.fillStyle(INK); g.fillRoundedRect(x - 13, y - 4, 26, 30, 6);
+      g.fillStyle(0x8d96b3); g.fillRoundedRect(x - 10, y - 1, 20, 24, 4);
+      g.fillStyle(INK); g.fillCircle(x + sh, y + 21, 4);
+      g.fillStyle(INK); g.fillCircle(x + sh, y + 10, 12.5);
+      g.fillStyle(0xe8413f); g.fillCircle(x + sh, y + 10, 10);
+      g.fillStyle(0xff8a80); g.fillCircle(x + sh - 4, y + 6, 3.2);
+      g.fillStyle(INK); g.fillCircle(x + sh, y + 10, 2.2);
+      if (ringing) {
+        g.lineStyle(2.5, 0xffe066, 0.9);
+        for (const d of [1, -1]) for (const r of [18, 25]) { g.beginPath(); g.arc(x, y + 10, r, d > 0 ? -0.6 : Math.PI - 0.6, d > 0 ? 0.6 : Math.PI + 0.6); g.strokePath(); }
+      }
+    });
+  }
+
+  /** An alarm watchman wears a little bell over his head; running for the real one, a "!". */
+  private drawAlarmMark(g: Phaser.GameObjects.Graphics, gd: GuardState) {
+    if (gd.bell === undefined || gd.mode === "ko") return;
+    const x = gd.x, y = gd.feet - 84 + Math.sin(this.t * 4) * 2;
+    if (gd.mode === "run") {
+      g.fillStyle(INK); g.fillRoundedRect(x - 9, y - 14, 18, 28, 7);
+      g.fillStyle(0xe8413f); g.fillRoundedRect(x - 6.5, y - 11.5, 13, 23, 5);
+      g.fillStyle(0xffffff); g.fillRoundedRect(x - 2, y - 8, 4, 11, 2); g.fillCircle(x, y + 7, 2.2);
+      return;
+    }
+    g.fillStyle(INK); g.fillCircle(x, y, 9); g.fillCircle(x, y + 8, 3.5);
+    g.fillStyle(0xe8413f); g.fillCircle(x, y, 6.8);
+    g.fillStyle(0xff8a80); g.fillCircle(x - 2.4, y - 2.4, 2);
+    g.fillStyle(INK); g.fillRect(x - 9, y + 3, 18, 3);
   }
 
   private drawParticles(dt: number) {
@@ -318,7 +393,7 @@ export class WorldView {
 
   private drawBeam(g: Phaser.GameObjects.Graphics, i: number, fromLens = false) {
     const gd = this.world.s.guards[i];
-    if (gd.mode === "ko") return;
+    if (gd.mode === "ko" || gd.mode === "run") return;
     const k = this.world.cone(i);
     const caught = this.world.s.caught?.guard === i;
     // with art the beam starts at the lamp; its far end is exactly where the watchman can see

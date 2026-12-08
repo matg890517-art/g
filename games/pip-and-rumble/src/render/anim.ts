@@ -295,9 +295,10 @@ export class GuardAnim {
     if (g.face !== this.lastFace) { this.turnT = 0; this.lastFace = g.face; }
     this.turnT = Math.min(1, this.turnT + dt / 0.28);
     const flip = this.turnT < 1 ? Math.abs(Math.cos(this.turnT * Math.PI)) * (this.turnT < 0.5 ? -1 : 1) : 1;
-    const walking = g.mode === "walk" && g.x1 !== g.x2;
+    const running = g.mode === "run";
+    const walking = (g.mode === "walk" && g.x1 !== g.x2) || running;
     const moved = Math.abs(g.x - this.lastX); this.lastX = g.x;
-    if (walking) this.phase += (moved / 34) * Math.PI * 2;
+    if (walking) this.phase += (moved / (running ? 46 : 34)) * Math.PI * 2;
     this.blinkT -= dt; if (this.blinkT < 0) { this.blink = 1; this.blinkT = 2.5 + Math.random() * 3; }
     this.blink = Math.max(0, this.blink - dt / 0.16);
     const p: Pose = {};
@@ -328,6 +329,14 @@ export class GuardAnim {
       lamp = Math.sin(ph) * 3;
       headR = Math.sin(ph * 2) * 1.5;
       this.waitT = 0;
+      if (running) {
+        // running for the bell: long strides, leaning in, free arm waving
+        legL = { r: Math.sin(ph) * 28, y: -Math.max(0, Math.sin(ph)) * 44 };
+        legR = { r: -Math.sin(ph) * 28, y: -Math.max(0, -Math.sin(ph)) * 44 };
+        torsoY = -Math.abs(Math.cos(ph)) * 22; torsoR = 9;
+        fist = 150 + Math.sin(ph * 2) * 25; lamp = Math.sin(ph) * 10;
+        this.yawnT = -1;
+      }
     } else {
       // standing: breathing, glancing, now and then a big yawn
       this.waitT += dt;

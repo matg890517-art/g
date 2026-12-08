@@ -28,7 +28,7 @@ class App {
   }
 
   get order() { return this.levels.map((l) => l.id); }
-  /** Levels 1–12 (the bonus level is not part of the chain). */
+  /** Levels 1–20 (the bonus level is not part of the chain). */
   get mainIds() { return this.levels.filter((l) => !l.bonus).map((l) => l.id); }
   /** Stars needed to open the bonus level. */
   get bonusNeed() { return this.mainIds.length * 3; }

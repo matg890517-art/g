@@ -96,16 +96,16 @@ console.log("Rules:");
   const again = Progress.from(JSON.parse(JSON.stringify(p.data)));
   check("10. progress survives a save/load round trip", again.stars("L01") === 3 && again.isOpen("L02", ["L01", "L02"]));
 }
-{ // 8. 12 levels + a bonus level that opens only with every star
+{ // 8. 20 levels + a bonus level that opens only with every star
   const main = levels.filter((l) => !l.bonus).map((l) => l.id);
-  check("8a. 12 main levels and one bonus level, last", main.length === 12 && levels.length === 13 && !!levels[12].bonus);
+  check("8a. 20 main levels and one bonus level, last", main.length === 20 && levels.length === 21 && !!levels[20].bonus && new Set(levels.map((l) => l.id)).size === 21);
   const p = new Progress();
   main.forEach((id, i) => p.complete(id, i === 5 ? 2 : 3, false));
   const before = p.bonusOpen(main);
   p.complete(main[5], 3, false);
-  check("8b. bonus opens only with all 36 stars", !before && p.bonusOpen(main) && p.totalStars() === 36);
+  check("8b. bonus opens only with all 60 stars", !before && p.bonusOpen(main) && p.totalStars() === 60);
   const sk = new Progress(); main.forEach((id) => sk.complete(id, 0, true));
-  check("8c. skipping every level does not open the bonus", !sk.bonusOpen(main) && sk.isOpen(main[11], main));
+  check("8c. skipping every level does not open the bonus", !sk.bonusOpen(main) && sk.isOpen(main[19], main));
 }
 { // crates block the flashlight; Pip behind a crate is hidden, in the open he is seen
   const lv = room({ guards: [{ x: 21, y: 14, face: -1 }], boxes: [{ x: 11, y: 14 }], spawns: { small: [10, 14], big: [2, 14] } });
@@ -122,6 +122,38 @@ console.log("Rules:");
   const w = new World(room({ lifts: [{ id: "L", x: 5, y: 15, w: 3, y2: 9 }] }, rows.map((r) => r.join(""))));
   let top = false; for (let i = 0; i < 600; i++) { w.step([I(), I()]); if (w.s.lifts[0].y === 9 * TILE) top = true; }
   check("lift with no button goes up and comes back by itself", top && w.s.lifts[0].y !== 9 * TILE);
+}
+{ // 15. a switch latches: stepping on it flips the gate, stepping on it again flips it back
+  const lv = room({ switches: [{ x: 8, y: 14, links: ["a", "b"] }], doors: [{ id: "a", x: 20, y: 12, h: 3 }, { id: "b", x: 22, y: 12, h: 3, inv: true }] });
+  const w = new World(lv); run(w, 10, () => [I(), I()]);
+  const shutAtStart = w.s.doors[0].open === 0 && w.s.doors[1].open === 3 * TILE;
+  run(w, 200, () => [I({ R: w.s.chars[0].x < 11 * TILE }), I()]);
+  check("15a. stepping on a switch opens its gate, and it stays open", shutAtStart && w.s.switched[0] && w.s.doors[0].open === 3 * TILE);
+  check("15b. a reversed gate on the same switch closes", w.s.doors[1].open === 0);
+  run(w, 200, () => [I({ L: w.s.chars[0].x > 5 * TILE }), I()]);
+  check("15c. stepping on it again flips both back", !w.s.switched[0] && w.s.doors[0].open === 0 && w.s.doors[1].open === 3 * TILE);
+}
+{ // 16. glass: toys can't pass it, but the watchman sees through it
+  const glassRoom = (c: string) => Array.from({ length: 17 }, (_, y) => (y === 0 || y >= 15 ? "#".repeat(30) : "#" + ".".repeat(14) + (y >= 12 ? c : ".") + ".".repeat(13) + "#"));
+  const lv = (c: string) => room({ guards: [{ x: 21, y: 14, face: -1 }], spawns: { small: [11, 14], big: [2, 14] } }, glassRoom(c));
+  const w = new World(lv("%")); run(w, 120, () => [I({ R: true }), I()]);
+  check("16a. glass stops Pip", w.s.chars[0].x + w.s.chars[0].w <= 15 * TILE);
+  check("16b. the watchman sees Pip through glass", w.s.status === "caught");
+  const w2 = new World(lv("#")); run(w2, 120, () => [I({ R: true }), I()]);
+  check("16c. behind a wall Pip stays hidden", w2.s.status === "play");
+}
+{ // 17. alarm watchman: runs to his bell; reaching it loses, a kick from behind or a shut gate stops him
+  const alarm = (extra: Partial<LevelDef> = {}, big: [number, number] = [2, 14]) =>
+    new World(room({ guards: [{ x: 21, y: 14, face: -1, bell: 27 }], spawns: { small: [11, 14], big }, ...extra }));
+  const w = alarm(); run(w, 120, () => [I({ R: w.s.guards[0].mode !== "run" }), I()]);
+  const ran = w.s.status === "play" && w.s.guards[0].mode === "run";
+  run(w, 240, () => [I(), I()]);
+  check("17a. seen by an alarm watchman: he runs for the bell, and ringing it loses", ran && w.s.status === "caught" && !!w.s.caught?.alarm);
+  const wk = alarm({}, [24, 14]); let kicked = false;
+  run(wk, 400, () => { const g = wk.s.guards[0]; const k = !kicked && g.mode === "run" && g.x > 786; if (k) kicked = true; return [I({ R: g.mode !== "run" && !kicked }), I({ K: k })]; });
+  check("17b. Rumble kicks him from behind on the way: no alarm", wk.s.status === "play" && wk.s.guards[0].mode === "ko");
+  const wg = alarm({ doors: [{ id: "g", x: 25, y: 12, h: 3 }] }); run(wg, 500, () => [I({ R: wg.s.guards[0].mode !== "run" }), I()]);
+  check("17c. a shut gate between him and the bell stops him", wg.s.status === "play" && wg.s.guards[0].mode === "run" && wg.s.guards[0].x + 12 <= wg.s.doors[0].x);
 }
 { // skip after 5 fails
   const p = new Progress();

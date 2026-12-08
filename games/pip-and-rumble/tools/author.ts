@@ -358,11 +358,11 @@ const L12: Source = (() => {
   };
 })();
 
-// ============================ 13. Night shift (bonus) ============================
+// ============================ Bonus: Night shift ============================
 // Opens with every star of levels 1–12. A bit of everything: knock out the walking watchman, Pip holds
 // the gate from the tunnel under the start, the big crate drops onto the heavy button, and a cracked
 // wall hides the last watchman.
-const L13: Source = (() => {
+const BONUS: Source = (() => {
   const g = new Grid();
   g.rect(1, 11, 5, 13) // start platform; the row under it is Pip's tunnel
     .rect(13, 14, 28, 14) // raised floor
@@ -370,7 +370,7 @@ const L13: Source = (() => {
     .rect(22, 1, 23, 11); // wall over the gate and the cracked wall
   return {
     level: {
-      id: "L13", name: "Night shift", grid: g, bonus: true,
+      id: "B01", name: "Night shift", grid: g, bonus: true,
       spawns: { small: [2, 10], big: [4, 10] }, exit: { x: 26, y: 12, w: 3, h: 2 },
       stars: [{ x: 4, y: 6 }, { x: 1, y: 14 }, { x: 21, y: 9 }],
       doors: [{ id: "v", x: 17, y: 12, h: 2 }, { id: "g", x: 22, y: 12, h: 2 }],
@@ -394,4 +394,237 @@ const L13: Source = (() => {
   };
 })();
 
-export const SOURCES: Source[] = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13];
+
+// ============================ 13. Flip switch ============================
+// Switches latch. Each one flips gate a open and gate b shut (b starts open), or back. Pip climbs to
+// the first switch, both walk into the middle room, Pip flips the second one and the way on opens.
+const L13: Source = (() => {
+  const g = new Grid();
+  g.rect(14, 1, 14, 11) // wall over gate a
+    .rect(22, 1, 22, 11) // wall over gate b
+    .rect(3, 13, 6, 13, "=") // shelf with switch 1
+    .rect(16, 13, 18, 13, "=") // shelf with switch 2
+    .rect(19, 11, 21, 11); // ledge (star)
+  return {
+    level: {
+      id: "L13", name: "Flip switch", grid: g,
+      spawns: { small: [9, 14], big: [11, 14] }, exit: { x: 25, y: 13, w: 3, h: 2 },
+      stars: [{ x: 3, y: 10 }, { x: 20, y: 10 }, { x: 24, y: 11 }],
+      doors: [{ id: "a", x: 14, y: 12, h: 3 }, { id: "b", x: 22, y: 12, h: 3, inv: true }],
+      switches: [{ x: 5, y: 12, links: ["a", "b"] }, { x: 17, y: 12, links: ["a", "b"] }],
+      hint: "A switch stays the way you leave it. Each step on a switch flips its gates: one opens, the other shuts.",
+    },
+    bot: [
+      [{ go: 3 }, { jump: 0 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { go: 5 }, { go: 7 }, { go: 18 }, { after: "rin" }, { jump: 0 }, { wait: 4 }, { jumpTo: 20 }, { go: 20 }, { go: 18 }, { go: 17 }, { go: 15 },
+        { until: (w) => w.s.doors[1].open >= 96 }, { signal: "bopen" }, { go: 24 }, { jump: 0 }, { go: 26 }],
+      [{ until: (w) => w.s.doors[0].open >= 96 }, { go: 19 }, { signal: "rin" }, { after: "bopen" }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 14. Shop window ============================
+// Glass stops toys but not the flashlight. Pip hides behind a crate he pushes onto the button; Rumble
+// slips through the gate while the watchman walks away and knocks him out.
+const L14: Source = (() => {
+  const g = new Grid();
+  g.rect(15, 1, 15, 11, "%") // glass wall over the gate
+    .rect(20, 11, 23, 11, "%"); // glass shelf (star)
+  return {
+    level: {
+      id: "L14", name: "Shop window", grid: g,
+      spawns: { small: [5, 14], big: [3, 14] }, exit: { x: 25, y: 13, w: 3, h: 2 },
+      stars: [{ x: 1, y: 10 }, { x: 14, y: 14 }, { x: 21, y: 10 }],
+      doors: [{ id: "g", x: 15, y: 12, h: 3 }],
+      buttons: [{ x: 12, y: 14, links: ["g"] }],
+      boxes: [{ x: 8, y: 14 }],
+      guards: [{ x: 18, y: 14, x2: 26, face: 1, wait: 1.2 }],
+      hint: "Glass is see-through: he can see you through it. Crates and walls hide you.",
+    },
+    tries: Array.from({ length: 30 }, (_, i) => i * 6),
+    bot: (k) => [
+      [{ wait: 2 }, { go: 2 }, { after: "under" }, { jump: 0 }, { signal: "onhead" }, { after: "up" }, { wait: 4 }, { jumpTo: 1 }, { wait: 4 }, { go: 7 },
+        { goPx: 12 * TILE - 10 }, { until: (w) => w.s.pressed[0] }, { signal: "open" },
+        { until: (w) => G(0)(w).face === 1 && G(0)(w).mode === "walk" && G(0)(w).x > px(19) }, { jumpTo: 14 }, { go: 14 }, { after: "ko" }, { go: 19 }, { after: "under2" }, { jump: 0 }, { wait: 4 }, { jumpTo: 21 }, { go: 21 }, { go: 24 }, { go: 26 }],
+      [{ go: 1 }, { signal: "under" }, { after: "onhead" }, { wait: 30 }, { signal: "up" }, { wait: 30 }, { go: 6 }, { after: "open" },
+        { until: (w) => G(0)(w).face === 1 && G(0)(w).mode === "walk" && G(0)(w).x > px(18) + k }, { go: 11 }, { jumpTo: 13 }, { chase: 0 }, { signal: "ko" }, { go: 19 }, { signal: "under2" }, { until: (w) => w.s.stars[2] }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 15. Alarm bell ============================
+// The watchman with a bell on his cap runs to ring the bell when he sees a toy. Let him see Pip:
+// he turns his back, and Rumble runs after him and kicks him before he gets there.
+const L15: Source = (() => {
+  const g = new Grid();
+  g.rect(1, 12, 5, 14) // start platform (he can't see up there)
+    .rect(19, 12, 21, 12, "="); // shelf (star)
+  return {
+    level: {
+      id: "L15", name: "Alarm bell", grid: g,
+      spawns: { small: [3, 11], big: [5, 11] }, exit: { x: 25, y: 13, w: 3, h: 2 },
+      stars: [{ x: 3, y: 9 }, { x: 8, y: 14 }, { x: 20, y: 11 }],
+      guards: [{ x: 10, y: 14, face: -1, bell: 24 }],
+      hint: "He runs to ring his bell when he sees a toy. While he runs his back is turned: catch him first.",
+    },
+    bot: [
+      [{ wait: 2 }, { jump: 0 }, { wait: 4 }, { after: "ready" }, { go: 8 }, { after: "ko" }, { go: 18 }, { after: "under" }, { jump: 0 }, { wait: 4 }, { jumpTo: 20 }, { go: 20 }, { go: 22 }, { go: 26 }],
+      [{ wait: 2 }, { go: 5, tol: 1 }, { signal: "ready" }, { until: (w) => G(0)(w).mode === "run" }, { chase: 0 }, { signal: "ko" }, { go: 19 }, { signal: "under" }, { until: (w) => w.s.stars[2] }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 16. Shut the gate ============================
+// He stands facing the start, his bell behind him: no one can sneak up. Shut the gate in front of the
+// bell first (the switch up on the start platform), then let him see you: he runs into the gate.
+const L16: Source = (() => {
+  const g = new Grid();
+  g.rect(1, 12, 5, 14) // start platform
+    .rect(23, 1, 23, 11) // wall over the gate
+    .rect(20, 13, 21, 13, "="); // shelf with the second switch
+  return {
+    level: {
+      id: "L16", name: "Shut the gate", grid: g,
+      spawns: { small: [2, 11], big: [4, 11] }, exit: { x: 25, y: 13, w: 3, h: 2 },
+      stars: [{ x: 3, y: 9 }, { x: 13, y: 14 }, { x: 20, y: 10 }],
+      doors: [{ id: "h", x: 23, y: 12, h: 3, inv: true }],
+      switches: [{ x: 1, y: 11, links: ["h"] }, { x: 21, y: 12, links: ["h"] }],
+      guards: [{ x: 19, y: 14, face: -1, bell: 26 }],
+      hint: "Too far to catch him? Shut the gate between him and his bell first.",
+    },
+    bot: [
+      [{ wait: 2 }, { go: 3 }, { jump: 0 }, { wait: 4 }, { go: 1 }, { until: (w) => w.s.doors[0].open === 0 }, { go: 3 }, { signal: "closed" }, { after: "rready" }, { go: 13 },
+        { after: "ko" }, { go: 19 }, { jumpTo: 20 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { go: 21 }, { until: (w) => w.s.doors[0].open >= 96 }, { signal: "open" }, { go: 26 }],
+      [{ after: "closed" }, { go: 5, tol: 1 }, { signal: "rready" }, { until: (w) => G(0)(w).mode === "run" }, { chase: 0 }, { signal: "ko" }, { go: 17 }, { after: "open" }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 17. Display case ============================
+// A watchman walks inside a glass case. Go over the roof (he can't look up). The switch past the exit
+// opens the case's gate, and then he can see out: wait until he walks away, then Rumble goes in.
+const L17: Source = (() => {
+  const g = new Grid();
+  g.rect(6, 14, 6, 14).rect(7, 13, 7, 14).rect(8, 12, 8, 14).rect(9, 11, 9, 14) // steps up
+    .rect(10, 11, 10, 14, "%") // glass side
+    .rect(10, 10, 19, 10, "%"); // glass roof
+  return {
+    level: {
+      id: "L17", name: "Display case", grid: g,
+      spawns: { small: [2, 14], big: [4, 14] }, exit: { x: 21, y: 13, w: 3, h: 2 },
+      stars: [{ x: 1, y: 10 }, { x: 15, y: 7 }, { x: 15, y: 14 }],
+      doors: [{ id: "d", x: 19, y: 11, h: 4 }],
+      switches: [{ x: 28, y: 14, links: ["d"] }],
+      guards: [{ x: 12, y: 14, x2: 17, face: 1, wait: 1.5 }],
+      hint: "Glass hides nothing. He can't look up, though. Open his case only while he walks away.",
+    },
+    tries: Array.from({ length: 20 }, (_, i) => i * 8),
+    bot: (k) => [
+      [{ go: 1 }, { after: "under" }, { jump: 0 }, { signal: "onhead" }, { after: "up" }, { wait: 4 }, { jumpTo: 1 }, { wait: 4 }, { go: 5 }, { jumpTo: 6 }, { wait: 3 }, { jumpTo: 7 }, { wait: 3 }, { jumpTo: 8 }, { wait: 3 }, { jumpTo: 9 }, { wait: 3 }, { jumpTo: 11 },
+        { go: 15 }, { jump: 0 }, { wait: 4 }, { go: 21 }, { go: 25 }, { after: "ko" }, { go: 15 }, { go: 22 }],
+      [{ go: 1 }, { signal: "under" }, { after: "onhead" }, { wait: 30 }, { signal: "up" }, { wait: 30 }, { go: 5 }, { jumpTo: 6 }, { wait: 3 }, { jumpTo: 7 }, { wait: 3 }, { jumpTo: 8 }, { wait: 3 }, { jumpTo: 9 }, { wait: 3 }, { jumpTo: 11 },
+        { go: 18 }, { go: 28 }, { until: (w) => w.s.doors[0].open >= 128 },
+        { until: (w) => G(0)(w).face === -1 && G(0)(w).mode === "walk" && G(0)(w).t === 0 && G(0)(w).x < px(17) - k }, { chase: 0 }, { signal: "ko" }, { go: 22 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 18. Crate drop ============================
+// His bell is too far to catch him this time. Only Pip fits in the tunnel over his head: he pushes the
+// crate out of the far end, it drops between the watchman and the bell, and Rumble can let himself be seen.
+const L18: Source = (() => {
+  const g = new Grid();
+  g.rect(6, 9, 22, 9) // tunnel roof
+    .rect(5, 11, 23, 11); // tunnel floor (the watchman's ceiling)
+  return {
+    level: {
+      id: "L18", name: "Crate drop", grid: g,
+      spawns: { small: [2, 14], big: [4, 14] }, exit: { x: 26, y: 13, w: 3, h: 2 },
+      stars: [{ x: 2, y: 10 }, { x: 10, y: 10 }, { x: 24, y: 10 }],
+      boxes: [{ x: 18, y: 10 }],
+      guards: [{ x: 13, y: 14, face: -1, bell: 25 }],
+      hint: "Too far to catch him? A crate in his way stops him too. Only Pip fits in the tunnel.",
+    },
+    bot: [
+      [{ go: 2 }, { after: "under" }, { jump: 0 }, { signal: "onhead" }, { after: "up" }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { signal: "starred" }, { after: "at4" }, { wait: 4 }, { jumpTo: 6 }, { go: 17 }, { goPx: 24 * TILE },
+        { until: (w) => w.s.boxes[0].y >= 14 * TILE && w.s.boxes[0].grounded }, { go: 25 }, { signal: "dropped" }, { after: "ko" }, { go: 27 }],
+      [{ go: 2 }, { signal: "under" }, { after: "onhead" }, { wait: 30 }, { signal: "up" }, { after: "starred" }, { go: 4 }, { signal: "at4" }, { after: "dropped" }, { go: 10 }, { chase: 0 }, { signal: "ko" }, { go: 23 }, { jumpTo: 24 }, { wait: 4 }, { jumpTo: 26 }, { go: 27 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 19. Switchback ============================
+// One lift, a switch at the bottom and one at the top: each step on either sends it the other way.
+// Upstairs a watchman looks through a glass wall; Pip's switch on the shelf opens the gate in it.
+const L19: Source = (() => {
+  const g = new Grid();
+  g.rect(9, 9, 28, 14) // upstairs floor (solid below)
+    .rect(6, 15, 8, 15, ".") // lift pit
+    .rect(17, 1, 17, 5, "%") // glass wall over the gate
+    .rect(12, 7, 13, 7, "="); // shelf with the gate switch
+  return {
+    level: {
+      id: "L19", name: "Switchback", grid: g,
+      spawns: { small: [2, 14], big: [4, 14] }, exit: { x: 25, y: 7, w: 3, h: 2 },
+      stars: [{ x: 4, y: 10 }, { x: 12, y: 5 }, { x: 27, y: 4 }],
+      lifts: [{ id: "A", x: 6, y: 15, w: 3, y2: 9 }],
+      doors: [{ id: "g", x: 17, y: 6, h: 3 }],
+      switches: [{ x: 1, y: 14, links: ["A"] }, { x: 10, y: 8, links: ["A"] }, { x: 13, y: 6, links: ["g"] }],
+      guards: [{ x: 21, y: 8, face: -1, turn: 2.5 }],
+      hint: "Each step on either switch sends the lift the other way. Step off and on again to call it back.",
+    },
+    tries: Array.from({ length: 30 }, (_, i) => i * 5),
+    bot: (k) => [
+      [{ wait: 2 }, { goPx: px(4) }, { jump: 0 }, { signal: "onhead" }, { after: "up" }, { wait: 4 }, { jumpTo: 3 }, { after: "aboardR" }, { go: 1 }, { signal: "s1" },
+        { after: "down" }, { until: liftN(0, "y1") }, { go: 7 }, { signal: "aboard" }, { until: liftN(0, "y2") }, { wait: 4 }, { go: 11 }, { jumpTo: 12 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { go: 13 },
+        { until: (w) => w.s.doors[0].open >= 96 }, { go: 11 }, { signal: "open" }, { after: "ko" }, { goPx: px(27) }, { after: "under2" }, { jump: 0 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { go: 26 }],
+      [{ after: "onhead" }, { wait: 30 }, { signal: "up" }, { wait: 30 }, { go: 7 }, { signal: "aboardR" }, { after: "s1" }, { until: liftN(0, "y2") }, { wait: 4 }, { go: 11 }, { signal: "down" },
+        { after: "aboard" }, { go: 10 }, { until: liftN(0, "y2") }, { go: 13 }, { after: "open" },
+        { until: (w) => G(0)(w).face === 1 && G(0)(w).t === k }, { chase: 0 }, { signal: "ko" }, { go: 27 }, { signal: "under2" }, { until: (w) => w.s.stars[2] }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 20. Last shift ============================
+// Everything at once. The first switch opens the way and shuts the gate before the alarm bell. The big
+// crate fills the pit and holds the heavy button; the gate in the glass wall opens on a watchman.
+const L20: Source = (() => {
+  const g = new Grid();
+  g.rect(7, 1, 7, 11) // wall over gate a
+    .rect(4, 13, 5, 13, "=") // shelf with switch 1
+    .rect(10, 15, 12, 15, ".") // pit with the heavy button
+    .rect(13, 1, 13, 11, "%") // glass wall over gate b
+    .rect(26, 1, 26, 11) // wall over gate c
+    .rect(24, 13, 25, 13, "="); // shelf with switch 2
+  return {
+    level: {
+      id: "L20", name: "Last shift", grid: g,
+      spawns: { small: [2, 14], big: [6, 14] }, exit: { x: 27, y: 13, w: 2, h: 2 },
+      stars: [{ x: 1, y: 10 }, { x: 11, y: 11 }, { x: 20, y: 14 }],
+      doors: [{ id: "a", x: 7, y: 12, h: 3 }, { id: "b", x: 13, y: 12, h: 3 }, { id: "c", x: 26, y: 12, h: 3, inv: true }],
+      switches: [{ x: 5, y: 12, links: ["a", "c"] }, { x: 25, y: 12, links: ["c"] }],
+      buttons: [{ x: 11, y: 15, heavy: true, links: ["b"] }],
+      boxes: [{ x: 8, y: 13, big: true }],
+      guards: [{ x: 15, y: 14, face: -1, turn: 2.5 }, { x: 23, y: 14, face: -1, bell: 28 }],
+      hint: "The first switch opens your way and shuts the gate before the bell. Push the big crate into the pit.",
+    },
+    tries: Array.from({ length: 40 }, (_, i) => i * 4),
+    bot: (k) => [
+      [{ go: 1 }, { after: "under" }, { jump: 0 }, { signal: "onhead" }, { after: "up" }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { signal: "starred" }, { go: 4 }, { jump: 0 }, { wait: 4 }, { go: 5 }, { go: 3 }, { signal: "s1" },
+        { after: "pushed" }, { go: 9 }, { jumpTo: 11 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { after: "ko1" }, { go: 16 }, { go: 20 }, { after: "ko2" }, { go: 23 }, { jumpTo: 24 }, { wait: 4 }, { go: 25 },
+        { until: (w) => w.s.doors[2].open >= 96 }, { signal: "copen" }, { go: 28 }],
+      [{ go: 1 }, { signal: "under" }, { after: "onhead" }, { wait: 30 }, { signal: "up" }, { after: "starred" }, { go: 6 }, { after: "s1" }, { until: (w) => w.s.doors[0].open >= 96 },
+        { until: (w) => G(0)(w).face === 1 && G(0)(w).t === k }, { goPx: 10 * TILE - 14 }, { until: (w) => w.s.boxes[0].y >= 14 * TILE }, { signal: "pushed" }, { jumpTo: 12 }, { chase: 0 }, { signal: "ko1" },
+        { go: 17 }, { chase: 1 }, { signal: "ko2" }, { after: "copen" }, { go: 27 }, { goPx: 28 * TILE }],
+    ],
+    minStars: 3,
+  };
+})();
+
+export const SOURCES: Source[] = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, L15, L16, L17, L18, L19, L20, BONUS];

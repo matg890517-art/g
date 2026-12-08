@@ -92,6 +92,9 @@ class Audio {
       case "click": this.tone({ f: 1200, t: 0, d: 0.04, type: "square", v: 0.05 }); break;
       case "coins": [1568, 2093].forEach((f, i) => this.tone({ f, t: i * 0.07, d: 0.12, type: "square", v: 0.06 })); break;
       case "rewind": this.tone({ f: 900, slide: 200, t: 0, d: 0.4, type: "sine", v: 0.15 }); break;
+      case "switch": this.tone({ f: 420, t: 0, d: 0.05, type: "square", v: 0.07 }); this.tone({ f: 630, t: 0.06, d: 0.07, type: "square", v: 0.07 }); this.noise(0, 0.04, 0.12, 2500); break;
+      case "alarm": this.tone({ f: 1400, slide: 2100, t: 0, d: 0.14, type: "sine", v: 0.12 }); this.tone({ f: 1400, slide: 2100, t: 0.18, d: 0.14, type: "sine", v: 0.12 }); break;
+      case "bell": for (let i = 0; i < 8; i++) this.tone({ f: i % 2 ? 1180 : 1320, t: i * 0.07, d: 0.09, type: "triangle", v: 0.12 }); break;
       case "guard-turn": this.tone({ f: 300, t: 0, d: 0.05, type: "triangle", v: 0.05 }); break;
     }
   }

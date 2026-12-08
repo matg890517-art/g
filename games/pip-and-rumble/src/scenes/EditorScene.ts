@@ -9,10 +9,10 @@ import { WorldView } from "../render/view";
 import { app } from "../game/app";
 import { button, text, toast, UI } from "../ui/ui";
 
-type Tool = "wall" | "shelf" | "erase" | "pip" | "rumble" | "exit" | "star" | "door" | "break" | "box" | "big" | "button" | "heavy" | "lift" | "guard" | "link";
+type Tool = "wall" | "shelf" | "glass" | "switch" | "erase" | "pip" | "rumble" | "exit" | "star" | "door" | "break" | "box" | "big" | "button" | "heavy" | "lift" | "guard" | "link";
 const TOOLS: [Tool, string][] = [
-  ["wall", "Wall"], ["shelf", "Shelf"], ["erase", "Erase"], ["pip", "Pip"], ["rumble", "Rumble"], ["exit", "Exit"], ["star", "Star"], ["door", "Gate"],
-  ["break", "Cartons"], ["box", "Crate"], ["big", "Big crate"], ["button", "Button"], ["heavy", "Heavy btn"], ["lift", "Lift"], ["guard", "Watchman"], ["link", "Link"],
+  ["wall", "Wall"], ["shelf", "Shelf"], ["glass", "Glass"], ["erase", "Erase"], ["pip", "Pip"], ["rumble", "Rumble"], ["exit", "Exit"], ["star", "Star"], ["door", "Gate"],
+  ["break", "Cartons"], ["box", "Crate"], ["big", "Big crate"], ["button", "Button"], ["heavy", "Heavy btn"], ["switch", "Switch"], ["lift", "Lift"], ["guard", "Watchman"], ["link", "Link"],
 ];
 const STORE = "pip-and-rumble:editor";
 
@@ -89,11 +89,12 @@ export class EditorScene extends Phaser.Scene {
     this.toolBtns.forEach(({ t, b }) => { b.setAlpha(t === this.tool ? 1 : 0.65); b.setScale(t === this.tool ? 1.06 : 1); });
     this.sizeText.setText(`Size ${this.size}`);
     const help: Record<Tool, string> = {
-      wall: "Click/drag: wall. Right-drag: erase.", shelf: "Click/drag: one-way shelf (jump up through it).", erase: "Click: remove tile or object.",
+      wall: "Click/drag: wall. Right-drag: erase.", shelf: "Click/drag: one-way shelf (jump up through it).", glass: "Click/drag: glass (solid, but watchmen see through it).",
+      switch: "Click: floor switch (flips each time a toy or crate steps on it). Link it like a button.", erase: "Click: remove tile or object.",
       pip: "Click: Pip start (feet tile).", rumble: "Click: Rumble start (feet tile).", exit: "Click: exit (3×2) top-left.", star: "Click: add a star (3 per level).",
       door: "Click: gate, Size = height. Link it to a button.", break: "Click: cracked carton wall, Size = height.", box: "Click: crate.", big: "Click: big crate (2×2) top-left.",
       button: "Click: button on the floor tile row above the floor.", heavy: "Click: heavy button (Rumble or big crate).", lift: "Click rest position (left end), then the top row it rises to. Size = width.",
-      guard: "Click start, then end of the patrol (same tile = stands and turns every 3 s).", link: "Click a button, then a gate or lift to link / unlink.",
+      guard: "Click start, then end of the patrol (same tile = stands and turns every 3 s).", link: "Click a button or switch, then a gate or lift to link / unlink.",
     };
     this.status?.setText(`${help[this.tool]}  ·  ${this.lv.name} (${this.lv.id})  ·  solve: ${this.lv.solve.length ? `${this.lv.solve.length} inputs` : "none — test & win to record"}`);
   }
@@ -126,7 +127,7 @@ export class EditorScene extends Phaser.Scene {
 
   private paintAt(p: Phaser.Input.Pointer) {
     const t = this.tileAt(p); if (!t) return;
-    const c = this.painting === "erase" ? "." : this.tool === "shelf" ? "=" : "#";
+    const c = this.painting === "erase" ? "." : this.tool === "shelf" ? "=" : this.tool === "glass" ? "%" : "#";
     this.setTile(t[0], t[1], c);
     this.view.world = new World(this.lv); this.view.rebuild();
   }
@@ -137,7 +138,7 @@ export class EditorScene extends Phaser.Scene {
     const lv = this.lv;
     if (p.rightButtonDown()) { this.painting = "erase"; this.paintAt(p); return; }
     switch (this.tool) {
-      case "wall": case "shelf": this.painting = "add"; this.paintAt(p); return;
+      case "wall": case "shelf": case "glass": this.painting = "add"; this.paintAt(p); return;
       case "erase": this.eraseAt(x, y); break;
       case "pip": lv.spawns.small = [x, y]; break;
       case "rumble": lv.spawns.big = [x, y]; break;
@@ -149,6 +150,7 @@ export class EditorScene extends Phaser.Scene {
       case "big": (lv.boxes ??= []).push({ x, y, big: true }); break;
       case "button": (lv.buttons ??= []).push({ x, y, links: [] }); break;
       case "heavy": (lv.buttons ??= []).push({ x, y, heavy: true, links: [] }); break;
+      case "switch": (lv.switches ??= []).push({ x, y, links: [] }); break;
       case "lift":
         if (!this.pending || this.pending.kind !== "lift") { this.pending = { kind: "lift", x, y }; this.refreshTools(); this.drawOverlay(); return; }
         (lv.lifts ??= []).push({ id: this.newId(), x: this.pending.x, y: this.pending.y, w: this.size, y2: y }); this.pending = null; break;
@@ -156,10 +158,12 @@ export class EditorScene extends Phaser.Scene {
         if (!this.pending || this.pending.kind !== "guard") { this.pending = { kind: "guard", x, y }; this.drawOverlay(); return; }
         (lv.guards ??= []).push(this.pending.x === x ? { x, y: this.pending.y, turn: 3, face: -1 } : { x: this.pending.x, y: this.pending.y, x2: x, face: x > this.pending.x ? 1 : -1, wait: 1.2 }); this.pending = null; break;
       case "link": {
-        const bi = (lv.buttons ?? []).findIndex((b) => b.x === x && b.y === y);
-        if (!this.pending) { if (bi >= 0) { this.pending = { kind: "link", x, y, ref: bi }; this.drawOverlay(); } else toast(this, "Click a button first"); return; }
+        // sources: buttons, then switches (ref counts on past the buttons)
+        const srcs = [...(lv.buttons ?? []), ...(lv.switches ?? [])];
+        const bi = srcs.findIndex((b) => b.x === x && b.y === y);
+        if (!this.pending) { if (bi >= 0) { this.pending = { kind: "link", x, y, ref: bi }; this.drawOverlay(); } else toast(this, "Click a button or switch first"); return; }
         const id = this.targetAt(x, y);
-        if (id) { const b = lv.buttons![this.pending.ref!]; b.links = b.links.includes(id) ? b.links.filter((l) => l !== id) : [...b.links, id]; }
+        if (id) { const b = srcs[this.pending.ref!]; b.links = b.links.includes(id) ? b.links.filter((l) => l !== id) : [...b.links, id]; }
         this.pending = null; break;
       }
     }
@@ -183,10 +187,11 @@ export class EditorScene extends Phaser.Scene {
     lv.breaks = (lv.breaks ?? []).filter((d) => !hit(d.x, d.y, 1, d.h));
     lv.boxes = (lv.boxes ?? []).filter((b) => !hit(b.x, b.y, b.big ? 2 : 1, b.big ? 2 : 1));
     lv.buttons = (lv.buttons ?? []).filter((b) => !hit(b.x, b.y));
+    lv.switches = (lv.switches ?? []).filter((b) => !hit(b.x, b.y));
     lv.lifts = (lv.lifts ?? []).filter((L) => !(hit(L.x, L.y, L.w) || hit(L.x, L.y2, L.w)));
     lv.guards = (lv.guards ?? []).filter((g) => !hit(Math.min(g.x, g.x2 ?? g.x), g.y, Math.abs((g.x2 ?? g.x) - g.x) + 1));
     const ids = new Set([...(lv.doors ?? []).map((d) => d.id), ...(lv.lifts ?? []).map((l) => l.id)]);
-    for (const b of lv.buttons ?? []) b.links = b.links.filter((l) => ids.has(l));
+    for (const b of [...(lv.buttons ?? []), ...(lv.switches ?? [])]) b.links = b.links.filter((l) => ids.has(l));
     if (JSON.stringify(lv) === before) this.setTile(x, y, ".");
   }
 
@@ -209,7 +214,7 @@ export class EditorScene extends Phaser.Scene {
     const lv = this.lv;
     // links
     g.lineStyle(2, 0x4fc3ff, 0.8);
-    for (const b of lv.buttons ?? []) for (const id of b.links) {
+    for (const b of [...(lv.buttons ?? []), ...(lv.switches ?? [])]) for (const id of b.links) {
       const d = (lv.doors ?? []).find((o) => o.id === id); const L = (lv.lifts ?? []).find((o) => o.id === id);
       const tx = d ? d.x * TILE + 16 : L ? L.x * TILE + (L.w * TILE) / 2 : 0, ty = d ? d.y * TILE + 16 : L ? L.y * TILE : 0;
       g.lineBetween(b.x * TILE + 16, b.y * TILE + 26, tx, ty);
