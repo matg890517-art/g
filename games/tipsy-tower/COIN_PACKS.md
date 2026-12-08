@@ -9,7 +9,7 @@ For the developer console's **Coins** tab. Each package fits inside one Credit p
 | tipsy-small | Handful of Coins | 99 | 250 | $0.99 | — | the 3 paid hints of one stuck level (30 + 60 + 120 = 210), or 8 first paid hints on 8 levels |
 | tipsy-bag | Bag of Coins | 499 | 1,400 | $4.99 | +11% | about 5 stuck levels' worth of hints |
 | tipsy-chest | Chest of Coins | 999 | 3,150 | $9.99 | +25% | hints for a whole run of the hard levels |
-| tipsy-vault | Vault of Coins | 1,999 | 7,000 | $19.99 | +39% | more than any player needs for 15 levels; kept for v1.1's 24 |
+| tipsy-vault | Vault of Coins | 1,999 | 7,000 | $19.99 | +39% | hints for the whole game, with room to spare (24 levels) |
 
 Coins per Credit: 2.53 → 2.81 → 3.15 → 3.50.
 
@@ -21,7 +21,7 @@ Coins per Credit: 2.53 → 2.81 → 3.15 → 3.50.
 | Finish it again | 5 |
 | First time with 3 stars (match the shortest route) | +10 |
 
-All 15 levels once, with 3 stars each: 15 × 30 = **450 Coins**.
+All 24 levels once, with 3 stars each: 24 × 30 = **720 Coins**.
 
 | Spend | Coins |
 |---|---|
@@ -46,5 +46,5 @@ The smallest package (250) equals about 12 first clears, so buying saves time, b
 ## 4. Open questions for the owner
 
 - Hint price 30 (doubling): right for a puzzle whose first hint per level is free?
-- Is a 4th (Vault) package worth listing for a 15-level game, or start with 3 and add it with v1.1?
+- Is a 4th (Vault) package worth listing for a 24-level game, or start with 3?
 - Ops grants `economy.balance.read` + `economy.exchange` requested? Without them Coins stay in the player's save and the Coins popup shows only how to earn them.

@@ -22,7 +22,7 @@ export const COINS = { firstClear: 20, replay: 5, threeStars: 10 };
 
 export class Game {
   ui: UI;
-  screen: "title" | "levels" | "game" = "title";
+  screen: "title" | "levels" | "game" | "editor" = "title";
   levelNo = 1;
   level: Level = LEVELS[0];
   state: State = startState(LEVELS[0]);
@@ -32,6 +32,8 @@ export class Game {
   queued: Move | null = null;
   won = false;
   tipShown = false;
+  /** Set while a level from the ?edit editor is played: no save, no Coins, no DareHop round. */
+  test: { onExit: () => void } | null = null;
   private autoWait = 0;
 
   constructor(private shell: Shell<Progress>, public world: World, private sfx: Sfx) {
@@ -51,8 +53,8 @@ export class Game {
       dir: (d) => g.input({ d }),
       toggleSound: () => g.toggleSound(),
       next: () => g.next(),
-      replay: () => g.startLevel(g.levelNo),
-      levelsFromGame: () => g.leaveLevel(() => g.openLevels()),
+      replay: () => g.replay(),
+      levelsFromGame: () => g.leaveLevel(() => (g.test ? g.exitTest() : g.openLevels())),
       buy: (id) => void g.buy(id),
       closeCoins: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); },
     });
@@ -95,9 +97,32 @@ export class Game {
   /** `force` (test switches, console) opens a level even if it is locked; the save is not changed. */
   startLevel(n: number, force = false) {
     if (!force && !this.isOpen(n)) return;
+    this.test = null;
+    this.begin(LEVELS[n - 1], n);
+  }
+  replay() { if (this.test) this.begin(this.level, 0); else this.startLevel(this.levelNo); }
+
+  // ---------- ?edit ----------
+  enterEditor() {
+    this.test = null;
+    this.screen = "editor";
+    this.queued = null;
+    this.shell.platform.setPlaying(false);
+    this.shell.platform.setMenuPause(false);
+    this.ui.show("editor");
+    this.world.hideHint();
+    this.world.setVisible(true);
+  }
+  playTest(level: Level, onExit: () => void) {
+    this.test = { onExit };
+    this.begin(level, 0);
+  }
+  exitTest() { this.test?.onExit(); }
+
+  private begin(level: Level, n: number) {
     this.screen = "game";
     this.levelNo = n;
-    this.level = LEVELS[n - 1];
+    this.level = level;
     this.state = startState(this.level);
     this.history = [];
     this.help = new LevelHelp(HELP);
@@ -105,8 +130,9 @@ export class Game {
     this.shell.platform.setMenuPause(false);
     this.ui.show("game");
     this.world.setVisible(true);
-    this.ui.setLevel(n, this.level.name);
-    this.tipShown = !!this.level.tip && (n <= 10 || !this.data.stars[n]);
+    this.ui.setLevel(this.test ? "Test" : n, this.level.name);
+    this.ui.setTestPlay(!!this.test);
+    this.tipShown = !!this.level.tip && (!!this.test || n <= 10 || !this.data.stars[n]);
     this.ui.tip(this.tipShown ? this.level.tip : null);
     this.refreshHud();
     this.world.setInsets(this.ui.insets());
@@ -115,8 +141,10 @@ export class Game {
       this.shell.platform.setPlaying(true);
     });
     this.layout();
-    void this.shell.platform.roundStart();
-    this.shell.platform.event("level_start", { level: n });
+    if (!this.test) {
+      void this.shell.platform.roundStart();
+      this.shell.platform.event("level_start", { level: n });
+    }
     this.sfx.play({ f: 392, t: 0.07 }, { f: 523, t: 0.09 });
   }
 
@@ -124,12 +152,13 @@ export class Game {
   leaveLevel(then: () => void) {
     this.shell.platform.setPlaying(false);
     this.shell.platform.setMenuPause(false);
-    if (!this.won) void this.shell.platform.roundEnd(null);
+    if (!this.won && !this.test) void this.shell.platform.roundEnd(null);
     this.world.hideHint();
     then();
   }
 
   next() {
+    if (this.test) { this.leaveLevel(() => this.exitTest()); return; }
     if (this.levelNo >= LEVELS.length) { this.leaveLevel(() => this.openLevels()); return; }
     this.ui.popup(null);
     this.busy = true;
@@ -140,7 +169,7 @@ export class Game {
     this.ui.setMoves(this.state.moves, this.level.best);
     this.ui.setHintPrice(this.help.hintPrice);
     this.ui.setSplit(this.state.p.t === "cubes");
-    this.ui.setSkip(canSkip(this.data.fails, this.level.id, HELP) && !this.won);
+    this.ui.setSkip(!this.test && canSkip(this.data.fails, this.level.id, HELP) && !this.won);
     this.ui.setUndo(this.history.length > 0);
   }
 
@@ -208,13 +237,13 @@ export class Game {
   }
 
   // ---------- falls, restart, undo ----------
-  private addFail() { this.shell.save.update((d) => { d.fails[this.level.id] = (d.fails[this.level.id] ?? 0) + 1; }); }
+  private addFail() { if (this.test) return; this.shell.save.update((d) => { d.fails[this.level.id] = (d.fails[this.level.id] ?? 0) + 1; }); }
 
   private onFall(_before: State) {
     this.queued = null;
     this.addFail();
-    this.shell.platform.event("level_fall", { level: this.levelNo, moves: this.state.moves });
-    this.ui.toast(canSkip(this.data.fails, this.level.id, HELP) ? "Oops! Skip is open if you're stuck." : "Oops!");
+    if (!this.test) this.shell.platform.event("level_fall", { level: this.levelNo, moves: this.state.moves });
+    this.ui.toast(!this.test && canSkip(this.data.fails, this.level.id, HELP) ? "Oops! Skip is open if you're stuck." : "Oops!");
     // Back to the start; the history stays, so Undo goes back to just before the fall.
     this.state = startState(this.level);
     this.world.loadLevel(this.level, this.state, false);
@@ -257,7 +286,7 @@ export class Game {
     if (this.screen !== "game" || this.busy || this.won) return;
     const path = solve(this.level, this.state);
     if (!path) { this.ui.toast("No way from here. Undo or restart.", 1800); return; }
-    if (!this.help.useHint((n, why) => this.shell.save.spend(n, why))) { void this.openCoins(); return; }
+    if (!this.test && !this.help.useHint((n, why) => this.shell.save.spend(n, why))) { void this.openCoins(); return; }
     const m = path[0];
     if (this.state.p.t === "cubes" && m.cube !== undefined && m.cube !== this.state.p.active) { this.state = swap(this.state); this.world.setActive(this.state.p); }
     this.world.showHint(m, this.state);
@@ -277,6 +306,7 @@ export class Game {
   }
 
   skip() {
+    if (this.test) return;
     if (!canSkip(this.data.fails, this.level.id, HELP) || this.won) return;
     this.shell.save.update((d) => { d.unlocked = Math.max(d.unlocked, Math.min(LEVELS.length, this.level.id + 1)); d.fails[this.level.id] = 0; });
     void this.shell.save.flush();
@@ -291,6 +321,12 @@ export class Game {
     this.busy = false;
     const l = this.level, moves = this.state.moves;
     const stars = starsFor(l.best, moves);
+    if (this.test) {   // editor level: show the result only
+      this.sfx.play({ f: 523, t: 0.1 }, { f: 659, t: 0.1 }, { f: 784, t: 0.1 }, { f: 1047, t: 0.22 });
+      this.refreshHud();
+      this.ui.win({ stars, moves, best: l.best, coins: 0, last: true, newBest: false, title: "Test clear!" });
+      return;
+    }
     const firstClear = !this.data.stars[l.id];
     const firstThree = stars === 3 && (this.data.stars[l.id] ?? 0) < 3;
     const prevBest = this.data.best[l.id];

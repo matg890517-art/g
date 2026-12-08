@@ -46,7 +46,8 @@ HOW WE BUILD
 - Stages: 0 pick reference + track (full / light / original) → 1 requirements doc → 2 ChatGPT screen designs (landscape + portrait) → 3 ChatGPT asset sheets → 4 Claude build → 5 Grok/owner check → 6 Claude uploads and sets Coin packs (see UPLOAD AND COIN PACKS).
 - Complete requirements before building: every screen, popup and state, numbered test cases, "choices to confirm" answered.
 - Stack: Phaser 4 + TypeScript + Vite (Matter.js for physics). 60 fps on phones. Landscape and portrait; rotating keeps the game state.
-- Each version delivers: source zip, <game>-x.y.z-darehop.zip, automated tests, the test tools below, COIN_PACKS.md (games with coins), a playable test link (same build without the SDK), a line in claude/<game>-status.md, and CHOICES.md for choices Claude made itself.
+- Each version delivers: source zip, <game>-x.y.z-darehop.zip, automated tests, the test tools below, COIN_PACKS.md (games with coins), a line in claude/<game>-status.md, and CHOICES.md for choices Claude made itself.
+- No test-link zip or build without the SDK line: the repo's test site is the playable link for playtesting (`…/g/games/<game>/` alone with browser saves, `…/g/play.html?g=<game>` with the fake DareHop).
 - Versions use semver.
 
 UPLOAD AND COIN PACKS (Claude does both; decided 7 Dec 2026)
@@ -63,7 +64,7 @@ UPLOAD AND COIN PACKS (Claude does both; decided 7 Dec 2026)
 
 TEST TOOLS (every game, from v1.0; example: Zigzag Pilot's __zp, ?autoplay, ?speed)
 The owner must be able to open and check any level, round or mode quickly, without playing through the game.
-- URL switches. They work locally (npm run dev) and on the playable test link. They are ignored when the game runs on DareHop for real players, so a real save never changes.
+- URL switches. They work locally (npm run dev) and on the test site. They are ignored when the game runs on DareHop for real players, so a real save never changes.
   ?unlock    every level, round and mode open in Level Select; the save is not changed
   ?level=N   start straight in level / round / stage N
   ?autoplay  the game plays itself (planned route, solver or computer player), so a whole level can be watched to the end

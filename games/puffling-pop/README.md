@@ -76,7 +76,7 @@ pnpm build:pages             # in games/puffling-pop: test-site build (dist-page
 
 ## Testing levels and rounds
 
-Run locally with `pnpm install` at the repo root and `pnpm dev puffling-pop`, then open http://localhost:5173. On the test site the same switches work on the play page: https://matg890517-art.github.io/g/play.html?g=puffling-pop&unlock&level=12&autoplay&speed=4 (fake DareHop host, environment `preview`). They also work on the playable test link (`release/puffling-pop-1.0.0-testlink.zip`, the same build without the SDK line; unzip it on any static server). Inside DareHop, for real players, every switch is ignored and the save is never changed by them.
+Run locally with `pnpm install` at the repo root and `pnpm dev puffling-pop`, then open http://localhost:5173. On the test site the same switches work on the play page: https://matg890517-art.github.io/g/play.html?g=puffling-pop&unlock&level=12&autoplay&speed=4 (fake DareHop host, environment `preview`). Inside DareHop, for real players, every switch is ignored and the save is never changed by them.
 
 | Switch | Does | Example |
 |---|---|---|
@@ -106,7 +106,7 @@ __bubble.resetSave()     // wipe progress (then reload)
 __bubble.run             // the running level (board, queue, score)
 ```
 
-**Reset the save:** `__bubble.resetSave()` and reload. In debug mode you can also run `DareHop.debug.clearStorage()`; on the test link, clear the site's local storage.
+**Reset the save:** `__bubble.resetSave()` and reload. In debug mode you can also run `DareHop.debug.clearStorage()`; on the test site, clear the site's local storage.
 
 **DareHop events in debug mode:** `DareHop.debug.emit("pause")` opens the pause popup and stops sound; `DareHop.debug.emit("settings", { muted: true, language: "en" })` mutes.
 

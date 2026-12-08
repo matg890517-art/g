@@ -2606,6 +2606,20 @@
       ],
       "note": "Tank portrait from new key art.",
       "clear_edge_px": 47
+    },
+    {
+      "id": "chest",
+      "folder": "icons",
+      "png": "icons/chest.png",
+      "svg": "icons/chest.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "note": "Daily chest icon, sourced from the runtime UI SVG and rasterized for the asset pack.",
+      "clear_edge_px": "transparent"
     }
   ]
 }

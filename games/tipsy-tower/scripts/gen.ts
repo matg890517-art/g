@@ -4,7 +4,9 @@
  * features: any of  i (ice)  s (soft switch + bridge)  h (heavy switch + bridge)  t (toggle mode)
  *                   c (close-only switch, bridge open at start)  p (split pad)
  * Hill-climbs on the solver's shortest route length, with each requested feature required by
- * the route, and a penalty for too many tiles. Prints the best map in the levels.ts text format.
+ * the route, a penalty for every switch, bridge or ice field that doesn't change the shortest
+ * route (decoration), and a penalty for too many tiles. Prints the best map in the levels.ts
+ * text format. Check a level with `npx tsx scripts/levels.ts <id>`.
  */
 import { parseLevel, type LevelText } from "../src/core/parse";
 import { move, startState, pieceCells, type Move } from "../src/core/rules";
@@ -74,10 +76,34 @@ function score(c: { g: Grid; sw: Record<string, string>; open: string }) {
   if (feat.match(/[shc]/) && presses.size < Object.keys(c.sw).length) pen += 40;
   if (feat.includes("p") && !splits) pen += 40;
   if (feat.includes("i") && ice < 3) pen += 20;
+  if (!pen) pen += idlePieces(c, path.length) * 30;
   const tiles = c.g.flat().filter((ch) => ch !== ".").length;
   const len = path.length;
   const lenScore = len <= TARGET ? len : TARGET - (len - TARGET) * 1.5;
   return lenScore + Math.log10(explored) * 3 - pen - Math.max(0, tiles - W * H * 0.5) * 0.3;
+}
+
+/**
+ * How many switches, bridges (and the ice, with feature i) are only decoration: the shortest
+ * route stays the same length when that piece is taken away (a switch becomes floor, a bridge
+ * becomes sky, ice becomes floor).
+ */
+function idlePieces(c: { g: Grid; sw: Record<string, string>; open: string }, base: number) {
+  const lenOf = (g: Grid, sw: Record<string, string>, open: string) => {
+    try { return solveInfo(parseLevel(toText(g, sw, open)), undefined, 300_000).path?.length ?? -1; } catch { return -2; }
+  };
+  const swap = (from: string, to: string) => c.g.map((r) => r.map((ch) => (ch === from ? to : ch)));
+  let idle = 0;
+  for (const k of Object.keys(c.sw)) {
+    const { [k]: _, ...rest } = c.sw;
+    if (lenOf(swap(k, "o"), rest, c.open) === base) idle++;
+  }
+  for (const b of new Set(c.g.flat().filter((ch) => /[a-h]/.test(ch)))) {
+    const sw = Object.fromEntries(Object.entries(c.sw).map(([k, v]) => [k, v.replace(new RegExp(`(\\S+ \\S+ \\S*)${b}`), "$1").trim()]));
+    if (lenOf(swap(b, "."), sw, c.open.replace(b, "")) === base) idle++;
+  }
+  if (feat.includes("i") && lenOf(swap("~", "o"), c.sw, c.open) === base) idle++;
+  return idle;
 }
 
 function mutate(c: { g: Grid; sw: Record<string, string>; open: string }) {
