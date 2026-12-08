@@ -17,20 +17,24 @@ export interface Zone {
   poster: string[]; // poster backgrounds
 }
 
-/** Four factory halls (three levels each) and the bonus vault. */
+/** Factory halls: four of three levels (1–12), the bonus vault, then two of four levels (13–20). */
 export const ZONES: Zone[] = [
   { name: "Packing hall", wallTop: "#1b1a3f", wall: "#353068", panel: "#423c7c", block: "#f2dcb3", blockHi: "#fff3d9", blockLo: "#d1ae7b", groove: "#b9966a", lamp: "#ffd98a", poster: ["#5fb3e8", "#f2795e", "#7fd08c"] },
   { name: "Paint shop", wallTop: "#0f2433", wall: "#1d4757", panel: "#255869", block: "#bfe8d2", blockHi: "#e8fff3", blockLo: "#88c2a6", groove: "#76ad93", lamp: "#c8fff0", poster: ["#f2b84b", "#e86f9a", "#8f7ae8"] },
   { name: "Assembly line", wallTop: "#22122e", wall: "#472857", panel: "#563268", block: "#f6cad6", blockHi: "#ffe8ef", blockLo: "#d496a8", groove: "#c3889a", lamp: "#ffd3e2", poster: ["#55c7c0", "#f6c34a", "#6f9cf0"] },
   { name: "Night store", wallTop: "#0f1632", wall: "#21315c", panel: "#2a3d6e", block: "#cadcf4", blockHi: "#eef5ff", blockLo: "#93acd4", groove: "#859fc7", lamp: "#e2edff", poster: ["#f08a5d", "#7fd08c", "#f2c94c"] },
   { name: "Vault", wallTop: "#24141c", wall: "#4a2c30", panel: "#58363a", block: "#f7d77e", blockHi: "#fff2bd", blockLo: "#d2a845", groove: "#bf973c", lamp: "#ffe9a8", poster: ["#5fb3e8", "#e86f9a", "#7fd08c"] },
+  { name: "Glass works", wallTop: "#2a1610", wall: "#5b3326", panel: "#6b3e2e", block: "#ffd2ad", blockHi: "#fff0e2", blockLo: "#e0a173", groove: "#c98d60", lamp: "#ffd0a0", poster: ["#5fb3e8", "#7fd08c", "#e86f9a"] },
+  { name: "Loading dock", wallTop: "#13200f", wall: "#2c4628", panel: "#365532", block: "#d9f0a6", blockHi: "#f5ffda", blockLo: "#a9c872", groove: "#95b361", lamp: "#f0ffcc", poster: ["#f08a5d", "#8f7ae8", "#f2c94c"] },
 ];
 
-/** Hall of a level: L01–L03 → 0, L04–L06 → 1, … ; the bonus level → the vault. */
+/** Hall of a level: L01–L03 → 0, … L10–L12 → 3, L13–L16 → glass works, L17–L20 → loading dock; the bonus level → the vault. */
 export function zoneOf(id: string, bonus?: boolean): Zone {
   if (bonus) return ZONES[4];
   const n = parseInt(id.replace(/\D/g, ""), 10);
-  return ZONES[Number.isFinite(n) && n > 0 ? Math.min(3, Math.floor((n - 1) / 3)) : 0];
+  if (!Number.isFinite(n) || n <= 0) return ZONES[0];
+  if (n <= 12) return ZONES[Math.floor((n - 1) / 3)];
+  return ZONES[n <= 16 ? 5 : 6];
 }
 
 // ---------------------------------------------------------------- helpers
@@ -113,6 +117,7 @@ export function paintLevel(world: World, z: Zone, k: number, flat = false): { cv
     c.fillStyle = v; c.fillRect(0, 0, W, H);
   }
   paintMasses(c, world, z, R, k);
+  paintGlass(c, world);
   paintShelves(c, world);
   return { cv, lamps };
 }
@@ -403,6 +408,47 @@ function paintShelves(c: Ctx, world: World) {
       const v = x < cols ? world.tileAt(x, y) : 0;
       if (v === 2 && start < 0) start = x;
       if (v !== 2 && start >= 0) { plank(c, start * TILE, y * TILE, (x - start) * TILE); start = -1; }
+    }
+  }
+}
+
+/** Glass panes ('%'): pale blue, diagonal glints, ink edge where the pane meets open air. */
+function paintGlass(c: Ctx, world: World) {
+  const { cols, rows } = world;
+  const isGlass = (x: number, y: number) => x >= 0 && y >= 0 && x < cols && y < rows && world.tileAt(x, y) === 3;
+  const open = (x: number, y: number) => { if (x < 0 || x >= cols || y < 0) return false; if (y >= rows) return true; const v = world.tileAt(x, y); return v === 0 || v === 2; };
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (!isGlass(x, y)) continue;
+    const px = x * TILE, py = y * TILE;
+    const g = c.createLinearGradient(px, py, px + TILE, py + TILE);
+    g.addColorStop(0, "rgba(214,240,255,0.42)"); g.addColorStop(1, "rgba(150,205,240,0.30)");
+    c.fillStyle = g; c.fillRect(px, py, TILE, TILE);
+    // glints run across neighbouring panes as one streak
+    c.save(); c.beginPath(); c.rect(px, py, TILE, TILE); c.clip();
+    for (let k = Math.floor((px + py) / 56) * 56; k < px + py + 2 * TILE + 56; k += 56) {
+      c.strokeStyle = "rgba(255,255,255,0.22)"; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(k - (py + TILE), py + TILE); c.lineTo(k - py, py); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(k + 11 - (py + TILE), py + TILE); c.lineTo(k + 11 - py, py); c.stroke();
+    }
+    c.restore();
+  }
+  // edges: ink outside, a bright rim inside
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    if (!isGlass(x, y)) continue;
+    const px = x * TILE, py = y * TILE;
+    const sides: [boolean, number, number, number, number][] = [
+      [open(x, y - 1), px, py, px + TILE, py], [open(x, y + 1), px, py + TILE, px + TILE, py + TILE],
+      [open(x - 1, y), px, py, px, py + TILE], [open(x + 1, y), px + TILE, py, px + TILE, py + TILE],
+    ];
+    for (const [on, x0, y0, x1, y1] of sides) {
+      if (!on) continue;
+      c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    }
+    for (const [on, x0, y0, x1, y1] of sides) {
+      if (!on) continue;
+      const ix = x0 === x1 ? (x0 === px ? 2.5 : -2.5) : 0, iy = y0 === y1 ? (y0 === py ? 2.5 : -2.5) : 0;
+      c.strokeStyle = "rgba(240,252,255,0.85)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0 + ix, y0 + iy); c.lineTo(x1 + ix, y1 + iy); c.stroke();
     }
   }
 }

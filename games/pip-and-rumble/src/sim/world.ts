@@ -20,7 +20,7 @@ export const T = {
   kickFrames: 14, kickHitFrame: 5, kickCooldown: 24, kickReach: 22, kickBoxSpeed: 560,
   boxFriction: 1100,
   doorSpeed: 160, liftSpeed: 72, liftWait: 50,
-  guard: { w: 24, h: 54, speed: 46, wait: 70, eyeUp: 44, coneLen: 224, coneHalf: 60, nearHalf: 18 },
+  guard: { w: 24, h: 54, speed: 46, wait: 70, eyeUp: 44, coneLen: 224, coneHalf: 60, nearHalf: 18, run: 84 },
   starSize: 22,
 };
 
@@ -30,7 +30,7 @@ export class World {
   readonly rows: number;
   readonly W: number;
   readonly H: number;
-  private grid: Uint8Array; // 0 empty, 1 solid, 2 one-way
+  private grid: Uint8Array; // 0 empty, 1 solid, 2 one-way, 3 glass (solid, see-through)
   s: WorldState;
 
   constructor(level: LevelDef) {
@@ -43,7 +43,7 @@ export class World {
     level.tiles.forEach((row, y) => {
       for (let x = 0; x < this.cols; x++) {
         const c = row[x];
-        this.grid[y * this.cols + x] = c === "#" ? 1 : c === "=" ? 2 : 0;
+        this.grid[y * this.cols + x] = c === "#" ? 1 : c === "=" ? 2 : c === "%" ? 3 : 0;
       }
     });
     this.s = initialState(level);
@@ -74,35 +74,54 @@ export class World {
     for (const b of s.boxes) if (!b.gone) this.updateBox(b);
     this.updateBreaks();
     this.updateGuards();
-    this.updateStarsExitFalls();
+    if (s.status === "play") this.updateStarsExitFalls();
     if (s.status === "play") this.updateSight();
   }
 
-  // ---------- buttons → doors / lifts ----------
+  // ---------- buttons and switches → doors / lifts ----------
   private updateLinks() {
     const s = this.s;
     const lv = this.lv;
     (lv.buttons ?? []).forEach((b, i) => {
-      const x0 = b.x * TILE + 4, x1 = b.x * TILE + TILE - 4;
-      const floor = (b.y + 1) * TILE;
-      let weight = 0;
-      for (const c of s.chars) if (c.y + c.h === floor && overlap1(c.x, c.x + c.w, x0, x1)) weight += c.who === 1 ? 3 : 1;
-      for (const bx of s.boxes) if (!bx.gone && bx.y + bx.h === floor && overlap1(bx.x, bx.x + bx.w, x0, x1)) weight += bx.big ? 3 : 1;
-      const now = weight >= (b.heavy ? 3 : 1);
+      const now = this.weightOn(b.x, b.y) >= (b.heavy ? 3 : 1);
       if (now !== s.pressed[i]) s.events.push(now ? "button-on" : "button-off");
       s.pressed[i] = now;
     });
+    // switches latch: they flip each time something steps onto them
+    (lv.switches ?? []).forEach((sw, i) => {
+      const on = this.weightOn(sw.x, sw.y) > 0;
+      if (on && !s.onSwitch[i]) { s.switched[i] = !s.switched[i]; s.events.push("switch"); }
+      s.onSwitch[i] = on;
+    });
   }
 
-  private linkActive(id: string): boolean {
+  /** Weight standing on the plate in tile (x, y): Rumble and big crates 3, Pip and crates 1. */
+  private weightOn(tx: number, ty: number): number {
+    const s = this.s;
+    const x0 = tx * TILE + 4, x1 = tx * TILE + TILE - 4;
+    const floor = (ty + 1) * TILE;
+    let weight = 0;
+    for (const c of s.chars) if (c.y + c.h === floor && overlap1(c.x, c.x + c.w, x0, x1)) weight += c.who === 1 ? 3 : 1;
+    for (const bx of s.boxes) if (!bx.gone && bx.y + bx.h === floor && overlap1(bx.x, bx.x + bx.w, x0, x1)) weight += bx.big ? 3 : 1;
+    return weight;
+  }
+
+  /** Is a door or lift switched on? Any pressed button holds it on. Switches work like two-way light
+   *  switches: every flip of any switch linked to it toggles it (on = an odd number of switches on). */
+  linkActive(id: string): boolean {
     const bs = this.lv.buttons ?? [];
     for (let i = 0; i < bs.length; i++) if (this.s.pressed[i] && bs[i].links.includes(id)) return true;
-    return false;
+    const sw = this.lv.switches ?? [];
+    let odd = false;
+    for (let i = 0; i < sw.length; i++) if (this.s.switched[i] && sw[i].links.includes(id)) odd = !odd;
+    return odd;
   }
 
   private updateDoors() {
-    for (const d of this.s.doors) {
-      const want = this.linkActive(d.id) ? d.h : 0;
+    const defs = this.lv.doors ?? [];
+    for (let di = 0; di < this.s.doors.length; di++) {
+      const d = this.s.doors[di];
+      const want = this.linkActive(d.id) !== !!defs[di]?.inv ? d.h : 0;
       const step = Math.round(T.doorSpeed * DT * 1000) / 1000;
       if (d.open < want) {
         d.open = Math.min(want, d.open + step);
@@ -310,11 +329,11 @@ export class World {
     return false;
   }
 
-  /** Static and kinematic solids: tiles, closed door parts, unbroken walls, lifts. */
-  solidIn(x: number, y: number, w: number, h: number): boolean {
+  /** Static and kinematic solids: tiles, closed door parts, unbroken walls, lifts. With `sight`, glass lets light through. */
+  solidIn(x: number, y: number, w: number, h: number, sight = false): boolean {
     const t0 = Math.floor(x / TILE), t1 = Math.floor((x + w - 1) / TILE);
     const r0 = Math.floor(y / TILE), r1 = Math.floor((y + h - 1) / TILE);
-    for (let ty = r0; ty <= r1; ty++) for (let tx = t0; tx <= t1; tx++) if (this.tileAt(tx, ty) === 1) return true;
+    for (let ty = r0; ty <= r1; ty++) for (let tx = t0; tx <= t1; tx++) { const v = this.tileAt(tx, ty); if (v === 1 || (v === 3 && !sight)) return true; }
     for (const d of this.s.doors) { const dh = Math.ceil(d.h - d.open); if (dh > 0 && rectHit(x, y, w, h, d.x, d.y, d.w, dh)) return true; }
     for (const b of this.s.breaks) if (!b.broken && rectHit(x, y, w, h, b.x, b.y, b.w, b.h)) return true;
     for (const L of this.s.lifts) if (rectHit(x, y, w, h, L.x, L.y, L.w, L.h)) return true;
@@ -354,8 +373,10 @@ export class World {
 
   // ---------- guards ----------
   private updateGuards() {
-    for (const g of this.s.guards) {
+    for (let gi = 0; gi < this.s.guards.length; gi++) {
+      const g = this.s.guards[gi];
       if (g.mode === "ko") { g.t++; continue; }
+      if (g.mode === "run") { this.runToBell(gi); if (this.s.status !== "play") return; continue; }
       if (g.x1 === g.x2) {
         if (g.turn > 0 && ++g.t >= g.turn) { g.t = 0; g.face = (-g.face) as 1 | -1; this.s.events.push("guard-turn"); }
         continue;
@@ -373,6 +394,24 @@ export class World {
     }
   }
 
+  /** An alarm watchman runs to his bell; a solid, a closed gate or a crate in the way stops him. */
+  private runToBell(gi: number) {
+    const g = this.s.guards[gi], bell = g.bell!;
+    g.rx += g.face * T.guard.run * DT;
+    let n = Math.trunc(g.rx);
+    g.rx -= n;
+    while (n !== 0 && g.x !== bell) {
+      const nx = g.x + g.face;
+      const r = guardRect({ x: nx, feet: g.feet });
+      if (this.solidIn(r.x, r.y, r.w, r.h) || this.s.boxes.some((b) => !b.gone && rectHit(r.x, r.y, r.w, r.h, b.x, b.y, b.w, b.h))) { g.rx = 0; break; }
+      g.x = nx; n -= g.face;
+    }
+    if (g.x === bell) {
+      this.s.status = "caught"; this.s.caught = { guard: gi, who: g.saw ?? 0, alarm: true };
+      this.s.events.push("bell", "caught");
+    }
+  }
+
   /** The guard's flashlight triangle: eye point, length, half-height at the far end. */
   cone(gi: number) {
     const g = this.s.guards[gi];
@@ -382,15 +421,22 @@ export class World {
   private updateSight() {
     const s = this.s;
     for (let gi = 0; gi < s.guards.length; gi++) {
-      if (s.guards[gi].mode === "ko") continue;
+      const g = s.guards[gi];
+      if (g.mode === "ko" || g.mode === "run") continue;
       const k = this.cone(gi);
       for (const c of s.chars) {
         const pts: [number, number][] = [
           [c.x + c.w / 2, c.y + c.h / 2], [c.x + c.w / 2, c.y + 4], [c.x + c.w / 2, c.y + c.h - 4], [c.x + 2, c.y + c.h / 2], [c.x + c.w - 2, c.y + c.h / 2],
         ];
+        if (g.mode === "run") break;
         for (const [px, py] of pts) {
           if (!this.inCone(k, px, py)) continue;
           if (this.lineBlocked(k.ex, k.ey, px, py)) continue;
+          if (g.bell !== undefined && g.x !== g.bell) {
+            // alarm watchman: drops everything and runs for the bell
+            g.mode = "run"; g.saw = c.who; g.rx = 0; g.face = g.bell > g.x ? 1 : -1; s.events.push("alarm");
+            break;
+          }
           s.status = "caught"; s.caught = { guard: gi, who: c.who }; s.events.push("caught");
           return;
         }
@@ -404,7 +450,7 @@ export class World {
     return Math.abs(py - k.ey) <= k.near + (k.half - k.near) * (dx / k.len);
   }
 
-  /** Line of sight: walls, closed doors, unbroken walls, lifts and boxes block it. */
+  /** Line of sight: walls, closed doors, unbroken walls, lifts and boxes block it; glass does not. */
   lineBlocked(x0: number, y0: number, x1: number, y1: number): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0);
     const n = Math.max(1, Math.ceil(d / 4));
@@ -412,7 +458,7 @@ export class World {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
       if (this.tileAt(Math.floor(x / TILE), Math.floor(y / TILE)) === 1) return true;
       const xi = Math.floor(x), yi = Math.floor(y);
-      if (this.solidIn(xi, yi, 1, 1)) return true;
+      if (this.solidIn(xi, yi, 1, 1, true)) return true;
       for (const b of this.s.boxes) if (!b.gone && rectHit(xi, yi, 1, 1, b.x, b.y, b.w, b.h)) return true;
     }
     return false;
@@ -427,7 +473,7 @@ export class World {
       const dx = (k.len * i) / steps;
       const x = k.ex + k.face * dx, y = k.ey + slope * (k.near + (k.half - k.near) * (dx / k.len));
       const xi = Math.floor(x), yi = Math.floor(y);
-      if (this.solidIn(xi, yi, 1, 1)) break;
+      if (this.solidIn(xi, yi, 1, 1, true)) break;
       let hit = false;
       for (const b of this.s.boxes) if (!b.gone && rectHit(xi, yi, 1, 1, b.x, b.y, b.w, b.h)) { hit = true; break; }
       if (hit) break;
@@ -489,11 +535,11 @@ export function initialState(lv: LevelDef): WorldState {
       const sz = b.big ? 2 * TILE : TILE;
       return { x: b.x * TILE, y: b.y * TILE, w: sz, h: sz, rx: 0, ry: 0, vx: 0, vy: 0, grounded: false, big: !!b.big, gone: false };
     }),
-    doors: (lv.doors ?? []).map((d) => ({ id: d.id, x: d.x * TILE + 6, y: d.y * TILE, w: TILE - 12, h: d.h * TILE, open: 0 })),
+    doors: (lv.doors ?? []).map((d) => ({ id: d.id, x: d.x * TILE + 6, y: d.y * TILE, w: TILE - 12, h: d.h * TILE, open: d.inv ? d.h * TILE : 0 })),
     breaks: (lv.breaks ?? []).map((b) => ({ x: b.x * TILE + 4, y: b.y * TILE, w: TILE - 8, h: b.h * TILE, broken: false, t: 0 })),
     lifts: (lv.lifts ?? []).map((L) => ({
       id: L.id, x: L.x * TILE, y: L.y * TILE, w: L.w * TILE, h: liftH, y1: L.y * TILE, y2: L.y2 * TILE, ry: 0, dir: 1, wait: T.liftWait,
-      linked: (lv.buttons ?? []).some((b) => b.links.includes(L.id)),
+      linked: [...(lv.buttons ?? []), ...(lv.switches ?? [])].some((b) => b.links.includes(L.id)),
     })),
     guards: (lv.guards ?? []).map((g) => {
       const x = g.x * TILE + TILE / 2;
@@ -501,9 +547,12 @@ export function initialState(lv: LevelDef): WorldState {
       return {
         x, feet: (g.y + 1) * TILE, x1: Math.min(x, x2), x2: Math.max(x, x2), face: g.face ?? 1, mode: "walk" as const, t: 0,
         wait: Math.round((g.wait ?? T.guard.wait / 60) * 60), turn: Math.round((g.turn ?? 0) * 60), rx: 0,
+        ...(g.bell !== undefined ? { bell: g.bell * TILE + TILE / 2 } : {}),
       };
     }),
     pressed: (lv.buttons ?? []).map(() => false),
+    switched: (lv.switches ?? []).map((sw) => !!sw.on),
+    onSwitch: (lv.switches ?? []).map(() => false),
     stars: lv.stars.map(() => false),
     caught: null,
     events: [],

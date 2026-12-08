@@ -279,9 +279,9 @@ export class PlayScene extends Phaser.Scene {
     const fell = this.world.s.status === "fell";
     if (!this.data0.test) { app.progress.fail(this.lv.id); void app.save(); void platform.roundEnd(0); }
     const canSkip = !this.data0.test && app.progress.canSkip(this.lv.id);
-    const p = popup(this, 500, canSkip ? 430 : 370, fell ? "Oops! A fall" : "Caught!", UI.red);
+    const p = popup(this, 500, canSkip ? 430 : 370, fell ? "Oops! A fall" : this.world.s.caught?.alarm ? "Alarm!" : "Caught!", UI.red);
     const P = panelOf(p);
-    P.add(text(this, 0, -70, fell ? "Both toys must stay in the factory." : this.world.s.caught?.who === 0 ? "The watchman spotted Pip." : "The watchman spotted Rumble.", 19, UI.dim));
+    P.add(text(this, 0, -70, fell ? "Both toys must stay in the factory." : this.world.s.caught?.alarm ? "The watchman rang the alarm bell." : this.world.s.caught?.who === 0 ? "The watchman spotted Pip." : "The watchman spotted Rumble.", 19, UI.dim));
     const canRewind = !this.data0.test && this.snaps.length > 0;
     if (canRewind) {
       const label = this.rewindFree ? "⟲ Rewind 3 s · free" : `⟲ Rewind 3 s · ${this.rewindPrice} Coins`;

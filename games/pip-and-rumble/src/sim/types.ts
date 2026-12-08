@@ -11,20 +11,24 @@ export type Key = "L" | "R" | "J" | "K"; // left, right, jump, action (kick; Rum
 /** One recorded input change: on `frame`, character `who` pressed (1) or released (0) `key`. */
 export type SolveEvent = [frame: number, who: Who, key: Key, down: 0 | 1];
 
-export interface DoorDef { id: string; x: number; y: number; h: number } // tiles; slides up when opened
+export interface DoorDef { id: string; x: number; y: number; h: number; inv?: boolean } // tiles; slides up when opened (inv: open until its link is on)
 export interface BreakDef { x: number; y: number; h: number } // breakable wall, Rumble kicks it down
 export interface BoxDef { x: number; y: number; big?: boolean } // tile of the top-left corner
 export interface ButtonDef { x: number; y: number; heavy?: boolean; links: string[] } // y = row the button sits in
+/** Floor switch: latches. Each time a toy or crate steps onto it, it flips its gates and lifts (two switches on one gate work like two-way light switches). */
+export interface SwitchDef { x: number; y: number; links: string[]; on?: boolean }
 export interface LiftDef { id: string; x: number; y: number; w: number; y2: number } // rest top row y, moves to row y2
-export interface GuardDef { x: number; y: number; x2?: number; face?: 1 | -1; wait?: number; turn?: number }
-// guard: feet on the floor under row y; walks between tile columns x and x2 (or stands and turns every `turn` s)
+export interface GuardDef { x: number; y: number; x2?: number; face?: 1 | -1; wait?: number; turn?: number; bell?: number }
+// guard: feet on the floor under row y; walks between tile columns x and x2 (or stands and turns every `turn` s).
+// bell: tile column of an alarm bell on his floor. When he sees a toy he runs to ring it instead of catching it at once;
+// the toys lose only if he gets there (kick him from behind or shut a gate in his way).
 export interface StarDef { x: number; y: number }
 export interface ExitDef { x: number; y: number; w: number; h: number }
 
 export interface LevelDef {
   id: string;
   name: string;
-  /** Rows of characters: '#' wall, '=' one-way floor, '.' empty. Every row the same length. */
+  /** Rows of characters: '#' wall, '=' one-way floor, '%' glass (solid, but watchmen see through it), '.' empty. Every row the same length. */
   tiles: string[];
   spawns: { small: [number, number]; big: [number, number] }; // tile column, row of the feet
   exit: ExitDef;
@@ -33,6 +37,7 @@ export interface LevelDef {
   breaks?: BreakDef[];
   boxes?: BoxDef[];
   buttons?: ButtonDef[];
+  switches?: SwitchDef[];
   lifts?: LiftDef[];
   guards?: GuardDef[];
   /** Poster hints drawn into the level (key pictures), tile positions. */
@@ -67,7 +72,8 @@ export interface BreakState { x: number; y: number; w: number; h: number; broken
 export interface LiftState { id: string; x: number; y: number; w: number; h: number; y1: number; y2: number; ry: number; dir: number; wait: number; linked: boolean }
 export interface GuardState {
   x: number; feet: number; x1: number; x2: number; face: 1 | -1;
-  mode: "walk" | "wait" | "ko"; t: number; wait: number; turn: number; rx: number;
+  mode: "walk" | "wait" | "run" | "ko"; t: number; wait: number; turn: number; rx: number;
+  bell?: number; saw?: Who; // alarm watchmen: bell x (px); the toy he saw
 }
 
 export type Status = "play" | "caught" | "fell" | "won";
@@ -82,8 +88,10 @@ export interface WorldState {
   lifts: LiftState[];
   guards: GuardState[];
   pressed: boolean[]; // per button
+  switched: boolean[]; // per switch: on
+  onSwitch: boolean[]; // per switch: something stood on it last step
   stars: boolean[]; // collected
-  caught: { guard: number; who: Who } | null;
+  caught: { guard: number; who: Who; alarm?: boolean } | null;
   events: string[]; // sound/fx cues for this frame (cleared every step)
 }
 

@@ -1,7 +1,7 @@
 // URL test switches. They work locally and on the playable test link, and are ignored on DareHop
 // for real players (environment "portal"), so a real save never changes.
 //   ?unlock     every level open in Level Select (the save is not changed)
-//   ?level=N    start straight in level N (1–8)
+//   ?level=N    start straight in level N (1–20; 21 = the bonus level)
 //   ?autoplay   the level plays its recorded solve
 //   ?speed=N    run time N times faster (1–8)
 //   ?bg=flat    plain background

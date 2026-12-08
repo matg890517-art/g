@@ -4,6 +4,15 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 1.2.0 — 8 Dec 2026 (levels 13–20)
+- **Why:** owner, 8 Dec: "research about default game and make more rounds, maps." The reference has 20 levels + bonus; its second half brings switches, glass, two lifts and an alarm enemy.
+- **New objects (ours):** latching floor switches (two-way on one gate; reversed gates), glass (blocks toys, not the flashlight), alarm watchmen who run for a wall bell (kick from behind or block his way). CHOICES 50–56.
+- **New levels:** 13 Flip switch, 14 Shop window, 15 Alarm bell, 16 Shut the gate, 17 Display case, 18 Crate drop, 19 Switchback, 20 Last shift; each has 3 stars, a hint and a bot-recorded solve. Levels 1–12 and the bonus play exactly as before (their solves replay unchanged). Two new hall colours.
+- **Bonus** is now the 21st level (id B01) and opens with all 60 stars.
+- Editor: glass and switch tools; link works from switches.
+- 75/75 tests (new: switch latch and reversed gate, glass sight, alarm run/ring, kick and gate stop him; 20 + bonus, 60 stars); typecheck; `pnpm release`: zip 1.81 MB, 49 files, checks 6/6.
+- Not checked: the new levels by hand (only the bot has played them), the new drawings (switch, bell, glass, the running watchman) in a browser (owner playtests), real phones.
+
 ## 1.1.0 — 8 Dec 2026 (new look)
 - **Why:** owner, 8 Dec, after playing ZOOM-BE on Poki: "background, UI, animation — all is missing".
 - **Level art (ours, painted in code):** toy-block walls with ink outlines in 5 hall colours; each level painted with its own wall props, lamps and light; redrawn gate, cracked wall, lift, buttons, exit door; blocks continue past the level edges (no black bars). See CHOICES 43–46.

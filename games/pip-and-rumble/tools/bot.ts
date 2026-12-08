@@ -7,6 +7,7 @@
 //   {jumpTo: col, hold?}     jump and steer to column `col`, land
 //   {face: 1|-1}             tap a direction for one frame (turn around)
 //   {kick: true}             Rumble kicks
+//   {chase: i}               Rumble runs after watchman i and kicks him from behind as soon as he can
 //   {wait: frames}           do nothing
 //   {until: fn}              wait until fn(world) is true
 //   {signal: "name"} / {after: "name"}   hand-over between the two characters
@@ -22,6 +23,7 @@ export type Cmd =
   | { jumpTo: number; hold?: number; tol?: number }
   | { face: 1 | -1 }
   | { kick: true }
+  | { chase: number }
   | { wait: number }
   | { until: (w: World) => boolean; label?: string }
   | { signal: string }
@@ -42,7 +44,7 @@ export function runBot(level: LevelDef, scripts: [Cmd[], Cmd[]], maxFrames = 60 
   while (w.s.status === "play" && w.s.frame < maxFrames) {
     if (trace && w.s.frame >= trace[0] && w.s.frame <= trace[1] && w.s.frame % (trace[2] ?? 10) === 0) {
       const f = (c: typeof w.s.chars[0]) => `${c.who ? "R" : "P"}(${c.x},${c.y} v${c.vx.toFixed(0)},${c.vy.toFixed(0)}${c.grounded ? " g" : ""})`;
-      console.log(`f${w.s.frame} ${f(w.s.chars[0])} ${f(w.s.chars[1])} doors ${w.s.doors.map((d) => d.open.toFixed(0))} lifts ${w.s.lifts.map((l) => l.y)} pressed ${w.s.pressed} boxes ${w.s.boxes.map((b) => b.x + "," + b.y)} guards ${w.s.guards.map((g) => g.x + g.mode[0] + g.face)} cmd P#${runs[0].i} R#${runs[1].i}`);
+      console.log(`f${w.s.frame} ${f(w.s.chars[0])} ${f(w.s.chars[1])} doors ${w.s.doors.map((d) => d.open.toFixed(0))} lifts ${w.s.lifts.map((l) => l.y)} pressed ${w.s.pressed} boxes ${w.s.boxes.map((b) => b.x + "," + b.y)} guards ${w.s.guards.map((g) => g.x + g.mode[0] + g.face)} sw ${w.s.switched} cmd P#${runs[0].i} R#${runs[1].i}`);
     }
     const inp: [CharInput, CharInput] = [emptyInput(), emptyInput()];
     for (const who of [0, 1] as Who[]) {
@@ -110,6 +112,16 @@ function drive(w: World, who: Who, r: Run, signals: Set<string>, out: CharInput)
   if ("kick" in cmd) {
     if (r.t <= 2) { out.K = true; return "busy"; }
     return c.kickT === 0 ? "done" : "busy";
+  }
+  if ("chase" in cmd) {
+    const g = w.s.guards[cmd.chase];
+    if (g.mode === "ko") return c.kickT === 0 ? "done" : "busy";
+    const d = g.x - cx;
+    const front = c.face > 0 ? c.x + c.w : c.x;
+    const gap = c.face > 0 ? g.x - 12 - front : front - (g.x + 12);
+    if (g.face === c.face && Math.sign(d) === c.face && gap < 14 && c.kickT === 0 && c.kickCd === 0) out.K = true;
+    if (Math.abs(d) > 30) { if (d > 0) out.R = true; else out.L = true; }
+    return "busy";
   }
   if ("wait" in cmd) return r.t >= cmd.wait ? "done" : "busy";
   if ("until" in cmd) return cmd.until(w) ? "done" : "busy";
