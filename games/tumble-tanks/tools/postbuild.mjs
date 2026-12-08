@@ -1,6 +1,5 @@
 // After `vite build`: DareHop fixes and the DareHop zip.
 // Usage: node tools/postbuild.mjs   (version from package.json)
-import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync, rmSync, readdirSync, statSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
