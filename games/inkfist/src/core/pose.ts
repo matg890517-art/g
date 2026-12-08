@@ -4,6 +4,8 @@
  * The torso angle (lean) is measured from "straight up"; positive leans forward.
  * bend curves the torso (positive = chest further forward, a hunch; negative = arched back);
  * tilt turns the head on top of that (positive = chin down).
+ * hx moves the hips forward (they lead a punch); sAF..sLB stretch a limb at the hit (1 = normal length);
+ * fF / fB plant a foot on a ground spot (metres forward of the fighter's centre, up): plant() bends the leg to reach it.
  */
 export const BONE = {
   hip: 0.95,
@@ -26,6 +28,9 @@ export interface Pose {
   lB: Limb; // back leg
   bend?: number;
   tilt?: number;
+  hx?: number;
+  sAF?: number; sAB?: number; sLF?: number; sLB?: number;
+  fF?: [number, number]; fB?: [number, number];
 }
 
 export interface Joints {
@@ -42,8 +47,9 @@ export interface P { x: number; y: number }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpL = (a: Limb, b: Limb, t: number): Limb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
+/** Blend of two poses. Feet planted in both stay planted (their spots blend and the legs bend to reach them). */
 export function mixPose(a: Pose, b: Pose, t: number): Pose {
-  return {
+  const p: Pose = {
     lean: lerp(a.lean, b.lean, t),
     crouch: lerp(a.crouch, b.crouch, t),
     aF: lerpL(a.aF, b.aF, t),
@@ -53,10 +59,63 @@ export function mixPose(a: Pose, b: Pose, t: number): Pose {
     bend: lerp(a.bend ?? 0, b.bend ?? 0, t),
     tilt: lerp(a.tilt ?? 0, b.tilt ?? 0, t),
   };
+  if (a.hx || b.hx) p.hx = lerp(a.hx ?? 0, b.hx ?? 0, t);
+  if (a.sAF || b.sAF) p.sAF = lerp(a.sAF ?? 1, b.sAF ?? 1, t);
+  if (a.sAB || b.sAB) p.sAB = lerp(a.sAB ?? 1, b.sAB ?? 1, t);
+  if (a.sLF || b.sLF) p.sLF = lerp(a.sLF ?? 1, b.sLF ?? 1, t);
+  if (a.sLB || b.sLB) p.sLB = lerp(a.sLB ?? 1, b.sLB ?? 1, t);
+  if (a.fF && b.fF) p.fF = lerpL(a.fF, b.fF, t);
+  if (a.fB && b.fB) p.fB = lerpL(a.fB, b.fB, t);
+  return p.fF || p.fB ? plant(p) : p;
 }
 
 export function copyPose(p: Pose): Pose {
-  return { lean: p.lean, crouch: p.crouch, aF: [...p.aF] as Limb, aB: [...p.aB] as Limb, lF: [...p.lF] as Limb, lB: [...p.lB] as Limb, bend: p.bend ?? 0, tilt: p.tilt ?? 0 };
+  const c: Pose = { lean: p.lean, crouch: p.crouch, aF: [...p.aF] as Limb, aB: [...p.aB] as Limb, lF: [...p.lF] as Limb, lB: [...p.lB] as Limb, bend: p.bend ?? 0, tilt: p.tilt ?? 0 };
+  if (p.hx !== undefined) c.hx = p.hx;
+  if (p.sAF !== undefined) c.sAF = p.sAF;
+  if (p.sAB !== undefined) c.sAB = p.sAB;
+  if (p.sLF !== undefined) c.sLF = p.sLF;
+  if (p.sLB !== undefined) c.sLB = p.sLB;
+  if (p.fF) c.fF = [...p.fF] as Limb;
+  if (p.fB) c.fB = [...p.fB] as Limb;
+  return c;
+}
+
+/** The same pose with every limb at its normal length (ragdolls are built from this). */
+export function unstretched(p: Pose): Pose {
+  const c = copyPose(p);
+  delete c.sAF; delete c.sAB; delete c.sLF; delete c.sLB;
+  return c;
+}
+
+/** Leg angles (thigh, shin) that put the foot of a leg hanging from (hx, hy) on (tx, ty); the knee bends forward. */
+export function legIK(hx: number, hy: number, tx: number, ty: number, l1: number, l2: number): Limb {
+  let dx = tx - hx, dy = ty - hy;
+  let d = Math.hypot(dx, dy);
+  const max = (l1 + l2) * 0.999, min = Math.abs(l1 - l2) + 0.01;
+  if (d > max) { dx *= max / d; dy *= max / d; d = max; }
+  else if (d < min) { const k = min / Math.max(d, 1e-6); dx *= k; dy *= k; d = min; }
+  const aim = Math.atan2(dx, -dy);
+  const a1 = aim + Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  const kx = hx + Math.sin(a1) * l1, ky = hy - Math.cos(a1) * l1;
+  return [a1, Math.atan2(hx + dx - kx, -(hy + dy - ky))];
+}
+
+/** Bends the legs so planted feet (fF, fB) reach their spots. Changes p and returns it. */
+export function plant(p: Pose): Pose {
+  const hx = p.hx ?? 0, hy = BONE.hip - p.crouch;
+  if (p.fF) { const k = p.sLF ?? 1; p.lF = legIK(hx, hy, p.fF[0], p.fF[1], BONE.thigh * k, BONE.shin * k); }
+  if (p.fB) { const k = p.sLB ?? 1; p.lB = legIK(hx, hy, p.fB[0], p.fB[1], BONE.thigh * k, BONE.shin * k); }
+  return p;
+}
+
+/** Where a foot is (metres forward of the fighter's centre, up from the ground), from the leg angles. */
+export function footOf(p: Pose, front: boolean): [number, number] {
+  const l = front ? p.lF : p.lB, k = (front ? p.sLF : p.sLB) ?? 1;
+  return [
+    (p.hx ?? 0) + (Math.sin(l[0]) * BONE.thigh + Math.sin(l[1]) * BONE.shin) * k,
+    BONE.hip - p.crouch - (Math.cos(l[0]) * BONE.thigh + Math.cos(l[1]) * BONE.shin) * k,
+  ];
 }
 
 /** World positions of every joint. (x, y) = point between the feet on the ground. */
@@ -65,21 +124,22 @@ export function joints(p: Pose, x: number, y: number, facing: number, s: number)
   const bend = p.bend ?? 0;
   const lo = p.lean - bend / 2, hi = p.lean + bend / 2;
   const half = BONE.torso / 2;
-  const hip = { x, y: y + (BONE.hip - p.crouch) * s };
+  const hip = { x: x + (p.hx ?? 0) * s * f, y: y + (BONE.hip - p.crouch) * s };
   const mid = { x: hip.x + Math.sin(lo) * half * s * f, y: hip.y + Math.cos(lo) * half * s };
   const neck = { x: mid.x + Math.sin(hi) * half * s * f, y: mid.y + Math.cos(hi) * half * s };
   const headAng = hi + (p.tilt ?? 0);
   const head = { x: neck.x + Math.sin(headAng) * (BONE.headR + 0.04) * s * f, y: neck.y + Math.cos(headAng) * (BONE.headR + 0.04) * s };
   const seg = (o: P, a: number, len: number): P => ({ x: o.x + Math.sin(a) * len * s * f, y: o.y - Math.cos(a) * len * s });
   const shoulder = { x: neck.x - Math.sin(hi) * BONE.shoulder * s * f, y: neck.y - Math.cos(hi) * BONE.shoulder * s };
-  const elbowF = seg(shoulder, p.aF[0], BONE.upperArm);
-  const handF = seg(elbowF, p.aF[1], BONE.foreArm);
-  const elbowB = seg(shoulder, p.aB[0], BONE.upperArm);
-  const handB = seg(elbowB, p.aB[1], BONE.foreArm);
-  const kneeF = seg(hip, p.lF[0], BONE.thigh);
-  const footF = seg(kneeF, p.lF[1], BONE.shin);
-  const kneeB = seg(hip, p.lB[0], BONE.thigh);
-  const footB = seg(kneeB, p.lB[1], BONE.shin);
+  const sAF = p.sAF ?? 1, sAB = p.sAB ?? 1, sLF = p.sLF ?? 1, sLB = p.sLB ?? 1;
+  const elbowF = seg(shoulder, p.aF[0], BONE.upperArm * sAF);
+  const handF = seg(elbowF, p.aF[1], BONE.foreArm * sAF);
+  const elbowB = seg(shoulder, p.aB[0], BONE.upperArm * sAB);
+  const handB = seg(elbowB, p.aB[1], BONE.foreArm * sAB);
+  const kneeF = seg(hip, p.lF[0], BONE.thigh * sLF);
+  const footF = seg(kneeF, p.lF[1], BONE.shin * sLF);
+  const kneeB = seg(hip, p.lB[0], BONE.thigh * sLB);
+  const footB = seg(kneeB, p.lB[1], BONE.shin * sLB);
   return { hip, mid, neck, head, headAng, shoulder, elbowF, handF, elbowB, handB, kneeF, footF, kneeB, footB };
 }
 

@@ -4,6 +4,17 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.2.0 — 8 Dec 2026 (animation clips + fist moves, step 2 of 3)
+- Session 4 (branch `inkfist/anim-clips`, on top of `inkfist/paper-look`). The 2-pose smoothing is replaced by clips (`src/core/anim.ts`): key poses over time, each reached with its own easing (snap, slow-in, slow-out, overshoot, hold), and 0.04–0.12 s cross-fades between moves. Poses gained a hip shift, limb stretch and planted feet (the legs bend to keep a foot on its spot).
+- New: fight stance (knee bounce), calm idle (breathing), walk and run cycles (blended by speed; the legs turn over with the distance travelled), jump in parts (take-off, tuck, top, fall, by vertical speed) and a landing squash; jab, cross, uppercut, spin kick, sweep, air kick (wind-up, snap to the hit with the hips leading and the limb stretched, hold, recover). Faces come from the clips (shout from the hit on).
+- Attack clips are built from each attack's own `dur` and `hit` in the data, so every blow lands on the frame the damage does (test). Sword, bow, prop, enemy and boss attacks keep their two poses in the new system for now (step 3 redoes them), with their feet put on the floor.
+- Look only: no hit, damage, timing or AI changed. Ragdolls start from the pose with limbs at normal length.
+- `?anim` test page (README "Testing"): every move on a loop with the game's clips, slow motion, frame step, every enemy colour, red ring on the hit frame, `&at=` / `&one=` to open a frame.
+- Bot fix (test bot only): at low health it now drops down to a health kit lying under its platform (it used to pace above it until time ran out; Rain Paddies seed 12).
+- 48/48 tests (8 new animation tests); bot 69/70 at seeds 1–10 (Rain Paddies seed 4 lost after one get-up; 1.1.0 also loses one Rain Paddies seed in 1–20, seed 14, so it's the stage's spread, not the animation) and 20/20 on Rain Paddies + Warlord seeds 11–20; type check; `pnpm release inkfist` → `inkfist-1.2.0-darehop.zip`, 4.4 MB, 34 files, DareHop checks 6/6; test-site build OK. Not uploaded, not tagged.
+- Checked in the browser: `?anim` both rows at hit frames (jab, cross, uppercut, spin kick, sweep, air kick), an enemy colour, portrait 375 × 812; stage 1 with autoplay (spin kick knockdown, toss); no console errors.
+- Not checked: a real phone, how the timing feels by hand at full speed (the browser pane was hidden, so the page ran slowed; frames were checked one by one), sound (unchanged).
+
 ## 1.1.0 — 8 Dec 2026 (new stickman look, step 1 of 3)
 - Session 4 (branch `inkfist/paper-look`). The owner asked for better animation and a better-looking stickman; plan in 3 steps: 1.1.0 look, 1.2.0 animation clips + fist moves, 1.3.0 the other moves + hit effects. This is step 1.
 - Hero: paper white with a brush-ink outline whose width wobbles, red headband with a knot and two tails that blow back when he runs. Thick tapered limbs, round fists and foot nubs, head 0.215 m (was a 0.18 m outline circle). The torso bends and the head tilts (new `bend`/`tilt` in every pose); arms hang from a shoulder point below the neck. Faces drawn in code: calm (no enemy near), fight, shout (hitting, throwing), hurt, KO, blinking.

@@ -64,14 +64,11 @@ export function fighterLook(f: Fighter, sim: Sim, time: number): Look {
   if (hero && f.invuln > 0 && f.state !== "down" && f.alive && Math.floor(time * 20) % 2 === 0) line = mixColor(line, PAPER, 0.6);
 
   let face: Face = "fight";
-  const a = f.attack;
   if (!f.alive || f.state === "dead") face = "ko";
   else if (f.state === "hurt" || f.state === "down" || f.state === "getup" || f.heldBy) face = "hurt";
   else if (f.state === "toss" || f.state === "slam") face = "shout";
-  else if (f.state === "attack" && a) {
-    const p = a.t / a.dur;
-    if (p > a.def.hit - 0.12 && p < a.def.hit + 0.35) face = "shout";
-  } else if (hero && !sim.heroNear && (f.state === "idle" || f.state === "run" || f.state === "air")) face = "calm";
+  else if (f.state === "attack") face = f.animFace ?? "fight"; // the attack clip's keys say when to shout
+  else if (hero && !sim.heroNear && (f.state === "idle" || f.state === "run" || f.state === "air")) face = "calm";
   const blink = (face === "calm" || face === "fight") && (time + f.id * 1.7) % 3.4 < 0.12;
 
   const thin = f.state === "dead" ? Math.max(0, Math.min(1, 1 - (f.deadT - 2.8) / 1.2)) : 1;

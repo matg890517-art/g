@@ -16,9 +16,10 @@ export interface Switches {
   flat: boolean;
   god: boolean;
   look: boolean; // ?look: the stickman look test page
+  anim: boolean; // ?anim: every animation, with slow motion and frame stepping
 }
 
-export const SW: Switches = { unlock: false, level: null, autoplay: false, speed: 1, seed: null, flat: false, god: false, look: false };
+export const SW: Switches = { unlock: false, level: null, autoplay: false, speed: 1, seed: null, flat: false, god: false, look: false, anim: false };
 
 export function readSwitches() {
   if (platform.live) return;
@@ -34,4 +35,5 @@ export function readSwitches() {
   SW.flat = q.get("bg") === "flat";
   SW.god = q.has("god");
   SW.look = q.has("look");
+  SW.anim = q.has("anim");
 }

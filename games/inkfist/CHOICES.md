@@ -80,3 +80,13 @@ Studied in the reference pack: the Spine animation list, the attack/prop/ability
 56. **Hats are our own, drawn in code**: straw hat, cloth band, topknot, iron helmet + wooden shield, gold crown with ribbons.
 57. **All drawn in code as triangles** (no new art files): looks the same at any size, costs about 300–600 triangles per fighter.
 58. **Physics head unchanged (0.15 m)** while the drawn head is 0.215 m: the bigger physics head changed how knockdowns land and made Rain Paddies noticeably harder for the bot.
+
+## 1.2 (animation clips + fist moves)
+59. **Moves are clips of key poses**, each key reached with its own easing: wind-ups slow out, strikes snap in (slow start, fast finish), the strike pose holds 3–5 frames, then eases back. Short cross-fades (0.04–0.12 s) join moves so nothing pops.
+60. **The hit key is placed from the attack data** (`hit × dur` in attacks.json / enemies.json), so the fist or foot arrives on the frame the damage happens; if an ability speeds attacks up, the clip is stretched around that same moment.
+61. **Hips lead and limbs stretch at the hit** (jab and cross arm 1.2×, uppercut 1.12×, kicks 1.25–1.32×), back to normal length within the hold, so blows read on a small screen. Ragdolls are always built at normal length.
+62. **Planted feet are relative to the fighter**: in the stance, punches and landing the feet stay on their spots while the hips and body move; when the whole fighter lunges forward (the game's push at the hit), the feet travel with it.
+63. **Jump without a crouch before take-off**: the jump still leaves the ground on the press (a crouch first would add a delay players feel). The four parts are take-off stretch, knee tuck, the top, legs reaching down, then a 0.22 s landing squash.
+64. **Walk and run blend by speed** (walk below about 2.8 m/s, run above 4.6): enemies walk-jog toward you, the hero runs. The legs turn over with distance (1.6 m per walk cycle, 2.3 m per run cycle) so the feet don't skate.
+65. **Sword, bow, prop, enemy and boss attacks, hits and get-up keep their two poses in step 2** (now played by the clip system, with feet on the floor); step 3 redoes them as full clips.
+66. **`?anim` test page** instead of a recorded video: the owner can watch every move on a phone at ¼ or 0.1× speed, step frame by frame, switch colours, and open one frame by URL.

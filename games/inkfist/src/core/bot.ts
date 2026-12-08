@@ -44,7 +44,11 @@ export class Bot {
     if (h.hp < h.hpMax * 0.55) {
       const kit = sim.pickups.filter((p) => p.kind === "kit").sort((a, b) => Math.abs(a.x - hp.x) - Math.abs(b.x - hp.x))[0];
       if (kit && Math.abs(kit.x - hp.x) < 10 && !this.blockedByLock(sim, kit.x)) {
-        move(Math.sign(kit.x - hp.x));
+        if (Math.abs(kit.x - hp.x) < 1.2 && kit.y < hp.y - 0.5 && sim.onPlatform(h)) {
+          // the kit lies under the platform we stand on: drop down to it
+          inp.down = true;
+          if (press) inp.up = true;
+        } else move(Math.sign(kit.x - hp.x));
         return inp;
       }
     }
