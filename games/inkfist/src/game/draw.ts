@@ -125,6 +125,15 @@ function drawMark(g: Phaser.GameObjects.Graphics, f: Fighter, J: ReturnType<type
     g.strokeRoundedRect(X(sx) - 0.12 * PX, Y(sy) - 0.42 * s * PX, 0.24 * PX, 0.84 * s * PX, 6);
     g.fillStyle(COL.gold, alpha);
     g.fillCircle(X(sx), Y(sy), 0.06 * PX);
+  } else if (m === "topknot") {
+    // Brush Brute: an ink topknot tied with a pale cord
+    const kx = hx - d * 0.04 * s, ky = hy + 0.22 * s;
+    g.fillStyle(COL.ink, alpha);
+    g.fillCircle(X(kx), Y(ky), 0.085 * s * PX);
+    g.lineStyle(0.035 * s * PX, 0xe9dcc0, alpha);
+    g.lineBetween(X(kx - 0.08 * s), Y(ky - 0.07 * s), X(kx + 0.08 * s), Y(ky - 0.07 * s));
+    g.lineStyle(0.03 * PX, COL.ink, alpha);
+    g.lineBetween(X(kx), Y(ky + 0.06 * s), X(kx - d * 0.16 * s), Y(ky + 0.12 * s + Math.sin(time * 6) * 0.03));
   } else if (m === "crown") {
     const by = hy + 0.13 * s;
     g.fillStyle(COL.gold, alpha);
@@ -366,6 +375,17 @@ export function drawTerrain(g: Phaser.GameObjects.Graphics, sim: Sim) {
     g.strokeRoundedRect(x0 - 4, y - 2, x1 - x0 + 8, 0.24 * PX, 5);
     g.lineStyle(1.5, 0x5c4330, 1);
     for (let xx = x0 + 0.6 * PX; xx < x1 - 4; xx += 0.6 * PX) g.lineBetween(xx, y, xx, y + 0.24 * PX - 3);
+  }
+  // snow on the ground, steps and planks (Frost Pass)
+  if (sim.stage.look?.snow) {
+    const SNOW = 0xf2f5f9;
+    g.fillStyle(SNOW, 1);
+    g.fillRect(X(-12), -0.06 * PX, X(L + 24) - X(-12), 0.16 * PX);
+    for (let x = -10; x < L + 10; x += 1.3) g.fillEllipse(X(x), 0.1 * PX, 0.9 * PX, 0.12 * PX);
+    for (const s of sim.stage.steps) g.fillRoundedRect(X(s.x) - 3, Y(s.h) - 0.08 * PX, s.w * PX + 6, 0.16 * PX, 4);
+    for (const pf of sim.stage.platforms ?? []) g.fillRoundedRect(X(pf.x) - 4, Y(pf.y) - 0.1 * PX, pf.w * PX + 8, 0.12 * PX, 4);
+    g.lineStyle(3, COL.ink, 0.7);
+    g.lineBetween(X(-12), -0.06 * PX, X(L + 12), -0.06 * PX);
   }
   // end walls
   g.fillStyle(COL.ink, 1);

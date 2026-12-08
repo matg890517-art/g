@@ -26,7 +26,7 @@ The requirements doc is a reverse-requirements study ("Stickman Archero Fight �
 
 ## Coins and saves
 17. One currency, **Coins**. Guests keep Coins in the save; signed-in players with the ops grants use DareHop Coins (`coinsDelta` with each save, guarded by `expectedRevision` and a save id, so a change is never counted twice).
-18. Save key `progress`: Coins (guest), best stage, cleared stages, skipped stages, failed tries per stage, mute.
+18. Save key `progress`: Coins (guest), best stage, cleared stages, skipped stages, failed tries per stage, Dojo talent levels (from 1.0), mute.
 19. The score sent with `game.end` = knockouts × 100, plus 1,000 + remaining HP on a clear.
 
 ## Shell
@@ -59,3 +59,15 @@ Studied in the reference pack: the Spine animation list, the attack/prop/ability
 39. **XP numbers** on the XP bar.
 40. **Bug fixed**: a locked arena now always encloses its wave's own spawns (stage 1's ambush from behind could spawn outside the fence and the stage could never be cleared).
 41. **Not taken (yet)**: their stage length (about 40 m, 4–8 enemies) — ours stay longer (72–100 m, 8–15 enemies) for the week-1 cut; elemental abilities (burn, stun, freeze), a returning thrown weapon and a short invulnerability ability are ideas for v1.1 with our own numbers.
+
+## 1.0 (requirements v1 scope: 6 stages + the boss, talents bought with Coins)
+42. **7 stages in one journey**, each new one bringing something: 1 Bamboo Path (basics), 2 Rice Terraces (sword, Quills), 3 **Lantern Grove** (new: Brush Brutes, dusk), 4 Mountain Gate (bow, Blot Guards), 5 **Rain Paddies** (new: every enemy kind mixed, rain), 6 **Frost Pass** (new: the hardest mix, snow), 7 Warlord's Hall (boss). The new stages sit between the old ones so the journey runs bamboo → terraces → mountain → hall.
+43. **New stages reuse the painted layers** of their theme with a tint per layer (dusk blue for Lantern Grove, grey-blue for Rain Paddies, cold white-blue for Frost Pass) plus weather drawn in code (fireflies, rain, snow) and snow on the ground. No new ChatGPT art was needed; new paintings can replace the tints later (stage `look` in `stages.json`).
+44. **Brush Brute** (4th enemy): big (×1.28), slow, 340 health, a slow two-fist overhead smash that knocks the hero down (raised fists warn about 0.5 s ahead). **Armored**: jabs, crosses, sword slashes and arrows hurt it but don't flinch it; only knockdown hits (uppercut, spin kick, sweep, throws, toss) stop it. Plum ink with a topknot. 8 Coins, 50 XP.
+45. **Talents live in the Dojo** (menu, bottom right), 4 of them as in the requirements (health, power, healing, block): Sturdy Paper +8% max health, Heavy Ink +6% damage (every attack and throw), Herbal Kits +15% kit healing, Steady Stance +2.5% chance to block a hit; 8 levels each. The player picks which talent to raise (the reference raises a random one; a chosen one is clearer and fairer).
+46. **Talent prices** 30, 60, 100, 150, 210, 280, 360, 450 Coins a level (1,640 per talent, 6,560 for all). A first playthrough earns about 770 Coins, so the first levels come quickly and maxing all takes about 75 stage replays. The Dojo button turns gold with a dot when a level is affordable.
+47. **Block total stays capped at 45%** (Paper Shield ability + Steady Stance talent together).
+48. **Talents apply from the next run**, never mid-stage (requirements test case 9). `?unlock` makes every talent count as maxed in runs without changing the save, so the owner can check the late stages at full strength; the Dojo says so while it is on.
+49. **Old saves move to the new numbering**: a 0.x save's stage 3 (Mountain Gate) becomes stage 4 and stage 4 (Warlord's Hall) becomes stage 7, for cleared, skipped, best and failed tries. The save format is now `v: 2`.
+50. **Coin packages unchanged** (same ids, titles and amounts as 0.x): talents give Coins the second use the 0.x open question asked for, so nothing needs to change or retire in the console.
+51. **Bug fixed (from 0.3.0):** pressing attack while a toss started could cancel the toss and leave the lifted enemy frozen in the air (it then drifted away and the stage could never be cleared). A toss now always finishes, and a lifted enemy is always let go.

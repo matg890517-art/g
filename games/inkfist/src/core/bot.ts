@@ -1,6 +1,6 @@
 /** Autoplay: a simple computer player for ?autoplay and npm test. It only sends the same inputs a player can. */
 import type { Fighter, Input, Sim } from "./sim";
-import { HERO } from "./data";
+import { HERO, type TalentLevels } from "./data";
 
 const CARD_ORDER = ["toughskin", "lifesteal", "ironfists", "weapons", "guardup", "quick", "thrower", "lucky"];
 
@@ -61,7 +61,11 @@ export class Bot {
         const w = sim.props.find((p) => p.def.weapon && !p.held && Math.abs(p.body.getPosition().x - hp.x) < 5);
         if (w) {
           const wx = w.body.getPosition().x;
-          if (Math.abs(wx - hp.x) < HERO.grabRange * 0.8) {
+          if (Math.abs(wx - hp.x) < HERO.grabRange * 0.8 && w.body.getPosition().y < hp.y - 0.3 && sim.onPlatform(h)) {
+            // the weapon lies below the platform we stand on: drop down first
+            inp.down = true;
+            if (press) inp.up = true;
+          } else if (Math.abs(wx - hp.x) < HERO.grabRange * 0.8) {
             if (this.grabCd === 0) { inp.grab = true; this.grabCd = 20; }
           } else move(Math.sign(wx - hp.x));
           return inp;
@@ -170,12 +174,12 @@ export class Bot {
 
 /** Plays one stage headless. Returns the result. Used by npm test. */
 export function playStage(
-  SimClass: new (i: number, o: { seed: number; god?: boolean }) => Sim,
+  SimClass: new (i: number, o: { seed: number; god?: boolean; talents?: TalentLevels }) => Sim,
   stageIndex: number,
   seed: number,
-  opts: { maxSeconds?: number; freeRevives?: number; log?: boolean } = {},
+  opts: { maxSeconds?: number; freeRevives?: number; log?: boolean; talents?: TalentLevels } = {},
 ) {
-  const sim = new SimClass(stageIndex, { seed });
+  const sim = new SimClass(stageIndex, { seed, talents: opts.talents });
   const bot = new Bot();
   const maxFrames = (opts.maxSeconds ?? 360) * 60;
   let revives = 0;

@@ -1,6 +1,6 @@
 # Inkfist
 
-A paper-and-ink stickman brawler for DareHop. Punch, kick, lift and throw furniture, pick up swords and bows, level up mid-stage and pick 1 of 3 abilities, then topple the Ink Warlord.
+A paper-and-ink stickman brawler for DareHop. Punch, kick, lift and throw furniture, pick up swords and bows, level up mid-stage and pick 1 of 3 abilities, train in the Dojo with the Coins you find, and fight through 6 stages to topple the Ink Warlord.
 
 Built with Phaser 4 + TypeScript + Vite; physics with Planck.js. The stickmen, their ragdolls, the HUD and all panels are drawn in code; stage backgrounds, props, pickups and ability icons are ChatGPT art (`public/art/`, WebP, see "Art" below). Sounds are made in code with WebAudio. Font: Baloo 2 (SIL Open Font License), bundled from `@fontsource/baloo-2`.
 
@@ -31,8 +31,8 @@ Versions: [CHANGELOG.md](CHANGELOG.md).
 | Field | Value |
 |---|---|
 | Title | Inkfist |
-| Short description | Punch, kick and throw furniture through a paper-and-ink stickman brawl, then topple the Ink Warlord. |
-| Description | Inkfist is a side-view stickman brawler drawn in ink on paper. Fight through 4 stages: Bamboo Path, Rice Terraces, Mountain Gate and the Warlord's Hall. Chain punches into a 4-hit combo, sweep low to knock enemies down, lift crates, barrels and benches and throw them, or grab a sword or a bow. When an enemy is worn down a hand appears over them: grab them, lift them overhead and toss them into their friends. Jump onto wooden platforms to reach the archers, or drop back down. Every knockout gives XP: each new level pauses the fight so you pick 1 of 3 abilities that last the whole stage (life steal, thicker health, harder punches, stronger throws, a chance to block, faster attacks and more). Three kinds of enemies fight back: Inklings rush you, Quills shoot arrows from afar, and Blot Guards block punches from the front. At the end waits the Ink Warlord with his sword, his leaping slam and his summoned helpers. You get one free get-up each stage; Coins you collect are always kept, even when a run ends. |
+| Short description | Punch, kick and throw furniture through 7 paper-and-ink stickman stages, train in the Dojo, then topple the Ink Warlord. |
+| Description | Inkfist is a side-view stickman brawler drawn in ink on paper. Fight through 7 stages: Bamboo Path, Rice Terraces, Lantern Grove by firefly light, Mountain Gate, the Rain Paddies, the snowy Frost Pass and the Warlord's Hall. Chain punches into a 4-hit combo, sweep low to knock enemies down, lift crates, barrels and benches and throw them, or grab a sword or a bow. When an enemy is worn down a hand appears over them: grab them, lift them overhead and toss them into their friends. Jump onto wooden platforms to reach the archers, or drop back down. Every knockout gives XP: each new level pauses the fight so you pick 1 of 3 abilities that last the whole stage (life steal, thicker health, harder punches, stronger throws, a chance to block, faster attacks and more). Four kinds of enemies fight back: Inklings rush you, Quills shoot arrows from afar, Blot Guards block punches from the front, and hulking Brush Brutes shrug off jabs until you knock them off their feet. At the end waits the Ink Warlord with his sword, his leaping slam and his summoned helpers. Coins you collect are always kept, even when a run ends: spend them in the Dojo on lasting talents (more health, harder hits, stronger healing kits, a chance to block). You get one free get-up each stage. |
 | Controls | Desktop: A/D or arrows to move, W/Space/Up to jump, S + jump to drop through a platform, click or J to attack (keep clicking for a combo), hold S + attack for a low sweep, attack in the air for a flying kick, E to lift, throw or drop items and to toss a worn-down enemy (when a hand shows over them). Right-click also lifts/throws. Esc or P pauses. Touch: stick on the left to move (push down + ✊ to sweep, push up to jump, down + ⤒ to drop), ✊ attack, ⤒ jump, ✋ lift / throw / toss. |
 | Main category | Action |
 | Tags | stickman, brawler, fighting, physics, ragdoll, beat em up, roguelike, boss |
@@ -60,11 +60,11 @@ Versions: [CHANGELOG.md](CHANGELOG.md).
 ## Upload steps
 
 1. `pnpm release inkfist` (repo root) must end with `6/6 checks passed`.
-3. DareHop developer console → New game → fill the form above → **Save and upload a build**.
-4. Upload `release/inkfist-<version>-darehop.zip`; wait for the 6 automatic checks.
-5. Open the preview, play a stage with sound, check pause and mute from DareHop's bar.
-6. Coins tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them the game keeps Coins in its own save).
-7. Submit for review.
+2. DareHop developer console → New game → fill the form above → **Save and upload a build**.
+3. Upload `release/inkfist-<version>-darehop.zip`; wait for the 6 automatic checks.
+4. Open the preview, play a stage with sound, check pause and mute from DareHop's bar.
+5. Coins tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them the game keeps Coins in its own save).
+6. Submit for review.
 
 ## Testing levels and rounds
 
@@ -72,15 +72,19 @@ Run `pnpm dev inkfist` at the repo root and open the printed localhost address (
 
 | Switch | What it does | Try it |
 |---|---|---|
-| `?unlock` | every stage open on the stage map (save not changed) | http://localhost:5173/?unlock |
-| `?level=N` | start straight in stage N (1–4; 4 is the boss) | http://localhost:5173/?level=4 |
+| `?unlock` | every stage open on the stage map, and every Dojo talent counts as maxed in runs (save not changed) | http://localhost:5173/?unlock |
+| `?level=N` | start straight in stage N (1–7; 7 is the boss) | http://localhost:5173/?level=7 |
 | `?autoplay` | the bot plays: walks, fights, throws props at guards and the boss, picks cards, uses the free get-up; after a stage it goes on to the next | http://localhost:5173/?level=1&autoplay |
 | `?speed=N` | game time × N (1–8) | http://localhost:5173/?level=3&autoplay&speed=4 |
 | `?seed=N` | same seed = same spawns' choices, drops, damage rolls and card offers | http://localhost:5173/?level=2&seed=7 |
-| `?bg=flat` | plain paper background, no painted parallax layers (slow computers, less memory) | http://localhost:5173/?level=1&bg=flat |
-| `?god` | the hero can't drop below 1 HP (for checking a stage to the end) | http://localhost:5173/?level=4&god |
+| `?bg=flat` | plain paper background, no painted parallax layers and no rain, snow or fireflies (slow computers, less memory) | http://localhost:5173/?level=5&bg=flat |
+| `?god` | the hero can't drop below 1 HP (for checking a stage to the end) | http://localhost:5173/?level=7&god |
 
-Combine them: http://localhost:5173/?unlock&level=4&autoplay&speed=4&seed=2
+Combine them: http://localhost:5173/?unlock&level=6&autoplay&speed=4&seed=2
+
+The new stages at a glance: http://localhost:5173/?level=3 (Lantern Grove, Brush Brutes, fireflies) · http://localhost:5173/?level=5 (Rain Paddies, rain) · http://localhost:5173/?level=6 (Frost Pass, snow).
+
+To try the Dojo, open the menu without `?unlock`, give yourself Coins with `__brawl.setCoins(2000)` and press **Dojo** (bottom right).
 
 Console helper `__brawl` (browser console, not available to real DareHop players):
 
@@ -94,6 +98,8 @@ __brawl.give('sword')     // 'bow', or drop a prop: 'crate', 'vase', 'barrel', '
 __brawl.sim.tossable(f)   // can this enemy be tossed right now (weakened, close, in front, not the boss)
 __brawl.coins             // current Coins
 __brawl.setCoins(500)
+__brawl.talents           // Dojo levels in the save, e.g. { health: 2, block: 1 }
+__brawl.talent('power', 8) // set a talent level (0–8) without spending Coins; applies from the next run
 __brawl.unlockAll()       // every stage open this session
 __brawl.god(true)
 __brawl.state()           // stage, HP, level, abilities, kills, Coins, enemies left, portal
@@ -104,9 +110,12 @@ __brawl.save / __brawl.sim / __brawl.app
 Reset the save: `__brawl.resetSave()`, or on localhost `DareHop.debug.clearStorage()` and reload.
 
 What `npm test` checks:
-- The bot clears all 4 stages at seeds 1 and 2 with `?god` off (it may use the one free get-up, like a player).
-- The toss finisher lifts a weakened enemy and throws it into another; one-way platforms can be jumped through, stood on and dropped from; every locked arena encloses its wave's spawns.
-- The requirements test cases: combo damage × attack and push; a held prop changes the attack and a thrown prop hurts; props break after their hit count (vase at once); enemies drop XP and Coins; a level-up pauses and offers 3 different abilities that apply at once; at 0 HP the run stops and the get-up restores half health; the portal opens only after the stage is cleared; same seed = same game; guards block punches from the front but not sweeps.
+- The bot clears all 7 stages at seeds 1 and 2 with `?god` off and no talents (it may use the one free get-up, like a player).
+- The toss finisher lifts a weakened enemy and throws it into another, and an attack pressed during the lift never leaves the enemy frozen in the air; one-way platforms can be jumped through, stood on and dropped from; every locked arena encloses its wave's spawns; every stage uses known enemies and props.
+- Brush Brutes shrug off jabs but go down to a sweep or an uppercut.
+- The requirements test cases: combo damage × attack and push; a held prop changes the attack and a thrown prop hurts; props break after their hit count (vase at once); enemies drop XP and Coins; a level-up pauses and offers 3 different abilities that apply at once; at 0 HP the run stops and the get-up restores half health; the portal opens only after the stage is cleared; same seed = same game; guards block punches from the front but not sweeps; (9) talents bought in the Dojo apply at the start of the next run, cost their listed price and stop at their max level; (10) the save keeps Coins, talents and the best stage after a reload, and a 0.x save moves to the 7-stage numbering.
+
+`pnpm exec tsx scripts/botrun.ts 3,5,6 1,2,3` plays chosen stages and seeds headless and prints win/loss, time, Coins and level (add a talent level as a 3rd argument, e.g. `… 1,2 4`).
 
 What it can't check: whether fights feel good, whether the difficulty is right for people (the bot is more precise than a player), touch comfort on a real phone, and sound. Those need a hand playtest.
 
@@ -119,6 +128,6 @@ What it can't check: whether fights feel good, whether the difficulty is right f
 
 ## Code map
 
-- `src/core/` – the game rules, no Phaser: `sim.ts` (physics, combat, enemies, drops, XP, cards, revive, portal), `pose.ts` (stickman skeleton, poses, used for ragdolls), `bot.ts` (autoplay), `data/*.json` (attacks, props, enemies, abilities, stages, hero – our own numbers).
-- `src/game/` – Phaser: `scenes/` (Boot loader, Menu, Bg = painted layers, Play, Hud), `art.ts` (art keys and loading), `draw.ts` (everything drawn in code), `platform.ts` (DareHop SDK + local fallback, saves, Coins), `switches.ts`, `debug.ts` (`__brawl`), `audio.ts`, `controls.ts`.
-- New stages, enemies, props and abilities are data: add an entry to the JSON files.
+- `src/core/` – the game rules, no Phaser: `sim.ts` (physics, combat, enemies, drops, XP, cards, talents, revive, portal), `pose.ts` (stickman skeleton, poses, used for ragdolls), `bot.ts` (autoplay), `data/*.json` (attacks, props, enemies, abilities, talents, stages, hero – our own numbers).
+- `src/game/` – Phaser: `scenes/` (Boot loader, Menu with the Dojo, Bg = painted layers, Play, Hud), `art.ts` (art keys and loading), `draw.ts` (everything drawn in code), `platform.ts` (DareHop SDK + local fallback, saves, Coins, talent purchases), `switches.ts`, `debug.ts` (`__brawl`), `audio.ts`, `controls.ts`.
+- New stages, enemies, props, abilities and talents are data: add an entry to the JSON files. A stage can reuse a theme's paintings with a `look` (one tint per layer, a sky colour, `weather`: rain, snow or fireflies, `snow` on the ground), as Lantern Grove, Rain Paddies and Frost Pass do.

@@ -1,5 +1,11 @@
 /** URL test switches. Ignored for real players on DareHop (platform.live), so a real save never changes. */
 import { platform } from "./platform";
+import { maxedTalents, type TalentLevels } from "../core/data";
+
+/** Talent levels a run starts with: the save's, or all maxed with ?unlock (the save is not changed). */
+export function runTalents(): TalentLevels {
+  return SW.unlock ? maxedTalents() : { ...platform.save.talents };
+}
 
 export interface Switches {
   unlock: boolean;
