@@ -26,6 +26,17 @@ export interface Theme {
   hemiSky: number;
   hemiGround: number;
   mountain: number;
+  /** Sky colour part way up; the sky dome blends fog (horizon) → skyMid → skyTop. */
+  skyMid: number;
+  /** Voxel cloud colour. */
+  cloud: number;
+  /** What surrounds the land: sea water, ice, lava, glowing liquid or a sand flat. */
+  sea: number;
+  seaKind: "water" | "ice" | "lava" | "glow" | "sand";
+  /** Beach next to the sea and lakes. */
+  shore: number;
+  /** Landscape around the road: hill height, shape, and how much of it is lakes (0…1). */
+  land: { amp: number; style: "hills" | "mesas" | "peaks"; lakes: number };
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -49,6 +60,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xcfe9ff,
     hemiGround: 0x5a7d3a,
     mountain: 0x9cc7a6,
+    skyMid: 0x9fd4f7,
+    cloud: 0xffffff,
+    sea: 0x3db8e6,
+    seaKind: "water",
+    shore: 0xf4dd9c,
+    land: { amp: 7, style: "hills", lakes: 0.3 },
   },
   canyon: {
     skyTop: 0x6a5bd6,
@@ -71,6 +88,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xffd3a8,
     hemiGround: 0x8a4a2e,
     mountain: 0xc8613c,
+    skyMid: 0xc86fb0,
+    cloud: 0xffd6c8,
+    sea: 0xe8995a,
+    seaKind: "sand",
+    shore: 0xf2b877,
+    land: { amp: 15, style: "mesas", lakes: 0 },
   },
   snow: {
     skyTop: 0x9fc2f6,
@@ -92,6 +115,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xe8f1ff,
     hemiGround: 0x8fa2ba,
     mountain: 0xc9d8ee,
+    skyMid: 0xc2d8f8,
+    cloud: 0xffffff,
+    sea: 0xbfe3f7,
+    seaKind: "ice",
+    shore: 0xeef4fc,
+    land: { amp: 10, style: "peaks", lakes: 0.2 },
   },
   ember: {
     skyTop: 0x2c1d40,
@@ -114,6 +143,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xff9a6a,
     hemiGround: 0x2a1c22,
     mountain: 0x5a3446,
+    skyMid: 0x9a3f5c,
+    cloud: 0x6a4a5a,
+    sea: 0xff6a1e,
+    seaKind: "lava",
+    shore: 0x3a2c2c,
+    land: { amp: 10, style: "peaks", lakes: 0.42 },
   },
   // Autumn Woods: golden ground, red and amber tree crowns, warm haze.
   autumn: {
@@ -136,6 +171,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xffe0b8,
     hemiGround: 0x7a4a2a,
     mountain: 0xb8866a,
+    skyMid: 0xc6cfe0,
+    cloud: 0xfff6ea,
+    sea: 0x4aa8cc,
+    seaKind: "water",
+    shore: 0xf0d29c,
+    land: { amp: 7, style: "hills", lakes: 0.25 },
   },
   // Misty Marsh: moss ground, grey-green mist, old stumps with mossy blocks.
   marsh: {
@@ -158,6 +199,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xd8e8cc,
     hemiGround: 0x3a4a2a,
     mountain: 0x7d958a,
+    skyMid: 0xa3bdb0,
+    cloud: 0xe6eee0,
+    sea: 0x4d7d62,
+    seaKind: "water",
+    shore: 0x7d6c4a,
+    land: { amp: 3.5, style: "hills", lakes: 0.55 },
   },
   // Crystal Peaks: violet dusk, pale lilac ground, glowing purple and cyan crystal pillars.
   crystal: {
@@ -181,6 +228,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     hemiSky: 0xc0b0ff,
     hemiGround: 0x3a2f5a,
     mountain: 0x5a4a90,
+    skyMid: 0x5446a8,
+    cloud: 0xb8a8ff,
+    sea: 0x9a66ff,
+    seaKind: "glow",
+    shore: 0xd8d0f8,
+    land: { amp: 13, style: "peaks", lakes: 0.25 },
   },
 };
 

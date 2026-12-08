@@ -2,7 +2,7 @@
 import type Phaser from "phaser";
 import { platform } from "./platform";
 import { SW } from "./switches";
-import { STAGES, PROPS } from "../core/data";
+import { STAGES, PROPS, TALENTS, talentMax } from "../core/data";
 import type { PlayScene } from "./scenes/PlayScene";
 
 export function installDebug(game: Phaser.Game) {
@@ -20,7 +20,7 @@ export function installDebug(game: Phaser.Game) {
     get save() { return platform.save; },
     get sim() { return playing() ? play().sim : null; },
     help() {
-      return "stage(n) / goto(n) · win() · lose() / die() · xp(n) · give('sword'|'bow'|'crate'|'bench'…) · coins / setCoins(n) · unlockAll() · god(on) · state() · resetSave()";
+      return "stage(n) / goto(n) · win() · lose() / die() · xp(n) · give('sword'|'bow'|'crate'|'bench'…) · coins / setCoins(n) · talent('health'|'power'|'healing'|'block', n) · talents · unlockAll() · god(on) · state() · resetSave()";
     },
     stage: startStage,
     goto: startStage,
@@ -56,6 +56,15 @@ export function installDebug(game: Phaser.Game) {
       platform.persist();
       return platform.coins();
     },
+    get talents() { return { ...platform.save.talents }; },
+    /** Sets a Dojo talent level in the save (0–8), no Coins spent. Applies from the next run. */
+    talent(id: string, n: number) {
+      if (!TALENTS.some((t) => t.id === id)) return `unknown talent; try ${TALENTS.map((t) => t.id).join(", ")}`;
+      (platform.save.talents as Record<string, number>)[id] = Math.max(0, Math.min(talentMax(id), Math.floor(n)));
+      platform.persist();
+      if (game.scene.isActive("menu")) game.scene.getScene("menu").scene.restart();
+      return { ...platform.save.talents };
+    },
     unlockAll() { SW.unlock = true; if (game.scene.isActive("menu")) game.scene.getScene("menu").scene.restart(); return "all stages open (this session; save not changed)"; },
     god(on = true) { SW.god = on; if (playing()) (play().sim as any).god = on; return `god ${on}`; },
     state() {
@@ -63,7 +72,7 @@ export function installDebug(game: Phaser.Game) {
       const s = play().sim;
       return {
         stage: s.stageIndex + 1, status: s.status, time: +s.time.toFixed(1), hp: Math.round(s.hero.hp), hpMax: s.hero.hpMax, x: +s.feet(s.hero).x.toFixed(2),
-        level: s.level, xp: s.xp, abilities: s.abilities, kills: s.kills, runCoins: s.runCoins, enemies: s.enemiesAlive(), portal: s.portalOpen, revives: s.revivesUsed,
+        level: s.level, xp: s.xp, abilities: s.abilities, talents: s.talents, atk: +s.hero.atk.toFixed(1), kills: s.kills, runCoins: s.runCoins, enemies: s.enemiesAlive(), portal: s.portalOpen, revives: s.revivesUsed,
       };
     },
     async resetSave() { await platform.resetSave(); return "save reset"; },

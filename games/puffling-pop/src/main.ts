@@ -7,6 +7,7 @@ import { store } from "./game/save";
 import { sfx } from "./game/audio";
 import { BootScene, HomeScene, LevelsScene } from "./game/menus";
 import { PlayScene } from "./game/play";
+import { EditScene } from "./game/editor";
 import { LEVELS } from "./levels/levels";
 import { VERSION } from "./version";
 
@@ -42,7 +43,7 @@ async function main(): Promise<void> {
     backgroundColor: "#8fd3f4",
     scale: { mode: Phaser.Scale.NONE, width: w, height: h, zoom: 1 / dpr },
     banner: false,
-    scene: [BootScene, HomeScene, LevelsScene, PlayScene],
+    scene: [BootScene, HomeScene, LevelsScene, PlayScene, EditScene],
     input: { activePointers: 2 },
     fps: { target: 60 },
   });
@@ -101,7 +102,7 @@ async function main(): Promise<void> {
       unlockAll() { switches.unlock = true; if (game.scene.isActive("levels")) game.scene.getScene("levels").scene.restart(); return "all levels open for this session (save unchanged)"; },
       goto(n: number) {
         const lv = Math.max(1, Math.min(LEVELS.length, Math.floor(n)));
-        for (const k of ["home", "levels", "play"]) if (game.scene.isActive(k)) game.scene.stop(k);
+        for (const k of ["home", "levels", "play", "edit"]) if (game.scene.isActive(k)) game.scene.stop(k);
         game.scene.start("play", { level: lv });
         return `level ${lv}`;
       },
@@ -110,19 +111,28 @@ async function main(): Promise<void> {
       setCoins(n: number) { store.addCoins(Math.max(0, Math.floor(n)) - store.coins); store.save(); return store.coins; },
       resetSave() { store.reset(); return "save reset; reload to start fresh"; },
       next(colour: number | string) {
-        const names = ["red", "green", "blue", "yellow", "purple"];
+        const names = ["red", "green", "blue", "yellow", "purple", "rainbow"];
         const c = typeof colour === "string" ? names.indexOf(colour) : colour;
-        if (playActive() && c >= 0 && c < 5) play().setNext(c);
+        if (playActive() && c >= 0 && c <= 5) play().setNext(c);
       },
       shots(n: number) { if (playActive()) play().setShots(n); },
       state() {
         if (!playActive()) return null;
         const r = play().run;
-        return { level: r.def.id, seed: play().seedUsed, state: r.state, shotsLeft: r.shotsLeft, score: r.score, stars: r.stars(), pufflingsLeft: r.creaturesLeft, current: r.current, next: r.next };
+        return {
+          level: r.def.id, seed: play().seedUsed, state: r.state, shotsLeft: r.shotsLeft, score: r.score, stars: r.stars(),
+          pufflingsLeft: r.creaturesLeft, current: r.current, next: r.next,
+          rainbowLeft: r.boostLeft("rainbow"), longAimLeft: r.boostLeft("aim"), longAimShots: r.aimShots, fishShots: r.bonusTaken,
+        };
+      },
+      edit() {
+        for (const k of ["home", "levels", "play"]) if (game.scene.isActive(k)) game.scene.stop(k);
+        game.scene.start("edit");
+        return "level editor (also ?edit)";
       },
     };
     (window as unknown as { __bubble: typeof helper }).__bubble = helper;
-    console.log(`[puffling] Puffling Pop ${VERSION}. Console helper: __bubble (goto, win, lose, setCoins, unlockAll, resetSave, next, shots, state)`);
+    console.log(`[puffling] Puffling Pop ${VERSION}. Console helper: __bubble (goto, win, lose, setCoins, unlockAll, resetSave, next, shots, state, edit)`);
   }
 }
 

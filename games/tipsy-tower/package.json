@@ -1,6 +1,6 @@
 {
   "name": "tipsy-tower",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -40,7 +40,8 @@
       "level",
       "autoplay",
       "speed",
-      "bg"
+      "bg",
+      "edit"
     ]
   }
 }

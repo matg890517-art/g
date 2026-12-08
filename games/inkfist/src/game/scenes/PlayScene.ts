@@ -7,7 +7,7 @@ import { art, loadTheme, THEME_LAYERS } from "../art";
 import type { Fighter } from "../../core/sim";
 import { readInput } from "../controls";
 import { platform } from "../platform";
-import { SW } from "../switches";
+import { SW, runTalents } from "../switches";
 import { sfx } from "../audio";
 import { FONT } from "../ui";
 
@@ -40,6 +40,7 @@ export class PlayScene extends Phaser.Scene {
   private hitStop = 0;
   private slowT = 0; // real seconds of slow motion left (toss finisher)
   private seed = 1;
+  private weatherT = 0;
 
   constructor() {
     super("play");
@@ -61,7 +62,7 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     this.seed = SW.seed ?? Math.floor(Math.random() * 1e9);
-    this.sim = new Sim(this.stageIndex, { seed: this.seed, god: SW.god });
+    this.sim = new Sim(this.stageIndex, { seed: this.seed, god: SW.god, talents: runTalents() });
     this.bot = SW.autoplay ? new Bot() : null;
     this.paused = false;
     this.paidRevives = 0;
@@ -75,11 +76,13 @@ export class PlayScene extends Phaser.Scene {
     this.handImgs.clear();
     this.pickImgs = [];
     const theme = this.sim.stage.theme;
+    const look = this.sim.stage.look;
+    const hex = (s: string) => parseInt(s.replace("#", ""), 16);
     const painted = !SW.flat && THEME_LAYERS[theme].every((k) => this.textures.exists(k));
-    this.cameras.main.setBackgroundColor(SW.flat ? COL.paper : THEMES[theme]?.sky ?? COL.paper);
+    this.cameras.main.setBackgroundColor(SW.flat ? COL.paper : look?.sky ? hex(look.sky) : THEMES[theme]?.sky ?? COL.paper);
     if (painted) {
       this.cameras.main.setBackgroundColor("rgba(0,0,0,0)");
-      this.scene.launch("bg", { theme, camera: this.cameras.main, groundFrac: () => this.groundFrac() });
+      this.scene.launch("bg", { theme, camera: this.cameras.main, groundFrac: () => this.groundFrac(), tint: look?.tint?.map(hex) });
       this.scene.moveBelow("play", "bg");
     } else this.cameras.main.transparent = false;
 
@@ -421,6 +424,8 @@ export class PlayScene extends Phaser.Scene {
       fx.fillCircle(X(p.x), Y(p.y), p.size * a + 1);
     }
     this.particles = this.particles.filter((p) => p.life < p.max);
+    this.weatherT += pdt;
+    this.drawWeather(fx);
     for (const f of this.floats) {
       f.life += pdt;
       f.t.y += f.vy * pdt;
@@ -428,6 +433,45 @@ export class PlayScene extends Phaser.Scene {
       f.t.setAlpha(Math.max(0, 1 - Math.max(0, f.life - 0.5) / 0.4));
     }
     this.floats = this.floats.filter((f) => { if (f.life > 0.9) { f.t.destroy(); return false; } return true; });
+  }
+
+  /** Rain, snow or fireflies over the visible part of the stage (skipped with ?bg=flat). Freezes while paused. */
+  private drawWeather(fx: Phaser.GameObjects.Graphics) {
+    const kind = this.sim.stage.look?.weather;
+    if (!kind || SW.flat) return;
+    const v = this.cameras.main.worldView;
+    const t = this.weatherT;
+    const rnd = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+    const wrap = (a: number, m: number) => ((a % m) + m) % m;
+    const H = v.height, W = v.width;
+    if (kind === "rain") {
+      const len = H * 0.04, sp = H * 1.4;
+      fx.lineStyle(Math.max(1.5, H * 0.0028), 0x4f5f6c, 0.32);
+      for (let i = 0; i < 70; i++) {
+        const y = v.y + wrap(rnd(i + 7) * (H + len) + t * sp * (0.85 + 0.3 * rnd(i + 3)), H + len) - len;
+        const x = v.x + wrap(rnd(i) * W - (y - v.y) * 0.18, W);
+        fx.lineBetween(x, y, x - len * 0.18, y - len);
+      }
+    } else if (kind === "snow") {
+      for (let i = 0; i < 60; i++) {
+        const r = H * (0.0035 + 0.004 * rnd(i + 11));
+        const y = v.y + wrap(rnd(i + 5) * H + t * H * (0.08 + 0.06 * rnd(i + 2)), H + 10) - 5;
+        const x = v.x + wrap(rnd(i) * W + Math.sin(t * 0.9 + i) * H * 0.03 - t * H * 0.02, W);
+        fx.fillStyle(0xffffff, 0.85);
+        fx.fillCircle(x, y, r);
+      }
+    } else if (kind === "fireflies") {
+      for (let i = 0; i < 24; i++) {
+        const x = v.x + wrap(rnd(i) * W + Math.sin(t * 0.35 + i * 1.7) * H * 0.08 + t * H * 0.01, W);
+        const y = v.y + H * (0.25 + 0.55 * rnd(i + 9)) + Math.cos(t * 0.5 + i) * H * 0.04;
+        const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * (1.5 + rnd(i + 4)) + i * 2.3));
+        const r = H * 0.004;
+        fx.fillStyle(0xffe28a, 0.16 * a);
+        fx.fillCircle(x, y, r * 4);
+        fx.fillStyle(0xfff3c4, 0.9 * a);
+        fx.fillCircle(x, y, r);
+      }
+    }
   }
 
   // ---------------------------------------------------------------- painted props, held items, pickups

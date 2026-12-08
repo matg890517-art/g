@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /*
- * release.mjs — after `vite build`, makes the three hand-over zips in release/ and runs the checks:
+ * release.mjs — after `vite build`, makes the two hand-over zips in release/ and runs the checks:
  *   <slug>-<version>-darehop.zip   the build for DareHop (index.html at the root)
- *   <slug>-<version>-testlink.zip  the same build without the SDK line (playable anywhere, local saves)
  *   <slug>-<version>-source.zip    the source without node_modules, dist and release
  * `npm run release` = build + npm test + this script. Fails if the 6 checks don't pass.
  */
@@ -38,11 +37,6 @@ const dh = zipOf(distFiles, join(root, "dist"));
 const dhName = `release/${slug}-${ver}-darehop.zip`;
 writeFileSync(dhName, dh);
 
-const enc = new TextEncoder(), dec = new TextDecoder();
-const test = zipOf(distFiles, join(root, "dist"), (r, b) =>
-  r === "index.html" ? enc.encode(dec.decode(b).replace(/\s*<script[^>]+src=["']\/__darehop\/sdk(?:-v\d+)?\.js["'][^>]*><\/script>/i, "")) : b);
-writeFileSync(`release/${slug}-${ver}-testlink.zip`, test);
-
 const SKIP_DIRS = new Set(["node_modules", "dist", "release", ".git", ".vite", "test-results"]);
 const src = zipOf(walk(root, (rel, n) => SKIP_DIRS.has(n) || n === ".DS_Store"), root);
 writeFileSync(`release/${slug}-${ver}-source.zip`, src);
@@ -55,5 +49,5 @@ for (const r of res) {
 const passed = res.filter((r) => r.status !== "fail").length;
 const form = formProblems(manifest);
 console.log(`\n${passed}/6 DareHop checks passed · form ${form.length ? "has problems" : "OK"} · cover ${res.cover ?? "none"}`);
-console.log(`release/: ${slug}-${ver}-darehop.zip (${(dh.length / 1024).toFixed(0)} KB), -testlink.zip, -source.zip (${(src.length / 1024).toFixed(0)} KB)`);
+console.log(`release/: ${slug}-${ver}-darehop.zip (${(dh.length / 1024).toFixed(0)} KB), -source.zip (${(src.length / 1024).toFixed(0)} KB)`);
 if (passed !== 6) process.exit(1);

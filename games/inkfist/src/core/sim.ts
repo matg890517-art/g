@@ -4,7 +4,7 @@
  */
 import * as pl from "planck";
 import { Rng } from "./rng";
-import { ABILITIES, ATTACKS, ENEMIES, HERO, PROPS, STAGES, type AbilityDef, type AttackDef, type EnemyDef, type PropDef, type StageDef } from "./data";
+import { ABILITIES, ATTACKS, ENEMIES, HERO, PROPS, STAGES, TALENTS, type AbilityDef, type AttackDef, type EnemyDef, type PropDef, type StageDef, type TalentLevels } from "./data";
 import { ATTACK_POSE, POSE, copyPose, idlePose, joints, mixPose, relaxedPose, runPose, type Pose } from "./pose";
 
 export const DT = 1 / 60;
@@ -117,7 +117,7 @@ export type SimEvent =
 
 export type Status = "play" | "cards" | "dying" | "dead" | "won" | "lost";
 
-export interface SimOptions { seed?: number; god?: boolean }
+export interface SimOptions { seed?: number; god?: boolean; talents?: TalentLevels }
 
 interface Lock { wave: number; left: pl.Body; right: pl.Body; lx: number; rx: number }
 
@@ -159,6 +159,11 @@ export class Sim {
   bossId = -1;
   /** An enemy is close to the hero (hero takes a fighting stance). */
   heroNear = false;
+  /** Talent levels this run started with (bought in the menu). */
+  readonly talents: TalentLevels;
+  /** Kit healing multiplier and block chance from talents. */
+  kitMul = 1;
+  talentBlock = 0;
 
   private nextId = 1;
   private prevInput: Input = { ...NO_INPUT };
@@ -174,6 +179,8 @@ export class Sim {
     this.portalX = this.stage.length - 3;
     this.buildTerrain();
     this.hero = this.makeFighter("hero", 2, null);
+    this.talents = { ...(opts.talents ?? {}) };
+    this.applyTalents();
     for (const p of this.stage.props) this.makeProp(p.type, p.x, (p.y ?? this.groundAt(p.x)) + PROPS[p.type].h / 2 + 0.01);
     this.waveFired = this.stage.waves.map(() => false);
     this.waveCleared = this.stage.waves.map(() => false);
@@ -182,6 +189,21 @@ export class Sim {
   }
 
   // ---------------------------------------------------------------- setup
+
+  /** Talents: more max health, more damage (all hero attacks and throws), stronger kits, a chance to block. */
+  private applyTalents() {
+    const lv = (id: string) => {
+      const t = TALENTS.find((x) => x.id === id)!;
+      const n = Math.floor(Number((this.talents as Record<string, number>)[id]) || 0);
+      return Math.max(0, Math.min(t.costs.length, n)) * t.value;
+    };
+    const h = this.hero;
+    h.hpMax = Math.round(HERO.hp * (1 + lv("health")));
+    h.hp = h.hpMax;
+    h.atk = HERO.atk * (1 + lv("power"));
+    this.kitMul = 1 + lv("healing");
+    this.talentBlock = lv("block");
+  }
 
   private buildTerrain() {
     const ground = this.world.createBody({ type: "static" });
@@ -435,12 +457,22 @@ export class Sim {
     else h.attackBuffer = Math.max(0, h.attackBuffer - DT);
     if (!h.alive || h.state === "down" || h.state === "getup") return;
     if (h.state === "toss") { this.stepToss(h); return; }
+    // safety: never leave a lifted enemy frozen in the air if the toss was cut short
+    const lifted = h.tossTarget;
+    if (lifted && lifted.heldBy === h) {
+      lifted.heldBy = null;
+      lifted.ragdoll?.torso.setDynamic();
+      lifted.ragdoll?.torso.resetMassData();
+      h.tossTarget = null;
+    }
     const v = h.body.getLinearVelocity();
     const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     const canAct = h.stun <= 0 && !h.attack;
 
     if (pressed("grab") && h.stun <= 0 && (!h.attack || h.attack.kind !== "swing")) {
       if (h.attack && h.attack.t < h.attack.dur * 0.5) { /* finish first */ } else this.heroGrab();
+      // a toss that starts this frame owns the hero: a buffered attack must not cut it short
+      if ((h.state as string) === "toss") { h.attackBuffer = 0; return; }
     }
 
     if (canAct && h.attackBuffer > 0) {
@@ -786,7 +818,7 @@ export class Sim {
     let blocked = false;
     if (t.team === "hero") {
       if (t.invuln > 0 || t.state === "toss") return;
-      const chance = Math.min(0.45, HERO_MOD.guardup * this.stacks("guardup"));
+      const chance = Math.min(0.45, HERO_MOD.guardup * this.stacks("guardup") + this.talentBlock);
       if (chance > 0 && this.rng.chance(chance)) {
         this.events.push({ t: "hit", x: tp.x, y: tp.y + 1.5, amount: 0, team: "hero", blocked: true, big: false });
         t.invuln = 0.2;
@@ -825,6 +857,10 @@ export class Sim {
       t.body.setLinearVelocity({ x: v.x + src.push[0] * 0.2, y: v.y });
     } else if (src.knockdown && t.hp > 0) {
       this.knockDown(t, src.push[0], src.push[1]);
+    } else if (t.team === "enemy" && t.def?.armor) {
+      // armored: ordinary hits don't flinch it, they only nudge it
+      const v = t.body.getLinearVelocity();
+      t.body.setLinearVelocity({ x: v.x + src.push[0] * 0.25, y: v.y });
     } else if (t.team === "enemy" && t.attack && t.attack.t > t.attack.dur * t.attack.def.hit * 0.45) {
       // committed: the enemy finishes its swing (trade hits)
       const v = t.body.getLinearVelocity();
@@ -1303,7 +1339,7 @@ export class Sim {
       }
       if (p.kind === "kit" && h.alive && !h.ragdoll && Math.abs(hp.x - p.x) < 0.75 && p.y - hp.y < 1.8 && p.y - hp.y > -0.5 && p.t > 0.3) {
         p.done = true;
-        const amount = Math.round(h.hpMax * p.value);
+        const amount = Math.round(h.hpMax * p.value * this.kitMul);
         h.hp = Math.min(h.hpMax, h.hp + amount);
         this.events.push({ t: "kit", x: p.x, y: p.y, amount });
       }

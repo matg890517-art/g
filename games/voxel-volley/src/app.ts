@@ -39,7 +39,7 @@ type Screen = "home" | "missions" | "hangar" | "battle";
 const FUEL_SEGS = 8;
 
 const SHELL_ICON: Record<ShellKind, string> = { shell: "crosshair", rocket: "rocket", cluster: "cluster" };
-const SHELL_COLOR: Record<ShellKind, BtnColor> = { shell: "orange", rocket: "purple", cluster: "blue" };
+const SHELL_COLOR: Record<ShellKind, BtnColor> = { shell: "orange", rocket: "yellow", cluster: "purple" };
 const UPGRADE_ICON: Record<UpgradeId, string> = { armor: "armor", damage: "firepower", fuel: "fuel" };
 const THEME_COLOR: Record<string, BtnColor> = { meadow: "green", canyon: "orange", snow: "blue", ember: "purple", autumn: "red", marsh: "yellow", crystal: "white" };
 /** Skin previews: the painted green tank re-tinted with CSS filters (the 3D Hangar tank shows the real colours). */
@@ -206,7 +206,7 @@ export class App {
     const menu = el("div", "menu");
     const next = Math.min(this.reached(), MISSION_COUNT);
     const m = MISSIONS[next - 1];
-    menu.insertAdjacentHTML("beforeend", img("branding/logo.svg", "logo"));
+    menu.insertAdjacentHTML("beforeend", img("branding/logo.png", "logo"));
     menu.append(btn(`<span class="row1">${icon("play")}PLAY</span><span class="mission">Mission ${m.n} · ${m.name}</span>`, "green", "cta", () => this.startMission(next), "play"));
     const row = el("div", "row");
     row.append(btn(`${icon("missions")}Missions`, "blue", "wide", () => this.showMissions()), btn(`${icon("wrench")}Hangar`, "orange", "wide", () => this.showHangar()));
@@ -338,7 +338,9 @@ export class App {
       btn(`${icon("wrench")}Upgrades`, tab === "upgrades" ? "yellow" : "blue", "tab", () => this.showHangar("upgrades")),
       btn(`${icon("paintbrush")}Skins`, tab === "skins" ? "yellow" : "blue", "tab", () => this.showHangar("skins")),
     );
-    const panel = el("div", "p-up-panel");
+    // Hangar design: a navy frame around the cream list.
+    const panel = el("div", "p-navy-panel hframe");
+    const inner = el("div", "p-up-panel");
     const list = el("div", "list");
     if (tab === "upgrades") {
       for (const id of Object.keys(UPGRADE_INFO) as UpgradeId[]) {
@@ -350,7 +352,7 @@ export class App {
           el("div", "info", `<div class="t">${info.name} · Lv ${lvl}</div>${levelTrack(lvl, UPGRADE_MAX)}`),
         );
         const cost = upgradeCost(lvl);
-        if (lvl >= UPGRADE_MAX) row.append(btn("MAX", "navy", "price", () => {}, "price dis"));
+        if (lvl >= UPGRADE_MAX) row.append(btn("MAX", "navy", "compact", () => {}, "price dis"));
         else {
           const b = btn(`${coinIcon()}${fmt(cost)}`, "green", "price", () => {
             if (!this.save.spend(cost)) return this.showCoins(true);
@@ -404,7 +406,8 @@ export class App {
       }
       list.append(grid);
     }
-    panel.append(list);
+    inner.append(list);
+    panel.append(inner);
     wrap.append(tabs, panel);
     s.append(top, wrap);
     this.layer.append(s);
@@ -460,18 +463,19 @@ export class App {
     const pc = healthCard("player", "You");
     const ec = healthCard("enemy", b.enemy.name);
     const mid = el("div", "hud-mid");
-    const label = el("div", "pill p-pill-short mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
-    const wind = el("div", "pill p-pill-short wind-pill", `<span class="txt"><span class="wl">Wind</span>${icon("wind")}<span class="wv">0</span></span>`);
+    // HUD design A: yellow-rim Mission pill, blue-rim Wind pill under it.
+    const label = el("div", "pill p-pill-wide mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
+    const wind = el("div", "pill p-pill-blue wind-pill", `<span class="txt"><span class="wl">Wind</span>${icon("wind")}<span class="wv">0</span></span>`);
     if (!b.mission.wind) wind.style.display = "none";
     mid.append(label, wind);
     const pause = iconBtn("pause", "yellow", () => this.showPause(), "pause");
     top.append(pc, mid, ec, pause);
 
+    // Bottom controls are one flat grid (laid out per orientation in styles.css):
+    // fuel, drive left/right, angle, hint, rocket, cluster, fire.
     const bottom = el("div", "hud-bottom");
-    const drive = el("div", "drive lockable");
-    const dbtns = el("div", "btns");
     const mkDrive = (name: string, dir: number) => {
-      const bt = btn(icon(name), "green", "wide", () => {});
+      const bt = btn(icon(name), "green", "square", () => {}, `drive lockable ${dir < 0 ? "dl" : "dr"}`);
       const start = (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
@@ -487,16 +491,12 @@ export class App {
       bt.addEventListener("pointercancel", stop);
       return bt;
     };
-    dbtns.append(mkDrive("drive_left", -1), mkDrive("drive_right", 1));
-    const fuel = el("div", "pill p-pill-short fuel-pill", `<span class="txt">FUEL</span><div class="fuelbar">${"<i></i>".repeat(FUEL_SEGS)}</div>`);
+    const fuel = el("div", "pill p-pill-short fuel-pill", `${icon("fuel", "can")}<span class="txt">FUEL</span><div class="fuelbar p-track">${"<i></i>".repeat(FUEL_SEGS)}</div>`);
     const fuelMeter = fuel.querySelector(".fuelbar") as HTMLElement;
-    drive.append(fuel, dbtns);
 
-    const aim = el("div", "pill p-pill-short angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
-    const weapons = el("div", "weapons lockable");
-    const hint = btn(`${icon("hint_bulb")}Hint`, "blue", "square", () => this.useHint(), "wbtn col hintbtn");
+    const aim = el("div", "pill p-pill-wide angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
+    const hint = btn(`${icon("hint_bulb")}Hint`, "blue", "compact", () => this.useHint(), "hintbtn lockable");
     hint.insertAdjacentHTML("beforeend", badge("FREE", "hb tag"));
-    weapons.append(hint);
     const wb: Record<string, HTMLButtonElement> = {};
     for (const k of ["rocket", "cluster"] as ShellKind[]) {
       const bt = btn(
@@ -509,15 +509,13 @@ export class App {
           b.arm(k);
           this.sfx.click();
         },
-        "wbtn col",
+        `wbtn col lockable w-${k}`,
       );
       bt.insertAdjacentHTML("beforeend", badge("", "cd"));
       wb[k] = bt;
-      weapons.append(bt);
     }
-    const fire = btn(`${icon("crosshair")}FIRE`, "orange", "square", () => this.fire(), "firebtn col");
-    weapons.append(fire);
-    bottom.append(drive, aim, weapons);
+    const fire = btn(`${icon("crosshair")}FIRE`, "orange", "cta", () => this.fire(), "firebtn lockable");
+    bottom.append(fuel, mkDrive("drive_left", -1), mkDrive("drive_right", 1), aim, hint, wb.rocket, wb.cluster, fire);
     hud.append(top, bottom);
     this.layer.append(hud);
     this.hud = {
@@ -700,7 +698,7 @@ export class App {
   }
 
   private ribbon(text: string, bad = false): HTMLElement {
-    return el("div", "ribbon" + (bad ? " bad" : ""), `${img("panels/victory_banner.svg")}<span class="txt">${text}</span>`);
+    return el("div", "ribbon" + (bad ? " bad" : ""), `${img("panels/victory_banner.png")}<span class="txt">${text}</span>`);
   }
 
   private closePopups() {
