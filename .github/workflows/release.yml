@@ -1,0 +1,40 @@
+name: Game release (DareHop zip)
+
+# Push a tag named <game>@<version>, e.g.  git tag stretchbug@1.3.10 && git push origin stretchbug@1.3.10
+on:
+  push:
+    tags: ['*@*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read game and version from the tag
+        id: tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          GAME="${TAG%@*}"; VERSION="${TAG#*@}"
+          test -f "games/$GAME/package.json" || { echo "::error::no games/$GAME"; exit 1; }
+          PKG_VERSION=$(node -p "require('./games/$GAME/package.json').version")
+          test "$PKG_VERSION" = "$VERSION" || { echo "::error::tag says $VERSION but games/$GAME/package.json says $PKG_VERSION"; exit 1; }
+          echo "game=$GAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # tests → DareHop build → upload zip → DareHop's 6 build checks (fails the release if any check fails)
+      - run: pnpm run release
+        working-directory: games/${{ steps.tag.outputs.game }}
+      - name: Attach the zip to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="games/${{ steps.tag.outputs.game }}/release/${{ steps.tag.outputs.game }}-${{ steps.tag.outputs.version }}-darehop.zip"
+          gh release create "$GITHUB_REF_NAME" "$ZIP" --title "$GITHUB_REF_NAME" --notes "DareHop upload zip for ${{ steps.tag.outputs.game }} ${{ steps.tag.outputs.version }}. Passed tests and DareHop's 6 build checks."

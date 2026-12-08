@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DareHop games — test site</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>DareHop games</h1>
+    <span class="sub">Test builds (no DareHop SDK: saves stay in this browser)</span>
+  </header>
+  <main id="grid" class="grid"></main>
+  <footer id="foot" class="foot"></footer>
+
+  <script>
+    const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
+      const grid = document.getElementById('grid');
+      if (!data.games.length) { grid.outerHTML = '<p class="empty">No games yet.</p>'; return; }
+      grid.innerHTML = data.games.map((g) => `
+        <article class="card">
+          <a class="cover" href="play.html?g=${encodeURIComponent(g.slug)}" style="${g.cover ? `background-image:url('${esc(g.cover)}')` : ''}" aria-label="Play ${esc(g.title)}"></a>
+          <div class="body">
+            <h2>${esc(g.title)}</h2>
+            <div class="meta">${esc(g.version)} · ${esc(g.category)} · ${mb(g.transferBytes)} per load</div>
+            <div class="short">${esc(g.short)}</div>
+            <div class="actions">
+              <a class="btn primary" href="play.html?g=${encodeURIComponent(g.slug)}">Play</a>
+              <a class="btn" href="games/${encodeURIComponent(g.slug)}/" target="_blank" rel="noopener">Full screen</a>
+            </div>
+          </div>
+        </article>`).join('');
+
+      let month = 0;
+      try { month = Number(localStorage.getItem('portal:traffic:' + new Date().toISOString().slice(0, 7)) || 0); } catch {}
+      document.getElementById('foot').textContent =
+        `${data.games.length} games · site ${mb(data.siteBytes)} · built ${new Date(data.builtAt).toLocaleString()} · ` +
+        `this browser downloaded ${mb(month)} from this site this month`;
+    }).catch(() => {
+      document.getElementById('grid').outerHTML = '<p class="empty">games.json is missing: run <code>pnpm site</code>.</p>';
+    });
+  </script>
+</body>
+</html>

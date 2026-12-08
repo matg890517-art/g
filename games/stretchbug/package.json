@@ -1,0 +1,41 @@
+{
+  "name": "stretchbug",
+  "version": "1.3.9",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "package": "node tools/package.mjs",
+    "checks": "tsx tools/darehop-checks.ts",
+    "release": "npm run test && npm run build && npm run package && npm run checks",
+    "build:pages": "vite build --mode pages"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "phaser": "^4.2.1"
+  },
+  "darehop": {
+    "title": "Stretchbug",
+    "short": "Slide the bug until it stops. Fill every floor cell to win 100 garden puzzles.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "bg"
+    ]
+  }
+}

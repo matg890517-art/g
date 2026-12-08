@@ -1,0 +1,772 @@
+[
+ {
+  "id": 11,
+  "pack": 2,
+  "rows": [
+   "######",
+   "###..#",
+   "##...#",
+   "##.S.#",
+   "#....#",
+   "######"
+  ],
+  "shortest": 8,
+  "solution": [
+   "D",
+   "R",
+   "U",
+   "L",
+   "D",
+   "L",
+   "D",
+   "L"
+  ],
+  "score": 5.202471989593556,
+  "stats": {
+   "shortest": 8,
+   "pWin": 0.125,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.7837837837837838,
+   "states": 37,
+   "floor": 12,
+   "decisions": 2,
+   "trapDepth": 8,
+   "lines": 1
+  }
+ },
+ {
+  "id": 12,
+  "pack": 2,
+  "rows": [
+   "######",
+   "#...##",
+   "#.#..#",
+   "#...S#",
+   "#..###",
+   "######"
+  ],
+  "shortest": 8,
+  "solution": [
+   "U",
+   "L",
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "R"
+  ],
+  "score": 5.261647993062369,
+  "stats": {
+   "shortest": 8,
+   "pWin": 0.25,
+   "trapFirst": 1,
+   "firstMoves": 2,
+   "deadFrac": 0.6190476190476191,
+   "states": 21,
+   "floor": 12,
+   "decisions": 2,
+   "trapDepth": 9,
+   "lines": 1
+  }
+ },
+ {
+  "id": 13,
+  "pack": 2,
+  "rows": [
+   "######",
+   "##..##",
+   "#...##",
+   "#.#.S#",
+   "#....#",
+   "######"
+  ],
+  "shortest": 7,
+  "solution": [
+   "L",
+   "U",
+   "L",
+   "D",
+   "L",
+   "D",
+   "R"
+  ],
+  "score": 6.06164799306237,
+  "stats": {
+   "shortest": 7,
+   "pWin": 0.25,
+   "trapFirst": 1,
+   "firstMoves": 2,
+   "deadFrac": 0.6666666666666666,
+   "states": 21,
+   "floor": 12,
+   "decisions": 2,
+   "trapDepth": 12,
+   "lines": 1
+  }
+ },
+ {
+  "id": 14,
+  "pack": 2,
+  "rows": [
+   "######",
+   "#....#",
+   "#.S..#",
+   "#....#",
+   "##...#",
+   "######"
+  ],
+  "shortest": 7,
+  "solution": [
+   "R",
+   "U",
+   "L",
+   "D",
+   "R",
+   "D",
+   "L"
+  ],
+  "score": 6.5824719895935555,
+  "stats": {
+   "shortest": 7,
+   "pWin": 0.125,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.86,
+   "states": 50,
+   "floor": 15,
+   "decisions": 2,
+   "trapDepth": 14,
+   "lines": 1
+  }
+ },
+ {
+  "id": 15,
+  "pack": 2,
+  "rows": [
+   "#######",
+   "#....##",
+   "#.S...#",
+   "#...###",
+   "#..####",
+   "#######"
+  ],
+  "shortest": 10,
+  "solution": [
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "R",
+   "U",
+   "R",
+   "D",
+   "R"
+  ],
+  "score": 7.539614846736413,
+  "stats": {
+   "shortest": 10,
+   "pWin": 0.125,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.7872340425531915,
+   "states": 47,
+   "floor": 14,
+   "decisions": 2,
+   "trapDepth": 16,
+   "lines": 1
+  }
+ },
+ {
+  "id": 16,
+  "pack": 2,
+  "rows": [
+   "#######",
+   "#.....#",
+   "#...#.#",
+   "#..S..#",
+   "##...##",
+   "#######"
+  ],
+  "shortest": 9,
+  "solution": [
+   "U",
+   "R",
+   "D",
+   "L",
+   "D",
+   "L",
+   "U",
+   "L",
+   "D"
+  ],
+  "score": 8.037766107240614,
+  "stats": {
+   "shortest": 9,
+   "pWin": 0.125,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8301886792452831,
+   "states": 53,
+   "floor": 17,
+   "decisions": 2,
+   "trapDepth": 19,
+   "lines": 1
+  }
+ },
+ {
+  "id": 17,
+  "pack": 2,
+  "rows": [
+   "######",
+   "#...##",
+   "#.#.##",
+   "#....#",
+   "##.S.#",
+   "#....#",
+   "######"
+  ],
+  "shortest": 9,
+  "solution": [
+   "L",
+   "U",
+   "L",
+   "U",
+   "R",
+   "D",
+   "R",
+   "D",
+   "L"
+  ],
+  "score": 8.77829598612474,
+  "stats": {
+   "shortest": 9,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.7954545454545454,
+   "states": 44,
+   "floor": 16,
+   "decisions": 3,
+   "trapDepth": 17,
+   "lines": 1
+  }
+ },
+ {
+  "id": 18,
+  "pack": 2,
+  "rows": [
+   "#######",
+   "##.####",
+   "#.....#",
+   "#.S.#.#",
+   "#.....#",
+   "#######"
+  ],
+  "shortest": 8,
+  "solution": [
+   "R",
+   "U",
+   "R",
+   "D",
+   "L",
+   "U",
+   "R",
+   "U"
+  ],
+  "score": 9.103295986124738,
+  "stats": {
+   "shortest": 8,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8181818181818182,
+   "states": 44,
+   "floor": 15,
+   "decisions": 3,
+   "trapDepth": 18,
+   "lines": 1
+  }
+ },
+ {
+  "id": 19,
+  "pack": 2,
+  "rows": [
+   "######",
+   "##...#",
+   "#..#.#",
+   "##...#",
+   "##.S.#",
+   "##...#",
+   "######"
+  ],
+  "shortest": 8,
+  "solution": [
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "L",
+   "D",
+   "L"
+  ],
+  "score": 9.103295986124738,
+  "stats": {
+   "shortest": 8,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8461538461538461,
+   "states": 52,
+   "floor": 15,
+   "decisions": 3,
+   "trapDepth": 18,
+   "lines": 1
+  }
+ },
+ {
+  "id": 20,
+  "pack": 2,
+  "rows": [
+   "######",
+   "#....#",
+   "#.#..#",
+   "#....#",
+   "#.S..#",
+   "#...##",
+   "######"
+  ],
+  "shortest": 10,
+  "solution": [
+   "U",
+   "R",
+   "D",
+   "L",
+   "D",
+   "L",
+   "U",
+   "R",
+   "D",
+   "L"
+  ],
+  "score": 9.849962652791406,
+  "stats": {
+   "shortest": 10,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8484848484848485,
+   "states": 66,
+   "floor": 18,
+   "decisions": 3,
+   "trapDepth": 21,
+   "lines": 1
+  }
+ },
+ {
+  "id": 21,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "###...#",
+   "###.S.#",
+   "#.....#",
+   "#..#..#",
+   "##...##",
+   "#######"
+  ],
+  "shortest": 11,
+  "solution": [
+   "L",
+   "U",
+   "R",
+   "D",
+   "L",
+   "U",
+   "L",
+   "D",
+   "R",
+   "D",
+   "R"
+  ],
+  "score": 10.748659562850547,
+  "stats": {
+   "shortest": 11,
+   "pWin": 0.1875,
+   "trapFirst": 2,
+   "firstMoves": 4,
+   "deadFrac": 0.7478260869565218,
+   "states": 115,
+   "floor": 18,
+   "decisions": 3,
+   "trapDepth": 26,
+   "lines": 3
+  }
+ },
+ {
+  "id": 22,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#...###",
+   "#.S..##",
+   "#....##",
+   "#.##..#",
+   "#.....#",
+   "#######"
+  ],
+  "shortest": 10,
+  "solution": [
+   "D",
+   "R",
+   "U",
+   "L",
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "L"
+  ],
+  "score": 10.833432939563586,
+  "stats": {
+   "shortest": 10,
+   "pWin": 0.125,
+   "trapFirst": 2,
+   "firstMoves": 4,
+   "deadFrac": 0.81,
+   "states": 100,
+   "floor": 19,
+   "decisions": 3,
+   "trapDepth": 26,
+   "lines": 2
+  }
+ },
+ {
+  "id": 23,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#....##",
+   "#.#..##",
+   "#.#...#",
+   "#...S.#",
+   "##....#",
+   "#######"
+  ],
+  "shortest": 12,
+  "solution": [
+   "D",
+   "R",
+   "U",
+   "L",
+   "D",
+   "L",
+   "U",
+   "L",
+   "U",
+   "R",
+   "D",
+   "L"
+  ],
+  "score": 10.983295986124741,
+  "stats": {
+   "shortest": 12,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8736842105263158,
+   "states": 95,
+   "floor": 20,
+   "decisions": 3,
+   "trapDepth": 25,
+   "lines": 1
+  }
+ },
+ {
+  "id": 24,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#....##",
+   "#..S..#",
+   "#.....#",
+   "#..##.#",
+   "##....#",
+   "#######"
+  ],
+  "shortest": 10,
+  "solution": [
+   "L",
+   "U",
+   "R",
+   "D",
+   "L",
+   "D",
+   "R",
+   "D",
+   "R",
+   "U"
+  ],
+  "score": 11.074724557553312,
+  "stats": {
+   "shortest": 10,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.9122807017543859,
+   "states": 114,
+   "floor": 21,
+   "decisions": 3,
+   "trapDepth": 26,
+   "lines": 1
+  }
+ },
+ {
+  "id": 25,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#....##",
+   "#.#...#",
+   "#...#.#",
+   "#.S...#",
+   "#...###",
+   "#######"
+  ],
+  "shortest": 11,
+  "solution": [
+   "U",
+   "R",
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "R",
+   "U",
+   "L",
+   "U"
+  ],
+  "score": 11.34267798872635,
+  "stats": {
+   "shortest": 11,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8303571428571429,
+   "states": 112,
+   "floor": 20,
+   "decisions": 3,
+   "trapDepth": 27,
+   "lines": 2
+  }
+ },
+ {
+  "id": 26,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "##...##",
+   "#..#.##",
+   "#.....#",
+   "#.S.#.#",
+   "#.....#",
+   "#######"
+  ],
+  "shortest": 11,
+  "solution": [
+   "R",
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "L",
+   "U",
+   "L",
+   "D",
+   "L"
+  ],
+  "score": 11.396150226048398,
+  "stats": {
+   "shortest": 11,
+   "pWin": 0.09375,
+   "trapFirst": 2,
+   "firstMoves": 4,
+   "deadFrac": 0.7391304347826086,
+   "states": 115,
+   "floor": 20,
+   "decisions": 3,
+   "trapDepth": 28,
+   "lines": 3
+  }
+ },
+ {
+  "id": 27,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#....##",
+   "#.S...#",
+   "#...#.#",
+   "##....#",
+   "####..#",
+   "#######"
+  ],
+  "shortest": 12,
+  "solution": [
+   "U",
+   "L",
+   "D",
+   "R",
+   "U",
+   "R",
+   "D",
+   "R",
+   "D",
+   "L",
+   "U",
+   "L"
+  ],
+  "score": 11.981190722966845,
+  "stats": {
+   "shortest": 12,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8878504672897196,
+   "states": 107,
+   "floor": 19,
+   "decisions": 3,
+   "trapDepth": 28,
+   "lines": 1
+  }
+ },
+ {
+  "id": 28,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#....##",
+   "#..#..#",
+   "##....#",
+   "#...S.#",
+   "#.#...#",
+   "#######"
+  ],
+  "shortest": 14,
+  "solution": [
+   "R",
+   "D",
+   "L",
+   "U",
+   "R",
+   "U",
+   "L",
+   "U",
+   "L",
+   "D",
+   "R",
+   "D",
+   "L",
+   "D"
+  ],
+  "score": 12.20329598612474,
+  "stats": {
+   "shortest": 14,
+   "pWin": 0.0625,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8793103448275862,
+   "states": 116,
+   "floor": 21,
+   "decisions": 3,
+   "trapDepth": 29,
+   "lines": 1
+  }
+ },
+ {
+  "id": 29,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#.....#",
+   "#...S.#",
+   "#.#...#",
+   "#...#.#",
+   "###...#",
+   "#######"
+  ],
+  "shortest": 11,
+  "solution": [
+   "D",
+   "L",
+   "U",
+   "R",
+   "D",
+   "L",
+   "U",
+   "L",
+   "U",
+   "R",
+   "D"
+  ],
+  "score": 12.710376410053232,
+  "stats": {
+   "shortest": 11,
+   "pWin": 0.09375,
+   "trapFirst": 2,
+   "firstMoves": 4,
+   "deadFrac": 0.78125,
+   "states": 96,
+   "floor": 21,
+   "decisions": 4,
+   "trapDepth": 29,
+   "lines": 2
+  }
+ },
+ {
+  "id": 30,
+  "pack": 3,
+  "rows": [
+   "#######",
+   "#.....#",
+   "#.S.#.#",
+   "#.....#",
+   "##.#..#",
+   "##....#",
+   "#######"
+  ],
+  "shortest": 11,
+  "solution": [
+   "R",
+   "D",
+   "R",
+   "U",
+   "L",
+   "D",
+   "R",
+   "D",
+   "R",
+   "U",
+   "L"
+  ],
+  "score": 13.272691411227353,
+  "stats": {
+   "shortest": 11,
+   "pWin": 0.03125,
+   "trapFirst": 3,
+   "firstMoves": 4,
+   "deadFrac": 0.8625,
+   "states": 80,
+   "floor": 21,
+   "decisions": 4,
+   "trapDepth": 29,
+   "lines": 1
+  }
+ }
+]

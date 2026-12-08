@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-pages/
+release/
+site/
+.site-cache/
+*.log
+.DS_Store
+Thumbs.db
+.env

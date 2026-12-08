@@ -1,0 +1,35 @@
+# DareHop games monorepo — rules for Claude
+
+Web games for DareHop (our Poki-style site). One folder per game in `games/<slug>/`. Full studio rules live in the claude.ai project "Game EcoSystem" (text "GAME ECOSYSTEM — RULES FOR EVERY GAME (DareHop)"); this file is the short version.
+
+## Keep usage low
+- Read only the files the task needs. Don't re-read the whole game.
+- Don't open a browser or take screenshots unless the owner asks; the owner playtests.
+- Batch the owner's bug list into one pass. Run `pnpm test` in the game, not long manual checks.
+- No status essays: one dated line in the game's `CHANGELOG.md` (or README "Versions") per version.
+
+## Commands (repo root)
+- `pnpm dev <slug>` — live-reload dev server for one game.
+- `pnpm site` — build every game's test build + portal into `site/`, serve at http://localhost:8080.
+- `pnpm release <slug>` — tests → DareHop build → `games/<slug>/release/<slug>-<ver>-darehop.zip` → DareHop's 6 checks.
+- Inside a game: `pnpm test`, `pnpm build` (DareHop), `pnpm build:pages` (test site, no SDK).
+
+## Every game must
+- Stack: Phaser 4 + TypeScript + Vite (Three.js for 3D). 60 fps on phones; landscape + portrait; rotation keeps state.
+- `vite.config.ts`: `base: './'`; `mode === 'pages'` → outDir `dist-pages` and the `/__darehop/sdk.js` script tag removed. Asset paths relative (never start with `/`).
+- Save keys prefixed with the slug (`stretchbug:save`) — all games share one origin on the test site.
+- Never use `window.top`, `window.parent`, `document.cookie`, `eval`, `new Function`, or any http(s) URL to another site.
+- DareHop SDK 1.0 with a local fallback (works without the SDK): loading, gameplayStart/Stop, one round at a time, storage with expectedRevision + coinsDelta, pause stops play AND sound, settings mute.
+- Coins: packages come from `economy.getPackages()`, never hardcoded. `COIN_PACKS.md` in the game folder.
+- Test tools: `?unlock`, `?level=N`, `?autoplay`, `?speed=N`, `?seed=N`, `?bg=flat` (only those that fit) + `window.__<short>` helper; ignored on DareHop for real players. `pnpm test` plays every level.
+- `package.json` → `"darehop": { title, short, category, orientation, cover, switches }` (the portal reads it).
+- README: DareHop New game form values, "Testing levels and rounds", link to COIN_PACKS.md.
+- Nothing from a reference game ships (art, sounds, levels, code, names, numbers). Free fonts only.
+
+## Versions and release
+- Semver in the game's `package.json`. Commit message: `<slug>: <what> (x.y.z)`.
+- Release = tag `<slug>@<x.y.z>` and push the tag; the Release workflow builds the DareHop zip, runs the checks and attaches it to a GitHub Release.
+- Upload to DareHop and Coin packs: done from the claude.ai project (Claude in Chrome), not from here.
+
+## Adding a game
+Copy its source to `games/<slug>/` (no `node_modules`, no `package-lock.json`), apply "Every game must" above, add the `darehop` block, run `pnpm install` at the root, `pnpm site` to check it appears.

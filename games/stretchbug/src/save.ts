@@ -1,0 +1,77 @@
+import { platform } from './platform/darehop';
+import { LEVEL_COUNT } from './rules/levels';
+import { wallet } from './coins';
+
+export interface Progress {
+  v: 1;
+  unlocked: number;
+  complete: Record<string, number>;
+  sound: boolean;
+  music: boolean;
+  /** @deprecated v1.0-1.1 free daily hints; Hints cost Coins since 1.2. Kept so old saves still load. */
+  hintsDay?: string;
+  /** @deprecated see hintsDay */
+  hintsLeft?: number;
+  howtoSeen: boolean;
+  /** The DareHop account got its welcome Coins (device Coins are tracked on the device). */
+  coinGift?: boolean;
+  /** Settings > Flowers: 'light' = fewer flower effects and none drifting behind the buttons (slow phones). */
+  effects?: 'full' | 'light';
+}
+
+const KEY = 'stretchbug.progress';
+
+export function defaultProgress(): Progress {
+  return {
+    v: 1,
+    unlocked: 1,
+    complete: {},
+    sound: true,
+    music: true,
+    howtoSeen: false,
+  };
+}
+
+let cache: Progress = defaultProgress();
+
+export async function loadProgress(): Promise<Progress> {
+  const raw = await platform.store.load<string | Progress>(KEY);
+  if (!raw) { cache = defaultProgress(); return cache; }
+  try {
+    const p = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Progress;
+    if (p.v !== 1) { cache = defaultProgress(); return cache; }
+    // New packs: the level after the highest cleared one is always open (old saves capped `unlocked` at the old last level).
+    const top = Math.max(0, ...Object.keys(p.complete ?? {}).map(Number).filter((n) => Number.isFinite(n)));
+    p.unlocked = Math.min(LEVEL_COUNT, Math.max(p.unlocked ?? 1, top + 1));
+    cache = p;
+    return cache;
+  } catch {
+    cache = defaultProgress();
+    return cache;
+  }
+}
+
+export function getProgress(): Progress { return cache; }
+
+/** Saves progress; the save also carries the player's Coin change when Coins live on DareHop. */
+export async function saveProgress(p: Progress = cache): Promise<void> {
+  cache = p;
+  await platform.store.save(KEY, p, wallet);
+}
+
+/** Settings > Reset progress: levels and stars start over. Coins, sound/music/flowers settings and the How to Play flag stay. */
+export async function resetProgress(): Promise<void> {
+  const keep = { sound: cache.sound, music: cache.music, coinGift: cache.coinGift, effects: cache.effects, howtoSeen: cache.howtoSeen };
+  cache = { ...defaultProgress(), ...keep };
+  await saveProgress(cache);
+}
+
+export async function onWin(levelId: number, stars: number, totalLevels: number): Promise<void> {
+  const p = cache;
+  const prev = p.complete[String(levelId)] ?? 0;
+  if (stars > prev) p.complete[String(levelId)] = stars;
+  if (levelId >= p.unlocked && levelId < totalLevels) p.unlocked = levelId + 1;
+  if (levelId === totalLevels) p.unlocked = Math.max(p.unlocked, totalLevels);
+  await saveProgress(p);
+}
+
