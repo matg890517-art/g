@@ -108,3 +108,11 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - Asked which look to use (the pack's v3 set or 0.16.0's production set); the owner chose the pack. So the game's UI code and files are restored exactly as in 0.15.0 (only one commit, 0.16.0, had changed them), and the production set is removed from `art/` (still in git history).
 - The GLBs are not loaded by the game: they are the same shapes the code already builds, and the code version keeps skins, destructible ground and walls and the cube effects. Kept in `art/3d/` for another engine or a later refactor. Same for the 4× PNGs (the game draws the SVG masters).
 - The UI art test from 0.16.0 stays, checking the v3 file names.
+
+## UI to the 4 design images, PNG sprites only (0.18.0, owner: "update UI that make same as this designs. current there is too many svgs in game")
+- The game shipped 104 SVG files (every v3 master, used or not, because `src/assets/ui` is bundled whole). Now `tools/import-ui-png.mjs` renders only the 66 sprites the game uses to PNG (buttons and panels at 3×, the size of the v3 PNG exports, so the 9-slice numbers are the SVG numbers × 3; icons 192 px; logo 1200 px). 9-slice still keeps corners sharp. A test checks no SVG is in `src/assets/ui`.
+- Pressed state: a CSS darken + sink instead of a second sprite per button (halves the button files). Disabled keeps the navy art.
+- Colours the v3 set has not got are colour swaps of a v3 master in the tool: the Wind pill's blue rim, the green Wind arrow, the navy Hangar frame (upgrade panel with a navy face).
+- Health cards are the glossy green / red wide button art (design A), not the v3 navy cards; both bars are green as in the design.
+- HUD bottom is one CSS grid of 8 controls, placed per orientation as in the design (landscape: fuel over drive, angle in the middle, Hint / Rocket / Cluster over FIRE; portrait: fuel + Hint, drive + Rocket + Cluster, angle, FIRE).
+- Tank pictures are cropped and scaled by the same tool (same sizes as before), so the Python tool is gone.

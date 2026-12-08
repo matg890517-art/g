@@ -1,7 +1,8 @@
 // Draws the daily-chest icon in the style of the v3 icon set (128×128, dark #1D2236 outline 7.2,
 // three-stop top-to-bottom gradients, a darker copy 7 px lower for depth, light from the top).
 // Our own art, drawn in code. Run:  node tools/make-chest-icon.mjs
-// Writes art/svg/chest.svg (master) and src/assets/ui/icons/chest.svg (what the game loads).
+// Writes art/svg/chest.svg (master) and art/assets-v3/icons/chest.svg; tools/import-ui-png.mjs
+// turns that into the PNG the game loads.
 // Never hand-edit the output: change this script and run it again.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -68,7 +69,7 @@ shapes.push(`<path d="M28 44 Q28 32 42 32 L86 32 Q100 32 100 44" fill="none" str
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>${defs.join("")}</defs>${shapes.join("")}</svg>\n`;
 
-for (const out of ["art/svg/chest.svg", "src/assets/ui/icons/chest.svg"]) {
+for (const out of ["art/svg/chest.svg", "art/assets-v3/icons/chest.svg"]) {
   const p = resolve(ROOT, out);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, svg);
