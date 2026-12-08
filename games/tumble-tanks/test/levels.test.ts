@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { playLevel } from "../src/core/headless";
-import { Battle } from "../src/core/battle";
+import { AIM_MAX, AIM_MIN, Battle } from "../src/core/battle";
 import { dmgMulFor, hpMulFor, LEVELS, WORLDS, worldOf } from "../src/data/levels";
 import { ABILITIES } from "../src/data/abilities";
 import { PLAYER_TANKS } from "../src/data/tanks";
@@ -515,5 +515,37 @@ describe("worlds 2–3 (0.6.0)", () => {
   it("TC13: ?level=30&god reaches the last boss and wins", () => {
     const r = playLevel(30, { seed: 2, god: true });
     expect(r.won).toBe(true);
+  });
+});
+
+describe("cannon aim with W / S (0.6.1)", () => {
+  it("W raises the barrel up to its limit, S lowers it down to its limit, and shells follow", () => {
+    const b = battle();
+    b.choose(0);
+    run(b, 1);
+    const p = b.player;
+    const e0 = p.barrelElevation();
+    b.input.aim = 1;
+    run(b, 0.3);
+    expect(p.barrelElevation()).toBeGreaterThan(e0 + 0.2);
+    run(b, 2);
+    expect(p.aim).toBeCloseTo(AIM_MAX, 5);
+    b.input.fire = true;
+    b.step();
+    b.input.fire = false;
+    const v = b.shells[0].body.getLinearVelocity();
+    expect(-v.y).toBeGreaterThan(v.x * 0.6); // a high shot (y is down)
+    b.input.aim = -1;
+    run(b, 3);
+    expect(p.aim).toBeCloseTo(AIM_MIN, 5);
+    b.input.aim = 0;
+    const a = p.aim;
+    run(b, 0.5);
+    expect(p.aim).toBe(a); // holds where it was left
+  });
+
+  it("the barrel sticks well out of the turret (0.6 × hull length)", () => {
+    const b = battle();
+    expect(b.player.barrelLen).toBeCloseTo(b.player.spec.w * 0.6, 5);
   });
 });

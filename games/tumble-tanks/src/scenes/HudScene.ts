@@ -121,7 +121,8 @@ export class HudScene extends Phaser.Scene {
     const lv = LEVELS[this.bs.levelN - 1];
     this.levelText.setText(`Level ${lv.n} · ${lv.name}`);
     if (lv.n === 1) {
-      this.hint = text(this, 0, 0, "Your cannon points where your tank points: the hill is your aim!", { size: 20 });
+      const line = this.showTouch ? "Your cannon points where your tank points: the hill is your aim!" : "The hill aims your cannon. W and S raise and lower it!";
+      this.hint = text(this, 0, 0, line, { size: 20 });
       this.time.delayedCall(14000, () => {
         this.capsGone = true;
         this.tweens.add({ targets: [this.hint, ...this.ctrlTexts], alpha: 0, duration: 600 });
@@ -234,6 +235,8 @@ export class HudScene extends Phaser.Scene {
       cap(R.x - 22 * sc, R.y - R.r - 24 * sc, "→");
       cap(R.x + 22 * sc, R.y - R.r - 24 * sc, "D");
       cap(f.x, f.y - f.r - 26 * sc, "SPACE");
+      cap(f.x - 22 * sc, f.y - f.r - 66 * sc, "W");
+      cap(f.x + 22 * sc, f.y - f.r - 66 * sc, "S");
       cap(bo.x, bo.y - bo.r - 26 * sc, "B");
     }
     this.renderAbilities();

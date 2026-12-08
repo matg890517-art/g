@@ -19,6 +19,10 @@ export const GRAVITY = 10;
 const BASE_Y = 20;
 const START_SHIELD = 2;
 const REVIVE_SHIELD = 2.5;
+/** Player cannon aim (W / S): turn speed (rad/s) and limits above / below the normal barrel line. */
+export const AIM_SPEED = 1.0;
+export const AIM_MIN = (-10 * Math.PI) / 180;
+export const AIM_MAX = (45 * Math.PI) / 180;
 const CRATE_CHANCE = 0.2;
 const CRATE_HEAL = 20;
 const SHELL_LIFE = 4;
@@ -63,6 +67,8 @@ export interface BattleInput {
   fire: boolean;
   /** Booster pressed (edge; the battle clears it). */
   booster: boolean;
+  /** 1 raises the cannon, -1 lowers it, 0 holds it (W / S). */
+  aim: number;
 }
 
 export type BattleEvent =
@@ -188,7 +194,7 @@ export class Battle {
   readonly crates: Crate[] = [];
   readonly mines: Mine[] = [];
   readonly events: BattleEvent[] = [];
-  readonly input: BattleInput = { move: 0, fire: false, booster: false };
+  readonly input: BattleInput = { move: 0, fire: false, booster: false, aim: 0 };
   readonly boosterId: BoosterId;
   /** Airstrike bombs still to drop: game time and x. */
   readonly strikes: { at: number; x: number }[] = [];
@@ -331,6 +337,7 @@ export class Battle {
     const p = this.player;
     // player
     p.drive(this.input.move);
+    if (this.input.aim) p.aim = Math.max(AIM_MIN, Math.min(AIM_MAX, p.aim + Math.sign(this.input.aim) * AIM_SPEED * dt));
     p.reloadLeft = Math.max(0, p.reloadLeft - dt);
     p.shield = Math.max(0, p.shield - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
@@ -901,6 +908,7 @@ export class Battle {
     this.state = "down";
     this.input.move = 0;
     this.input.fire = false;
+    this.input.aim = 0;
     this.events.push({ t: "down" });
     this.events.push({ t: "boom", x: this.player.x, y: this.player.y, size: 0.8 });
   }

@@ -71,10 +71,20 @@ export class BattleScene extends Phaser.Scene {
       right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
       a: Phaser.Input.Keyboard.KeyCodes.A,
       d: Phaser.Input.Keyboard.KeyCodes.D,
+      w: Phaser.Input.Keyboard.KeyCodes.W,
+      s: Phaser.Input.Keyboard.KeyCodes.S,
+      up: Phaser.Input.Keyboard.KeyCodes.UP,
+      down: Phaser.Input.Keyboard.KeyCodes.DOWN,
       space: Phaser.Input.Keyboard.KeyCodes.SPACE,
     }) as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on("keydown-B", () => this.booster());
-    kb.addCapture([Phaser.Input.Keyboard.KeyCodes.SPACE, Phaser.Input.Keyboard.KeyCodes.LEFT, Phaser.Input.Keyboard.KeyCodes.RIGHT]);
+    kb.addCapture([
+      Phaser.Input.Keyboard.KeyCodes.SPACE,
+      Phaser.Input.Keyboard.KeyCodes.LEFT,
+      Phaser.Input.Keyboard.KeyCodes.RIGHT,
+      Phaser.Input.Keyboard.KeyCodes.UP,
+      Phaser.Input.Keyboard.KeyCodes.DOWN,
+    ]);
 
     this.camX = this.battle.player.x * PPM;
     this.camY = this.battle.player.y * PPM;
@@ -142,6 +152,7 @@ export class BattleScene extends Phaser.Scene {
       const right = k.right.isDown || k.d.isDown || this.touch.right;
       b.input.move = (right ? 1 : 0) - (left ? 1 : 0);
       b.input.fire = k.space.isDown || this.touch.fire;
+      b.input.aim = (k.w.isDown || k.up.isDown ? 1 : 0) - (k.s.isDown || k.down.isDown ? 1 : 0);
     }
     let steps = 0;
     if (!paused && (b.state === "play" || b.state === "won")) {

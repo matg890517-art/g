@@ -4,6 +4,12 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.6.1 — 8 Dec 2026 (owner's fixes: cannon aim, cannon hidden by the turret)
+- **W / S** (or **↑ / ↓**) raise and lower the cannon: −10° to +45° from the normal barrel line, about 57° a second, and it stays where it is left. The slope still aims as before; W / S add to it. Touch has no aim buttons yet. Level 1 shows W S key caps above SPACE, and its hint says "The hill aims your cannon. W and S raise and lower it!" (touch players keep the old line).
+- **Barrel length** 0.6 × hull length for every tank (was 0.42, which left only a stub outside the turret). Shells leave from the new muzzle.
+- Balance after the longer barrels (no-dodge bot, 2 repairs, 4 seeds): levels 11–30 won 70 of 80, the same as 0.6.0; levels 1–10 won 37 of 40; the hardest are now 26 and 27 (2 of 4; in 0.6.0 they were 19 and 23), which is seed noise at this sample size.
+- Checked in the browser: barrel raised, lowered and level; W, S and ↑ move it; no console errors. 143 tests; checks 6/6.
+
 ## 0.6.0 — 8 Dec 2026 (worlds 2–3, 30 levels)
 The doc's full v1 content is now in: 30 levels, 3 worlds, 6 boss levels from 3 boss tanks, 4 player tanks, 16 abilities (CHOICES.md 40–45).
 - **Worlds:** 1 Green Ridge (levels 1–10), 2 Dust Flats (11–20, desert), 3 Frost Peaks (21–30, snow). Night on 4, 8, 10, 14, 18, 24, 28, 30.
