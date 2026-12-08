@@ -1,6 +1,7 @@
 /**
- * Run abilities (the "pick 1 of 3" cards). v1.0 has 8; add more rows here for v1.1 —
- * the effect code is in core/stats.ts (applyAbilities). Our own names and numbers.
+ * Run abilities (the "pick 1 of 3" cards): 16, our own names and numbers. The stat changes are in
+ * core/stats.ts (applyAbilities); shell behaviours (pierce, bounce, rebound, seek, burn) and the
+ * kill / wreck effects are in core/battle.ts.
  */
 import type { CardDef } from "../shared/cards/offer";
 
@@ -17,7 +18,15 @@ export type AbilityId =
   | "thickarmor"
   | "patchup"
   | "turbo"
-  | "featherweight";
+  | "featherweight"
+  | "needle"
+  | "drill"
+  | "rebound"
+  | "skip"
+  | "seeker"
+  | "hotshell"
+  | "scrap"
+  | "secondwind";
 
 export const ABILITIES: CardDef<AbilityCtx>[] = [
   { id: "multishot", name: "Twin Shot", text: "+1 shell per shot", icon: "⁑", color: 0xe0623a, maxStacks: 2, weight: 1 },
@@ -37,6 +46,14 @@ export const ABILITIES: CardDef<AbilityCtx>[] = [
   },
   { id: "turbo", name: "Turbo", text: "Drive 25% faster", icon: "»", color: 0x3f7fd0, maxStacks: 2, weight: 1 },
   { id: "featherweight", name: "Featherweight", text: "Low gravity: you and your shells fly far", icon: "☁", color: 0x7a6ad8, maxStacks: 1, weight: 0.8 },
+  { id: "needle", name: "Needle Shell", text: "Fast, flat shells, -15% damage", icon: "➶", color: 0x2bb5c9, maxStacks: 1, weight: 0.9 },
+  { id: "drill", name: "Drill Shell", text: "Shells go through 1 more tank", icon: "⇥", color: 0x7d8ca3, maxStacks: 2, weight: 0.9 },
+  { id: "rebound", name: "Rebound", text: "A hit jumps to another enemy (60%)", icon: "↯", color: 0x8a5ad8, maxStacks: 1, weight: 0.9 },
+  { id: "skip", name: "Skip Shell", text: "Shells bounce once off the ground", icon: "⌒", color: 0x6cb83a, maxStacks: 2, weight: 1 },
+  { id: "seeker", name: "Seeker", text: "Shells curve toward enemies", icon: "◎", color: 0xd04a8a, maxStacks: 1, weight: 0.8 },
+  { id: "hotshell", name: "Hot Shell", text: "Hits burn for 3 s (+60% damage)", icon: "♨", color: 0xe8562a, maxStacks: 2, weight: 1 },
+  { id: "scrap", name: "Scrap Repair", text: "Each kill repairs 12 health", icon: "⚙", color: 0xb87a3a, maxStacks: 2, weight: 1 },
+  { id: "secondwind", name: "Second Wind", text: "Once: come back at 50% health", icon: "♥", color: 0xe24a5a, maxStacks: 1, weight: 0.7 },
 ];
 
 export const ABILITY_IDS = ABILITIES.map((a) => a.id) as AbilityId[];

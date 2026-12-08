@@ -30,6 +30,10 @@ export class Tank {
   shield = 0;
   /** Flashes white when hit (renderer). */
   hitFlash = 0;
+  /** Hot Shell: seconds of burning left, damage per pulse, seconds to the next pulse. */
+  burn = 0;
+  burnDmg = 0;
+  burnTick = 0;
   readonly group: number;
   stats: Effective;
 

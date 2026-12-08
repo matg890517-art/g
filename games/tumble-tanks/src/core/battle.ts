@@ -4,8 +4,8 @@
  *
  * States: pick (choosing a card, sim paused) → play → down (destroyed, revive popup) → play … → won / lost.
  */
-import { Box, Circle, Vec2, type Body } from "planck";
-import { CAT, PhysicsWorld, STEP, type Tag } from "../shared/physics/world";
+import { Box, Circle, Vec2, type Body, type Contact } from "planck";
+import { CAT, PhysicsWorld, STEP, tagOf, type Tag } from "../shared/physics/world";
 import { createTerrain, createWall, type Terrain } from "../shared/physics/terrain";
 import { Rng } from "../shared/rng";
 import { offerCards, takeCard, xpForLevel, type CardDef, type Stacks } from "../shared/cards/offer";
@@ -26,6 +26,15 @@ const MINE_ARM = 0.6;
 const MINE_TRIGGER = 0.5; // m from a wheel's rim
 const MINE_RADIUS = 2.6; // blast reach (m)
 const MINE_DMG = 18;
+// ability numbers (see data/abilities.ts)
+const BURN_TIME = 3;
+const BURN_PULSE = 0.5;
+const REBOUND_RANGE = 16;
+const REBOUND_SPEED = 24;
+const REBOUND_DMG = 0.6;
+const SKIP_BOUNCE = 0.6; // restitution of a Skip Shell
+const SEEK_RANGE = 22;
+const SECOND_WIND_SHIELD = 2.5;
 
 export type BattleState = "pick" | "play" | "down" | "won" | "lost";
 
@@ -53,6 +62,10 @@ export type BattleEvent =
   | { t: "revive" }
   | { t: "summon" }
   | { t: "mine"; x: number; y: number }
+  | { t: "skip"; x: number; y: number }
+  | { t: "rebound"; x: number; y: number }
+  | { t: "heal"; x: number; y: number; n: number }
+  | { t: "secondwind" }
   | { t: "won"; stars: number }
   | { t: "lost" };
 
@@ -62,8 +75,35 @@ export interface Shell {
   dmg: number;
   r: number;
   age: number;
+  /** Seconds before it fizzles. */
+  life: number;
   dead: boolean;
   big: boolean;
+  /** Tanks it may still go through (Drill Shell). */
+  pierce: number;
+  /** Tanks it went through (contacts with them stay off). */
+  passed: Tank[];
+  /** Ground bounces left (Skip Shell). */
+  bounces: number;
+  /** A hit sends a shell on to another enemy (Rebound). */
+  rebound: boolean;
+  /** Turn rate toward enemies, rad/s (Seeker). */
+  seek: number;
+  /** Burn per pulse as a share of dmg (Hot Shell). */
+  burn: number;
+}
+
+interface ShellOpts {
+  dmg: number;
+  r: number;
+  big: boolean;
+  gravity: number;
+  life?: number;
+  pierce?: number;
+  bounces?: number;
+  rebound?: boolean;
+  seek?: number;
+  burn?: number;
 }
 
 export interface Enemy {
@@ -140,6 +180,8 @@ export class Battle {
   /** Seconds of play (not counting picks and popups). */
   time = 0;
   stars = 0;
+  /** Second Wind used this level. */
+  secondWindUsed = false;
   private wonTimer = -1;
   private forcePick: string | null;
   private basePlayerSpec;
@@ -169,6 +211,7 @@ export class Battle {
     this.pw.onContact<Shell, Tank>("shell", "tank", (e) => this.onShellTank(e.a.ref!, e.b.ref!, e.point));
     this.pw.onContact<Shell>("shell", "ground", (e) => this.onShellGround(e.a.ref!, e.point));
     this.pw.onContact<Shell>("shell", "wall", (e) => this.onShellGround(e.a.ref!, e.point));
+    this.pw.onPreSolve((c) => this.preSolve(c));
 
     this.makeOffer();
   }
@@ -270,12 +313,14 @@ export class Battle {
 
     // enemies
     for (const en of this.enemies) if (en.tank.alive) this.think(en, dt);
+    for (const en of this.enemies) if (en.tank.alive && en.tank.burn > 0) this.burnStep(en.tank, dt);
 
     // shells
     for (const s of this.shells) {
       s.age += dt;
       const pos = s.body.getPosition();
-      if (s.age > SHELL_LIFE || pos.y > BASE_Y + 30) s.dead = true;
+      if (s.age > s.life || pos.y > BASE_Y + 30) s.dead = true;
+      else if (s.seek > 0) this.steer(s, dt);
     }
     this.sweepShells();
 
@@ -353,19 +398,18 @@ export class Battle {
       const mx = piv.x + d.x * t.barrelLen;
       const my = piv.y + d.y * t.barrelLen;
       const r = s.shellR * (big ? 1.6 : 1);
-      const body = this.pw.world.createBody({ type: "dynamic", position: new Vec2(mx, my), bullet: true, gravityScale: s.shellGravity });
-      const shell: Shell = { body, team: t.team, dmg: s.dmg * (big ? 2 : 1), r, age: 0, dead: false, big: big || r > 0.24 };
-      body.setUserData({ tag: "shell", ref: shell, color: t.team === "player" ? 0xffd34d : 0xff7a3d, line: 0x332200 } as Tag);
-      const isP = t.team === "player";
-      body.createFixture({
-        shape: new Circle(r),
-        density: 2,
-        filterCategoryBits: isP ? CAT.PLAYER_SHOT : CAT.ENEMY_SHOT,
-        filterMaskBits: CAT.GROUND | CAT.WALL | (isP ? CAT.ENEMY : CAT.PLAYER),
-      });
       const hv = t.hull.getLinearVelocity();
-      body.setLinearVelocity(new Vec2(d.x * s.shellSpeed + hv.x * 0.3, d.y * s.shellSpeed + hv.y * 0.3));
-      this.shells.push(shell);
+      this.makeShell(t.team, mx, my, d.x * s.shellSpeed + hv.x * 0.3, d.y * s.shellSpeed + hv.y * 0.3, {
+        dmg: s.dmg * (big ? 2 : 1),
+        r,
+        big: big || r > 0.24,
+        gravity: s.shellGravity,
+        pierce: s.pierce,
+        bounces: s.bounces,
+        rebound: s.rebound,
+        seek: s.seek,
+        burn: s.burn,
+      });
     }
     const d0 = t.barrelDir();
     t.hull.applyLinearImpulse(new Vec2(-d0.x * s.recoil, -d0.y * s.recoil), new Vec2(piv.x, piv.y), true);
@@ -373,25 +417,169 @@ export class Battle {
     this.events.push({ t: "shot", x: piv.x + d0.x * t.barrelLen, y: piv.y + d0.y * t.barrelLen, dx: d0.x, dy: d0.y, team: t.team, big });
   }
 
+  private makeShell(team: Team, x: number, y: number, vx: number, vy: number, o: ShellOpts): Shell {
+    const body = this.pw.world.createBody({ type: "dynamic", position: new Vec2(x, y), bullet: true, gravityScale: o.gravity });
+    const shell: Shell = {
+      body,
+      team,
+      dmg: o.dmg,
+      r: o.r,
+      age: 0,
+      life: o.life ?? SHELL_LIFE,
+      dead: false,
+      big: o.big,
+      pierce: o.pierce ?? 0,
+      passed: [],
+      bounces: o.bounces ?? 0,
+      rebound: !!o.rebound,
+      seek: o.seek ?? 0,
+      burn: o.burn ?? 0,
+    };
+    body.setUserData({ tag: "shell", ref: shell, color: team === "player" ? 0xffd34d : 0xff7a3d, line: 0x332200 } as Tag);
+    const isP = team === "player";
+    body.createFixture({
+      shape: new Circle(o.r),
+      density: 2,
+      restitution: shell.bounces > 0 ? SKIP_BOUNCE : 0,
+      filterCategoryBits: isP ? CAT.PLAYER_SHOT : CAT.ENEMY_SHOT,
+      filterMaskBits: CAT.GROUND | CAT.WALL | (isP ? CAT.ENEMY : CAT.PLAYER),
+    });
+    body.setLinearVelocity(new Vec2(vx, vy));
+    this.shells.push(shell);
+    return shell;
+  }
+
+  /** Drill Shells pass through tanks: their contacts are switched off inside the step. */
+  private preSolve(c: Contact): void {
+    const ta = tagOf(c.getFixtureA());
+    const tb = tagOf(c.getFixtureB());
+    if (!ta || !tb) return;
+    let shell: Shell | null = null;
+    let tank: Tank | null = null;
+    if (ta.tag === "shell" && tb.tag === "tank") {
+      shell = ta.ref as Shell;
+      tank = tb.ref as Tank;
+    } else if (tb.tag === "shell" && ta.tag === "tank") {
+      shell = tb.ref as Shell;
+      tank = ta.ref as Tank;
+    }
+    if (!shell || !tank) return;
+    if (shell.pierce > 0 || shell.passed.includes(tank)) c.setEnabled(false);
+  }
+
   private onShellTank(shell: Shell, tank: Tank, point: { x: number; y: number } | null): void {
-    if (shell.dead || !tank.alive || tank.team === shell.team) return;
-    shell.dead = true;
+    if (shell.dead || !tank.alive || tank.team === shell.team || shell.passed.includes(tank)) return;
     const pos = point ?? shell.body.getPosition();
-    if (tank.shield > 0 || (tank === this.player && this.god)) {
+    const blocked = tank.shield > 0 || (tank === this.player && this.god);
+    if (shell.pierce > 0 && !blocked) {
+      shell.pierce--;
+      shell.passed.push(tank);
+    } else shell.dead = true;
+    if (blocked) {
       this.events.push({ t: "blocked", x: pos.x, y: pos.y });
       return;
     }
     const v = shell.body.getLinearVelocity();
     const sp = Math.hypot(v.x, v.y) || 1;
     tank.hull.applyLinearImpulse(new Vec2((v.x / sp) * 2.5, (v.y / sp) * 2.5 - 1), new Vec2(pos.x, pos.y), true);
+    if (shell.burn > 0) {
+      // a fresh hit restarts the burn; a stronger shell raises it
+      tank.burnDmg = Math.max(tank.burn > 0 ? tank.burnDmg : 0, shell.dmg * shell.burn);
+      tank.burn = BURN_TIME;
+      if (tank.burnTick <= 0) tank.burnTick = BURN_PULSE;
+    }
+    if (shell.rebound) this.reboundFrom(shell, tank, pos.x, pos.y);
     this.damage(tank, shell.dmg, pos.x, pos.y);
   }
 
   private onShellGround(shell: Shell, point: { x: number; y: number } | null): void {
     if (shell.dead) return;
-    shell.dead = true;
     const pos = point ?? shell.body.getPosition();
+    if (shell.bounces > 0) {
+      // Skip Shell: the restitution already bounced it; keep it flying
+      shell.bounces--;
+      this.events.push({ t: "skip", x: pos.x, y: pos.y });
+      return;
+    }
+    shell.dead = true;
     this.events.push({ t: "boom", x: pos.x, y: pos.y, size: shell.r });
+  }
+
+  /** Rebound: a second, weaker shell flies straight at the nearest other enemy. */
+  private reboundFrom(shell: Shell, hit: Tank, x: number, y: number): void {
+    let best: Tank | null = null;
+    let bd = REBOUND_RANGE;
+    for (const en of this.enemies) {
+      const t = en.tank;
+      if (!t.alive || t === hit) continue;
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    if (!best) return;
+    const sx = x;
+    const sy = y - 0.6;
+    const dx = best.x - sx;
+    const dy = best.y - 0.2 - sy;
+    const d = Math.hypot(dx, dy) || 1;
+    const s = this.makeShell(shell.team, sx, sy, (dx / d) * REBOUND_SPEED, (dy / d) * REBOUND_SPEED, {
+      dmg: shell.dmg * REBOUND_DMG,
+      r: Math.max(0.12, shell.r * 0.8),
+      big: false,
+      gravity: 0,
+      life: (d / REBOUND_SPEED) * 1.6 + 0.3,
+      burn: shell.burn,
+    });
+    // it starts inside the tank it bounced off: let it through
+    s.passed.push(hit);
+    this.events.push({ t: "rebound", x, y });
+  }
+
+  /** Seeker: turns the shell's velocity toward the nearest enemy ahead of it. */
+  private steer(s: Shell, dt: number): void {
+    const p = s.body.getPosition();
+    const v = s.body.getLinearVelocity();
+    const sp = Math.hypot(v.x, v.y);
+    if (sp < 1) return;
+    let best: Tank | null = null;
+    let bd = SEEK_RANGE;
+    for (const en of this.enemies) {
+      const t = en.tank;
+      if (!t.alive || s.passed.includes(t)) continue;
+      const dx = t.x - p.x;
+      const dy = t.y - p.y;
+      const d = Math.hypot(dx, dy);
+      // only enemies ahead of the shell (within ~80 degrees of its heading)
+      if (d < bd && (dx * v.x + dy * v.y) / (d * sp + 1e-6) > 0.17) {
+        bd = d;
+        best = t;
+      }
+    }
+    if (!best) return;
+    const want = Math.atan2(best.y - p.y, best.x - p.x);
+    const cur = Math.atan2(v.y, v.x);
+    let diff = want - cur;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const turn = Math.max(-s.seek * dt, Math.min(s.seek * dt, diff));
+    const a = cur + turn;
+    s.body.setLinearVelocity(new Vec2(Math.cos(a) * sp, Math.sin(a) * sp));
+  }
+
+  /** Hot Shell burn on an enemy: one pulse of damage every BURN_PULSE seconds. */
+  private burnStep(t: Tank, dt: number): void {
+    t.burn = Math.max(0, t.burn - dt);
+    t.burnTick -= dt;
+    if (t.burnTick <= 0) {
+      t.burnTick += BURN_PULSE;
+      this.damage(t, t.burnDmg, t.x, t.y - t.spec.h);
+    }
+    if (t.burn <= 0) {
+      t.burnDmg = 0;
+      t.burnTick = 0;
+    }
   }
 
   private sweepShells(): void {
@@ -414,6 +602,15 @@ export class Battle {
     }
     if (tank.hp <= 0) {
       tank.hp = 0;
+      if (tank === this.player && tank.spec.secondWind && !this.secondWindUsed) {
+        // Second Wind: back at once at half health with a short shield; no repair used
+        this.secondWindUsed = true;
+        tank.hp = Math.round(tank.maxHp * 0.5);
+        tank.shield = SECOND_WIND_SHIELD;
+        this.events.push({ t: "secondwind" });
+        this.events.push({ t: "boom", x: tank.x, y: tank.y, size: 0.5 });
+        return;
+      }
       if (tank === this.player) this.playerDown();
       else this.killEnemy(tank.ref as Enemy);
     }
@@ -494,6 +691,14 @@ export class Battle {
     this.spawnDebris(t);
     t.destroy();
     if (!en.def.boss && this.rng.chance(CRATE_CHANCE)) this.spawnCrate(x, y - 0.5);
+    // Scrap Repair
+    const p = this.player;
+    const scrap = p.spec.scrap ?? 0;
+    if (scrap > 0 && p.alive && p.hp > 0 && p.hp < p.maxHp && this.state === "play") {
+      const n = Math.min(scrap, p.maxHp - p.hp);
+      p.hp += n;
+      this.events.push({ t: "heal", x: p.x, y: p.y - 1.5, n: Math.round(n) });
+    }
     this.gainXp(en.def.xp);
     if (this.enemiesLeft === 0) this.wonTimer = 1.2;
   }

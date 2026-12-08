@@ -7,7 +7,26 @@ import SIZES from "../data/art-sizes.json";
 
 export const ART_KEYS = Object.keys(SIZES as Record<string, number[]>);
 
+/**
+ * Badges drawn in code (tools/make-svg-art.mjs → public/assets/icons/*.svg), rasterised by Phaser at
+ * SVG_PX. Kept out of art-sizes.json because tools/prep_assets.py rewrites that file from the kit.
+ */
+export const SVG_KEYS = [
+  "icons/needle_shell",
+  "icons/drill_shell",
+  "icons/rebound",
+  "icons/skip_shell",
+  "icons/seeker",
+  "icons/hot_shell",
+  "icons/scrap_repair",
+  "icons/second_wind",
+  "icons/mine_drop",
+  "icons/airstrike",
+];
+const SVG_PX = 128;
+
 export function size(key: string): { w: number; h: number } {
+  if (SVG_KEYS.includes(key)) return { w: SVG_PX, h: SVG_PX };
   const s = (SIZES as Record<string, number[]>)[key];
   return { w: s?.[0] ?? 1, h: s?.[1] ?? 1 };
 }
@@ -17,6 +36,7 @@ const JPG_KEYS = new Set(["world/sky_day", "world/sky_night"]);
 
 export function loadArt(scene: Phaser.Scene): void {
   for (const k of ART_KEYS) scene.load.image(k, `assets/${k}.${JPG_KEYS.has(k) ? "jpg" : "png"}`);
+  for (const k of SVG_KEYS) scene.load.svg(k, `assets/${k}.svg`, { width: SVG_PX, height: SVG_PX });
 }
 
 /** Explosion animation from the 5 kit frames. */
@@ -122,6 +142,16 @@ export const ICON: Record<string, string> = {
   patchup: "icons/patch_up",
   turbo: "icons/turbo",
   featherweight: "icons/featherweight",
+  needle: "icons/needle_shell",
+  drill: "icons/drill_shell",
+  rebound: "icons/rebound",
+  skip: "icons/skip_shell",
+  seeker: "icons/seeker",
+  hotshell: "icons/hot_shell",
+  scrap: "icons/scrap_repair",
+  secondwind: "icons/second_wind",
   repair: "icons/repair_kit",
   shield: "icons/force_shield",
+  mine: "icons/mine_drop",
+  airstrike: "icons/airstrike",
 };

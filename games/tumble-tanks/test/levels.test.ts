@@ -125,7 +125,7 @@ describe("rules", () => {
     expect(b.player.maxHp).toBe(s0.hp + 40);
     expect(s.reload).toBeLessThan(s0.reload);
     expect(s.dmg).toBeGreaterThan(s0.dmg * 1.6);
-    expect(ABILITIES.length).toBe(8);
+    expect(ABILITIES.length).toBe(16);
   });
 
   it("TC6: a tank on its back rights itself in under 3 s", () => {
@@ -254,3 +254,138 @@ describe("rules", () => {
     expect(a).toEqual(c);
   });
 });
+
+describe("abilities added in 0.4.0", () => {
+  const ready = () => {
+    const b = battle(1);
+    b.choose(0);
+    return b;
+  };
+  const shell = (b: Battle, x: number, y: number, vx: number, vy: number, o: Record<string, unknown> = {}) =>
+    (b as any).makeShell("player", x, y, vx, vy, { dmg: 20, r: 0.17, big: false, gravity: 0, ...o });
+  const hit = (b: Battle, s: unknown, t: unknown) => (b as any).onShellTank(s, t, null);
+  const moveTank = (t: Battle["player"], x: number) => {
+    const dx = x - t.x;
+    t.hull.setTransform(new Vec2(x, t.y), t.hull.getAngle());
+    t.wheels.forEach((w) => w.setTransform(new Vec2(w.getPosition().x + dx, w.getPosition().y), 0));
+  };
+
+  it("all 16 cards have different ids and short texts", () => {
+    expect(new Set(ABILITIES.map((a) => a.id)).size).toBe(16);
+    for (const a of ABILITIES) {
+      expect(a.name.length).toBeLessThanOrEqual(16);
+      expect(a.text.length).toBeLessThanOrEqual(40);
+    }
+  });
+
+  it("Needle Shell: faster, flatter, a little weaker", () => {
+    const b = ready();
+    const s0 = { ...b.player.spec };
+    b.applyCard("needle");
+    const s = b.player.spec;
+    expect(s.shellSpeed).toBeGreaterThan(s0.shellSpeed * 1.3);
+    expect(s.shellGravity).toBeLessThan(s0.shellGravity * 0.6);
+    expect(s.dmg).toBeCloseTo(s0.dmg * 0.85);
+  });
+
+  it("Drill Shell: goes through the first tank and stops in the second", () => {
+    const b = ready();
+    const [e0, e1] = [b.enemies[0].tank, b.enemies[1].tank];
+    const s = shell(b, 0, 0, 20, 0, { pierce: 1 });
+    const h0 = e0.hp;
+    hit(b, s, e0);
+    expect(s.dead).toBe(false);
+    expect(e0.hp).toBe(h0 - 20);
+    hit(b, s, e0); // the same tank again (another fixture): no second hit
+    expect(e0.hp).toBe(h0 - 20);
+    hit(b, s, e1);
+    expect(s.dead).toBe(true);
+  });
+
+  it("Drill Shell: the physics lets it fly on through the hull", () => {
+    const b = ready();
+    const e0 = b.enemies[0].tank;
+    run(b, 0.5);
+    const h0 = e0.hp;
+    const s = shell(b, e0.x - 3, e0.y, 25, 0, { pierce: 1 });
+    run(b, 0.4);
+    expect(e0.hp).toBeLessThan(h0);
+    expect(s.body.getPosition().x).toBeGreaterThan(e0.x + 2);
+  });
+
+  it("Rebound: a hit sends a weaker shell at the nearest other enemy", () => {
+    const b = ready();
+    const [e0, e1] = [b.enemies[0].tank, b.enemies[1].tank];
+    moveTank(e1, e0.x + 10);
+    const n0 = b.shells.length;
+    hit(b, shell(b, e0.x, e0.y, 20, 0, { rebound: true }), e0);
+    const out = b.shells[b.shells.length - 1];
+    expect(b.shells.length).toBe(n0 + 2); // the hitting shell (dead) + the rebound
+    expect(out.dmg).toBeCloseTo(12);
+    expect(out.body.getLinearVelocity().x).toBeGreaterThan(10);
+    expect(out.rebound).toBe(false);
+  });
+
+  it("Skip Shell: bounces once off the ground, bursts on the second touch", () => {
+    const b = ready();
+    const s = shell(b, 0, 0, 20, 0, { bounces: 1 });
+    (b as any).onShellGround(s, null);
+    expect(s.dead).toBe(false);
+    expect(s.bounces).toBe(0);
+    (b as any).onShellGround(s, null);
+    expect(s.dead).toBe(true);
+  });
+
+  it("Seeker: a shell turns toward an enemy ahead of it", () => {
+    const b = ready();
+    const e0 = b.enemies[0].tank;
+    const s = shell(b, e0.x - 14, e0.y - 4, 20, 0, { seek: 1.8 });
+    run(b, 0.3);
+    const v = s.body.getLinearVelocity();
+    expect(v.y).toBeGreaterThan(2); // turned down toward the tank (y points down)
+  });
+
+  it("Hot Shell: a hit burns for 3 s, 6 pulses of 10% of the shell", () => {
+    const b = ready();
+    const e0 = b.enemies[0].tank;
+    hit(b, shell(b, 0, 0, 20, 0, { burn: 0.1 }), e0);
+    expect(e0.burn).toBeCloseTo(3);
+    const h1 = e0.hp;
+    run(b, 3.2);
+    expect(h1 - e0.hp).toBeCloseTo(12, 0);
+    expect(e0.burn).toBe(0);
+  });
+
+  it("Scrap Repair: each kill repairs 12 health", () => {
+    const b = ready();
+    b.applyCard("scrap");
+    b.player.hp = 50;
+    b.damage(b.enemies[0].tank, 999, 0, 0);
+    expect(b.player.hp).toBe(62);
+  });
+
+  it("Second Wind: the first wreck comes back at 50% without a repair; the second is a normal wreck", () => {
+    const b = ready();
+    b.applyCard("secondwind");
+    b.killPlayer();
+    expect(b.state).toBe("play");
+    expect(b.player.hp).toBe(Math.round(b.player.maxHp * 0.5));
+    expect(b.player.shield).toBeGreaterThan(0);
+    expect(b.revivesUsed).toBe(0);
+    b.player.shield = 0;
+    b.killPlayer();
+    expect(b.state).toBe("down");
+  });
+
+  it("every level is still won when the bot always takes a new card first", () => {
+    for (const id of ["needle", "drill", "rebound", "skip", "seeker", "hotshell", "scrap", "secondwind"]) {
+      const r = playLevelWithPick(3, id);
+      expect(r.won, id + " " + JSON.stringify(r)).toBe(true);
+      expect(r.picks[0]).toBe(id);
+    }
+  });
+});
+
+function playLevelWithPick(n: number, id: string) {
+  return playLevel(n, { seed: 1, god: true, pick: id });
+}

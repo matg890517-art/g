@@ -4,6 +4,19 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.4.0 — 8 Dec 2026 (16 abilities)
+Requirements doc's 16 abilities, with our names and numbers (CHOICES.md 34–36):
+- **Needle Shell** (Small Bullet): shells 35% faster with 45% less drop, 15% less damage.
+- **Drill Shell** (Pierce): a shell goes through 1 tank per stack (max 2).
+- **Rebound** (Ricochet): a hit sends a 60% shell straight at the nearest other enemy within 16 m.
+- **Skip Shell** (Bouncy Bullets): 1 ground bounce per stack (max 2).
+- **Seeker** (Homing): shells turn up to 1.8 rad/s toward an enemy ahead.
+- **Hot Shell** (Flaming): a hit burns 3 s, 6 pulses of 10% of the shell per stack.
+- **Scrap Repair** (More Heals): each kill repairs 12 health per stack.
+- **Second Wind** (Extra Life): the first wreck in a level comes back at 50% with a 2.5 s shield; costs no repair and no star.
+- Badges drawn in code (`tools/make-svg-art.mjs`, contact sheet `art/contact-sheet.png`), the kit's look; ChatGPT versions can replace them.
+- 70 tests.
+
 ## 0.3.0 — 7 Dec 2026 (lessons from the original's study pack)
 Applied with our own design and numbers (CHOICES.md 27–33):
 - **Land mines:** 1 in level 1, 2–4 per normal level, none on boss levels; up to 18 damage within 2.6 m + a big upward push (shields stop damage, not the push).

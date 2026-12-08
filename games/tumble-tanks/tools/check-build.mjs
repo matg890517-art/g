@@ -1,10 +1,11 @@
 // The 6 DareHop build checks (same rules as DareHop's checks.ts), run on our zip.
 // Usage: node tools/check-build.mjs [path/to/zip]   (default: release/<name>-<version>-darehop.zip)
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url)); // works with spaces and drive letters (Windows)
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const manifest = JSON.parse(readFileSync(join(root, "darehop.json"), "utf8"));
 const zipPath = process.argv[2] ?? join(root, "release", `${pkg.name}-${pkg.version}-darehop.zip`);

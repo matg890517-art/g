@@ -1,0 +1,175 @@
+{
+  "made": "tools/make-svg-art.mjs",
+  "assets": [
+    {
+      "name": "icons/needle_shell",
+      "file": "public/assets/icons/needle_shell.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Needle Shell (needle)"
+    },
+    {
+      "name": "icons/drill_shell",
+      "file": "public/assets/icons/drill_shell.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Drill Shell (drill)"
+    },
+    {
+      "name": "icons/rebound",
+      "file": "public/assets/icons/rebound.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Rebound (rebound)"
+    },
+    {
+      "name": "icons/skip_shell",
+      "file": "public/assets/icons/skip_shell.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Skip Shell (skip)"
+    },
+    {
+      "name": "icons/seeker",
+      "file": "public/assets/icons/seeker.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Seeker (seeker)"
+    },
+    {
+      "name": "icons/hot_shell",
+      "file": "public/assets/icons/hot_shell.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Hot Shell (hotshell)"
+    },
+    {
+      "name": "icons/scrap_repair",
+      "file": "public/assets/icons/scrap_repair.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Scrap Repair (scrap)"
+    },
+    {
+      "name": "icons/second_wind",
+      "file": "public/assets/icons/second_wind.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Second Wind (secondwind)"
+    },
+    {
+      "name": "icons/mine_drop",
+      "file": "public/assets/icons/mine_drop.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "booster Mine (Sapper tank)"
+    },
+    {
+      "name": "icons/airstrike",
+      "file": "public/assets/icons/airstrike.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "booster Airstrike (Skyhook tank)"
+    }
+  ]
+}

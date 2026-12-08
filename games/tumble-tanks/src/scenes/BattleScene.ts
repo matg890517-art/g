@@ -191,6 +191,21 @@ export class BattleScene extends Phaser.Scene {
         case "mine":
           this.fx.shake = Math.max(this.fx.shake, 0.3);
           break;
+        case "skip":
+          this.fx.sparks(e.x, e.y, 0xffe066);
+          sfx.play("blocked", 0.5);
+          break;
+        case "rebound":
+          this.fx.sparks(e.x, e.y, 0xd8b8ff);
+          break;
+        case "heal":
+          this.fx.float(e.x, e.y, "+" + e.n, "#7dff8a", 26);
+          break;
+        case "secondwind":
+          sfx.play("levelup");
+          hud?.banner?.("Second Wind!");
+          this.fx.float(b.player.x, b.player.y - 1.5, "+" + Math.round(b.player.hp), "#7dff8a", 32);
+          break;
         case "crate":
           this.fx.float(e.x, e.y - 0.5, "+20", "#7dff8a");
           sfx.play("crate");
@@ -230,6 +245,8 @@ export class BattleScene extends Phaser.Scene {
     const b = this.battle;
     this.view.update();
     this.fx.update(dt);
+    // Hot Shell: burning enemies give off flames
+    if (dt > 0) for (const en of b.enemies) if (en.tank.alive && en.tank.burn > 0 && Math.random() < dt * 14) this.fx.flame(en.tank.x, en.tank.y - en.tank.spec.h * 0.4, en.tank.spec.w);
     if (this.dbg) drawWorld(this.dbg, b.pw, { alpha: 0, line: 0xff00ff, lineWidth: 1 });
 
     // camera: player at ~35% from the left, looking ahead; smooth follow
