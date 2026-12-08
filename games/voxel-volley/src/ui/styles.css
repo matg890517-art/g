@@ -915,7 +915,7 @@ button {
 .hintbtn {
   grid-area: 1 / 6;
   --bh: calc(var(--s) * 6.1);
-  width: calc(var(--s) * 11.6);
+  width: calc(var(--s) * 12.4);
   font-size: calc(var(--s) * 2.6);
   padding: 0;
   margin-bottom: calc(var(--s) * 0.3);
@@ -923,10 +923,16 @@ button {
 .hintbtn .ico {
   height: 1.3em;
 }
+.hint-label {
+  font-size: 0.74em;
+  margin-right: 0.2em;
+  line-height: 0.95;
+  text-align: left;
+}
 /* FREE / price tag sits above the button so it never covers "Hint". */
 .hintbtn .hb.tag {
-  top: -1.05em;
-  right: -0.3em;
+  top: -1.35em;
+  right: -0.5em;
 }
 .wbtn {
   --bh: calc(var(--s) * 8.4);
@@ -1141,13 +1147,16 @@ button {
   15% { opacity: 1; }
   100% { opacity: 0; margin-top: -60px; }
 }
+/* Mission tip: low in the middle, over the ground between the controls, never over the shot
+   path or the target (those are in the top half). */
 .tip {
   --bh: calc(var(--s) * 5);
   position: absolute;
   left: 50%;
-  top: 22%;
+  bottom: calc(var(--s) * 18.5 + var(--safe-b));
   transform: translateX(-50%);
-  max-width: 88vw;
+  max-width: calc(var(--s) * 52);
+  animation: tip-in 0.35s ease-out;
   white-space: normal;
   text-align: center;
   font-size: calc(var(--s) * 2.4);
@@ -1157,11 +1166,24 @@ button {
   pointer-events: none;
   transition: opacity 0.5s;
 }
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    margin-bottom: calc(var(--s) * -2);
+  }
+}
 @media (orientation: portrait) {
+  /* Portrait: the shot goes straight up the middle, so the tip sits mid-screen on the right,
+     above the tank and below the target. */
   .tip {
     --bh: calc(var(--s) * 10);
-    top: 31%;
-    font-size: calc(var(--s) * 4.6);
+    left: auto;
+    right: calc(var(--s) * 3 + var(--safe-r));
+    transform: none;
+    bottom: calc(var(--s) * 104 + var(--safe-b));
+    max-width: 42vw;
+    font-size: calc(var(--s) * 3.7);
+    padding: calc(var(--s) * 1.2) calc(var(--s) * 3);
   }
 }
 

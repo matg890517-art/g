@@ -45,6 +45,28 @@ describe("rules", () => {
     expect(lost).toBeLessThanOrEqual(SHELLS.shell.damage + SHELLS.shell.spread);
   });
 
+  it("a damage event names the tank and where the shot hit (the view scorches and breaks blocks there)", () => {
+    const b = mk(2);
+    toAim(b);
+    const e = b.enemy;
+    const at = { x: e.x + 0.4, y: e.y + 0.8, z: e.z - 1.2 };
+    b.events.length = 0;
+    b.testBlast("shell", "player", at, e);
+    const d = b.events.find((x) => x.type === "damage");
+    expect(d && d.type === "damage" && { id: d.id, ax: d.ax, ay: d.ay, az: d.az }).toEqual({ id: e.id, ax: at.x, ay: at.y, az: at.z });
+  });
+
+  it("a destroyed event names the tank, so the view can blow up the right one", () => {
+    const b = mk(2);
+    toAim(b);
+    const e = b.enemy;
+    e.hp = 1;
+    b.events.length = 0;
+    b.testBlast("shell", "player", { x: e.x, y: e.y + 0.8, z: e.z }, e);
+    const d = b.events.find((x) => x.type === "destroyed");
+    expect(d && d.type === "destroyed" && d.id).toBe(e.id);
+  });
+
   it("ground hit beside the tank deals splash = 0.55 × damage × (1 − d / reach) + 1", () => {
     const b = mk(2);
     toAim(b);

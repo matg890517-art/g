@@ -1,4 +1,4 @@
-# Voxel Volley — v0.19.0
+# Voxel Volley — v0.20.0
 
 Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for DareHop, built from the Tank Fury study: 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells, a daily chest.
 
@@ -43,7 +43,7 @@ Voxel Volley is a turn-based tank duel in a bright 3D voxel world. You and a com
 
 Special shells: the Rocket hits hard, the Cluster splits into 4 bomblets at the top of its arc. Wind starts at mission 6.
 
-Earn Coins by winning and from a free daily chest that grows every day in a row, and spend them in the Hangar on Armor, Firepower and Fuel upgrades and 5 tank skins. Stuck? Every battle has a free hint (shows the whole shot, wind included) and a free repair. Lose a mission 5 times in a row and you may skip it for free.
+Earn Coins by winning and from a free daily chest that grows every day in a row, and spend them in the Hangar on Armor, Firepower and Fuel upgrades and 5 tank skins. Stuck? Every battle has a free Perfect Shot (shows the whole shot, wind included) and a free repair. Lose a mission 5 times in a row and you may skip it for free.
 
 All enemies are computer tanks. No ads.
 ```
@@ -52,7 +52,7 @@ Controls (paste as is):
 
 ```
 Touch / mouse: drag on the battlefield to aim (up/down = angle, left/right = turn) and let go to fire, or tap FIRE. ◀ ▶ drive back and forward (uses fuel). Rocket and Cluster buttons arm a special shell. 🎯 shows the whole shot path.
-Keyboard: arrow keys aim, W/S drive, Space or Enter fire, 1/2/3 pick shell, H hint, P or Esc pause.
+Keyboard: arrow keys aim, W/S drive, Space or Enter fire, 1/2/3 pick shell, H Perfect Shot, P or Esc pause.
 ```
 
 ### Card 2: How it plays
@@ -76,7 +76,7 @@ Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) 
 
 ## Upload steps
 
-1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.19.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
+1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.20.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
 2. Developer console → **New game** → fill the form above → **Save and upload a build** → upload the zip.
 3. Wait for the 6 automatic checks → open the **preview** and play one mission (check pause and mute from DareHop's bar).
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).

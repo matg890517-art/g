@@ -18,7 +18,7 @@ import {
   Vector3,
 } from "three";
 
-const MAX_LIT = 720;
+const MAX_LIT = 1100;
 const MAX_GLOW = 220;
 
 /** Fire colour ramp over a cube's life (0 → 1): white-hot, yellow, orange, red, dark ember. */
@@ -205,13 +205,35 @@ export class Effects {
   trail(x: number, y: number, z: number, hot = false) {
     const p = new Vector3(x, y, z);
     const v = new Vector3((Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4);
-    if (hot) this.spawn(this.glow, 2, p, v, 0.3, 0.3);
-    else this.spawn(this.lit, 1, p, v, 0.2, 0.6, 0xeeeeee);
+    if (hot) {
+      // Rocket: a fire tail and a thick smoke line.
+      this.spawn(this.glow, 2, p, v, 0.34, 0.28, 0, 0.3);
+      this.spawn(this.lit, 1, p, v.clone().multiplyScalar(0.5), 0.3, 1.1, Math.random() < 0.5 ? 0xd8d2cc : 0xb8b2ac);
+    } else {
+      // Shell: a short glowing tracer streak and a thin smoke line.
+      this.spawn(this.glow, 3, p, v.clone().multiplyScalar(0.2), 0.14, 0.2).heat = 0.15;
+      this.spawn(this.lit, 1, p, v, 0.18, 0.7, 0xf2eeea);
+    }
   }
 
   /** Real cells knocked out of the ground or a wall: they fly out from the blast, bounce and settle. */
-  chunk(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number) {
-    this.spawn(this.lit, 0, this.v.set(x, y, z), new Vector3(vx, vy, vz), size, 1.8 + Math.random() * 1.2, color);
+  chunk(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number, life = 1.8 + Math.random() * 1.2) {
+    this.spawn(this.lit, 0, this.v.set(x, y, z), new Vector3(vx, vy, vz), size, life, color);
+  }
+
+  /** A damaged tank: a thin line of smoke from a hit spot (darker when it is burning). */
+  smoke(x: number, y: number, z: number, dark: boolean) {
+    const p = this.v.set(x + (Math.random() - 0.5) * 0.2, y + 0.3, z + (Math.random() - 0.5) * 0.2);
+    const v = new Vector3((Math.random() - 0.5) * 0.4 + 0.25, 2 + Math.random() * 1.2, (Math.random() - 0.5) * 0.4);
+    const c = dark ? (Math.random() < 0.5 ? 0x2e2a28 : 0x45403c) : Math.random() < 0.5 ? 0x7a7470 : 0x5e5955;
+    this.spawn(this.lit, 1, p, v, 0.15 + Math.random() * 0.12, 1 + Math.random() * 0.6, c);
+  }
+
+  /** A badly hurt tank: small flames licking up from a hit spot. */
+  flame(x: number, y: number, z: number) {
+    const p = this.v.set(x + (Math.random() - 0.5) * 0.3, y + 0.05, z + (Math.random() - 0.5) * 0.3);
+    const v = new Vector3((Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 1.2, (Math.random() - 0.5) * 0.5);
+    this.spawn(this.glow, 2, p, v, 0.14 + Math.random() * 0.14, 0.3 + Math.random() * 0.2, 0, 0.3).heat = 0.2 + Math.random() * 0.25;
   }
 
   /** Dust kicked up by tracks: soft cubes that drift up and fade. */

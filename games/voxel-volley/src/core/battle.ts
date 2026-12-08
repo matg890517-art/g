@@ -117,9 +117,10 @@ export type BattleEvent =
   | { type: "fire"; side: Side; kind: ShellKind | "bomblet"; x: number; y: number; z: number }
   | { type: "split"; x: number; y: number; z: number }
   | { type: "blast"; x: number; y: number; z: number; r: number; big: boolean }
-  | { type: "damage"; side: Side; amount: number; x: number; y: number; z: number; direct: boolean }
+  /** x/y/z: above the tank (for the number); ax/ay/az: where the shot or blast hit. */
+  | { type: "damage"; id: number; side: Side; amount: number; x: number; y: number; z: number; ax: number; ay: number; az: number; direct: boolean }
   | { type: "propBlast"; kind: "crate" | "barrel"; x: number; y: number; z: number; r: number }
-  | { type: "destroyed"; side: Side; x: number; y: number; z: number; boss: boolean }
+  | { type: "destroyed"; id: number; side: Side; x: number; y: number; z: number; boss: boolean }
   | { type: "tankRemoved"; id: number }
   | { type: "tankAdded"; id: number }
   | { type: "turn"; side: Side }
@@ -713,11 +714,10 @@ export class Battle {
     const a = Math.max(1, Math.round(amount));
     t.hp = Math.max(0, t.hp - a);
     t.flash = 0.25;
-    this.emit({ type: "damage", side: t.side, amount: a, x: t.x, y: t.y + TANK_HEIGHT * t.size + 0.8, z: t.z, direct });
-    void at;
+    this.emit({ type: "damage", id: t.id, side: t.side, amount: a, x: t.x, y: t.y + TANK_HEIGHT * t.size + 0.8, z: t.z, ax: at.x, ay: at.y, az: at.z, direct });
     if (t.hp <= 0 && t.alive) {
       t.alive = false;
-      this.emit({ type: "destroyed", side: t.side, x: t.x, y: t.y, z: t.z, boss: t.boss });
+      this.emit({ type: "destroyed", id: t.id, side: t.side, x: t.x, y: t.y, z: t.z, boss: t.boss });
     }
   }
 

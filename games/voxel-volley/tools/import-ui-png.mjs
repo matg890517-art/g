@@ -5,6 +5,9 @@
  *   9-slice numbers in src/ui/kit.ts are the SVG numbers x 3); icons 192 px; logo 1200 px wide.
  * A few sprites are colour variants of a v3 master (the colour swaps below), as in the designs.
  * The painted tanks (PNG only in v3) are cropped to their pixels and scaled down.
+ * Icons: a PNG in art/icons-png with the icon's name (e.g. home.png) replaces the SVG render —
+ * used as it is, cropped to its pixels, never scaled up. Six there come from the owner's default
+ * package; the empty star is the gold one in slate grey unless star_empty.png is there too.
  * The 2D effect and world art is NOT imported: the world is all 3D voxels (owner rule).
  * Run: node tools/import-ui-png.mjs   (commit the outputs; never hand-edit them)
  */
@@ -43,11 +46,20 @@ for (const m of ["meter_track", "health_green_fill", "level_segment_filled", "le
 add("badges/counter_yellow.png", "badges/counter_yellow.svg", { width: 192 });
 
 // Icons. Cluster uses the grouped bomblets of the HUD design.
+const PNG_DIR = "art/icons-png";
+const PNG_ICONS = fs.existsSync(PNG_DIR) ? fs.readdirSync(PNG_DIR).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)) : [];
+const svgIcon = (name, src, width, swaps = []) => {
+  if (!PNG_ICONS.includes(name)) add(`icons/${name}.png`, src, { width }, swaps);
+};
 const ICONS = ["armor", "chest", "close", "coin", "crosshair", "drive_left", "drive_right", "firepower", "fuel", "hint_bulb", "home", "lock", "missions", "paintbrush", "pause", "play", "plus", "rocket", "sound", "sound_off", "star_empty", "star_gold", "wrench"];
-for (const i of ICONS) add(`icons/${i}.png`, `icons/${i}.svg`, { width: i.startsWith("star") ? 320 : 192 });
-add("icons/cluster.png", "icons/cluster_bomblets.svg", { width: 192 });
+// From the owner's default package (voxel-volley-assets.zip) only armor, coin, firepower, fuel,
+// star_gold and wrench are clean cut-outs; its other icons carry bits of the buttons they were cut
+// from, so those stay v3 SVG renders until the owner's own PNGs go in art/icons-png.
+const slateStar = !PNG_ICONS.includes("star_empty") && PNG_ICONS.includes("star_gold");
+for (const i of ICONS) if (!(i === "star_empty" && slateStar)) svgIcon(i, `icons/${i}.svg`, i.startsWith("star") ? 320 : 192);
+svgIcon("cluster", "icons/cluster_bomblets.svg", 192);
 // The Wind arrow is green in the HUD design.
-add("icons/wind.png", "icons/wind.svg", { width: 192 }, [["#9ae3ff", "#c4f774"], ["#74d8ff", "#6fdc2c"], ["#5dadcc", "#3c9d16"]]);
+svgIcon("wind", "icons/wind.svg", 192, [["#9ae3ff", "#c4f774"], ["#74d8ff", "#6fdc2c"], ["#5dadcc", "#3c9d16"]]);
 
 add("branding/logo.png", "branding/logo.svg", { width: 1200 });
 
@@ -59,13 +71,17 @@ const TANKS = [
   ["tanks/enemy_tank_portrait.png", "icons/enemy_tank_portrait.png", 200],
 ];
 
-/** A PNG cropped to its non-transparent pixels and scaled so its longest side is `size`. */
-function croppedPng(file, size) {
+/** Greyscale, then a cool slate tint: the empty (not yet earned) star. */
+const SLATE = `<filter id="f" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.21 0.5 0.08 0 0.08  0.23 0.52 0.09 0 0.1  0.28 0.6 0.1 0 0.17  0 0 0 1 0"/></filter>`;
+
+/** A PNG cropped to its non-transparent pixels and scaled so its longest side is `size` (never up);
+ *  `filter` is an optional SVG <filter id="f"> applied to it. */
+function croppedPng(file, size, filter = "") {
   const buf = fs.readFileSync(file);
   const w = buf.readUInt32BE(16);
   const h = buf.readUInt32BE(20);
   const svgOf = (x, y, cw, ch) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${x} ${y} ${cw} ${ch}"><image width="${w}" height="${h}" href="data:image/png;base64,${buf.toString("base64")}"/></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${cw}" height="${ch}" viewBox="${x} ${y} ${cw} ${ch}">${filter ? `<defs>${filter}</defs>` : ""}<image width="${w}" height="${h}" ${filter ? 'filter="url(#f)" ' : ""}href="data:image/png;base64,${buf.toString("base64")}"/></svg>`;
   const px = new Resvg(svgOf(0, 0, w, h)).render().pixels;
   let [x0, y0, x1, y1] = [w, h, 0, 0];
   for (let y = 0; y < h; y++)
@@ -103,4 +119,6 @@ for (const s of SPRITES) {
   write(s.out, new Resvg(svg, { fitTo: fit }).render().asPng());
 }
 for (const [out, src, size] of TANKS) write(out, croppedPng(path.join(SRC, src), size));
-console.log(`imported ${SPRITES.length + TANKS.length} PNG sprites, ${(bytes / 1024).toFixed(0)} KB`);
+for (const i of PNG_ICONS) write(`icons/${i}.png`, croppedPng(path.join(PNG_DIR, `${i}.png`), i.startsWith("star") ? 320 : 192));
+if (slateStar) write("icons/star_empty.png", croppedPng(path.join(PNG_DIR, "star_gold.png"), 320, SLATE));
+console.log(`imported ${SPRITES.length + TANKS.length + PNG_ICONS.length + (slateStar ? 1 : 0)} PNG sprites (${PNG_ICONS.length} icons from ${PNG_DIR}), ${(bytes / 1024).toFixed(0)} KB`);

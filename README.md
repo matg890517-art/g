@@ -14,7 +14,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 |---|---|---|
 | Puffling Pop | `games/puffling-pop` | 1.0.0 |
 | Stretchbug | `games/stretchbug` | 1.3.10 |
-| Voxel Volley | `games/voxel-volley` | 0.19.0 |
+| Voxel Volley | `games/voxel-volley` | 0.20.0 |
 | Spin Rally | `games/spin-rally` | 0.10.0 |
 | Pip & Rumble | `games/pip-and-rumble` | 0.3.0 |
 | Tumble Tanks | `games/tumble-tanks` | 0.3.0 |
