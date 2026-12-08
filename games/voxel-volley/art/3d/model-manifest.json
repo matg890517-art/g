@@ -1,0 +1,1005 @@
+{
+  "format": "glTF 2.0 binary (.glb)",
+  "source_basis": "Voxel Volley 0.15.0 Three.js procedural geometry and palette definitions",
+  "units": "game world units",
+  "axes": {
+    "up": "+Y",
+    "tank_forward": "+Z"
+  },
+  "tank_hierarchy": {
+    "root": "TankRoot",
+    "hull_node": "Hull",
+    "turret_pivot": "TurretPivot",
+    "barrel_pivot": "BarrelPivot",
+    "turret_pivot_from_root": [
+      0,
+      1.3,
+      -0.13
+    ],
+    "barrel_pivot_from_turret": [
+      0,
+      0.26,
+      0.858
+    ],
+    "note": "TankRoot can be translated/rotated as a whole; rotate TurretPivot for yaw and BarrelPivot for elevation."
+  },
+  "tank_skin_colors": {
+    "olive": {
+      "hull": "#6F8A3C",
+      "turret": "#86A34A",
+      "trim": "#E8D36A"
+    },
+    "sky": {
+      "hull": "#3F86C9",
+      "turret": "#5FA2E0",
+      "trim": "#FFFFFF"
+    },
+    "sunset": {
+      "hull": "#E0663A",
+      "turret": "#F28C4F",
+      "trim": "#FFE08A"
+    },
+    "night": {
+      "hull": "#2F3247",
+      "turret": "#44485F",
+      "trim": "#7EE0FF"
+    },
+    "gold": {
+      "hull": "#C9A23A",
+      "turret": "#E2BD4F",
+      "trim": "#7A4F12"
+    },
+    "enemy_red": {
+      "hull": "#8C3B3B",
+      "turret": "#A84A4A",
+      "trim": "#2B2B2B"
+    },
+    "boss": {
+      "hull": "#3B3540",
+      "turret": "#4D4555",
+      "trim": "#FF5A3C"
+    },
+    "dummy": {
+      "hull": "#D9C8A0",
+      "turret": "#E8D9B5",
+      "trim": "#D23B3B"
+    }
+  },
+  "world_palettes": {
+    "meadow": {
+      "top": "#A3F26F",
+      "top_alt": "#8FE05A",
+      "dirt": "#C8743F",
+      "rock": "#8A4F2C",
+      "outer": "#86D652",
+      "brick": "#B8673F",
+      "brick_dark": "#92492C",
+      "trunk": "#7A4A2A",
+      "crown": "#3F9A3A",
+      "crown_alt": "#58B247",
+      "scenery": "trees"
+    },
+    "canyon": {
+      "top": "#FFD27A",
+      "top_alt": "#FF9447",
+      "dirt": "#D27237",
+      "rock": "#9A4A2A",
+      "outer": "#E8894A",
+      "brick": "#FFC582",
+      "brick_dark": "#CD9865",
+      "trunk": "#FA7A4F",
+      "crown": "#FF9962",
+      "crown_alt": "#FFA575",
+      "scenery": "pillars"
+    },
+    "snow": {
+      "top": "#F4F8FF",
+      "top_alt": "#E6EEF9",
+      "dirt": "#9DB2C9",
+      "rock": "#6C7A8D",
+      "outer": "#E9F0FA",
+      "brick": "#A9D8F4",
+      "brick_dark": "#80BCE3",
+      "trunk": "#5A4636",
+      "crown": "#2F6B55",
+      "crown_alt": "#3C7D63",
+      "scenery": "pines"
+    },
+    "ember": {
+      "top": "#7A625A",
+      "top_alt": "#6C564F",
+      "dirt": "#4D3C3C",
+      "rock": "#2E2627",
+      "outer": "#56423F",
+      "brick": "#4A4058",
+      "brick_dark": "#342D40",
+      "trunk": "#2A2020",
+      "crown": "#FF7A2E",
+      "crown_alt": "#FFA040",
+      "scenery": "stumps"
+    },
+    "autumn": {
+      "top": "#E0A548",
+      "top_alt": "#CF8F3A",
+      "dirt": "#9A5A32",
+      "rock": "#6E3F26",
+      "outer": "#D89A44",
+      "brick": "#C9844C",
+      "brick_dark": "#9E5F34",
+      "trunk": "#5E3A22",
+      "crown": "#E0602C",
+      "crown_alt": "#F2A03A",
+      "scenery": "trees"
+    },
+    "marsh": {
+      "top": "#6F9A4A",
+      "top_alt": "#5E8A3E",
+      "dirt": "#5A4A32",
+      "rock": "#3E3A2C",
+      "outer": "#58804A",
+      "brick": "#7D8A6A",
+      "brick_dark": "#5E6A50",
+      "trunk": "#4A3A28",
+      "crown": "#5F7F3A",
+      "crown_alt": "#7A9A48",
+      "scenery": "stumps"
+    },
+    "crystal": {
+      "top": "#C8D4F0",
+      "top_alt": "#B4C0E8",
+      "dirt": "#6A5A9A",
+      "rock": "#3E3466",
+      "outer": "#A8B2DE",
+      "brick": "#7FE0F0",
+      "brick_dark": "#4FB0D0",
+      "trunk": "#9A5AE0",
+      "crown": "#E0A0FF",
+      "crown_alt": "#80F0FF",
+      "scenery": "pillars"
+    }
+  },
+  "models": [
+    {
+      "path": "tanks/tank_olive.glb",
+      "geometry_count": 13,
+      "bytes": 419904,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/tank_sky.glb",
+      "geometry_count": 13,
+      "bytes": 419904,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/tank_sunset.glb",
+      "geometry_count": 13,
+      "bytes": 419904,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/tank_night.glb",
+      "geometry_count": 13,
+      "bytes": 419884,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/tank_gold.glb",
+      "geometry_count": 13,
+      "bytes": 419904,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/tank_enemy_red.glb",
+      "geometry_count": 13,
+      "bytes": 419892,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/tank_boss.glb",
+      "geometry_count": 14,
+      "bytes": 472612,
+      "nodes": [
+        "TankRoot",
+        "TurretPivot",
+        "BarrelPivot",
+        "BarrelPart_2",
+        "BarrelPart_1",
+        "BarrelPart_0",
+        "Star_1",
+        "Star_-1",
+        "TurretMaterial_1",
+        "TurretMaterial_0",
+        "Hull",
+        "WheelHubs",
+        "RoadWheels",
+        "HullMaterial_4",
+        "HullMaterial_3",
+        "HullMaterial_2",
+        "HullMaterial_1",
+        "HullMaterial_0"
+      ]
+    },
+    {
+      "path": "tanks/practice_target.glb",
+      "geometry_count": 3,
+      "bytes": 316300,
+      "nodes": [
+        "TankRoot",
+        "Hull",
+        "TargetMaterial_2",
+        "TargetMaterial_1",
+        "TargetMaterial_0"
+      ]
+    },
+    {
+      "path": "props/explosive_crate.glb",
+      "geometry_count": 3,
+      "bytes": 3632,
+      "nodes": [
+        "Root",
+        "BandVertical",
+        "BandHorizontal",
+        "CrateBody"
+      ]
+    },
+    {
+      "path": "props/fuel_barrel.glb",
+      "geometry_count": 4,
+      "bytes": 4616,
+      "nodes": [
+        "Root",
+        "TopCap",
+        "BandUpper",
+        "BandLower",
+        "BarrelBody"
+      ]
+    },
+    {
+      "path": "props/sandstone_brick.glb",
+      "geometry_count": 1,
+      "bytes": 1856,
+      "nodes": [
+        "Root",
+        "SandstoneBrick"
+      ]
+    },
+    {
+      "path": "props/grass_tile.glb",
+      "geometry_count": 4,
+      "bytes": 4788,
+      "nodes": [
+        "Root",
+        "GrassTuftB",
+        "GrassTuftA",
+        "GrassTop",
+        "DirtBase"
+      ]
+    },
+    {
+      "path": "props/floating_grass_island.glb",
+      "geometry_count": 6,
+      "bytes": 6760,
+      "nodes": [
+        "Root",
+        "GrassTuftB",
+        "GrassTuftA",
+        "LowerSoil",
+        "MiddleSoil",
+        "UpperSoil",
+        "TopGrass"
+      ]
+    },
+    {
+      "path": "props/cactus.glb",
+      "geometry_count": 5,
+      "bytes": 4976,
+      "nodes": [
+        "Root",
+        "Cactus_4",
+        "Cactus_3",
+        "Cactus_2",
+        "Cactus_1",
+        "Cactus_0"
+      ]
+    },
+    {
+      "path": "props/rock_cluster.glb",
+      "geometry_count": 5,
+      "bytes": 5480,
+      "nodes": [
+        "Root",
+        "Rock_4",
+        "Rock_3",
+        "Rock_2",
+        "Rock_1",
+        "Rock_0"
+      ]
+    },
+    {
+      "path": "props/flag_marker.glb",
+      "geometry_count": 4,
+      "bytes": 5420,
+      "nodes": [
+        "Root",
+        "Base",
+        "Star",
+        "Flag",
+        "Pole"
+      ]
+    },
+    {
+      "path": "props/debris_cube.glb",
+      "geometry_count": 1,
+      "bytes": 1940,
+      "nodes": [
+        "Root",
+        "DebrisCube"
+      ]
+    },
+    {
+      "path": "props/shell_basic.glb",
+      "geometry_count": 1,
+      "bytes": 1924,
+      "nodes": [
+        "Root",
+        "Shell"
+      ]
+    },
+    {
+      "path": "props/rocket_shell.glb",
+      "geometry_count": 3,
+      "bytes": 3924,
+      "nodes": [
+        "Root",
+        "RocketTail",
+        "RocketNose",
+        "RocketBody"
+      ]
+    },
+    {
+      "path": "vfx/voxel_explosion.glb",
+      "geometry_count": 9,
+      "bytes": 9864,
+      "nodes": [
+        "Root",
+        "ExplosionCube_8",
+        "ExplosionCube_7",
+        "ExplosionCube_6",
+        "ExplosionCube_5",
+        "ExplosionCube_4",
+        "ExplosionCube_3",
+        "ExplosionCube_2",
+        "ExplosionCube_1",
+        "ExplosionCube_0"
+      ]
+    },
+    {
+      "path": "vfx/muzzle_flash.glb",
+      "geometry_count": 5,
+      "bytes": 5340,
+      "nodes": [
+        "Root",
+        "MuzzleCube_4",
+        "MuzzleCube_3",
+        "MuzzleCube_2",
+        "MuzzleCube_1",
+        "MuzzleCube_0"
+      ]
+    },
+    {
+      "path": "vfx/smoke_cluster.glb",
+      "geometry_count": 5,
+      "bytes": 5896,
+      "nodes": [
+        "Root",
+        "SmokeCube_4",
+        "SmokeCube_3",
+        "SmokeCube_2",
+        "SmokeCube_1",
+        "SmokeCube_0"
+      ]
+    },
+    {
+      "path": "worlds/meadow/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/meadow/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/meadow/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16396,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/meadow/scenery.glb",
+      "geometry_count": 3,
+      "bytes": 3836,
+      "nodes": [
+        "Root",
+        "CrownUpper",
+        "CrownLower",
+        "Trunk"
+      ]
+    },
+    {
+      "path": "worlds/meadow/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1232,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    },
+    {
+      "path": "worlds/canyon/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/canyon/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/canyon/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16400,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/canyon/scenery.glb",
+      "geometry_count": 3,
+      "bytes": 3852,
+      "nodes": [
+        "Root",
+        "PillarCap",
+        "PillarLedge",
+        "PillarCore"
+      ]
+    },
+    {
+      "path": "worlds/canyon/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1232,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    },
+    {
+      "path": "worlds/snow/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1224,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/snow/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1224,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/snow/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16400,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/snow/scenery.glb",
+      "geometry_count": 4,
+      "bytes": 4564,
+      "nodes": [
+        "Root",
+        "PineTip",
+        "PineUpper",
+        "PineLower",
+        "Trunk"
+      ]
+    },
+    {
+      "path": "worlds/snow/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1236,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    },
+    {
+      "path": "worlds/ember/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1216,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/ember/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1216,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/ember/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16388,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/ember/scenery.glb",
+      "geometry_count": 4,
+      "bytes": 4556,
+      "nodes": [
+        "Root",
+        "MossBlockB",
+        "MossBlockA",
+        "MossTop",
+        "Stump"
+      ]
+    },
+    {
+      "path": "worlds/ember/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1228,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    },
+    {
+      "path": "worlds/autumn/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/autumn/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/autumn/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16396,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/autumn/scenery.glb",
+      "geometry_count": 3,
+      "bytes": 3836,
+      "nodes": [
+        "Root",
+        "CrownUpper",
+        "CrownLower",
+        "Trunk"
+      ]
+    },
+    {
+      "path": "worlds/autumn/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1232,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    },
+    {
+      "path": "worlds/marsh/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/marsh/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1216,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/marsh/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16396,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/marsh/scenery.glb",
+      "geometry_count": 4,
+      "bytes": 4552,
+      "nodes": [
+        "Root",
+        "MossBlockB",
+        "MossBlockA",
+        "MossTop",
+        "Stump"
+      ]
+    },
+    {
+      "path": "worlds/marsh/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1228,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    },
+    {
+      "path": "worlds/crystal/terrain_cell.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/crystal/terrain_cell_alt.glb",
+      "geometry_count": 1,
+      "bytes": 1220,
+      "nodes": [
+        "Root",
+        "TerrainCell"
+      ]
+    },
+    {
+      "path": "worlds/crystal/wall_segment.glb",
+      "geometry_count": 24,
+      "bytes": 16400,
+      "nodes": [
+        "Root",
+        "Brick_2_7",
+        "Brick_2_6",
+        "Brick_2_5",
+        "Brick_2_4",
+        "Brick_2_3",
+        "Brick_2_2",
+        "Brick_2_1",
+        "Brick_2_0",
+        "Brick_1_7",
+        "Brick_1_6",
+        "Brick_1_5",
+        "Brick_1_4",
+        "Brick_1_3",
+        "Brick_1_2",
+        "Brick_1_1",
+        "Brick_1_0",
+        "Brick_0_7",
+        "Brick_0_6",
+        "Brick_0_5",
+        "Brick_0_4",
+        "Brick_0_3",
+        "Brick_0_2",
+        "Brick_0_1",
+        "Brick_0_0"
+      ]
+    },
+    {
+      "path": "worlds/crystal/scenery.glb",
+      "geometry_count": 3,
+      "bytes": 3888,
+      "nodes": [
+        "Root",
+        "CrystalCap",
+        "CrystalMid",
+        "CrystalBase"
+      ]
+    },
+    {
+      "path": "worlds/crystal/road_tile.glb",
+      "geometry_count": 1,
+      "bytes": 1232,
+      "nodes": [
+        "Root",
+        "RoadTile"
+      ]
+    }
+  ]
+}

@@ -193,7 +193,7 @@ Use numbers, not adjectives.
   - plates, boards and tiles must not have holes or game marks painted in (the game draws those);
   - one image per prompt for anything that tiles or must be exact; small icon sets can come as a 2×2 grid on flat #FF00FF.
 - **Test tools in every game** (from v1.0; model: Zigzag Pilot). The owner must be able to open and check any level, round or mode quickly:
-  - URL switches, working locally and on the playable test link, ignored on DareHop for real players (a real save never changes): `?unlock` (every level open, save unchanged), `?level=N` (start in level N), `?autoplay` (the game plays itself), `?speed=N` (1–8× time), `?seed=N` (repeat a random game), `?bg=flat` (light graphics). They combine, e.g. `?unlock&level=12&autoplay&speed=4`.
+  - URL switches, working locally and on the test site, ignored on DareHop for real players (a real save never changes): `?unlock` (every level open, save unchanged), `?level=N` (start in level N), `?autoplay` (the game plays itself), `?speed=N` (1–8× time), `?seed=N` (repeat a random game), `?bg=flat` (light graphics). They combine, e.g. `?unlock&level=12&autoplay&speed=4`.
   - Console helper `window.__<short name>` (e.g. `__zp`): app and save, plus `unlockAll()`, `goto(n)`, `win()`, `lose()`, `setCoins(n)`, `resetSave()`.
   - `npm test` plays every level or round automatically and fails if any can't be finished.
 - **Coin packs in every game with coins** (from v1.0): the build ships `COIN_PACKS.md` in the source root, linked from the README, with a suggested set of Coin packages ready to type into the Coins tab.
@@ -229,8 +229,8 @@ Use numbers, not adjectives.
   - `<game>-x.y.z-darehop.zip`, which must pass DareHop's own `checks.ts` 6/6;
   - automated tests (unit + browser), including `npm test` playing every level;
   - the test tools (switches + console helper) and the README "Testing levels and rounds" section;
-  - `COIN_PACKS.md` for games with coins;
-  - a playable link for playtesting (the same build without the SDK line, so it saves in the browser only).
+  - `COIN_PACKS.md` for games with coins.
+  - No separate test-link build: the repo's test site is the playable link for playtesting.
 
 ---
 

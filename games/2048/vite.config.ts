@@ -1,5 +1,4 @@
 import { defineConfig, type Plugin } from "vite";
-import { viteSingleFile } from "vite-plugin-singlefile";
 import { readFileSync } from "node:fs";
 
 /** Dev / preview only: serves DareHop's SDK at /__darehop/sdk.js so debug mode works locally. It is never copied into a build. */
@@ -13,11 +12,6 @@ function darehopSdk(): Plugin {
     });
   };
   return { name: "darehop-sdk", configureServer: serve, configurePreviewServer: serve };
-}
-
-/** Artifact build: no DareHop script tag (saves stay in the browser), everything in one HTML file. */
-function stripSdk(): Plugin {
-  return { name: "strip-sdk", transformIndexHtml: (html) => html.replace(/<!--DAREHOP_SDK-->[\s\S]*?<!--\/DAREHOP_SDK-->/, "") };
 }
 
 /**
@@ -36,11 +30,11 @@ function pagesSdk(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   base: "./",
-  plugins: mode === "artifact" ? [stripSdk(), viteSingleFile()] : mode === "pages" ? [pagesSdk()] : [darehopSdk()],
+  plugins: mode === "pages" ? [pagesSdk()] : [darehopSdk()],
   build: {
-    outDir: mode === "artifact" ? "dist-artifact" : mode === "pages" ? "dist-pages" : "dist",
+    outDir: mode === "pages" ? "dist-pages" : "dist",
     target: "es2020",
-    assetsInlineLimit: mode === "artifact" ? 100_000_000 : 4096,
+    assetsInlineLimit: 4096,
     modulePreload: { polyfill: false },
   },
 }));
