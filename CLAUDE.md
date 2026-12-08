@@ -1,6 +1,8 @@
 # DareHop games monorepo — rules for Claude
 
-Web games for DareHop (our Poki-style site). One folder per game in `games/<slug>/`. Full studio rules live in the claude.ai project "Game EcoSystem" (text "GAME ECOSYSTEM — RULES FOR EVERY GAME (DareHop)"); this file is the short version.
+Web games for DareHop (our Poki-style site). One folder per game in `games/<slug>/`. This file is the short version. Full docs are in the repo (source of truth; don't edit the claude.ai project copies):
+- `docs/RULES.md` (all rules), `docs/PIPELINE.md` (stages and prompts), `docs/DAREHOP.md` (platform, SDK, Coins, New game form, upload), `docs/README-FORM.md`, `docs/README.md` (index).
+- Each game: `games/<slug>/docs/STATUS.md` (decisions, open questions) — read it before changing a game, and add a dated line to it and to `CHANGELOG.md` for each version.
 
 ## Keep usage low
 - Read only the files the task needs. Don't re-read the whole game.
@@ -30,6 +32,11 @@ Web games for DareHop (our Poki-style site). One folder per game in `games/<slug
 - Semver in the game's `package.json`. Commit message: `<slug>: <what> (x.y.z)`.
 - Release = tag `<slug>@<x.y.z>` and push the tag; the Release workflow builds the DareHop zip, runs the checks and attaches it to a GitHub Release.
 - Upload to DareHop and Coin packs: done from the claude.ai project (Claude in Chrome), not from here.
+
+## Working in this repo
+- Several sessions push to `main`: `git pull --rebase` before pushing; on a `pnpm-lock.yaml` or README conflict, resolve, re-run `pnpm install`, commit.
+- A game's postbuild that deletes `__darehop/` (to keep the SDK out of the DareHop zip) must skip that for `dist-pages`, or the test portal has no SDK.
+- DareHop test console: https://dev.test.darehop.com/console (studio "Puss Studio"); uploads go through the owner's signed-in Chrome (see `docs/RULES.md` "UPLOAD AND COIN PACKS").
 
 ## Prebuilt games (built zip only, no source)
 `pnpm add-prebuilt <zip> <slug> "Title" Category` → `games/<slug>/build/` + scripts that copy it (`scripts/prebuilt.mjs`). Never edit files in `build/`; to change such a game, its source must be added first.
