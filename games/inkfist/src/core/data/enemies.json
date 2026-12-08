@@ -1,0 +1,161 @@
+{
+  "brawler": {
+    "name": "Inkling",
+    "hp": 150,
+    "atk": 20,
+    "speed": 3.6,
+    "scale": 1,
+    "color": "#3d4f8a",
+    "mark": "band",
+    "ai": "rush",
+    "range": 0.95,
+    "cooldown": [
+      0.9,
+      1.5
+    ],
+    "attack": {
+      "id": "e_punch",
+      "dmg": 1.0,
+      "dur": 0.46,
+      "hit": 0.55,
+      "reach": 0.95,
+      "height": [
+        0.8,
+        1.8
+      ],
+      "push": [
+        3.0,
+        1.2
+      ],
+      "lunge": 1.6
+    },
+    "xp": 22,
+    "coins": 3,
+    "kitChance": 0.12
+  },
+  "archer": {
+    "name": "Quill",
+    "hp": 100,
+    "atk": 18,
+    "speed": 3.2,
+    "scale": 1,
+    "color": "#2f6b4f",
+    "mark": "hat",
+    "ai": "ranged",
+    "prefer": [
+      5.5,
+      8.5
+    ],
+    "cooldown": [
+      1.8,
+      2.6
+    ],
+    "draw": 0.75,
+    "arrowSpeed": 15,
+    "attack": {
+      "id": "e_shot",
+      "dmg": 1.0,
+      "dur": 0.75,
+      "hit": 1.0,
+      "push": [
+        2.5,
+        1.0
+      ],
+      "lunge": 0
+    },
+    "xp": 28,
+    "coins": 4,
+    "kitChance": 0.15
+  },
+  "guard": {
+    "name": "Blot Guard",
+    "hp": 230,
+    "atk": 26,
+    "speed": 2.6,
+    "scale": 1.1,
+    "color": "#7a3a2a",
+    "mark": "shield",
+    "ai": "guard",
+    "range": 1.05,
+    "cooldown": [
+      1.2,
+      1.8
+    ],
+    "blockMul": 0.15,
+    "attack": {
+      "id": "e_bash",
+      "dmg": 1.0,
+      "dur": 0.6,
+      "hit": 0.6,
+      "reach": 1.05,
+      "height": [
+        0.5,
+        1.9
+      ],
+      "push": [
+        6.0,
+        2.5
+      ],
+      "knockdown": true,
+      "lunge": 2.6
+    },
+    "xp": 40,
+    "coins": 6,
+    "kitChance": 0.2
+  },
+  "warlord": {
+    "name": "The Ink Warlord",
+    "hp": 2600,
+    "atk": 34,
+    "speed": 3.0,
+    "scale": 1.45,
+    "color": "#1d1d29",
+    "mark": "crown",
+    "ai": "boss",
+    "range": 1.6,
+    "cooldown": [
+      1.4,
+      2.2
+    ],
+    "boss": true,
+    "attack": {
+      "id": "b_slash",
+      "dmg": 1.0,
+      "dur": 0.5,
+      "hit": 0.55,
+      "reach": 1.7,
+      "height": [
+        0.3,
+        2.6
+      ],
+      "push": [
+        5.0,
+        2.0
+      ],
+      "lunge": 2.2
+    },
+    "slam": {
+      "id": "b_slam",
+      "dmg": 1.4,
+      "dur": 1.1,
+      "hit": 0.8,
+      "radius": 2.6,
+      "push": [
+        7.0,
+        6.0
+      ],
+      "knockdown": true
+    },
+    "summonAt": [
+      0.66,
+      0.33
+    ],
+    "summon": [
+      "brawler",
+      "brawler"
+    ],
+    "xp": 200,
+    "coins": 60,
+    "kitChance": 1.0
+  }
+}

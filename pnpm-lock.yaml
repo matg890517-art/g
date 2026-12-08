@@ -8,6 +8,34 @@ importers:
 
   .: {}
 
+  games/inkfist:
+    dependencies:
+      '@fontsource/baloo-2':
+        specifier: ^5.3.1
+        version: 5.3.1
+      phaser:
+        specifier: ^4.2.1
+        version: 4.2.1
+      planck:
+        specifier: ^1.5.1
+        version: 1.5.1(stage-js@1.0.2)
+    devDependencies:
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.4
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.8
+        version: 7.3.8(@types/node@26.6.11)(lightningcss@1.33.0)(tsx@4.23.15)
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@26.6.11)(lightningcss@1.33.0)(tsx@4.23.15)
+
   games/pip-and-rumble:
     dependencies:
       '@fontsource/fredoka':

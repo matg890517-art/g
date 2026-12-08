@@ -1,0 +1,657 @@
+[
+  {
+    "id": 1,
+    "name": "Bamboo Path",
+    "theme": "bamboo",
+    "length": 72,
+    "clearToExit": true,
+    "steps": [
+      {
+        "x": 30,
+        "w": 4,
+        "h": 0.6
+      }
+    ],
+    "props": [
+      {
+        "type": "crate",
+        "x": 6.5
+      },
+      {
+        "type": "vase",
+        "x": 12
+      },
+      {
+        "type": "crate",
+        "x": 21
+      },
+      {
+        "type": "vase",
+        "x": 26
+      },
+      {
+        "type": "barrel",
+        "x": 37
+      },
+      {
+        "type": "crate",
+        "x": 44
+      },
+      {
+        "type": "chair",
+        "x": 52
+      },
+      {
+        "type": "vase",
+        "x": 59
+      },
+      {
+        "type": "vase",
+        "x": 60
+      }
+    ],
+    "waves": [
+      {
+        "at": 10,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 18
+          }
+        ]
+      },
+      {
+        "at": 22,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 30
+          },
+          {
+            "type": "brawler",
+            "x": 33
+          }
+        ]
+      },
+      {
+        "at": 39,
+        "lock": true,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 46
+          },
+          {
+            "type": "brawler",
+            "x": 48
+          },
+          {
+            "type": "brawler",
+            "x": 33
+          }
+        ]
+      },
+      {
+        "at": 54,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 62
+          },
+          {
+            "type": "brawler",
+            "x": 64.5
+          }
+        ]
+      }
+    ],
+    "tips": [
+      {
+        "at": 0,
+        "until": 6,
+        "text": "move",
+        "desk": "A D or \u2190 \u2192 to move \u00b7 W or Space to jump",
+        "touch": "Use the stick to move \u00b7 \u2912 to jump"
+      },
+      {
+        "at": 6,
+        "until": 11,
+        "text": "grab",
+        "desk": "Press E next to a crate to lift it \u00b7 click to swing, E to throw",
+        "touch": "Tap \u270b next to a crate to lift it \u00b7 \u270a to swing, \u270b to throw"
+      },
+      {
+        "at": 11,
+        "until": 20,
+        "text": "punch",
+        "desk": "Click or J to punch \u00b7 keep clicking for a combo",
+        "touch": "Tap \u270a to punch \u00b7 keep tapping for a combo"
+      },
+      {
+        "at": 20,
+        "until": 30,
+        "text": "kick",
+        "desk": "Hold S and click for a low sweep that knocks down",
+        "touch": "Hold the stick down and tap \u270a for a low sweep"
+      },
+      {
+        "at": 38,
+        "until": 44,
+        "text": "toss",
+        "desk": "Hurt enemies show a hand \u00b7 press E next to one to toss them",
+        "touch": "Hurt enemies show a hand \u00b7 tap \u270b next to one to toss them"
+      },
+      {
+        "at": 44,
+        "until": 52,
+        "text": "platform",
+        "desk": "Jump onto platforms \u00b7 S + jump drops down",
+        "touch": "Jump onto platforms \u00b7 stick down + \u2912 drops down"
+      },
+      {
+        "at": 66,
+        "until": 72,
+        "text": "portal",
+        "desk": "Walk into the portal",
+        "touch": "Walk into the portal"
+      }
+    ],
+    "platforms": [
+      {
+        "x": 46,
+        "y": 1.4,
+        "w": 4
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Rice Terraces",
+    "theme": "terraces",
+    "length": 92,
+    "clearToExit": true,
+    "steps": [
+      {
+        "x": 32,
+        "w": 3,
+        "h": 0.7
+      },
+      {
+        "x": 60,
+        "w": 5,
+        "h": 0.9
+      },
+      {
+        "x": 63,
+        "w": 2,
+        "h": 1.6
+      }
+    ],
+    "props": [
+      {
+        "type": "sword",
+        "x": 9
+      },
+      {
+        "type": "chair",
+        "x": 15
+      },
+      {
+        "type": "barrel",
+        "x": 26
+      },
+      {
+        "type": "vase",
+        "x": 35
+      },
+      {
+        "type": "crate",
+        "x": 41
+      },
+      {
+        "type": "chair",
+        "x": 52
+      },
+      {
+        "type": "vase",
+        "x": 57
+      },
+      {
+        "type": "barrel",
+        "x": 70
+      },
+      {
+        "type": "crate",
+        "x": 76
+      },
+      {
+        "type": "vase",
+        "x": 86
+      }
+    ],
+    "waves": [
+      {
+        "at": 10,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 19
+          },
+          {
+            "type": "archer",
+            "x": 25,
+            "y": 1.5
+          }
+        ]
+      },
+      {
+        "at": 28,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 36
+          },
+          {
+            "type": "brawler",
+            "x": 38.5
+          },
+          {
+            "type": "archer",
+            "x": 44,
+            "y": 1.5
+          }
+        ]
+      },
+      {
+        "at": 50,
+        "lock": true,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 56
+          },
+          {
+            "type": "brawler",
+            "x": 58
+          },
+          {
+            "type": "archer",
+            "x": 62
+          },
+          {
+            "type": "archer",
+            "x": 69,
+            "y": 1.5
+          }
+        ]
+      },
+      {
+        "at": 72,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 79
+          },
+          {
+            "type": "brawler",
+            "x": 82
+          },
+          {
+            "type": "archer",
+            "x": 85
+          }
+        ]
+      }
+    ],
+    "tips": [
+      {
+        "at": 5,
+        "until": 12,
+        "text": "sword",
+        "desk": "A sword! Press E to pick it up \u00b7 click for a 3-slash combo",
+        "touch": "A sword! Tap \u270b to pick it up \u00b7 \u270a for a 3-slash combo"
+      },
+      {
+        "at": 12,
+        "until": 22,
+        "text": "archer",
+        "desk": "Quills shoot from afar \u00b7 close in fast or throw things at them",
+        "touch": "Quills shoot from afar \u00b7 close in fast or throw things at them"
+      }
+    ],
+    "platforms": [
+      {
+        "x": 23,
+        "y": 1.5,
+        "w": 4
+      },
+      {
+        "x": 42.5,
+        "y": 1.5,
+        "w": 4
+      },
+      {
+        "x": 67,
+        "y": 1.5,
+        "w": 4
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Mountain Gate",
+    "theme": "mountain",
+    "length": 100,
+    "clearToExit": true,
+    "steps": [
+      {
+        "x": 20,
+        "w": 3,
+        "h": 0.6
+      },
+      {
+        "x": 47,
+        "w": 4,
+        "h": 0.8
+      },
+      {
+        "x": 74,
+        "w": 3,
+        "h": 0.6
+      }
+    ],
+    "props": [
+      {
+        "type": "bow",
+        "x": 5
+      },
+      {
+        "type": "bench",
+        "x": 13
+      },
+      {
+        "type": "crate",
+        "x": 27
+      },
+      {
+        "type": "vase",
+        "x": 31
+      },
+      {
+        "type": "bench",
+        "x": 42
+      },
+      {
+        "type": "barrel",
+        "x": 58
+      },
+      {
+        "type": "crate",
+        "x": 66
+      },
+      {
+        "type": "vase",
+        "x": 70
+      },
+      {
+        "type": "bench",
+        "x": 81
+      },
+      {
+        "type": "chair",
+        "x": 86
+      },
+      {
+        "type": "sword",
+        "x": 61
+      }
+    ],
+    "waves": [
+      {
+        "at": 8,
+        "spawn": [
+          {
+            "type": "guard",
+            "x": 17
+          }
+        ]
+      },
+      {
+        "at": 24,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 32
+          },
+          {
+            "type": "brawler",
+            "x": 34
+          },
+          {
+            "type": "archer",
+            "x": 39,
+            "y": 1.5
+          }
+        ]
+      },
+      {
+        "at": 44,
+        "lock": true,
+        "spawn": [
+          {
+            "type": "guard",
+            "x": 51
+          },
+          {
+            "type": "brawler",
+            "x": 53
+          },
+          {
+            "type": "archer",
+            "x": 57,
+            "y": 1.6
+          }
+        ]
+      },
+      {
+        "at": 64,
+        "spawn": [
+          {
+            "type": "guard",
+            "x": 71
+          },
+          {
+            "type": "archer",
+            "x": 75
+          },
+          {
+            "type": "archer",
+            "x": 79,
+            "y": 1.5
+          }
+        ]
+      },
+      {
+        "at": 83,
+        "lock": true,
+        "spawn": [
+          {
+            "type": "guard",
+            "x": 89
+          },
+          {
+            "type": "brawler",
+            "x": 90.5
+          },
+          {
+            "type": "brawler",
+            "x": 91.5
+          },
+          {
+            "type": "archer",
+            "x": 95,
+            "y": 1.5
+          }
+        ]
+      }
+    ],
+    "tips": [
+      {
+        "at": 2,
+        "until": 9,
+        "text": "bow",
+        "desk": "A bow! Press E to pick it up \u00b7 click to shoot",
+        "touch": "A bow! Tap \u270b to pick it up \u00b7 \u270a to shoot"
+      },
+      {
+        "at": 9,
+        "until": 18,
+        "text": "guard",
+        "desk": "Blot Guards block punches from the front \u00b7 sweep, throw, or hit them from behind",
+        "touch": "Blot Guards block punches from the front \u00b7 sweep, throw, or hit them from behind"
+      }
+    ],
+    "platforms": [
+      {
+        "x": 37,
+        "y": 1.5,
+        "w": 4
+      },
+      {
+        "x": 55,
+        "y": 1.6,
+        "w": 4
+      },
+      {
+        "x": 77,
+        "y": 1.5,
+        "w": 4
+      },
+      {
+        "x": 93,
+        "y": 1.5,
+        "w": 4
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Warlord's Hall",
+    "theme": "hall",
+    "length": 60,
+    "clearToExit": true,
+    "boss": true,
+    "steps": [
+      {
+        "x": 22,
+        "w": 2,
+        "h": 0.6
+      }
+    ],
+    "props": [
+      {
+        "type": "crate",
+        "x": 7
+      },
+      {
+        "type": "vase",
+        "x": 14
+      },
+      {
+        "type": "barrel",
+        "x": 24
+      },
+      {
+        "type": "sword",
+        "x": 30
+      },
+      {
+        "type": "bench",
+        "x": 38
+      },
+      {
+        "type": "barrel",
+        "x": 44
+      },
+      {
+        "type": "crate",
+        "x": 50
+      },
+      {
+        "type": "chair",
+        "x": 54
+      }
+    ],
+    "waves": [
+      {
+        "at": 4,
+        "spawn": [
+          {
+            "type": "brawler",
+            "x": 11
+          },
+          {
+            "type": "brawler",
+            "x": 13
+          },
+          {
+            "type": "archer",
+            "x": 17.2,
+            "y": 1.5
+          }
+        ]
+      },
+      {
+        "at": 18,
+        "spawn": [
+          {
+            "type": "guard",
+            "x": 26
+          },
+          {
+            "type": "brawler",
+            "x": 28
+          }
+        ]
+      },
+      {
+        "at": 35,
+        "lock": true,
+        "lockLeft": 33,
+        "lockRight": 59,
+        "spawn": [
+          {
+            "type": "warlord",
+            "x": 51
+          }
+        ]
+      }
+    ],
+    "tips": [
+      {
+        "at": 33,
+        "until": 40,
+        "text": "boss",
+        "desk": "The Ink Warlord! Jump over his slam \u00b7 throw benches and barrels",
+        "touch": "The Ink Warlord! Jump over his slam \u00b7 throw benches and barrels"
+      }
+    ],
+    "platforms": [
+      {
+        "x": 15.5,
+        "y": 1.5,
+        "w": 3.5
+      },
+      {
+        "x": 38,
+        "y": 1.5,
+        "w": 3.5
+      },
+      {
+        "x": 53,
+        "y": 1.5,
+        "w": 3.5
+      }
+    ]
+  }
+]

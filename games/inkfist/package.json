@@ -1,0 +1,42 @@
+{
+  "name": "inkfist",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "test": "vitest run",
+    "zip": "node scripts/zip.mjs",
+    "check": "node --experimental-strip-types --no-warnings tools/checks/run.ts",
+    "release": "pnpm run test && pnpm run build && pnpm run zip && pnpm run check"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "phaser": "^4.2.1",
+    "planck": "^1.5.1"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  },
+  "darehop": {
+    "title": "Inkfist",
+    "short": "Punch, kick and throw furniture through a paper-and-ink stickman brawl, then topple the Ink Warlord.",
+    "category": "Action",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "seed",
+      "bg"
+    ]
+  }
+}

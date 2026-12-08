@@ -1,0 +1,232 @@
+/**
+ * DareHop SDK 1.0 hookup with a local fallback (the game runs without DareHop, saves in the browser).
+ * Coins: guests keep Coins in the save; signed-in players with the economy grant use DareHop Coins
+ * (balance from economy.getCoins, changes sent as coinsDelta with every save, never twice).
+ */
+import type { DareHopSDK, DareHopCoinPackage } from "./darehop-sdk";
+
+export interface SaveData {
+  v: 1;
+  coins: number; // Coins kept in the save (guests and games without the economy grant)
+  best: number; // highest stage number cleared (0 = none)
+  cleared: number[];
+  skipped: number[];
+  fails: Record<string, number>;
+  muted: boolean;
+  saveId: string;
+}
+
+export const SAVE_KEY = "progress";
+const LOCAL_KEY = "inkfist:save";
+
+export function freshSave(): SaveData {
+  return { v: 1, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, muted: false, saveId: "" };
+}
+
+function sanitize(v: any): SaveData {
+  const s = freshSave();
+  if (!v || typeof v !== "object") return s;
+  s.coins = Math.max(0, Math.floor(Number(v.coins) || 0));
+  s.best = Math.max(0, Math.floor(Number(v.best) || 0));
+  s.cleared = Array.isArray(v.cleared) ? v.cleared.filter((n: any) => Number.isInteger(n)) : [];
+  s.skipped = Array.isArray(v.skipped) ? v.skipped.filter((n: any) => Number.isInteger(n)) : [];
+  s.fails = v.fails && typeof v.fails === "object" ? { ...v.fails } : {};
+  s.muted = !!v.muted;
+  s.saveId = typeof v.saveId === "string" ? v.saveId : "";
+  return s;
+}
+
+type Handler = () => void;
+
+class Platform {
+  sdk: DareHopSDK | null = null;
+  env: "portal" | "preview" | "debug" | "local" = "local";
+  caps = new Set<string>();
+  signedIn = false;
+  hostMuted = false;
+  private rev = 0;
+  private pendingDelta = 0; // Coins earned − spent not yet sent (economy mode)
+  private serverCoins = 0;
+  private sessionId: string | null = null;
+  private saving: Promise<void> = Promise.resolve();
+  save: SaveData = freshSave();
+  onPause: Handler[] = [];
+  onResume: Handler[] = [];
+  onMute: ((m: boolean) => void)[] = [];
+  onPlayer: ((reload: boolean) => void)[] = [];
+
+  get economy(): boolean {
+    return !!this.sdk && this.signedIn && this.caps.has("economy.balance.read");
+  }
+  get canBuy(): boolean {
+    return this.economy && this.caps.has("economy.exchange");
+  }
+  /** True for real players on DareHop: test switches are switched off. */
+  get live(): boolean {
+    return this.env === "portal";
+  }
+
+  loading(p: number) {
+    try { (window as any).DareHop?.game?.loading(p); } catch { /* ignore */ }
+  }
+
+  async init(): Promise<void> {
+    const sdk = (window as any).DareHop as DareHopSDK | undefined;
+    if (sdk && sdk.mode !== "none") {
+      try {
+        const info = await sdk.init();
+        this.sdk = sdk;
+        this.env = info.environment;
+        this.caps = new Set(info.capabilities);
+        this.signedIn = info.player.status === "signed_in";
+        this.hostMuted = !!info.settings?.muted;
+        sdk.on("pause", () => this.onPause.forEach((f) => f()));
+        sdk.on("resume", () => this.onResume.forEach((f) => f()));
+        sdk.on("settings", (s) => { this.hostMuted = !!s.muted; this.onMute.forEach((f) => f(this.hostMuted)); });
+        sdk.on("player", (p) => this.onPlayer.forEach((f) => f(!!p.reloadRecommended)));
+      } catch (e) {
+        console.warn("DareHop init failed, running locally", e);
+        this.sdk = null;
+        this.env = "local";
+      }
+    }
+    await this.load();
+  }
+
+  private async load() {
+    if (this.sdk) {
+      try {
+        const r = await this.sdk.storage.get<SaveData>(SAVE_KEY);
+        this.rev = r.revision;
+        this.save = sanitize(r.value);
+      } catch (e) {
+        console.warn("load failed", e);
+      }
+      if (this.economy) {
+        try { this.serverCoins = (await this.sdk.economy.getCoins()).coins; } catch { /* keep 0 */ }
+      }
+    } else {
+      try { this.save = sanitize(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")); } catch { this.save = freshSave(); }
+    }
+  }
+
+  /** Coins the player holds right now. */
+  coins(): number {
+    return this.economy ? Math.max(0, this.serverCoins + this.pendingDelta) : this.save.coins;
+  }
+
+  /** Earn (+) or spend (−) Coins. Saved with the next persist(). */
+  addCoins(n: number) {
+    if (this.economy) this.pendingDelta += n;
+    else this.save.coins = Math.max(0, this.save.coins + n);
+  }
+
+  /** Writes the save. Economy mode sends the Coin change once, guarded by expectedRevision. */
+  persist(): Promise<void> {
+    this.saving = this.saving.then(() => this.persistNow()).catch((e) => console.warn("save failed", e));
+    return this.saving;
+  }
+
+  private async persistNow() {
+    if (!this.sdk) {
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(this.save)); } catch { /* storage full or blocked */ }
+      return;
+    }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const sent = this.economy ? this.pendingDelta : 0;
+      const id = Math.random().toString(36).slice(2, 10);
+      this.save.saveId = id;
+      try {
+        const opts: { expectedRevision: number; coinsDelta?: number } = { expectedRevision: this.rev };
+        if (this.economy && sent !== 0) opts.coinsDelta = sent;
+        const r = await this.sdk.storage.set(SAVE_KEY, this.save, opts);
+        this.rev = r.revision;
+        if (this.economy) {
+          this.pendingDelta -= sent;
+          if (typeof r.coins === "number") this.serverCoins = r.coins;
+        }
+        return;
+      } catch (e: any) {
+        if (e?.code !== "save_conflict") throw e;
+        // someone else wrote (another tab or a repeated request): read, check our id, merge, retry
+        const cur = await this.sdk.storage.get<SaveData>(SAVE_KEY);
+        this.rev = cur.revision;
+        const other = sanitize(cur.value);
+        if (other.saveId === id) {
+          // our write arrived; its Coin change is already counted
+          if (this.economy) this.pendingDelta -= sent;
+          return;
+        }
+        this.save = mergeSaves(this.save, other);
+        if (this.economy) {
+          try { this.serverCoins = (await this.sdk.economy.getCoins()).coins; } catch { /* keep */ }
+        }
+      }
+    }
+  }
+
+  async resetSave() {
+    const muted = this.save.muted;
+    this.save = freshSave();
+    this.save.muted = muted;
+    await this.persist();
+  }
+
+  // ---- rounds
+  async roundStart() {
+    if (!this.sdk) return;
+    try {
+      const r = await this.sdk.game.start();
+      this.sessionId = r.sessionId;
+    } catch (e: any) {
+      if (e?.code === "session_already_open" && e.details?.sessionId) {
+        try { await this.sdk.game.end(String(e.details.sessionId)); } catch { /* ignore */ }
+        try { this.sessionId = (await this.sdk.game.start()).sessionId; } catch { /* ignore */ }
+      }
+    }
+  }
+  async roundEnd(score: number): Promise<string | null> {
+    if (!this.sdk || !this.sessionId) return null;
+    const id = this.sessionId;
+    this.sessionId = null;
+    try { return (await this.sdk.game.end(id, { score: Math.max(0, Math.floor(score)) })).note; } catch { return null; }
+  }
+  gameplayStart() { try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
+  gameplayStop() { try { this.sdk?.game.gameplayStop(); } catch { /* ignore */ } }
+  event(name: string, data?: Record<string, unknown>) { try { this.sdk?.analytics.event(name, data); } catch { /* ignore */ } }
+
+  // ---- coin packages (prices come from DareHop, never from the game)
+  async packages(): Promise<DareHopCoinPackage[]> {
+    if (!this.economy || !this.sdk) return [];
+    try { return (await this.sdk.economy.getPackages()).packages; } catch { return []; }
+  }
+  async buy(id: string): Promise<boolean> {
+    if (!this.canBuy || !this.sdk) return false;
+    try {
+      await this.persist();
+      const r = await this.sdk.economy.buyPackage(id);
+      this.serverCoins = r.coinsTotal; // the new DareHop balance; our unsent change stays in pendingDelta
+      return true;
+    } catch (e: any) {
+      if (e?.code !== "cancelled") console.warn("purchase failed", e);
+      return false;
+    }
+  }
+}
+
+export function mergeSaves(a: SaveData, b: SaveData): SaveData {
+  const fails: Record<string, number> = { ...b.fails };
+  for (const [k, v] of Object.entries(a.fails)) fails[k] = Math.max(v, fails[k] ?? 0);
+  return {
+    v: 1,
+    coins: Math.max(a.coins, b.coins),
+    best: Math.max(a.best, b.best),
+    cleared: [...new Set([...a.cleared, ...b.cleared])].sort(),
+    skipped: [...new Set([...a.skipped, ...b.skipped])].sort(),
+    fails,
+    muted: a.muted,
+    saveId: a.saveId,
+  };
+}
+
+export const platform = new Platform();

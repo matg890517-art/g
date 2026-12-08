@@ -1,0 +1,61 @@
+# Choices Claude made without the requirements doc
+
+The requirements doc is a reverse-requirements study ("Stickman Archero Fight — reverse requirements (DareHop)") plus the week-1 cut (3 stages + boss, no talents) from `claude/15-games-session-starters.md`. Everything below was decided while building; change any of them by telling Claude.
+
+## Name, theme, look
+1. **Name: Inkfist.** Theme: ink stickmen on paper, an East-Asian-inspired journey (Bamboo Path, Rice Terraces, Mountain Gate, Warlord's Hall). Nothing from the reference's names, worlds or art.
+2. **Stickmen drawn in code** (bones + poses), not ChatGPT images. The hero is black ink with a red headband; enemies differ by colour and one mark: Inkling (indigo, headband), Quill (green, straw hat, bow), Blot Guard (rust, shield), Ink Warlord (big, crown, sword). ChatGPT art covers backgrounds, props, pickups, icons and the cover (handoff `inkfist-art-v2`).
+3. **No blood.** Hits splash ink dots; knocked-out stickmen ragdoll with X eyes and fade out.
+
+## Rules
+4. **Combo:** jab → cross → uppercut (knocks down) → spinning kick (knocks down, breaks guard). Down + attack = sweep (knocks down, breaks guard). Attack in the air = flying kick. Our own multipliers, see `attacks.json`.
+5. **Knockdowns** turn the stickman into a real ragdoll for about a second, then he gets up. Hitting a downed enemy still hurts (juggling allowed).
+6. **E lifts / throws.** Holding a prop: attack swings it (wears it out), E throws it. Holding a sword or bow: E throws the weapon too. Weapons don't break. Hitting a lying prop kicks it into enemies.
+7. **Enemies don't pick up props** in v1.0.
+8. **Blot Guards** block punches and arrows from the front (85% less damage). Sweeps, spin kicks, the 3rd sword slash, swings, throws and hits from behind get through.
+9. **The Warlord** is never knocked down; only props (swung or thrown) stagger him. He slashes, leaps and slams (jump to avoid; a red shadow shows where), and calls 2 Inklings at 66% and 33% health.
+10. **A stage is a run.** XP, level and abilities start fresh each stage (as in the reference's stages). 8 abilities, 2–3 stacks each, pick 1 of 3.
+11. **Locked arenas:** some waves close bamboo fences left and right until the wave is down. The portal opens when every enemy of the stage is down.
+12. **No pits, no fall deaths** in v1.0.
+
+## Help instead of ads (week rule)
+13. **One free get-up per stage**, then 100 Coins doubling within the stage (100, 200, 400…). Get-up: half health, 2 s safe, nearby enemies knocked away, enemy arrows cleared.
+14. **Skip a stage free after 5 failed runs** on it (button on the "Run over" screen). Never sold. The boss stage can't be skipped (it is the last).
+15. **Coins found in a run are kept** whether the run is won, ended, restarted or left from the pause menu.
+16. Hints and undo don't apply to a brawler.
+
+## Coins and saves
+17. One currency, **Coins**. Guests keep Coins in the save; signed-in players with the ops grants use DareHop Coins (`coinsDelta` with each save, guarded by `expectedRevision` and a save id, so a change is never counted twice).
+18. Save key `progress`: Coins (guest), best stage, cleared stages, skipped stages, failed tries per stage, mute.
+19. The score sent with `game.end` = knockouts × 100, plus 1,000 + remaining HP on a clear.
+
+## Shell
+20. Session 7's shared `darehop-game-shell.zip` had not arrived when this build started, so `src/game/platform.ts` is our own SDK hookup with a local fallback (same rules). It can be swapped for the shared shell later; the game only uses `platform.*`.
+21. Session 3's `planck-and-cards.zip` had not arrived either; Inkfist has its own Planck setup and its own pick-1-of-3 cards. Nothing depends on the shared zip.
+
+## Store page
+22. **Age rating: Everyone** (cartoon stickman fighting, no blood). Switch to Teen if the owner prefers.
+23. Orientation Both; landscape shows more of the stage, portrait puts the touch controls on the ground area below the fight.
+
+## Art (0.2.0)
+24. **Backgrounds in screen space.** The 3 painted layers are strips sized to the sky above the ground line; the far layer always fills the sky. In portrait the mid and near layers are capped at 75% of the screen width in height, so a single pine or bamboo doesn't fill the phone.
+25. **Paper halo around stickmen.** A faint cream outline keeps black ink fighters readable on the dark Warlord's Hall; on light stages it can't be seen.
+26. **Prop physics follow the art.** Vase 0.47 × 0.55 m, barrel 0.70 × 0.85, chair 0.64 × 0.80, bench 1.50 × 0.63, crate 0.71 × 0.70, sword 1.10 × 0.23, bow 0.35 × 1.00. Tests and bot runs unchanged.
+27. **Swords in hand use the sword art** (the hero's and the Warlord's). The bow in hand stays drawn in code, because its string pulls back while aiming.
+28. **Worn props darken** instead of showing drawn cracks.
+29. **The stray white dot** beside the hut in 06-rice-terraces-near was removed.
+30. **Two suns on the cover** (a faded one top-left and the big one) were kept as handed over.
+
+## Lessons from the reference (0.3.0)
+Studied in the reference pack: the Spine animation list, the attack/prop/ability tables' columns, the 23 level layouts and the event-sheet structure. Nothing was copied: no art, names, numbers or levels. Details: claude/inkfist-reference-lessons.md.
+31. **Toss finisher** (our version of their scripted finisher): E next to a worn-down enemy (35% health or less, not the boss) lifts them overhead and throws them; the body knocks down other enemies it flies into. A hand marker shows who can be tossed. Brief slow motion and a camera push-in. The hero can't be hurt while tossing.
+32. **One-way wooden platforms** in every stage; archers stand on them and stay on them; Inklings and Guards jump up to a hero above and drop down to one below. S + jump drops through. In the Warlord's Hall a platform is a way out of his slam.
+33. **Hurt reaction by hit height**: high hits snap the head back, low hits buckle the knees.
+34. **Stance**: the hero walks relaxed with no enemy within 9 m and raises his fists when one is near.
+35. **Per-attack forward lunge** (`lunge` in attacks.json): small on jabs, big on the spinning kick and the 3rd sword slash.
+36. **The bow fires on the move** (at 55% speed, facing kept).
+37. **Short bend** when picking something up (look only, no delay).
+38. **Guide arrow** over the hero when no enemy is near and no fence is up.
+39. **XP numbers** on the XP bar.
+40. **Bug fixed**: a locked arena now always encloses its wave's own spawns (stage 1's ambush from behind could spawn outside the fence and the stage could never be cleared).
+41. **Not taken (yet)**: their stage length (about 40 m, 4–8 enemies) — ours stay longer (72–100 m, 8–15 enemies) for the week-1 cut; elemental abilities (burn, stun, freeze), a returning thrown weapon and a short invulnerability ability are ideas for v1.1 with our own numbers.

@@ -1,0 +1,67 @@
+{
+  "vase": {
+    "w": 0.47,
+    "h": 0.55,
+    "density": 1.2,
+    "hits": 1,
+    "dmgMul": 0.7,
+    "loot": {
+      "coins": [
+        0,
+        3
+      ],
+      "kitChance": 0.18
+    }
+  },
+  "chair": {
+    "w": 0.64,
+    "h": 0.8,
+    "density": 1.4,
+    "hits": 3,
+    "dmgMul": 0.9
+  },
+  "crate": {
+    "w": 0.71,
+    "h": 0.7,
+    "density": 1.6,
+    "hits": 4,
+    "dmgMul": 1.0,
+    "loot": {
+      "coins": [
+        1,
+        4
+      ],
+      "kitChance": 0.1
+    }
+  },
+  "barrel": {
+    "w": 0.7,
+    "h": 0.85,
+    "density": 1.8,
+    "hits": 5,
+    "dmgMul": 1.1
+  },
+  "bench": {
+    "w": 1.5,
+    "h": 0.63,
+    "density": 1.5,
+    "hits": 7,
+    "dmgMul": 1.35
+  },
+  "sword": {
+    "w": 1.1,
+    "h": 0.23,
+    "density": 1.0,
+    "hits": 999,
+    "dmgMul": 1.2,
+    "weapon": true
+  },
+  "bow": {
+    "w": 0.35,
+    "h": 1.0,
+    "density": 1.0,
+    "hits": 999,
+    "dmgMul": 0.8,
+    "weapon": true
+  }
+}

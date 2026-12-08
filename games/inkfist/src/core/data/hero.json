@@ -1,0 +1,46 @@
+{
+  "hp": 520,
+  "atk": 40,
+  "runSpeed": 5.2,
+  "airSpeed": 4.6,
+  "jumpSpeed": 9.6,
+  "invulnAfterHit": 0.35,
+  "comboWindow": 0.32,
+  "grabRange": 1.25,
+  "throwSpeed": [
+    14,
+    3
+  ],
+  "throwDamage": 1.4,
+  "kitHeal": 0.25,
+  "xpLevels": [
+    60,
+    150,
+    270,
+    420,
+    600,
+    810,
+    1050
+  ],
+  "reviveHp": 0.5,
+  "reviveInvuln": 2.0,
+  "reviveCostCoins": 100,
+  "stageClearCoins": {
+    "first": 50,
+    "repeat": 15
+  },
+  "failsBeforeSkip": 5,
+  "toss": {
+    "hpFrac": 0.35,
+    "range": 1.2,
+    "lift": 0.32,
+    "dur": 0.52,
+    "damage": 2.2,
+    "speed": [
+      13,
+      1.5
+    ],
+    "bowlDamage": 1.3,
+    "flyTime": 1.1
+  }
+}
