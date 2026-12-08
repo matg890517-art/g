@@ -1,0 +1,50 @@
+{
+  "name": "mallow-meadow",
+  "version": "1.4.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node tools/postbuild.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check:darehop": "tsx tools/darehop-checks.ts",
+    "zip": "node tools/make-zip.mjs",
+    "music": "node tools/render_music.mjs",
+    "levels": "tsx tools/gen-levels.ts",
+    "release": "pnpm run build && pnpm test && pnpm run zip && pnpm run check:darehop",
+    "test:perf": "playwright test --config playwright.perf.config.ts",
+    "dev:tester": "vite --mode tester",
+    "build:tester": "tsc --noEmit && vite build --mode tester --outDir dist-tester && node tools/postbuild.mjs dist-tester",
+    "compose": "node tools/compose_music.mjs",
+    "cover": "python3 tools/make_cover.py",
+    "build:pages": "vite build --mode pages && node tools/postbuild.mjs dist-pages"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.0",
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "fflate": "^0.8.3",
+    "generaluser": "^1.47.1",
+    "spessasynth_core": "^4.4.15",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "darehop": {
+    "title": "Mallow Meadow",
+    "short": "Swap candies in a magical greenhouse! 120 match-3 levels with boosters, blockers and sweet specials.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "public/cover.jpg",
+    "switches": [
+      "unlock",
+      "level"
+    ]
+  }
+}

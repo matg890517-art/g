@@ -1,0 +1,28 @@
+{
+ "mm_jingle_fail": {
+  "seconds": 8.214
+ },
+ "mm_jingle_win": {
+  "seconds": 6.5
+ },
+ "mm_level1_garden_path": {
+  "loopStart": 0.5,
+  "loopEnd": 138.96151927437643,
+  "seconds": 138.462
+ },
+ "mm_level2_sugar_bloom": {
+  "loopStart": 0.5,
+  "loopEnd": 151.80437641723356,
+  "seconds": 151.304
+ },
+ "mm_level3_honeybee_hop": {
+  "loopStart": 0.5,
+  "loopEnd": 133.83344671201814,
+  "seconds": 133.333
+ },
+ "mm_menu_greenhouse_waltz": {
+  "loopStart": 0.5,
+  "loopEnd": 105.5,
+  "seconds": 105
+ }
+}

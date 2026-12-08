@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <filter id="gl" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="4" specularConstant="1" specularExponent="18" lighting-color="#ffffff" result="sp"><fePointLight x="20" y="-10" z="90"/></feSpecularLighting>
+      <feComposite in="sp" in2="SourceAlpha" operator="in" result="spIn"/>
+      <feDiffuseLighting in="b" surfaceScale="4" diffuseConstant="1" lighting-color="#ffffff" result="df"><feDistantLight azimuth="235" elevation="55"/></feDiffuseLighting>
+      <feComposite in="SourceGraphic" in2="df" operator="arithmetic" k1="1.15" k2="0" k3="0" k4="0" result="shaded"/>
+      <feComposite in="shaded" in2="SourceGraphic" operator="arithmetic" k1="0" k2=".55" k3=".45" k4="0" result="mix"/>
+      <feComposite in="mix" in2="spIn" operator="arithmetic" k1="0" k2="1" k3=".75" k4="0" result="lit"/>
+      <feComposite in="lit" in2="SourceAlpha" operator="in" result="litIn"/>
+      <feOffset in="SourceAlpha" dy="5" result="o"/><feGaussianBlur in="o" stdDeviation="4" result="ob"/>
+      <feFlood flood-color="#3a1d35" flood-opacity=".42"/><feComposite in2="ob" operator="in" result="sh"/>
+      <feMerge><feMergeNode in="sh"/><feMergeNode in="litIn"/></feMerge>
+    </filter>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe0e8"/><stop offset="1" stop-color="#f47b91"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6ffe0"/><stop offset="1" stop-color="#438a55"/></linearGradient>
+  </defs>
+  <g filter="url(#gl)" transform="translate(6 4) scale(.9)">
+  <g fill="none" stroke-linecap="round">
+    <path d="M30 56 A36 36 0 0 1 96 42" stroke="#b8475f" stroke-width="16"/>
+    <path d="M30 56 A36 36 0 0 1 96 42" stroke="url(#a)" stroke-width="10"/>
+    <path d="M98 72 A36 36 0 0 1 32 86" stroke="#b8475f" stroke-width="16"/>
+    <path d="M98 72 A36 36 0 0 1 32 86" stroke="url(#a)" stroke-width="10"/>
+  </g>
+  <path d="M84 24 L112 40 L86 58Z" fill="url(#a)" stroke="#b8475f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 104 L16 88 L42 70Z" fill="url(#a)" stroke="#b8475f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M64 50 C78 52 80 68 64 78 C50 68 52 52 64 50Z" fill="url(#leaf)" stroke="#2e6a3f" stroke-width="3"/>
+  <path d="M64 56 L64 74" stroke="#d6ffe0" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M40 46 A28 28 0 0 1 70 30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  </g>
+</svg>
