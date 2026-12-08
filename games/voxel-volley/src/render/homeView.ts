@@ -247,8 +247,9 @@ export class HomeView {
     let pos: Vector3;
     let look: Vector3;
     if (this.mode === "home") {
-      pos = p ? new Vector3(0, 9, 19) : new Vector3(-1, 7, 15);
-      look = p ? new Vector3(0, -1.2, 0) : new Vector3(5.2, 0.6, 0);
+      // Landscape: close on the island so the tank is big on the left, as in 4-home.png.
+      pos = p ? new Vector3(0, 9, 19) : new Vector3(-0.6, 6.6, 12.2);
+      look = p ? new Vector3(0, -1.2, 0) : new Vector3(4.3, 0.4, 0);
     } else {
       // Hangar: tank on the left in landscape, at the top in portrait (the panel covers the rest).
       pos = p ? new Vector3(0, 8, 15) : new Vector3(-1, 6.5, 14);

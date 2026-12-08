@@ -4,7 +4,11 @@
 
 Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells (Rocket, Cluster), wind from mission 6, daily chest. Still to come from the requirements: Mega bomb, seeded endless mode. Test site: https://matg890517-art.github.io/g/play.html?g=voxel-volley
 
-**Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-b-use-this, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
+**Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
+
+## 0.18.0 — 8 Dec 2026 (UI to the 4 design images, PNG sprites; owner: "update UI that make same as this designs. current there is too many svgs in game")
+- HUD follows `5-hud-option-a` (landscape and portrait): green / red health cards (the wide button art), yellow-rim Mission and Angle pills, blue-rim Wind pill with a green arrow, fuel can + level-segment bar, Hint blue pill button, Rocket yellow, Cluster purple (bomblets icon), wide orange FIRE under them. Home: bigger logo, camera closer to the island. Hangar: navy frame around the cream list, bigger rows in portrait. Victory: wider popup, big first button.
+- No SVG ships: `tools/import-ui-png.mjs` renders the 66 PNGs the game uses from the v3 art (104 SVGs before). Pressed buttons are a CSS darken + sink instead of separate pressed art. `tools/import-ui-v3.py` removed (Python/PIL not needed any more). `@resvg/resvg-js` added as a dev tool. 107 tests.
 
 ## 0.17.0 — 8 Dec 2026 (UI back on the v3 set; owner: "use voxel-volley-0.15.0-asset-pack (2) to update the all asset")
 - The owner's 0.15.0 asset pack was built from the 0.15.0 source zip: its UI art, store images, fonts and source copies are byte-for-byte the repo's. Owner chose it over the production set, so `src/assets/ui`, `src/app.ts`, `src/ui/kit.ts`, `src/ui/styles.css` and `tools/import-ui-v3.py` are restored exactly as in 0.15.0; `art/production/` and `tools/import-ui-production.mjs` removed (in git history at 0.16.0).
