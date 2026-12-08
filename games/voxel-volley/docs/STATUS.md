@@ -6,6 +6,12 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-b-use-this, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.16.0 — 8 Dec 2026 (UI on the production asset set; owner: "update the full project base on the zip")
+- `art/production/` = the owner's `voxel-volley-production-assets.zip` (minus 6 design images that are already in `art/store`). `tools/import-ui-production.mjs` rebuilds `src/assets/ui` from it: buttons (rounded / square / wide × 8 colours, normal / hover / pressed / disabled), tabs, pills (mission, wind, angle, fuel, coin, toast), upgrade panel and rows, health cards with portraits, track and fills, level segments, badge, icons, coin and stars (PNG), logo (PNG), tank pictures. Firepower and wind icons, the cream popup and the chest icon are not in the set and stay.
+- Health card laid out as the set's README / demo (portrait, name, track, fill inset 3% / 10%). Button padding kept as before, so screens keep their layout; the art's corners are new. Hover art only with a mouse.
+- Not used: the 14 GLB models (simple box tanks with fixed colours, no normals; the game's own voxel tanks are more detailed and take skins and damage), the 2D effect and world PNGs (owner rule: world all 3D), the reference composites.
+- New test: every UI file the code names exists, and nothing unused is bundled. 107 tests. Not looked at in a browser (owner playtests): check Home, HUD, Hangar and the victory card.
+
 ## 0.15.0 — 8 Dec 2026 (missions 11–25, daily chest; owner: "add missions, daily chest")
 - 3 new worlds × 5 missions, each ending in a boss: Autumn Woods (11–15), Misty Marsh (16–20), Crystal Peaks (21–25). New layouts with existing rules (high ledges, double and staggered walls, crate chains, walls in front of the player). World names in the Missions list.
 - Enemy shell damage: +0.4 per mission up to 10 (unchanged), then +0.2. Balance (`pnpm run balance`, now works on Windows): normal 80–100%, bosses 75–95%, final boss 65%, with Armor/Firepower 1–3 assumed from mission 11.

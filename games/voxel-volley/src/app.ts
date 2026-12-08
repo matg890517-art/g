@@ -178,10 +178,10 @@ export class App {
   }
 
   private soundButton(): HTMLButtonElement {
-    const b = iconBtn(this.save.data.sound ? "sound" : "sound_off", "yellow", () => {
+    const b = iconBtn(this.save.data.sound ? "sound_on" : "sound_off", "yellow", () => {
       this.save.data.sound = !this.save.data.sound;
       this.sfx.setMuted(this.isMuted());
-      b.querySelector(".in")!.innerHTML = icon(this.save.data.sound ? "sound" : "sound_off");
+      b.querySelector(".in")!.innerHTML = icon(this.save.data.sound ? "sound_on" : "sound_off");
       void this.save.save();
     }, "sound");
     b.title = "Sound";
@@ -206,7 +206,7 @@ export class App {
     const menu = el("div", "menu");
     const next = Math.min(this.reached(), MISSION_COUNT);
     const m = MISSIONS[next - 1];
-    menu.insertAdjacentHTML("beforeend", img("branding/logo.svg", "logo"));
+    menu.insertAdjacentHTML("beforeend", img("branding/logo.png", "logo"));
     menu.append(btn(`<span class="row1">${icon("play")}PLAY</span><span class="mission">Mission ${m.n} · ${m.name}</span>`, "green", "cta", () => this.startMission(next), "play"));
     const row = el("div", "row");
     row.append(btn(`${icon("missions")}Missions`, "blue", "wide", () => this.showMissions()), btn(`${icon("wrench")}Hangar`, "orange", "wide", () => this.showHangar()));
@@ -336,7 +336,7 @@ export class App {
     const tabs = el("div", "tabs");
     tabs.append(
       btn(`${icon("wrench")}Upgrades`, tab === "upgrades" ? "yellow" : "blue", "tab", () => this.showHangar("upgrades")),
-      btn(`${icon("paintbrush")}Skins`, tab === "skins" ? "yellow" : "blue", "tab", () => this.showHangar("skins")),
+      btn(`${icon("skins")}Skins`, tab === "skins" ? "yellow" : "blue", "tab", () => this.showHangar("skins")),
     );
     const panel = el("div", "p-up-panel");
     const list = el("div", "list");
@@ -372,7 +372,7 @@ export class App {
         const owned = this.save.data.skins.includes(sk.id);
         const on = this.save.data.skin === sk.id;
         const c = el("div", "skin p-up-row" + (on ? " on" : ""));
-        c.insertAdjacentHTML("beforeend", img("tanks/player_green_front.png", "tank"));
+        c.insertAdjacentHTML("beforeend", img("tanks/player_front.png", "tank"));
         (c.lastElementChild as HTMLElement).style.filter = SKIN_FILTER[sk.id] ?? "none";
         c.append(el("div", "name", sk.name));
         if (on) c.append(btn("Equipped", "navy", "compact", () => {}, "dis"));
@@ -460,8 +460,8 @@ export class App {
     const pc = healthCard("player", "You");
     const ec = healthCard("enemy", b.enemy.name);
     const mid = el("div", "hud-mid");
-    const label = el("div", "pill p-pill-short mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
-    const wind = el("div", "pill p-pill-short wind-pill", `<span class="txt"><span class="wl">Wind</span>${icon("wind")}<span class="wv">0</span></span>`);
+    const label = el("div", "pill p-pill-mission mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
+    const wind = el("div", "pill p-pill-wind wind-pill", `<span class="txt"><span class="wl">Wind</span>${icon("wind")}<span class="wv">0</span></span>`);
     if (!b.mission.wind) wind.style.display = "none";
     mid.append(label, wind);
     const pause = iconBtn("pause", "yellow", () => this.showPause(), "pause");
@@ -487,14 +487,14 @@ export class App {
       bt.addEventListener("pointercancel", stop);
       return bt;
     };
-    dbtns.append(mkDrive("drive_left", -1), mkDrive("drive_right", 1));
-    const fuel = el("div", "pill p-pill-short fuel-pill", `<span class="txt">FUEL</span><div class="fuelbar">${"<i></i>".repeat(FUEL_SEGS)}</div>`);
+    dbtns.append(mkDrive("left", -1), mkDrive("right", 1));
+    const fuel = el("div", "pill p-pill-fuel fuel-pill", `<span class="txt">FUEL</span><div class="fuelbar">${"<i></i>".repeat(FUEL_SEGS)}</div>`);
     const fuelMeter = fuel.querySelector(".fuelbar") as HTMLElement;
     drive.append(fuel, dbtns);
 
-    const aim = el("div", "pill p-pill-short angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
+    const aim = el("div", "pill p-pill-angle angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
     const weapons = el("div", "weapons lockable");
-    const hint = btn(`${icon("hint_bulb")}Hint`, "blue", "square", () => this.useHint(), "wbtn col hintbtn");
+    const hint = btn(`${icon("hint")}Hint`, "blue", "square", () => this.useHint(), "wbtn col hintbtn");
     hint.insertAdjacentHTML("beforeend", badge("FREE", "hb tag"));
     weapons.append(hint);
     const wb: Record<string, HTMLButtonElement> = {};
@@ -700,7 +700,7 @@ export class App {
   }
 
   private ribbon(text: string, bad = false): HTMLElement {
-    return el("div", "ribbon" + (bad ? " bad" : ""), `${img("panels/victory_banner.svg")}<span class="txt">${text}</span>`);
+    return el("div", "ribbon" + (bad ? " bad" : ""), `${img("panels/victory_ribbon_blank.svg")}<span class="txt">${text}</span>`);
   }
 
   private closePopups() {
@@ -799,7 +799,7 @@ export class App {
 
     this.popup((box) => {
       box.classList.add("has-ribbon", "has-hero");
-      box.insertAdjacentHTML("beforeend", `<div class="hero">${img(r.won ? "tanks/player_green_front.png" : "tanks/enemy_red_front.png")}</div>`);
+      box.insertAdjacentHTML("beforeend", `<div class="hero">${img(r.won ? "tanks/player_front.png" : "tanks/enemy_front.png")}</div>`);
       if (r.won) (box.querySelector(".hero .ui-img") as HTMLElement).style.filter = SKIN_FILTER[this.save.data.skin] ?? "none";
       box.append(this.ribbon(r.won ? "VICTORY!" : "DEFEATED", !r.won));
       if (r.won) {

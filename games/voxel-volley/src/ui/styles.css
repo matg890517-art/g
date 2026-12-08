@@ -149,7 +149,7 @@ button {
   background: none;
   border-style: solid;
   border-color: transparent;
-  border-width: calc(var(--bh) * var(--k, 0.35) * 0.45);
+  border-width: calc(var(--bh) * var(--kb, 0.35) * 0.45);
   border-image-width: calc(var(--bh) * var(--k, 0.35));
   border-image-repeat: stretch;
   display: inline-flex;
@@ -307,7 +307,7 @@ button {
   width: calc(var(--s) * 48);
 }
 .home .logo {
-  width: calc(var(--s) * 40);
+  width: calc(var(--s) * 33);
   height: auto;
   margin-bottom: calc(var(--s) * 0.4);
   filter: drop-shadow(0 calc(var(--s) * 0.5) 0 rgba(0, 0, 0, 0.15));
@@ -366,8 +366,8 @@ button {
   .home .logo {
     position: fixed;
     top: calc(var(--s) * 20 + var(--safe-t));
-    left: calc(50% - var(--s) * 40);
-    width: calc(var(--s) * 80);
+    left: calc(50% - var(--s) * 33);
+    width: calc(var(--s) * 66);
   }
   .home .play {
     --bh: calc(var(--s) * 30);
@@ -685,18 +685,19 @@ button {
 }
 .hcard .portrait {
   position: absolute;
-  left: 1%;
-  top: 0%;
-  width: 33%;
-  height: auto;
+  left: 3.7%;
+  top: 12%;
+  width: 30%;
+  height: 75%;
+  object-fit: contain;
   filter: drop-shadow(0 calc(var(--s) * 0.2) 0 rgba(0, 0, 0, 0.35));
 }
 .hcard .who {
   position: absolute;
-  left: 37%;
-  right: 6%;
-  top: 7%;
-  height: 38%;
+  left: 36.7%;
+  right: 5%;
+  top: 9%;
+  height: 34%;
   display: flex;
   align-items: center;
   font-size: calc(var(--s) * 2.7);
@@ -709,20 +710,20 @@ button {
 }
 .hcard .hmeter {
   position: absolute;
-  left: 35%;
-  width: 59.6%;
-  top: 44.8%;
-  height: 33.3%;
+  left: 36.7%;
+  width: 57%;
+  top: 47%;
+  height: 32.5%;
 }
 .meter {
   position: relative;
 }
 .meter .fill {
   position: absolute;
-  left: 1.2%;
-  top: 5%;
-  bottom: 9%;
-  max-width: 97.6%;
+  left: 3%;
+  top: 10%;
+  bottom: 10%;
+  max-width: 94%;
   border-style: solid;
   border-color: transparent;
   --bh: calc(var(--s) * 3.3);
@@ -1166,8 +1167,9 @@ button {
   position: absolute;
   left: -10%;
   right: -10%;
-  top: calc(var(--pu) * -10);
-  aspect-ratio: 360 / 94;
+  /* 660×210 art (taller than v3's): 1 unit higher keeps the text where it was; the centre of the band ends higher than before. */
+  top: calc(var(--pu) * -11);
+  aspect-ratio: 660 / 210;
 }
 .ribbon .ui-img {
   width: 100%;
@@ -1177,8 +1179,8 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  top: 6%;
-  bottom: 30%;
+  top: 10%;
+  bottom: 36%;
   display: flex;
   align-items: center;
   justify-content: center;
