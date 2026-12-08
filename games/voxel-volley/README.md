@@ -82,11 +82,11 @@ Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) 
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).
 5. Submit for review.
 
-The playable test link is `release/voxel-volley-0.16.0-test-link.zip`: the same build without the SDK line. Unzip it on any static host (or `pnpm exec vite preview --outDir dist-test` after `pnpm build`).
+To playtest, use the test site: https://matg890517-art.github.io/g/play.html?g=voxel-volley
 
 ## Testing levels and rounds
 
-Run `pnpm dev` and open the addresses below (replace `localhost:5173` with the test link's address to use them there). Switches work locally and on the test link; on DareHop for real players they are all ignored, so a real save never changes.
+Run `pnpm dev` and open the addresses below (on the test site, add them to `…/play.html?g=voxel-volley`). Switches work locally and on the test site; on DareHop for real players they are all ignored, so a real save never changes.
 
 | Switch | What it does | Example |
 |---|---|---|
@@ -100,7 +100,7 @@ Run `pnpm dev` and open the addresses below (replace `localhost:5173` with the t
 
 Combine them: http://localhost:5173/?unlock&level=9&autoplay&speed=4&seed=3 · Watch the whole game: http://localhost:5173/?level=1&autoplay&speed=8
 
-**Hash form** (for the Claude artifact test link, which only passes `#name`): the same switches joined by hyphens, a number after its switch — `#unlock`, `#level-7`, `#level-10-boss`, `#level-1-autoplay-speed-8`, `#unlock-level-9-autoplay-speed-4-seed-3`, `#bg-flat`. Add it to the end of the test link's address and reload.
+**Hash form** (for pages that pass only `#name`): the same switches joined by hyphens, a number after its switch — `#unlock`, `#level-7`, `#level-10-boss`, `#level-1-autoplay-speed-8`, `#unlock-level-9-autoplay-speed-4-seed-3`, `#bg-flat`. Add it to the end of the address and reload.
 
 Console helper (browser dev tools → Console):
 

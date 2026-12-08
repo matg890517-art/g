@@ -18,7 +18,6 @@ npm run dev          # http://localhost:5173 (DareHop SDK debug mode, saves unde
 npm test             # 46 tests: the doc's 11 test cases + rules, saves, controls, bot benchmark
 npm run build        # type-check + build to dist/
 npm run package      # build + release/2048-1.8.0-darehop.zip (upload this to DareHop)
-npm run build:artifact   # one-file build without the SDK line, saves in the browser only
 ```
 
 Local test hook (localhost only): `window.__g2048` exposes the game, the save and `move(dir)`.

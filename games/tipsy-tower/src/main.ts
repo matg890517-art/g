@@ -1,11 +1,11 @@
 /*
  * main.ts — boots Tipsy Tower: shell (SDK, save, switches) → 3D world → UI → frame loop →
- * console helper __blox.
+ * console helper __blox. With ?edit it opens the level editor (loaded only then).
  */
 import "./ui/style.css";
 import { bootShell, installConsoleHelper, Sfx } from "./darehop";
 import { FrameLoop } from "./darehop/three-bridge";
-import { LEVELS } from "./core/levels";
+import { LEVELS, LEVEL_TEXTS } from "./core/levels";
 import { solve } from "./core/solver";
 import type { Dir } from "./core/rules";
 import { World } from "./render/world";
@@ -56,6 +56,9 @@ async function main() {
     return;
   }
   shell.platform.setSoundOn(shell.save.data.sound);
+  // Saves from 0.9 (15 levels) stopped "unlocked" at 15: open the level after the highest one cleared.
+  const cleared = Math.max(0, ...Object.keys(shell.save.data.stars).filter((k) => shell.save.data.stars[k] > 0).map(Number));
+  if (cleared >= shell.save.data.unlocked && cleared < LEVELS.length) shell.save.update((d) => (d.unlocked = cleared + 1));
   shell.progress(0.3);
   const sfx = new Sfx(shell.platform);
   const world = new World(container, flat);
@@ -69,7 +72,13 @@ async function main() {
   loop.start();
 
   const sw = shell.switches;
-  if (sw.level) game.startLevel(Math.min(LEVELS.length, sw.level), true);
+  let editor: { open(): void } | null = null;
+  const openEditor = async () => {
+    if (!editor) { const { Editor } = await import("./editor/editor"); editor = new Editor(game, LEVEL_TEXTS); }
+    editor.open();
+  };
+  if (sw.edit) await openEditor();
+  else if (sw.level) game.startLevel(Math.min(LEVELS.length, sw.level), true);
   else if (sw.autoplay) game.startLevel(1, true);
   else game.showTitle();
   shell.ready();
@@ -84,6 +93,7 @@ async function main() {
     swap: () => game.swapCube(),
     solve: () => solve(game.level, game.state)?.map((m) => (m.cube === undefined ? m.d : `${m.d}${m.cube}`)).join(" ") ?? "no route",
     state: () => ({ screen: game.screen, level: game.levelNo, name: game.level.name, piece: game.state.p, bridges: game.state.bridges, moves: game.state.moves, best: game.level.best, won: game.won, coins: shell.save.coins, save: shell.save.data, play: shell.platform.state }),
+    editor: () => void openEditor(),
     memory: () => ({ ...world.renderer.info.memory, calls: world.renderer.info.render.calls }),
   });
 }
