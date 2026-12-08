@@ -1,0 +1,46 @@
+{
+  "name": "spin-rally",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "description": "Spin Rally — one-finger 3D table tennis for DareHop",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc && vite build && node scripts/postbuild.mjs",
+    "build:pages": "tsc && vite build --mode pages",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "zip": "node scripts/zip.mjs",
+    "check": "tsx scripts/check-zip.ts",
+    "release": "pnpm run test && pnpm run build && pnpm run zip && pnpm run check"
+  },
+  "darehop": {
+    "title": "Spin Rally",
+    "short": "One-finger 3D table tennis: swipe to smash, win the stars, beat the CPU!",
+    "category": "Sports",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "seed",
+      "bg"
+    ]
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "license": "ISC"
+}

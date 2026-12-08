@@ -1,0 +1,314 @@
+[
+  {
+    "path": "assets/bats/clover.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 28070
+  },
+  {
+    "path": "assets/bats/galaxy.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 27839
+  },
+  {
+    "path": "assets/bats/lava.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 28389
+  },
+  {
+    "path": "assets/bats/mint.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 24523
+  },
+  {
+    "path": "assets/bats/neon.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 28484
+  },
+  {
+    "path": "assets/bats/starter.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 20142
+  },
+  {
+    "path": "assets/bats/sunny.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 21996
+  },
+  {
+    "path": "assets/bats/tide.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 29834
+  },
+  {
+    "path": "assets/icons/coin.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 35380
+  },
+  {
+    "path": "assets/icons/rally-button.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 48856
+  },
+  {
+    "path": "assets/icons/world-garden.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 53943
+  },
+  {
+    "path": "assets/icons/world-harbour-pier.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 48178
+  },
+  {
+    "path": "assets/icons/world-night-rooftop.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 48991
+  },
+  {
+    "path": "assets/ui/back.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 9352
+  },
+  {
+    "path": "assets/ui/button-blue.png",
+    "width": 512,
+    "height": 128,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 2368
+  },
+  {
+    "path": "assets/ui/button-green.png",
+    "width": 512,
+    "height": 128,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 2393
+  },
+  {
+    "path": "assets/ui/button-orange.png",
+    "width": 512,
+    "height": 128,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 2295
+  },
+  {
+    "path": "assets/ui/button-plain.png",
+    "width": 512,
+    "height": 128,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 2289
+  },
+  {
+    "path": "assets/ui/pause.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 8877
+  },
+  {
+    "path": "assets/ui/sound.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 11876
+  },
+  {
+    "path": "assets/ui/star-off.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 8894
+  },
+  {
+    "path": "assets/ui/star-on.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA",
+    "transparent": true,
+    "bytes": 9418
+  },
+  {
+    "path": "designs/landscape/arcade-hud.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 159911
+  },
+  {
+    "path": "designs/landscape/bats.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 178678
+  },
+  {
+    "path": "designs/landscape/classic-hud.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 122618
+  },
+  {
+    "path": "designs/landscape/classic-result.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 103873
+  },
+  {
+    "path": "designs/landscape/home.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 142972
+  },
+  {
+    "path": "designs/landscape/level3-clover-concept.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 130858
+  },
+  {
+    "path": "designs/landscape/level3-complete.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 115285
+  },
+  {
+    "path": "designs/landscape/level5-clover-source-accurate.png",
+    "width": 1920,
+    "height": 1080,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 132707
+  },
+  {
+    "path": "designs/portrait/arcade-hud.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 172413
+  },
+  {
+    "path": "designs/portrait/bats.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 156794
+  },
+  {
+    "path": "designs/portrait/classic-hud.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 125108
+  },
+  {
+    "path": "designs/portrait/classic-result.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 77796
+  },
+  {
+    "path": "designs/portrait/home.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 121130
+  },
+  {
+    "path": "designs/portrait/level3-clover-concept.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 100449
+  },
+  {
+    "path": "designs/portrait/level3-complete.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 98296
+  },
+  {
+    "path": "designs/portrait/level5-clover-source-accurate.png",
+    "width": 1080,
+    "height": 1920,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 102055
+  },
+  {
+    "path": "drop-in/public/cover.png",
+    "width": 1200,
+    "height": 675,
+    "mode": "RGB",
+    "transparent": false,
+    "bytes": 883852
+  }
+]
