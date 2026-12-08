@@ -1,0 +1,43 @@
+{
+  "name": "zigzag-pilot",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node tools/postbuild.mjs",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run",
+    "assets": "python3 -I tools/build_assets.py",
+    "levels": "vite-node tools/gen-levels.ts",
+    "zip": "node tools/zip.mjs",
+    "checks": "node tools/checks.mjs",
+    "release": "pnpm run build && pnpm test && pnpm run zip && pnpm run checks",
+    "build:pages": "vite build --mode pages"
+  },
+  "dependencies": {
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "fflate": "0.8.2",
+    "typescript": "5.9.3",
+    "vite": "7.1.12",
+    "vite-node": "3.2.4",
+    "vitest": "3.2.4"
+  },
+  "darehop": {
+    "title": "Zigzag Pilot",
+    "short": "Hold to fly up, let go to dive: steer your neon ship through 72 zigzag levels or go for distance in Endless.",
+    "category": "Arcade",
+    "orientation": "both",
+    "cover": "public/cover.jpg",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "bg"
+    ]
+  }
+}

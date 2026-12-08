@@ -19,6 +19,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Pip & Rumble | `games/pip-and-rumble` | 0.3.0 |
 | Tumble Tanks | `games/tumble-tanks` | 0.3.0 |
 | Inkfist | `games/inkfist` | 0.3.0 |
+| Zigzag Pilot | `games/zigzag-pilot` | 1.2.1 |
 
 ## Setup (once)
 

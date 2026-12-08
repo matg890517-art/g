@@ -1,0 +1,8 @@
+{
+  "title": "Zigzag Pilot",
+  "short_description": "Hold to fly up, let go to dive: steer your neon ship through 72 zigzag levels or go for distance in Endless.",
+  "category": "arcade",
+  "devices": ["desktop", "mobile"],
+  "languages": ["en"],
+  "sdk_version": "1.0"
+}
