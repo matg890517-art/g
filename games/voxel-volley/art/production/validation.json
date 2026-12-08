@@ -1,0 +1,9 @@
+{
+  "sprite_png_count": 184,
+  "transparent_outer_edges_passed": 184,
+  "svg_count": 122,
+  "glb_count": 14,
+  "reference_composite_count": 28,
+  "extracted_clean_art_count": 34,
+  "note": "No engine render testing. Source assets may have minor edge imperfections; all individual PNGs pass alpha-border checks."
+}

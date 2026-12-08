@@ -1,10 +1,10 @@
-# Voxel Volley — v0.15.0
+# Voxel Volley — v0.16.0
 
 Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for DareHop, built from the Tank Fury study: 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells, a daily chest.
 
 - Stack: Three.js + TypeScript + Vite. Menus and HUD are HTML over the 3D canvas.
 - All 3D models are boxes built in code, all sounds are Web Audio.
-- Menus, HUD and popups use the owner's **v3 asset set** (`art/assets-v3/`, rounded arcade UI): blank 9-slice buttons with normal / pressed / disabled art, panels, meters, badges and icons, all with live text (Baloo 2 ExtraBold, dark outline). Screens are laid out from the owner's design images (`art/store/4-home`, `5-hud-option-b-use-this`, `6-hangar`, `6-victory`). The world is all 3D voxels (owner rule: only the UI is 2D): blasts, muzzle flashes, smoke and the aim line are 3D cubes (`src/render/effects.ts`); the 3D canyon and meadow colours follow the v3 world art. `python3 tools/import-ui-v3.py` copies the SVG masters and scales the PNGs into `src/assets/ui`.
+- Menus, HUD and popups use the owner's **production asset set** (`art/production/`, since 0.16.0; a few pieces it doesn't have still come from the v3 set in `art/assets-v3/`): blank 9-slice buttons with normal / hover / pressed / disabled art, pills, panels, health cards, meters, badges, icons, the logo and the painted tanks, all with live text (Baloo 2 ExtraBold, dark outline). Screens are laid out from the owner's design images (`art/store/4-home`, `5-hud-option-b-use-this`, `6-hangar`, `6-victory`). The world is all 3D voxels (owner rule: only the UI is 2D): blasts, muzzle flashes, smoke and the aim line are 3D cubes (`src/render/effects.ts`); the 3D canyon and meadow colours follow the v3 world art. `node tools/import-ui-production.mjs` copies the files the game uses into `src/assets/ui` (never edit that folder by hand).
 - DareHop SDK 1.0 with a local fallback (runs without DareHop).
 - Coins: see [COIN_PACKS.md](COIN_PACKS.md). Choices Claude made: [CHOICES.md](CHOICES.md).
 
@@ -76,13 +76,13 @@ Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) 
 
 ## Upload steps
 
-1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.15.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
+1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.16.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
 2. Developer console → **New game** → fill the form above → **Save and upload a build** → upload the zip.
 3. Wait for the 6 automatic checks → open the **preview** and play one mission (check pause and mute from DareHop's bar).
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).
 5. Submit for review.
 
-The playable test link is `release/voxel-volley-0.15.0-test-link.zip`: the same build without the SDK line. Unzip it on any static host (or `pnpm exec vite preview --outDir dist-test` after `pnpm build`).
+The playable test link is `release/voxel-volley-0.16.0-test-link.zip`: the same build without the SDK line. Unzip it on any static host (or `pnpm exec vite preview --outDir dist-test` after `pnpm build`).
 
 ## Testing levels and rounds
 
@@ -138,9 +138,10 @@ src/render      engine, camera rig, battle and menu scenes, tanks, effects, pale
 src/platform    DareHop SDK wrapper, save store (expectedRevision + coinsDelta), sounds
 src/ui          styles and DOM helpers;  src/app.ts = screens, HUD, popups, round flow
 src/test-tools  URL switches
-tests/          vitest: rules, every mission, progress and daily chest, balance
+tests/          vitest: rules, every mission, progress and daily chest, balance, UI art files
 scripts/        postbuild scan, zips, DareHop checks, balance runner;  tools/checks = DareHop's checks.ts
-tools/          make-chest-icon.mjs draws the chest icon (art/svg → src/assets/ui/icons); import-ui-v3.py copies the v3 set
+tools/          import-ui-production.mjs copies the UI art (art/production + a few v3 pieces → src/assets/ui);
+                make-chest-icon.mjs draws the chest icon (art/svg); run the import after it
 ```
 
 ## Not checked yet
