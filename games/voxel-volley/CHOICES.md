@@ -1,0 +1,85 @@
+# Voxel Volley — choices Claude made (not in the requirements doc)
+
+The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmwo5GjRSzdUyBW7i) plus the week-1 cut in `claude/15-games-session-starters.md`. Everything below was decided by Claude; the owner can change any of it.
+
+## Name and theme
+- **Name: "Voxel Volley"** (working name). Own name, no "Tank Fury". Four own worlds: Meadow, Canyon, Snowfield, Ember (not the reference's desert/ice/tropical/dusk order).
+- Enemies are named as computer tanks ("Bot · Scout", "Gate guard", "Boss · Rampart Warden"): no fake players.
+
+## Numbers (all our own, in `src/core/constants.ts`)
+- Shell speed 40, gravity 18, elevation 8–50°, turn ±15°, tanks 50–60 units apart.
+- Damage: Shell 18 (+0–3), Rocket 32 (+0–4), Cluster 11 + 4 bomblets × 9. Splash = 0.55 × damage × (1 − d / reach) + 1, reach = crater + 1.4.
+- Enemy shells 12 (+0–3), bosses 15, both +0.4 per mission number. Enemy health per mission instead of the reference's "damage factor".
+- Crates: 34 damage within 8, chain 6.5. Fuel barrels: 30 within 10, chain 8.
+- Enemy aim: exact solve + an error that starts at (1 − d) × 7 + 1.2° and shrinks each shot; it grows ×1.5 if you drove more than 3 units since its last shot (moving pays).
+- Balance check (`npm run balance`): a simulated player with an 11° first-shot error wins 80–100% of missions; mission 10 (boss) is the hardest.
+
+## Week-1 cut details
+- 10 missions, bosses at 5 and 10 (guard first). 2 special shells: **Rocket** (opens at mission 2, every 2nd turn) and **Cluster** (opens at mission 4, every 3rd turn). Mega bomb, missions 11–25 and the seeded endless mode come in v1.1.
+- Special shells open by reaching missions; they are not sold.
+- Wind from mission 6, rolled each player turn, ±4 units/s² along the road, shown as an arrow.
+- Walls are 2.5 tall so the enemy's turret peeks over; a red arrow floats over the enemy so it can always be found.
+- No knock-back (tanks only sink when the ground under them is blasted away).
+
+## Help and Coins (the week's single help rule)
+- One currency: **Coins** (the reference's bolts are dropped; skins cost Coins).
+- **Hint** = the whole shot path with wind for this turn (yellow dots). 1st per battle free, then 30, doubling.
+- **Repair** (the revive) = continue with 40% health. 1st per battle free, then 50, doubling.
+- **Skip**: free after 5 losses in a row on a mission, never sold.
+- Stars by health left: 3 ★ ≥ 70%, 2 ★ ≥ 40%, 1 ★ any win.
+- Upgrades Armor −6%/level, Firepower +8%/level, Fuel +15%/level, max 10, cost 100 + 80 × level. 5 skins.
+- No daily chest in v1.0.
+
+## Controls and camera
+- Drag on the battlefield: up/down = angle, left/right = turn; letting go fires only if you dragged at least 10 px (a tap never fires). A FIRE button does the same.
+- Keyboard: arrows aim, W/S drive, Space/Enter fire, 1/2/3 shells, H hint, P/Esc pause.
+- Camera: behind your tank while aiming; chases your shell; a high view from behind you on the enemy's turn; orbit on the result. Portrait uses a wider view and keeps the tank above the buttons.
+
+## Test tools
+- Console helper is `window.__tank` (as the requirements doc names it). `unlockAll()` and `goto(n)` open missions for this session only; they never change the save.
+- Extra switch `&boss` with `?level=5` or `?level=10` skips the guard.
+- `?seed=N` fixes wind and damage rolls (there is no endless layout yet).
+
+## Tech
+- Three.js + TypeScript + Vite; HUD and menus are HTML over the canvas. All models are boxes in code; sounds are made with Web Audio; font Baloo 2 (SIL OFL) bundled (latin, 2 weights).
+- Saves: one key `save` with `expectedRevision`; Coins as `coinsDelta` when DareHop holds them, otherwise inside the save.
+- `cover.png` at the build root is a screenshot of the game with the logo (our own render).
+
+## Art pass (0.10.0, from the owner's ChatGPT art)
+- Used as delivered: landscape cover → `cover.png` (scaled to 1280×720) and the store image; round icon → favicon and loading screen. Originals kept in `art/store/`.
+- Rebuilt in HTML/CSS from the designs (not pasted as images): home, battle HUD (**option B**, as marked), victory/defeat, Hangar (Upgrades and Skins), and in the same style the Missions grid, Pause, Repair, Coins and Signed-in popups.
+- Icons drawn in code to match (`src/ui/icons.ts`): coin, play, list, wrench, brush, sound, pause, home, plus, bulb, rocket, cluster, crosshair, shield, shell, fuel can, star, lock, wind arrow, repair, and a mini tank for the health cards and skins. Review sheet: `art/contact-sheet.png`.
+- The logo is live text (Baloo 2) styled like the art, with the drawn tank, dotted arc and burst above it. A transparent PNG of the painted logo would match it exactly (open question).
+- 3D tank: white star on both turret sides, orange headlights, grey road wheels, as in the art.
+- Canyon world: violet-to-orange dusk sky, stepped rock pillars, green voxel cacti. Menus use the same canyon dusk; Hangar shows the tank on a lit metal platform with a star banner and crates.
+- Aim camera sits a little to the tank's right, so the tank is left of centre with the arc and the enemy in view (as in the HUD design).
+- Upgrade prices in the Hangar design (800 / 600 / 400) are only placeholders; the game keeps its own prices (100 + 80 × level).
+
+## UI from the asset set (0.11.0, owner: "use this instead of current sets")
+- The code-drawn UI of 0.10.0 is replaced by the owner's assets (`art/assets-src`). Used as baked images: FIRE (landscape), pause, drive arrows, sound, Missions and Hangar buttons, Upgrades/Skins tabs, the three upgrade tiles, the three victory buttons, the logo, the front tank and the red tank.
+- Built from the blank buttons + icon PNGs + live text: PLAY (live mission name), coin counter (live count), health cards (live name, bar and %), mission and wind pills, fuel (10 segment images), angle readout, Hint / Rocket / Cluster (live badges; the baked Rocket and Cluster have their badges cut off at the edge), FIRE in portrait (the baked one is square), price buttons, Missions cards, popup buttons.
+- `tools/make-ui-blanks.py` clears the baked values from 8 cutouts (inpainting, or a top-to-bottom fill on flat panels) and copies the 51 images the game uses. Never hand-edited.
+- Not in the set, still drawn in CSS: the cream popup card, the navy panels, the ribbon titles (VICTORY!, PAUSED …), the WIND/BOSS tags. Still drawn in code: lock, wind arrow, muted-sound cross.
+- Skin previews tint the green tank image with CSS filters (the 3D Hangar tank shows the real colours).
+- Sizes follow the approved screens as shares of the screen (landscape: health card 25%, FIRE 15% of a 16:9 frame; portrait: the reference's grid), with 44 px minimum touch targets.
+
+## UI from the v3 asset set (0.12.0, owner: "update totally with this asset")
+- All of 0.11.0's screenshot cutouts are gone. Every control is v3 blank art + live text: buttons (square, wide, compact, CTA, price, tabs; pressed art while held, navy disabled art for locked missions and "Equipped"), panels (coin pill, health cards, pills, cream popup, upgrade panel and rows, victory banner), meters (health and fuel fills sized by value, 10-segment level track), counter badges, and the 28 icons.
+- Buttons and panels are 9-slice SVGs (kit.ts), so corners never stretch at any size; SVG masters keep them sharp on every screen.
+- Where each piece goes follows the v3 README: Rocket / Cluster = square button + icon + label + separate counter badge; health cards = panel + tank portrait + live name + fill in the track.
+- The curved victory banner also titles Paused, Tank down! (tinted blue-grey), Coins and Signed in. The Coins popup gets the close icon.
+- 3D: explosion frames 1–4 play as a billboard over each blast (drawn over the ground so the whole burst reads), muzzle flash at each shot, trajectory-dot sprites for the aim line and the last-shot line; voxel debris stays. Canyon and meadow colours sampled from the world art (road light/dark, sandstone wall, rock pillar, cactus, grass); crates use the wood colours with red bands to mark them explosive; shells are gold.
+- Not used: the 2D world tiles and the rear/chassis/turret tank sprites (the battle is 3D; their colours were used instead). Skin previews tint the green front tank with CSS filters.
+
+## Owner's rule + polish to the design (0.13.0)
+- Owner rule: Voxel Volley is Roblox-style, so **everything except the UI is 3D**. The v3 2D effect art (explosion frames, muzzle flash, trajectory dot) is no longer used. Blasts are a voxel fireball: a white-hot core, rolling fire cubes that cool from yellow to orange to red, sparks, a ring of fire racing along the ground, debris in the ground's colours and grey smoke cubes, plus a short point-light flash. Each fire cube has shaded faces so it reads as a voxel. Muzzle flash = a burst of glowing cubes pushed along the barrel. The aim line = white 3D dashes along the path (yellow with the hint); the last shot = thinner faded dashes.
+- UI rebuilt to the design images' measurements (sizes in 1% of a 16:9 / 9:16 frame, as measured on the images): white Baloo 2 ExtraBold with a thick dark outline on every label, as in the art (also on white and yellow buttons). Health cards with a big portrait, a fat bar and the % inside it (the card SVG's track is made thicker by the import script). Segmented green fuel bar. Mission/wind/angle readouts on the navy pill with the light rim. Hint/Rocket/Cluster keep their colours: the yellow badge shows turns to recharge; locked = navy disabled art with a lock; FREE / coin price on a yellow tag.
+- Removed clutter the design doesn't have: the "Drag to aim" line under the angle (mission 1's tip says it), the Hangar description lines (the effect now shows in a toast when you buy), the coin breakdown and the "Health left / Shots" line on the victory card.
+- Hangar: one cream area with divider lines (as in the design), grey empty level segments. Victory: tank on top in portrait; in landscape the 3D scene shows the tank and the card drops it to fit the height.
+- Aim camera closer and lower, off to the tank's right: the tank sits big at the lower left with the enemy and the arc to its right, as in the HUD design.
+
+## Tank after the owner's reference image (0.14.0)
+- The 3D tank is rebuilt from bevelled voxel cubes (0.26 units) like the owner's reference: purple tracks with a darker tread row and rounded ends, three big square grey road wheels with dark centres on each side, a wide hull slab over the tracks with a stepped deck, pink lamps at the front corners, a dark recessed belly, a stepped turret (two wide layers + top step) with a white star on each side, a mantlet, and a thick square barrel with a fat muzzle and a dark bore. Boss: armour skirts and a front ram in its trim colour. The practice target is voxels too.
+- One InstancedMesh per colour per moving part (body, turret, barrel); cubes hidden on all six sides are skipped. All tanks share one chamfered-cube geometry.
+- Colours still come from the skins (Olive default; the orange in the reference is close to the Sunset skin). The barrel ends at the core's muzzle point, so aim and hits are unchanged.
+

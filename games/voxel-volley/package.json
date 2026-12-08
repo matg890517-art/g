@@ -1,0 +1,44 @@
+{
+  "name": "voxel-volley",
+  "private": true,
+  "version": "0.14.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "zip": "node scripts/zip.mjs",
+    "check": "node scripts/check-build.mjs",
+    "balance": "BALANCE=1 AIM_ERR=11 vitest run tests/balance.test.ts",
+    "release": "pnpm run test && pnpm run build && pnpm run zip && pnpm run check"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "@types/node": "^22.20.7",
+    "@types/three": "0.187.0",
+    "fflate": "0.8.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "3.2.7"
+  },
+  "darehop": {
+    "title": "Voxel Volley",
+    "short": "Turn-based tank duels in a voxel world you can blow apart. Aim, fire, and dig your enemy out!",
+    "category": "Action",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "seed",
+      "bg"
+    ]
+  }
+}

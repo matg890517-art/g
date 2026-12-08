@@ -13,6 +13,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Game | Folder | Version |
 |---|---|---|
 | Stretchbug | `games/stretchbug` | 1.3.10 |
+| Voxel Volley | `games/voxel-volley` | 0.14.0 |
 
 ## Setup (once)
 

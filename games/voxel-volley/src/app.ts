@@ -1,0 +1,927 @@
+/**
+ * Voxel Volley app: menus, Hangar, battle HUD, popups, the round flow with DareHop, and test tools.
+ */
+import { Battle, type BattleEvent } from "./core/battle";
+import { SHELLS, UPGRADE_MAX, type ShellKind } from "./core/constants";
+import {
+  doubling,
+  HINT_PRICE,
+  LOSS_COINS,
+  REVIVE_PRICE,
+  SKIP_AFTER_FAILS,
+  UPGRADE_INFO,
+  upgradeCost,
+  unlockedShells,
+  winCoins,
+  type GameSave,
+  type UpgradeId,
+} from "./core/economy";
+import { MISSIONS, MISSION_COUNT } from "./core/missions";
+import { Platform } from "./platform/darehop";
+import type { SaveStore } from "./platform/saveStore";
+import { Sfx } from "./platform/sfx";
+import { BattleView } from "./render/battleView";
+import type { Engine } from "./render/engine";
+import { HomeView } from "./render/homeView";
+import { SKINS } from "./render/palette";
+import type { Switches } from "./test-tools/switches";
+import { el, fmt } from "./ui/dom";
+import { badge, btn, coinIcon, healthCard, icon, iconBtn, img, installKitCss, levelTrack, setMeter, starsHtml, type BtnColor } from "./ui/kit";
+
+type Screen = "home" | "missions" | "hangar" | "battle";
+
+/** Fuel bar segments (the design shows a segmented green bar). */
+const FUEL_SEGS = 8;
+
+const SHELL_ICON: Record<ShellKind, string> = { shell: "crosshair", rocket: "rocket", cluster: "cluster" };
+const SHELL_COLOR: Record<ShellKind, BtnColor> = { shell: "orange", rocket: "purple", cluster: "blue" };
+const UPGRADE_ICON: Record<UpgradeId, string> = { armor: "armor", damage: "firepower", fuel: "fuel" };
+const THEME_COLOR: Record<string, BtnColor> = { meadow: "green", canyon: "orange", snow: "blue", ember: "purple" };
+/** Skin previews: the painted green tank re-tinted with CSS filters (the 3D Hangar tank shows the real colours). */
+const SKIN_FILTER: Record<string, string> = {
+  olive: "none",
+  sky: "hue-rotate(140deg) saturate(1.2)",
+  sunset: "hue-rotate(-50deg) saturate(1.5)",
+  night: "grayscale(0.6) brightness(0.55) hue-rotate(160deg)",
+  gold: "hue-rotate(-20deg) saturate(1.4) brightness(1.15)",
+};
+
+export class App {
+  screen: Screen = "home";
+  battle: Battle | null = null;
+  private view: BattleView | null = null;
+  private home: HomeView | null = null;
+  private ui: HTMLElement;
+  private layer: HTMLElement; // current screen
+  private popupLayer: HTMLElement;
+  private fx: HTMLElement; // banners, damage numbers
+  private hud: Record<string, HTMLElement> = {};
+  private userPaused = false;
+  private hostPaused = false;
+  private sessionUnlock: boolean;
+  private hintsBought = 0;
+  private hintFreeUsed = false;
+  private revivesBought = 0;
+  private reviveFreeUsed = false;
+  private revivePromptShown = false;
+  private drag: { x: number; y: number; elev: number; yaw: number; moved: boolean; id: number } | null = null;
+  private keys = new Set<string>();
+  private resultShown = false;
+  private autoNextTimer = 0;
+  private missionIndex = 0;
+
+  constructor(
+    private engine: Engine,
+    private platform: Platform,
+    readonly save: SaveStore<GameSave>,
+    private sfx: Sfx,
+    readonly sw: Switches,
+  ) {
+    this.ui = document.getElementById("ui")!;
+    this.layer = el("div");
+    this.fx = el("div", "hud");
+    this.fx.style.zIndex = "5";
+    this.popupLayer = el("div");
+    this.ui.append(this.layer, this.fx, this.popupLayer);
+    installKitCss();
+    this.sessionUnlock = sw.unlock;
+    this.sfx.setMuted(this.isMuted());
+    save.onChange(() => this.refreshCoins());
+
+    platform.onPause(() => this.onHostPause());
+    platform.onResume(() => this.onHostResume());
+    platform.onMute(() => this.sfx.setMuted(this.isMuted()));
+    platform.onPlayer((reload) => {
+      if (reload) this.showReload();
+    });
+    this.bindInput();
+    // Browsers only start sound after a tap or key.
+    window.addEventListener("pointerdown", () => this.sfx.unlock(), { capture: true });
+    window.addEventListener("keydown", () => this.sfx.unlock(), { capture: true });
+  }
+
+  private isMuted() {
+    return this.platform.muted || !this.save.data.sound;
+  }
+
+  // ---------------- Loop ----------------
+
+  tick(dt: number) {
+    const sdt = dt * this.sw.speed;
+    if (this.battle && this.view) {
+      if (!this.userPaused) {
+        this.applyKeys(dt);
+        this.battle.update(sdt);
+        for (const e of this.battle.events.splice(0)) this.onEvent(e);
+        this.view.update(sdt);
+        if (this.sw.autoplay && this.resultShown) {
+          this.autoNextTimer += dt;
+          if (this.autoNextTimer > 2.5) this.autoNext();
+        }
+      }
+      this.updateHud();
+    } else if (this.home) {
+      this.home.update(dt);
+    }
+  }
+
+  // ---------------- Pause / resume (DareHop and hidden tab) ----------------
+
+  private onHostPause() {
+    this.hostPaused = true;
+    this.engine.pause();
+    this.sfx.pause();
+    this.platform.gameplayStop();
+  }
+
+  private onHostResume() {
+    this.hostPaused = false;
+    this.engine.resume();
+    this.sfx.resume();
+    if (this.screen === "battle" && !this.userPaused && this.battle && !this.battle.result) this.platform.gameplayStart();
+  }
+
+  // ---------------- Screens ----------------
+
+  private clear() {
+    this.layer.innerHTML = "";
+    this.fx.innerHTML = "";
+    this.popupLayer.innerHTML = "";
+    this.hud = {};
+  }
+
+  private ensureHome() {
+    if (this.view) {
+      this.view.dispose();
+      this.view = null;
+      this.battle = null;
+    }
+    if (!this.home) this.home = new HomeView(this.engine, this.save.data.skin);
+  }
+
+  private coinChip(): HTMLElement {
+    const pill = el("div", "coinpill p-coin-pill", `${coinIcon()}<span class="val coin-val">${fmt(this.save.coins)}</span>`);
+    pill.append(iconBtn("plus", "green", () => this.showCoins()));
+    pill.addEventListener("click", () => this.showCoins());
+    return pill;
+  }
+
+  private refreshCoins() {
+    for (const n of Array.from(this.ui.querySelectorAll(".coin-val"))) n.textContent = fmt(this.save.coins);
+  }
+
+  private soundButton(): HTMLButtonElement {
+    const b = iconBtn(this.save.data.sound ? "sound" : "sound_off", "yellow", () => {
+      this.save.data.sound = !this.save.data.sound;
+      this.sfx.setMuted(this.isMuted());
+      b.querySelector(".in")!.innerHTML = icon(this.save.data.sound ? "sound" : "sound_off");
+      void this.save.save();
+    }, "sound");
+    b.title = "Sound";
+    return b;
+  }
+
+  private reached() {
+    return this.sessionUnlock ? MISSION_COUNT : Math.min(MISSION_COUNT, this.save.data.reached);
+  }
+
+  showHome() {
+    this.screen = "home";
+    this.platform.gameplayStop();
+    this.ensureHome();
+    this.home!.setMode("home");
+    this.clear();
+    const s = el("div", "screen home");
+    const top = el("div", "topbar");
+    top.append(this.coinChip(), this.soundButton());
+    const menu = el("div", "menu");
+    const next = Math.min(this.reached(), MISSION_COUNT);
+    const m = MISSIONS[next - 1];
+    menu.insertAdjacentHTML("beforeend", img("branding/logo.svg", "logo"));
+    menu.append(btn(`<span class="row1">${icon("play")}PLAY</span><span class="mission">Mission ${m.n} · ${m.name}</span>`, "green", "cta", () => this.startMission(next), "play"));
+    const row = el("div", "row");
+    row.append(btn(`${icon("missions")}Missions`, "blue", "wide", () => this.showMissions()), btn(`${icon("wrench")}Hangar`, "orange", "wide", () => this.showHangar()));
+    menu.append(row);
+    s.append(top, menu);
+    this.layer.append(s);
+  }
+
+  private homeButton() {
+    return iconBtn("home", "yellow", () => this.showHome());
+  }
+
+  private header(title: string): HTMLElement {
+    const top = el("div", "topbar");
+    const left = el("div", "titlegroup");
+    left.append(this.homeButton(), el("h2", "", title));
+    top.append(left, this.coinChip());
+    return top;
+  }
+
+  showMissions() {
+    this.screen = "missions";
+    this.ensureHome();
+    this.home!.setMode("home");
+    this.clear();
+    const s = el("div", "screen page");
+    const scroll = el("div", "scroll");
+    const box = el("div", "p-up-panel missions-panel");
+    const grid = el("div", "missions-grid");
+    for (const m of MISSIONS) {
+      const locked = m.n > this.reached();
+      const st = this.save.data.stars[m.n - 1] ?? 0;
+      const skipped = this.save.data.skipped.includes(m.n);
+      const c = btn(
+        `<div class="num">${m.n}</div><div class="name">${m.name}</div><div class="stars">${locked ? icon("lock", "lock") : skipped && !st ? "<small>skipped</small>" : starsHtml(st)}</div>${m.boss ? '<div class="mtag">BOSS</div>' : m.wind ? '<div class="mtag wind">WIND</div>' : ""}`,
+        THEME_COLOR[m.theme],
+        "square",
+        () => {
+          this.sfx.click();
+          this.startMission(m.n);
+        },
+        "mcard" + (locked ? " dis" : ""),
+      );
+      grid.append(c);
+    }
+    box.append(grid);
+    scroll.append(box);
+    s.append(this.header("Missions"), scroll);
+    this.layer.append(s);
+  }
+
+  showHangar(tab: "upgrades" | "skins" = "upgrades") {
+    this.screen = "hangar";
+    this.ensureHome();
+    this.home!.setMode("hangar");
+    this.clear();
+    const s = el("div", "screen hangar");
+    const top = el("div", "topbar");
+    top.append(this.coinChip(), this.homeButton());
+    const wrap = el("div", "panelwrap");
+    const tabs = el("div", "tabs");
+    tabs.append(
+      btn(`${icon("wrench")}Upgrades`, tab === "upgrades" ? "yellow" : "blue", "tab", () => this.showHangar("upgrades")),
+      btn(`${icon("paintbrush")}Skins`, tab === "skins" ? "yellow" : "blue", "tab", () => this.showHangar("skins")),
+    );
+    const panel = el("div", "p-up-panel");
+    const list = el("div", "list");
+    if (tab === "upgrades") {
+      for (const id of Object.keys(UPGRADE_INFO) as UpgradeId[]) {
+        const lvl = this.save.data.upgrades[id];
+        const info = UPGRADE_INFO[id];
+        const row = el("div", "uprow");
+        row.append(
+          el("div", "tile b s-square c-blue", `<span class="in">${icon(UPGRADE_ICON[id])}</span>`),
+          el("div", "info", `<div class="t">${info.name} · Lv ${lvl}</div>${levelTrack(lvl, UPGRADE_MAX)}`),
+        );
+        const cost = upgradeCost(lvl);
+        if (lvl >= UPGRADE_MAX) row.append(btn("MAX", "navy", "price", () => {}, "price dis"));
+        else {
+          const b = btn(`${coinIcon()}${fmt(cost)}`, "green", "price", () => {
+            if (!this.save.spend(cost)) return this.showCoins(true);
+            this.save.data.upgrades[id]++;
+            this.sfx.coin();
+            void this.save.save();
+            this.platform.event("upgrade", { id, level: this.save.data.upgrades[id] });
+            this.showHangar("upgrades");
+            this.toast(`${info.name} Lv ${lvl + 1}: ${info.text(lvl + 1)}`);
+          }, "price");
+          if (this.save.coins < cost) b.style.filter = "grayscale(0.7) brightness(0.9)";
+          row.append(b);
+        }
+        list.append(row);
+      }
+    } else {
+      const grid = el("div", "skins");
+      for (const sk of SKINS) {
+        const owned = this.save.data.skins.includes(sk.id);
+        const on = this.save.data.skin === sk.id;
+        const c = el("div", "skin p-up-row" + (on ? " on" : ""));
+        c.insertAdjacentHTML("beforeend", img("tanks/player_green_front.png", "tank"));
+        (c.lastElementChild as HTMLElement).style.filter = SKIN_FILTER[sk.id] ?? "none";
+        c.append(el("div", "name", sk.name));
+        if (on) c.append(btn("Equipped", "navy", "compact", () => {}, "dis"));
+        else if (owned)
+          c.append(
+            btn("Equip", "blue", "compact", () => {
+              this.save.data.skin = sk.id;
+              this.home?.setSkin(sk.id);
+              void this.save.save();
+              this.showHangar("skins");
+            }),
+          );
+        else {
+          const b = btn(`${coinIcon()}${fmt(sk.price)}`, "green", "compact", () => {
+            if (!this.save.spend(sk.price)) return this.showCoins(true);
+            this.save.data.skins.push(sk.id);
+            this.save.data.skin = sk.id;
+            this.home?.setSkin(sk.id);
+            this.sfx.coin();
+            void this.save.save();
+            this.platform.event("skin_bought", { id: sk.id });
+            this.showHangar("skins");
+          });
+          if (this.save.coins < sk.price) b.style.filter = "grayscale(0.7) brightness(0.9)";
+          c.append(b);
+        }
+        c.addEventListener("click", () => this.home?.setSkin(sk.id));
+        grid.append(c);
+      }
+      list.append(grid);
+    }
+    panel.append(list);
+    wrap.append(tabs, panel);
+    s.append(top, wrap);
+    this.layer.append(s);
+  }
+
+  // ---------------- Battle ----------------
+
+  startMission(n: number) {
+    n = Math.max(1, Math.min(MISSION_COUNT, n));
+    if (n > this.reached()) n = this.reached();
+    this.missionIndex = n;
+    if (this.home) {
+      this.home.dispose();
+      this.home = null;
+    }
+    if (this.view) {
+      this.view.dispose();
+      this.view = null;
+    }
+    const m = MISSIONS[n - 1];
+    const seed = this.sw.seed ?? Math.floor(Math.random() * 1e9);
+    this.battle = new Battle(m, {
+      seed,
+      upgrades: { ...this.save.data.upgrades },
+      unlockedShells: unlockedShells(Math.max(n, this.sessionUnlock ? MISSION_COUNT : this.save.data.reached)),
+      autoplay: this.sw.autoplay,
+      startAtBoss: this.sw.boss,
+    });
+    this.view = new BattleView(this.engine, this.battle, this.save.data.skin, {
+      onDamage: (side, amount, at, direct) => this.showDamage(side, amount, at, direct),
+    });
+    this.hintsBought = 0;
+    this.hintFreeUsed = false;
+    this.revivesBought = 0;
+    this.reviveFreeUsed = false;
+    this.revivePromptShown = false;
+    this.resultShown = false;
+    this.autoNextTimer = 0;
+    this.userPaused = false;
+    this.screen = "battle";
+    this.buildHud();
+    void this.platform.roundStart();
+    this.platform.gameplayStart();
+    this.platform.event("mission_start", { mission: n });
+    this.showTip(m.tip);
+  }
+
+  private buildHud() {
+    this.clear();
+    const b = this.battle!;
+    const hud = el("div", "hud");
+    const top = el("div", "hud-top");
+    const pc = healthCard("player", "You");
+    const ec = healthCard("enemy", b.enemy.name);
+    const mid = el("div", "hud-mid");
+    const label = el("div", "pill p-pill-short mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
+    const wind = el("div", "pill p-pill-short wind-pill", `<span class="txt"><span class="wl">Wind</span>${icon("wind")}<span class="wv">0</span></span>`);
+    if (!b.mission.wind) wind.style.display = "none";
+    mid.append(label, wind);
+    const pause = iconBtn("pause", "yellow", () => this.showPause(), "pause");
+    top.append(pc, mid, ec, pause);
+
+    const bottom = el("div", "hud-bottom");
+    const drive = el("div", "drive lockable");
+    const dbtns = el("div", "btns");
+    const mkDrive = (name: string, dir: number) => {
+      const bt = btn(icon(name), "green", "wide", () => {});
+      const start = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.sfx.unlock();
+        b.driveDir = dir;
+      };
+      const stop = () => {
+        if (b.driveDir === dir) b.driveDir = 0;
+      };
+      bt.addEventListener("pointerdown", start);
+      bt.addEventListener("pointerup", stop);
+      bt.addEventListener("pointerleave", stop);
+      bt.addEventListener("pointercancel", stop);
+      return bt;
+    };
+    dbtns.append(mkDrive("drive_left", -1), mkDrive("drive_right", 1));
+    const fuel = el("div", "pill p-pill-short fuel-pill", `<span class="txt">FUEL</span><div class="fuelbar">${"<i></i>".repeat(FUEL_SEGS)}</div>`);
+    const fuelMeter = fuel.querySelector(".fuelbar") as HTMLElement;
+    drive.append(fuel, dbtns);
+
+    const aim = el("div", "pill p-pill-short angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
+    const weapons = el("div", "weapons lockable");
+    const hint = btn(`${icon("hint_bulb")}Hint`, "blue", "square", () => this.useHint(), "wbtn col hintbtn");
+    hint.insertAdjacentHTML("beforeend", badge("FREE", "hb tag"));
+    weapons.append(hint);
+    const wb: Record<string, HTMLButtonElement> = {};
+    for (const k of ["rocket", "cluster"] as ShellKind[]) {
+      const bt = btn(
+        `${icon(SHELL_ICON[k])}${SHELLS[k].name}`,
+        SHELL_COLOR[k],
+        "square",
+        () => {
+          if (!b.isUnlocked(k)) return this.toast(`${SHELLS[k].name} opens at mission ${SHELLS[k].unlockAt}`);
+          if (!b.isReady(k) && b.armed !== k) return this.toast(`${SHELLS[k].name} is ready in ${b.charge[k]} turn${b.charge[k] > 1 ? "s" : ""}`);
+          b.arm(k);
+          this.sfx.click();
+        },
+        "wbtn col",
+      );
+      bt.insertAdjacentHTML("beforeend", badge("", "cd"));
+      wb[k] = bt;
+      weapons.append(bt);
+    }
+    const fire = btn(`${icon("crosshair")}FIRE`, "orange", "square", () => this.fire(), "firebtn col");
+    weapons.append(fire);
+    bottom.append(drive, aim, weapons);
+    hud.append(top, bottom);
+    this.layer.append(hud);
+    this.hud = {
+      root: hud,
+      pm: pc.querySelector(".meter")!,
+      em: ec.querySelector(".meter")!,
+      ename: ec.querySelector(".who")!,
+      wind,
+      warrow: wind.querySelector(".ico")!,
+      wv: wind.querySelector(".wv")!,
+      fuel: fuelMeter,
+      av1: aim.querySelector(".av1")!,
+      av2: aim.querySelector(".av2")!,
+      hint,
+      hb: hint.querySelector(".hb")!,
+      rocket: wb.rocket,
+      cluster: wb.cluster,
+      fire,
+    };
+  }
+
+  private updateHud() {
+    const b = this.battle;
+    if (!b || !this.hud.root) return;
+    const h = this.hud;
+    const pp = b.player.hp / b.player.maxHp;
+    setMeter(h.pm, pp, `${Math.round(pp * 100)}%`);
+    const ep = b.enemy.hp / b.enemy.maxHp;
+    setMeter(h.em, ep, `${Math.round(ep * 100)}%`);
+    if (h.ename.textContent !== b.enemy.name) h.ename.textContent = b.enemy.name;
+    if (b.mission.wind) {
+      h.wv.textContent = Math.abs(b.wind).toFixed(1);
+      // + wind pushes towards the enemy: the arrow points up the screen (away from the camera).
+      // The arrow is drawn pointing up: + wind (towards the enemy, away from the camera) = up.
+      h.warrow.style.transform = `rotate(${b.wind >= 0 ? 0 : 180}deg)`;
+      h.warrow.style.opacity = b.wind === 0 ? "0.3" : "1";
+    }
+    const on = Math.ceil((b.fuel / b.fuelMax) * FUEL_SEGS - 0.001);
+    if (h.fuel.dataset.v !== String(on)) {
+      h.fuel.dataset.v = String(on);
+      Array.from(h.fuel.children).forEach((seg, i) => seg.classList.toggle("off", i >= on));
+    }
+    const canAim = b.canAim();
+    h.root.classList.toggle("locked", !canAim);
+    const turn = `Turn ${b.player.yaw > 0.5 ? "◀ " : b.player.yaw < -0.5 ? "▶ " : ""}${Math.abs(b.player.yaw).toFixed(0)}°`;
+    h.av1.textContent = `Angle ${b.player.elev.toFixed(0)}°`;
+    h.av2.textContent = turn;
+    for (const k of ["rocket", "cluster"] as ShellKind[]) {
+      const btn = h[k] as HTMLButtonElement;
+      const cd = btn.querySelector(".cd") as HTMLElement;
+      const unlocked = b.isUnlocked(k);
+      btn.classList.toggle("armed", b.armed === k);
+      // Locked: the navy disabled art with a lock. Recharging: own colour, turns left on the badge.
+      btn.classList.toggle("dis", !unlocked);
+      btn.classList.toggle("wait", unlocked && !b.isReady(k) && b.armed !== k);
+      const txt = !unlocked ? icon("lock") : b.charge[k] > 0 ? String(b.charge[k]) : "";
+      if (cd.dataset.v !== txt) {
+        cd.dataset.v = txt;
+        cd.innerHTML = txt;
+      }
+      cd.style.display = txt ? "" : "none";
+    }
+    const hintPrice = this.hintPrice();
+    const hb = this.view?.hint ? "ON" : hintPrice === 0 ? "FREE" : `${coinIcon()}${hintPrice}`;
+    if (h.hb.dataset.v !== hb) {
+      h.hb.dataset.v = hb;
+      h.hb.innerHTML = hb;
+    }
+    if (b.phase === "revive" && !this.revivePromptShown) {
+      this.revivePromptShown = true;
+      this.platform.gameplayStop();
+      this.showRevive();
+    }
+  }
+
+  private hintPrice() {
+    return this.hintFreeUsed ? doubling(HINT_PRICE, this.hintsBought) : 0;
+  }
+
+  private useHint() {
+    const b = this.battle;
+    if (!b || !b.canAim() || !this.view || this.view.hint) return;
+    const price = this.hintPrice();
+    if (price > 0) {
+      if (!this.save.spend(price)) return this.showCoins(true);
+      this.hintsBought++;
+      void this.save.save();
+    } else this.hintFreeUsed = true;
+    this.view.hint = true;
+    this.sfx.coin();
+    this.platform.event("hint", { mission: b.mission.n, price });
+    this.toast("Hint: the yellow dots show the whole shot, wind included");
+  }
+
+  private fire() {
+    const b = this.battle;
+    if (!b || this.userPaused) return;
+    this.sfx.unlock();
+    if (b.fire() && this.view) this.view.hint = false;
+  }
+
+  private onEvent(e: BattleEvent) {
+    this.view?.handle(e);
+    switch (e.type) {
+      case "countdown":
+        this.sfx.countdown(e.n);
+        if (e.n > 0) this.banner(String(e.n), "count");
+        break;
+      case "banner":
+        this.banner(e.text, e.kind ?? "");
+        break;
+      case "fire":
+        this.sfx.fire();
+        break;
+      case "blast":
+        this.sfx.boom(e.big);
+        break;
+      case "propBlast":
+        this.sfx.boom(true);
+        break;
+      case "split":
+        this.sfx.split();
+        break;
+      case "damage":
+        this.sfx.hit();
+        break;
+      case "turn":
+        this.sfx.turn();
+        if (e.side === "player" && this.view) this.view.hint = false;
+        break;
+      case "result":
+        this.onResult();
+        break;
+    }
+  }
+
+  private banner(text: string, kind: string) {
+    for (const old of Array.from(this.fx.querySelectorAll(".banner"))) old.remove();
+    const d = el("div", "banner " + kind, text);
+    this.fx.append(d);
+    setTimeout(() => d.remove(), 2600);
+  }
+
+  private showDamage(side: string, amount: number, at: { x: number; y: number } | null, direct: boolean) {
+    if (!at) return;
+    const d = el("div", `dmg ${side}${direct ? " direct" : ""}`, `-${amount}`);
+    d.style.left = at.x + "px";
+    d.style.top = at.y + "px";
+    this.fx.append(d);
+    setTimeout(() => d.remove(), 1200);
+  }
+
+  private showTip(text: string) {
+    const t = el("div", "tip pill p-pill-short", text);
+    this.fx.append(t);
+    setTimeout(() => (t.style.opacity = "0"), 5200);
+    setTimeout(() => t.remove(), 5800);
+  }
+
+  toast(text: string) {
+    for (const old of Array.from(this.ui.querySelectorAll(".toast"))) old.remove();
+    const t = el("div", "toast pill p-pill-short", `<span class="txt">${text}</span>`);
+    this.ui.append(t);
+    setTimeout(() => t.remove(), 2300);
+  }
+
+  // ---------------- Popups ----------------
+
+  private popup(build: (box: HTMLElement) => void, onBackdrop?: () => void): HTMLElement {
+    const wrap = el("div", "popup-wrap");
+    const box = el("div", "popup p-popup");
+    build(box);
+    wrap.append(box);
+    wrap.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      if (e.target === wrap && onBackdrop) onBackdrop();
+    });
+    this.popupLayer.append(wrap);
+    return wrap;
+  }
+
+  private ribbon(text: string, bad = false): HTMLElement {
+    return el("div", "ribbon" + (bad ? " bad" : ""), `${img("panels/victory_banner.svg")}<span class="txt">${text}</span>`);
+  }
+
+  private closePopups() {
+    this.popupLayer.innerHTML = "";
+  }
+
+  private showPause() {
+    if (!this.battle || this.battle.result) return;
+    this.userPaused = true;
+    this.platform.gameplayStop();
+    this.battle.driveDir = 0;
+    const resume = () => {
+      this.closePopups();
+      this.userPaused = false;
+      if (!this.hostPaused) this.platform.gameplayStart();
+    };
+    this.popup((box) => {
+      box.classList.add("has-ribbon");
+      box.append(this.ribbon("PAUSED"));
+      const btns = el("div", "btns");
+      btns.append(
+        btn(`${icon("play")}Resume`, "green", "wide", resume),
+        btn("Restart mission", "blue", "wide", () => {
+          void this.platform.roundEnd(null);
+          this.startMission(this.missionIndex);
+        }),
+        btn(`${icon("missions")}Missions`, "white", "wide", () => {
+          void this.platform.roundEnd(null);
+          this.showMissions();
+        }),
+      );
+      const snd = el("div", "");
+      snd.append(this.soundButton());
+      box.append(btns, snd);
+    }, resume);
+  }
+
+  private showRevive() {
+    const b = this.battle!;
+    const price = this.reviveFreeUsed ? doubling(REVIVE_PRICE, this.revivesBought) : 0;
+    this.popup((box) => {
+      box.classList.add("has-ribbon");
+      box.append(this.ribbon("TANK DOWN!", true), el("p", "", "Repair your tank and keep fighting with 40% health?"));
+      const btns = el("div", "btns");
+      btns.append(
+        btn(price === 0 ? `${icon("wrench")}Repair · free` : `${icon("wrench")}Repair · ${coinIcon()}${price}`, "green", "wide", () => {
+          if (price > 0) {
+            if (!this.save.spend(price)) return this.showCoins(true);
+            this.revivesBought++;
+            void this.save.save();
+          } else this.reviveFreeUsed = true;
+          this.closePopups();
+          this.revivePromptShown = false;
+          this.platform.event("revive", { mission: b.mission.n, price });
+          b.revive();
+          this.platform.gameplayStart();
+        }),
+        btn("Give up", "white", "wide", () => {
+          this.closePopups();
+          b.giveUp();
+        }),
+      );
+      box.append(btns);
+    });
+  }
+
+  private onResult() {
+    const b = this.battle!;
+    const r = b.result!;
+    this.resultShown = true;
+    this.platform.gameplayStop();
+    const n = b.mission.n;
+    const d = this.save.data;
+    let coins = 0;
+    if (r.won) {
+      const first = d.stars[n - 1] === 0 && !d.skipped.includes(n);
+      coins = winCoins(r.stars, first);
+      d.stars[n - 1] = Math.max(d.stars[n - 1], r.stars);
+      d.fails[n - 1] = 0;
+      d.wins++;
+      // Progress only moves from the frontier, so ?unlock and goto() never open missions in the save.
+      if (n === d.reached && n < MISSION_COUNT) d.reached = n + 1;
+      this.sfx.win();
+    } else {
+      coins = LOSS_COINS;
+      d.fails[n - 1] = (d.fails[n - 1] ?? 0) + 1;
+      this.sfx.lose();
+    }
+    this.save.addCoins(coins);
+    void this.save.save();
+    const score = r.won ? r.stars * 1000 + r.hpPct : 0;
+    void this.platform.roundEnd(score).then((note) => {
+      if (note) this.toast(note);
+    });
+    this.platform.event(r.won ? "mission_win" : "mission_lose", { mission: n, stars: r.stars, hp: r.hpPct, shots: b.stats.playerShots });
+
+    this.popup((box) => {
+      box.classList.add("has-ribbon", "has-hero");
+      box.insertAdjacentHTML("beforeend", `<div class="hero">${img(r.won ? "tanks/player_green_front.png" : "tanks/enemy_red_front.png")}</div>`);
+      if (r.won) (box.querySelector(".hero .ui-img") as HTMLElement).style.filter = SKIN_FILTER[this.save.data.skin] ?? "none";
+      box.append(this.ribbon(r.won ? "VICTORY!" : "DEFEATED", !r.won));
+      if (r.won) {
+        const st = el("div", "result-stars", starsHtml(r.stars));
+        Array.from(st.children).forEach((c, i) => ((c as HTMLElement).style.animationDelay = `${0.2 + i * 0.25}s`));
+        box.append(st);
+      }
+      box.append(el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt">+${coins}</span>`));
+      if (!r.won) box.append(el("p", "", "Drive between shots to dodge, and use the hint to see the whole path."));
+      const btns = el("div", "btns");
+      if (r.won && n < MISSION_COUNT) btns.append(btn(`Next mission ${icon("play")}`, "green", "wide", () => this.startMission(n + 1)));
+      if (r.won && n === MISSION_COUNT) box.append(el("p", "", "You beat every mission of this version! More missions are on the way."));
+      btns.append(btn(r.won ? "Play again" : "Retry", r.won ? "blue" : "green", "wide", () => this.startMission(n)));
+      if (!r.won && d.fails[n - 1] >= SKIP_AFTER_FAILS && n < MISSION_COUNT && d.reached <= n) {
+        btns.append(
+          btn("Skip mission · free", "orange", "wide", () => {
+            if (!d.skipped.includes(n)) d.skipped.push(n);
+            d.reached = Math.max(d.reached, n + 1);
+            d.fails[n - 1] = 0;
+            void this.save.save();
+            this.platform.event("skip", { mission: n });
+            this.startMission(n + 1);
+          }),
+        );
+      }
+      btns.append(btn("Missions", "white", "wide", () => this.showMissions()));
+      box.append(btns);
+    });
+  }
+
+
+
+  private autoNext() {
+    const b = this.battle;
+    if (!b || !b.result) return;
+    const n = b.mission.n;
+    if (b.result.won && n < MISSION_COUNT) this.startMission(n + 1);
+    else if (!b.result.won) this.startMission(n);
+    else this.resultShown = false;
+  }
+
+  async showCoins(notEnough = false) {
+    this.popupLayer.querySelectorAll(".coins-pop").forEach((n) => n.remove());
+    const wrap = this.popup((box) => {
+      box.classList.add("has-ribbon");
+      box.append(this.ribbon(notEnough ? "NEED COINS" : "COINS"), el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt coin-val">${fmt(this.save.coins)}</span>`));
+      box.append(iconBtn("close", "red", () => wrap.remove(), "close"));
+      box.append(el("p", "", "Win missions to earn Coins: 70–160 per win. Spend them on hints, repairs and the Hangar."));
+      const packs = el("div", "packs");
+      packs.textContent = "";
+      box.append(packs);
+      const btns = el("div", "btns");
+      btns.append(btn("Close", "white", "wide", () => wrap.remove()));
+      box.append(btns);
+      void this.fillPacks(packs);
+    }, () => wrap.remove());
+    wrap.classList.add("coins-pop");
+  }
+
+  private async fillPacks(box: HTMLElement) {
+    if (!this.platform.canBuyCoins) {
+      box.append(el("p", "", this.platform.env === "local" ? "Coin packs are sold on DareHop." : "Sign in on DareHop to buy Coin packs."));
+      return;
+    }
+    const list = await this.platform.getPackages();
+    if (!list.length) {
+      box.append(el("p", "", "No Coin packs right now."));
+      return;
+    }
+    for (const p of list) {
+      const row = el("div", "pack p-up-row", `<div class="c">${coinIcon()}${fmt(p.coins)}</div><div>${p.title}</div>`);
+      row.append(
+        btn(`${fmt(p.credits)} Credits`, "green", "compact", async () => {
+          const r = await this.platform.buyPackage(p.id);
+          if ("coinsTotal" in r) {
+            this.save.setRemoteCoins(r.coinsTotal);
+            this.sfx.coin();
+            this.toast(`+${fmt(p.coins)} Coins`);
+            this.platform.event("coins_bought", { id: p.id });
+          } else if (r.error !== "cancelled") this.toast("Purchase did not go through");
+        }),
+      );
+      box.append(row);
+    }
+  }
+
+  private showReload() {
+    this.popup((box) => {
+      box.classList.add("has-ribbon");
+      box.append(this.ribbon("SIGNED IN"), el("p", "", "Reload to load the progress saved in your account?"));
+      const btns = el("div", "btns");
+      btns.append(btn("Reload", "green", "wide", () => location.reload()), btn("Later", "white", "wide", () => this.closePopups()));
+      box.append(btns);
+    });
+  }
+
+  // ---------------- Input ----------------
+
+  private bindInput() {
+    const canvas = this.engine.renderer.domElement;
+    canvas.addEventListener("pointerdown", (e) => {
+      this.sfx.unlock();
+      const b = this.battle;
+      if (!b || this.userPaused || !b.canAim()) return;
+      this.drag = { x: e.clientX, y: e.clientY, elev: b.player.elev, yaw: b.player.yaw, moved: false, id: e.pointerId };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const b = this.battle;
+      const d = this.drag;
+      if (!b || !d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (Math.hypot(dx, dy) > 10) d.moved = true;
+      const scale = 520 / Math.max(320, Math.min(window.innerWidth, window.innerHeight));
+      b.setAim(d.elev - dy * 0.11 * scale, d.yaw - dx * 0.07 * scale);
+    });
+    const end = (e: PointerEvent) => {
+      const d = this.drag;
+      if (!d || e.pointerId !== d.id) return;
+      this.drag = null;
+      if (d.moved && e.type === "pointerup") this.fire();
+    };
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    window.addEventListener("keydown", (e) => {
+      this.keys.add(e.code);
+      const b = this.battle;
+      if (!b || this.screen !== "battle") return;
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        if (this.resultShown) return;
+        this.fire();
+      }
+      if (e.code === "Digit1") b.arm("shell");
+      if (e.code === "Digit2") b.arm("rocket");
+      if (e.code === "Digit3") b.arm("cluster");
+      if (e.code === "KeyH") this.useHint();
+      if (e.code === "KeyP" || e.code === "Escape") {
+        if (this.userPaused) {
+          this.closePopups();
+          this.userPaused = false;
+          this.platform.gameplayStart();
+        } else this.showPause();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      this.keys.delete(e.code);
+      if (this.battle && (e.code === "KeyW" || e.code === "KeyS")) this.battle.driveDir = 0;
+    });
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      if (this.battle) this.battle.driveDir = 0;
+    });
+  }
+
+  private applyKeys(dt: number) {
+    const b = this.battle;
+    if (!b || !this.keys.size) return;
+    const k = this.keys;
+    let de = 0;
+    let dy = 0;
+    if (k.has("ArrowUp")) de += 1;
+    if (k.has("ArrowDown")) de -= 1;
+    if (k.has("ArrowLeft")) dy += 1;
+    if (k.has("ArrowRight")) dy -= 1;
+    if (de || dy) b.setAim(b.player.elev + de * 18 * dt, b.player.yaw + dy * 14 * dt);
+    if (k.has("KeyW")) b.driveDir = 1;
+    else if (k.has("KeyS")) b.driveDir = -1;
+  }
+
+  // ---------------- Test helpers (console) ----------------
+
+  unlockAll() {
+    this.sessionUnlock = true;
+    if (this.screen === "missions") this.showMissions();
+    if (this.screen === "home") this.showHome();
+  }
+
+  goto(n: number) {
+    this.closePopups();
+    if (this.battle && !this.battle.result) void this.platform.roundEnd(null);
+    this.sessionUnlock = true;
+    this.startMission(n);
+  }
+
+  win() {
+    this.battle?.forceResult(true);
+  }
+
+  lose() {
+    this.battle?.forceResult(false);
+  }
+
+  async resetSave() {
+    await this.save.reset();
+    this.sessionUnlock = this.sw.unlock;
+    this.showHome();
+  }
+}

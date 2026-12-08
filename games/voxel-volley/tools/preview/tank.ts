@@ -1,0 +1,32 @@
+// Dev-only: renders tanks side by side for comparing with the reference image (not in the build).
+import { AmbientLight, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
+import { buildTank } from "../../src/render/tankModel";
+import { SKINS, ENEMY_COLORS } from "../../src/render/palette";
+const q = new URLSearchParams(location.search);
+const r = new WebGLRenderer({ antialias: true });
+r.outputColorSpace = SRGBColorSpace;
+r.setSize(innerWidth, innerHeight);
+r.shadowMap.enabled = true;
+document.body.append(r.domElement);
+const s = new Scene();
+s.background = new Color(0xfbe6cc);
+s.add(new HemisphereLight(0xffffff, 0xb08a70, 1.6));
+s.add(new AmbientLight(0xffffff, 0.4));
+const sun = new DirectionalLight(0xffffff, 2.2);
+sun.position.set(6, 10, 8);
+s.add(sun);
+const list = q.get("all") ? [...SKINS, { ...ENEMY_COLORS, boss: true }] : [{ hull: 0xe8622c, turret: 0xf47a34, trim: 0xffe08a }];
+list.forEach((c, i) => {
+  const t = buildTank(c, { boss: (c as { boss?: boolean }).boss });
+  t.root.position.x = (i - (list.length - 1) / 2) * 3.6;
+  t.root.rotation.y = q.get("all") ? 0.6 : -0.35;
+  if (!q.get("all")) t.turret.rotation.y = 1.75;
+  t.barrel.rotation.x = -0.42;
+  s.add(t.root);
+});
+const cam = new PerspectiveCamera(q.get("all") ? 30 : 26, innerWidth / innerHeight, 0.1, 200);
+const d = q.get("all") ? 24 : 9.5;
+cam.position.set(d * 0.35, d * 0.42, d * 0.84);
+cam.lookAt(0, 0.95, 0);
+r.render(s, cam);
+(window as unknown as { done: boolean }).done = true;
