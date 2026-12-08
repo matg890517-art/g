@@ -1,6 +1,6 @@
-# Tipsy Tower — v0.9.0 (v1.0 candidate)
+# Tipsy Tower — v1.0.0
 
-A 3D rolling-block puzzle for DareHop (our own game in the Bloxorz genre): tip a two-block tower across floating tiles and stand it in the glowing hole. 15 levels, thin ice, buttons, plates, bridges and a split pad. Three.js + TypeScript + Vite, HTML overlay for menus, built on the DareHop game shell 1.0. All art is drawn in code.
+A 3D rolling-block puzzle for DareHop (our own game in the Bloxorz genre): tip a two-block tower across floating tiles and stand it in the glowing hole. 24 levels, thin ice, buttons, plates, bridges and a split pad. Three.js + TypeScript + Vite, HTML overlay for menus, built on the DareHop game shell 1.0. All art is drawn in code.
 
 ## In the games monorepo
 
@@ -33,7 +33,7 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 | **Card 1: Basics** |  |
 | Title | Tipsy Tower (11/60) |
 | Short description | Tip a wobbly tower across floating sky tiles and stand it up in the glowing hole. (81/140) |
-| Description | Tipsy Tower is a 3D rolling-block puzzle. Your tower is two blocks tall: every move tips it over onto its side or back up on its end. Roll it across floating stone tiles and drop it, standing upright, into the glowing hole.<br><br>15 hand-checked levels teach one idea at a time: narrow paths, round buttons and square plates that open wooden bridges, thin ice that breaks under a standing tower, and a twin pad that splits the tower into two cubes you steer one by one until they join again.<br><br>Every level has a shortest route. Match it for 3 stars. Undo is always free, the first hint on each level is free, and after 5 tries you can skip a level and come back later. (662/4,000) |
+| Description | Tipsy Tower is a 3D rolling-block puzzle. Your tower is two blocks tall: every move tips it over onto its side or back up on its end. Roll it across floating stone tiles and drop it, standing upright, into the glowing hole.<br><br>24 hand-checked levels teach one idea at a time, then mix them: narrow paths, round buttons and square plates that open wooden bridges, thin ice that breaks under a standing tower, and a twin pad that splits the tower into two cubes you steer one by one until they join again.<br><br>Every level has a shortest route. Match it for 3 stars. Undo is always free, the first hint on each level is free, and after 5 tries you can skip a level and come back later. (677/4,000) |
 | Controls | Keyboard: arrow keys or WASD tip the tower. Space or Tab switches cubes after a split. Z undo, R restart, H hint, Esc pause.<br>Touch or mouse: swipe on the board, or use the on-screen arrows. Tap a cube to pick it. (212/1,000) |
 | Main category | Puzzle |
 | Tags | 3d, block, logic, rolling, brain, isometric, levels |
@@ -51,7 +51,7 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 ## Upload steps
 
 1. Developer console → **New game** → fill the form above → **Save and upload a build**.
-2. Upload `release/tipsy-tower-0.9.0-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
+2. Upload `release/tipsy-tower-1.0.0-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
 3. Open **Preview** and play one level: pause the tab, mute in DareHop, check the game stops and goes silent.
 4. Coins tab: type the packages from [COIN_PACKS.md](COIN_PACKS.md) (games with Coins). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the player's save.
 5. Send to review.
@@ -68,6 +68,7 @@ Run `npm install` then `npm run dev`, open http://localhost:5173. Switches can b
 | `?speed=N` | time N× faster (1–8) | http://localhost:5173/?autoplay&speed=4 |
 | `?seed=N` | not used: Tipsy Tower has no randomness | http://localhost:5173/?seed=7 |
 | `?bg=flat` | plain background for slow computers | http://localhost:5173/?bg=flat |
+| `?edit` | level editor (see "Level editor" below) | http://localhost:5173/?edit |
 | `?darehop_player=signed_in` | debug SDK: signed-in player with fake Coins and two demo packages | http://localhost:5173/?darehop_player=signed_in |
 
 Combined: http://localhost:5173/?unlock&level=9&autoplay&speed=4
@@ -87,32 +88,46 @@ __blox.solve()        // shortest route from here, e.g. "R D D R0 L1" (digit = w
 __blox.move("R")      // one move; __blox.move("U", 1) moves cube 1 after a split
 __blox.swap()         // switch cubes
 __blox.memory()       // renderer memory and draw calls (should not grow across restarts)
+__blox.editor()       // open the level editor
 ```
 
 **Reset the save:** `__blox.resetSave()`, or `DareHop.debug.clearStorage()` in debug mode, or clear the site data.
 
 **Signed-in player with DareHop Coins (debug):** http://localhost:5173/?darehop_player=signed_in gives fake Coins and two demo packages.
 
-**`npm test` checks:** the requirements doc's test cases 1–10 (rolls, falls, ice, soft/heavy switches, toggle/open/close bridges, split, swap, join, goal, stars) on small boards; every one of the 15 levels is finished by the solver and replayed through the game's own `move()`; each level's `best` is the true shortest route; the shell's save, Coins, conflict, pause and switch rules.
+**`npm test` checks:** the requirements doc's test cases 1–10 (rolls, falls, ice, soft/heavy switches, toggle/open/close bridges, split, swap, join, goal, stars) on small boards; every one of the 24 levels is finished by the solver and replayed through the game's own `move()`; each level's `best` is the true shortest route; the shell's save, Coins, conflict, pause and switch rules; the editor's export → import gives back every level unchanged.
 **It can't check:** whether a level is fun or fair, difficulty curve, feel and art. Those need a hand playtest.
 
 ## Level tools
 
 ```bash
-npx tsx scripts/levels.ts        # solve all 15: moves, states, which features the route uses; flags a wrong best
+npx tsx scripts/levels.ts        # solve all 24: moves, states, which features the route uses; flags a wrong best
 npx tsx scripts/levels.ts 12     # one level
 npx tsx scripts/reach.ts 12      # map of where the tower can stand (S) or lie (x)
 npx tsx scripts/gen.ts 7 12 9 "sht" 3000 24   # search a 12×9 level with a soft + heavy toggle switch, ~24 moves
 ```
 
+The search throws out decoration: every switch, bridge and ice field must change the shortest route.
+
+## Level editor (`?edit`)
+
+http://localhost:5173/?edit (also on the test link, e.g. `play.html?g=tipsy-tower&edit`). A test tool: off for real players on DareHop.
+
+- **Load…** an existing level or start a new one; **W / H** resize (up to 20 × 16); **Trim** removes empty sky.
+- Pick a tool (keys 1–0: Floor, Sky, Ice, Start, Hole, Switch, Bridge, Split, Cube 1, Cube 2) and click or drag on the grid. Switch and Bridge show a row to pick the number / letter. The 3D view beside the panel follows every change.
+- Each switch: soft or heavy, toggle / open / close, and the bridge letters it works. Tick the bridges that are open at the start.
+- **Solve**: shortest route, positions searched, what the route uses (switch presses, split, join, ice); it fills in `best`. **Play** (or Enter): play it with the normal HUD; Pause → Editor goes back. Nothing is saved and no Coins are given.
+- **Export**: the level as an entry for `LEVEL_TEXTS` in `src/core/levels.ts`, ready to paste; **Import** reads one back. **Undo**: Ctrl+Z.
+- The draft stays in this browser (`tipsy-tower:editor`). A level ships only once it is pasted into `levels.ts` and `pnpm test` passes.
+
 Level text format (`src/core/parse.ts`): `.` sky, `o` floor, `@` start, `G` goal, `~` ice, `1–9` switches (defined as "soft|heavy toggle|open|close <bridges>"), `a–h` bridge cells, `*` split pad, `u` `v` where the cubes appear.
 
 ## Coins and help
 
-First clear +20, replay +5, first 3 stars +10 · hints after the free one cost 30, 60, 120 … · Packages: [COIN_PACKS.md](COIN_PACKS.md) · Help rule: one free hint per level then Coins (doubling); skip a level free after 5 fails; one free revive per level/run then Coins (doubling); undo always free.
+First clear +20, replay +5, first 3 stars +10 · hints after the free one cost 30, 60, 120 … · Packages: [COIN_PACKS.md](COIN_PACKS.md) · Help rule: one free hint per level then Coins (doubling); skip a level free after 5 fails; no revive (a fall restarts the level and Undo takes back the move); undo always free.
 
 ## Files
 
-`src/core/` rules, solver, level text format and the 15 levels (no Three.js) · `src/render/` Three.js world, palette, code-drawn textures, tweens · `src/ui/` HTML overlay, CSS, SVG icons · `src/game.ts` controller · `src/main.ts` boot + `__blox` · `src/darehop/` shared shell · `scripts/levels.ts` (solve/check levels), `scripts/reach.ts` (where the tower can get), `scripts/gen.ts` (level search) · `tools/make-art.ts`, `tools/cover-shots.mjs` (icons, contact sheet, covers) · `art/` exported art + manifest
+`src/core/` rules, solver, level text format and the 24 levels (no Three.js) · `src/editor/` the `?edit` level editor · `src/render/` Three.js world, palette, code-drawn textures, tweens · `src/ui/` HTML overlay, CSS, SVG icons · `src/game.ts` controller · `src/main.ts` boot + `__blox` · `src/darehop/` shared shell · `scripts/levels.ts` (solve/check levels), `scripts/reach.ts` (where the tower can get), `scripts/gen.ts` (level search) · `tools/make-art.ts`, `tools/cover-shots.mjs` (icons, contact sheet, covers) · `art/` exported art + manifest
 
 Choices made without the requirements doc: [CHOICES.md](CHOICES.md).
