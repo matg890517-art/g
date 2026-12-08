@@ -11,6 +11,9 @@ import type { Effective } from "./stats";
 
 export type Team = "player" | "enemy";
 
+/** Barrel recoil (drawing only): seconds from a shot until the barrel is back in place. */
+export const KICK_TIME = 0.32;
+
 let groupCounter = 0;
 
 export class Tank {
@@ -31,6 +34,8 @@ export class Tank {
   shield = 0;
   /** Flashes white when hit (renderer). */
   hitFlash = 0;
+  /** Seconds left of the barrel's recoil slide after a shot (renderer). */
+  kick = 0;
   /** Hot Shell: seconds of burning left, damage per pulse, seconds to the next pulse. */
   burn = 0;
   burnDmg = 0;

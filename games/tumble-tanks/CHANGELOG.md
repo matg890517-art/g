@@ -1,5 +1,6 @@
 # Tumble Tanks — versions
 
+- 0.6.2 — 8 Dec 2026: barrel recoil: every tank's barrel slides back 30% of its length when it fires and eases back in about 0.3 s; 144 tests, checks 6/6.
 - 0.6.1 — 8 Dec 2026: W / S (or ↑ / ↓) raise and lower the cannon (−10° to +45° from the hull line); barrels 0.6 × hull length (were 0.42) so the turret no longer hides them; level 1 shows W S key caps; 143 tests, checks 6/6.
 - 0.6.0 — 8 Dec 2026: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks), 6 boss levels with a third boss, the Iron Warden (20, 30); desert and snow are the kit's world art recoloured at load time; map shows one world per page; "World cleared" and "All worlds cleared!" end popups; saves that beat level 10 open World 2; `pnpm build` fixed on Windows; 141 tests, checks 6/6.
 - 0.5.0 — 8 Dec 2026: 4 player tanks: Sapper (Mine Toss, 350 Coins) and Skyhook (Airstrike, 600 Coins) join Rookie and Bastion; their art is kit parts recoloured at load time; 74 tests.

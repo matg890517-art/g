@@ -4,6 +4,10 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.6.2 — 8 Dec 2026 (owner's fix: barrel recoil)
+- When a tank fires, its barrel slides back along itself by 30% of its length in about 2 frames, then eases back into place (0.32 s in all). Every tank, player and enemy, including the Iron Warden's rail shot. Drawing only: the shell still leaves from the full-length muzzle, and the hull still gets its recoil push as before.
+- Checked in the browser: barrel at rest and pulled back; no console errors. 144 tests; checks 6/6.
+
 ## 0.6.1 — 8 Dec 2026 (owner's fixes: cannon aim, cannon hidden by the turret)
 - **W / S** (or **↑ / ↓**) raise and lower the cannon: −10° to +45° from the normal barrel line, about 57° a second, and it stays where it is left. The slope still aims as before; W / S add to it. Touch has no aim buttons yet. Level 1 shows W S key caps above SPACE, and its hint says "The hill aims your cannon. W and S raise and lower it!" (touch players keep the old line).
 - **Barrel length** 0.6 × hull length for every tank (was 0.42, which left only a stub outside the turret). Shells leave from the new muzzle.

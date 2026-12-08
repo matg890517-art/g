@@ -549,3 +549,19 @@ describe("cannon aim with W / S (0.6.1)", () => {
     expect(b.player.barrelLen).toBeCloseTo(b.player.spec.w * 0.6, 5);
   });
 });
+
+describe("barrel recoil (0.6.2)", () => {
+  it("a shot kicks the barrel back and it is home again within KICK_TIME", async () => {
+    const { KICK_TIME } = await import("../src/core/tank");
+    const b = battle();
+    b.choose(0);
+    run(b, 1);
+    expect(b.player.kick).toBe(0);
+    b.input.fire = true;
+    b.step();
+    b.input.fire = false;
+    expect(b.player.kick).toBeGreaterThan(KICK_TIME - 0.05);
+    run(b, KICK_TIME + 0.05);
+    expect(b.player.kick).toBe(0);
+  });
+});

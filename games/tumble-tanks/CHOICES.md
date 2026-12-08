@@ -51,3 +51,4 @@ Requirements: "Hills of Steel — play study and requirements (DareHop)" https:/
 | 45 | The map shows one world per page (◀ ▶ beside the title). Winning a world's last level says "<World> cleared!"; level 30 says "All worlds cleared!" | 30 nodes on one phone screen would be too small to tap. |
 | 46 | W / S (and ↑ / ↓) raise and lower the cannon, −10° to +45° from the hull line, about 57° a second; it stays where it is left. No touch aim buttons yet | Owner asked for W / S cannon control (8 Dec). The slope still aims too, so "the hill is your aim" stays true. |
 | 47 | Barrels are 0.6 × the hull length for every tank (were 0.42); shells leave from the longer muzzle | Owner: the turret hid the cannon. |
+| 48 | Barrel recoil: the barrel slides back 30% of its length when it fires (about 2 frames), then eases home (0.32 s in all), on every tank | Owner asked for the cannon to go back and return on each shot (8 Dec). Drawing only, so balance and tests are unchanged. |
