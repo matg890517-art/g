@@ -1,10 +1,15 @@
 import { Autoplay } from './core/autoplay';
 import * as C from './core/constants';
-import { BATS, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, secondChancePrice, starTarget, worldOf, WORLDS } from './core/content';
-import { arcadeCpu, classicCpu, Difficulty } from './core/cpu';
-import { Match, MatchEvent, PointReason, Side } from './core/match';
+import {
+  AwardDef, BATS, CAREER_ROUNDS, careerOpponent, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, Opponent, RANK_START, rankLoss,
+  secondChancePrice, SENSITIVITY, starTarget, ThemeId, worldOf, WORLDS,
+} from './core/content';
+import { arcadeCpu, classicCpu, CpuProfile, Difficulty } from './core/cpu';
+import { Match, MatchEvent, PointReason, Rules, Side } from './core/match';
 import { Rng, seedFrom } from './core/rng';
-import { completeLevel, newSave, SaveData } from './core/save';
+import {
+  CareerResult, checkAwards, completeLevel, finishBugRun, finishCareerMatch, finishTargetRun, newSave, SaveData,
+} from './core/save';
 import { Platform } from './platform/platform';
 import { Sound } from './render/sound';
 import { Stage } from './render/stage';
@@ -12,10 +17,18 @@ import { Switches } from './test-tools/switches';
 import * as V from './ui/views';
 
 const SWING_WINDOW_MS = 70;
-/** A swipe up of this many screen heights per second hits at full power. */
+/** A swipe up of this many screen heights per second hits at full power (at Normal sensitivity). */
 const SWING_FULL_SCREENS = 3;
 
-type Mode = { kind: 'menu' } | { kind: 'arcade'; level: number } | { kind: 'classic'; diff: Difficulty; points: number; bestOf: number };
+type Mode =
+  | { kind: 'menu' }
+  | { kind: 'arcade'; level: number }
+  | { kind: 'classic'; diff: Difficulty; points: number; bestOf: number }
+  | { kind: 'career'; opp: Opponent; points: number; bestOf: number; season: number; round: number }
+  | { kind: 'target' }
+  | { kind: 'bugs' };
+
+export type ModeKind = Mode['kind'];
 
 export class Game {
   readonly stage: Stage;
@@ -48,6 +61,7 @@ export class Game {
   private popEl: HTMLElement;
   private returnTo: string = 'home';
   private matchSeed = 1;
+  private hudSecs = -1;
 
   constructor(private root: HTMLElement, private ui: HTMLElement, platform: Platform, save: SaveData, sw: Switches) {
     this.platform = platform;
@@ -98,6 +112,7 @@ export class Game {
     const yourServe = this.mode.kind !== 'menu' && m.phase === 'serve' && m.server === 'you' && !this.autoplay;
     this.stage.sync(m, dt, yourServe && this.stepping);
     this.hintEl.style.display = yourServe && this.stepping && this.screen === '' ? '' : 'none';
+    if (this.mode.kind === 'bugs') this.updateTimer();
     this.stage.render();
   }
 
@@ -116,16 +131,16 @@ export class Game {
     }
   }
 
-  /**
-   * Swing from the last ~70 ms of pointer movement: forward speed in screen heights per second
-   * (full power at SWING_FULL_SCREENS), sideways speed in metres per second along the table.
-   */
   /** The swing measured at the last pointer event; zero once the pointer has rested a moment. */
   private swing(): { vx: number; vz: number } {
     if (performance.now() - this.lastSwing.t > SWING_WINDOW_MS * 2) return { vx: 0, vz: 0 };
     return { vx: this.lastSwing.vx, vz: this.lastSwing.vz };
   }
 
+  /**
+   * Swing from the last ~70 ms of pointer movement: forward speed in screen heights per second
+   * (full power at SWING_FULL_SCREENS ÷ sensitivity), sideways speed in metres per second along the table.
+   */
   private swingAt(now: number): { vx: number; vz: number } {
     const t = this.trail;
     if (t.length < 2) return { vx: 0, vz: 0 };
@@ -137,7 +152,8 @@ export class Game {
     const dt = Math.max(0.008, (b.t - a.t) / 1000);
     const h = Math.max(1, this.root.clientHeight);
     const up = (a.y - b.y) / h / dt; // screen heights per second, up is positive
-    return { vx: (b.x - a.x) / dt, vz: -(up / SWING_FULL_SCREENS) * C.SWING_FULL_SPEED };
+    const full = SWING_FULL_SCREENS / (SENSITIVITY[this.save.sensitivity] ?? 1);
+    return { vx: (b.x - a.x) / dt, vz: -(up / full) * C.SWING_FULL_SPEED };
   }
 
   private resize() {
@@ -203,37 +219,26 @@ export class Game {
   private startDemo() {
     this.mode = { kind: 'menu' };
     this.match = new Match({ kind: 'classic', points: 9999, bestOf: 1 }, classicCpu('normal'), 5);
-    this.stage.setTheme(WORLDS[(Math.floor(Date.now() / 60000)) % WORLDS.length].theme);
+    // The demo rally behind the menus shows a world you have reached.
+    const reached = WORLDS.slice(0, worldOf(Math.min(this.save.unlocked, LEVEL_COUNT)).id);
+    this.stage.setTheme(reached[Math.floor(Date.now() / 60000) % reached.length].theme);
     this.stepping = true;
     this.overTimer = -1;
     this.renderHud();
   }
 
-  startArcade(level: number) {
-    level = Math.max(1, Math.min(LEVEL_COUNT, level));
-    this.mode = { kind: 'arcade', level };
-    const seed = this.sw.seed ?? 0;
-    const cpu = arcadeCpu(level, new Rng(seedFrom(level, seed)));
-    this.matchSeed = this.sw.seed !== null ? seedFrom(level, seed, 3) : (Math.random() * 2 ** 31) | 0;
-    this.match = new Match({ kind: 'arcade', targetStars: starTarget(level) }, cpu, this.matchSeed);
-    this.beginPlay(worldOf(level).theme);
-    this.platform.event('level_start', { level });
+  private newSeed(...parts: number[]) {
+    return this.sw.seed !== null ? seedFrom(...parts, this.sw.seed) : (Math.random() * 2 ** 31) | 0;
   }
 
-  startClassic() {
-    const c = this.save.classic;
-    this.mode = { kind: 'classic', diff: c.difficulty, points: c.points, bestOf: c.bestOf };
-    this.matchSeed = this.sw.seed !== null ? seedFrom(99, this.sw.seed) : (Math.random() * 2 ** 31) | 0;
-    this.match = new Match({ kind: 'classic', points: c.points, bestOf: c.bestOf }, classicCpu(c.difficulty), this.matchSeed);
+  private begin(mode: Mode, rules: Rules, cpu: CpuProfile, theme: ThemeId) {
+    this.mode = mode;
+    this.match = new Match(rules, cpu, this.matchSeed);
     this.chancesUsed = 0;
-    this.beginPlay(c.difficulty === 'easy' ? 'garden' : c.difficulty === 'normal' ? 'pier' : 'rooftop');
-    this.platform.event('classic_start', { difficulty: c.difficulty, points: c.points, bestOf: c.bestOf });
-  }
-
-  private beginPlay(theme: 'garden' | 'pier' | 'rooftop') {
+    this.hudSecs = -1;
     this.stage.setTheme(theme);
     this.stage.clearFx();
-    this.ap = this.autoplay ? new Autoplay(this.matchSeed + 1) : null;
+    this.ap = this.autoplay ? this.newAutoplay() : null;
     this.overTimer = -1;
     this.pointer = null;
     this.trail = [];
@@ -247,6 +252,56 @@ export class Game {
       return;
     }
     this.play();
+  }
+
+  startArcade(level: number) {
+    level = Math.max(1, Math.min(LEVEL_COUNT, level));
+    const cpu = arcadeCpu(level, new Rng(seedFrom(level, this.sw.seed ?? 0)));
+    this.matchSeed = this.newSeed(level, 3);
+    this.begin({ kind: 'arcade', level }, { kind: 'arcade', targetStars: starTarget(level) }, cpu, worldOf(level).theme);
+    this.platform.event('level_start', { level });
+  }
+
+  startClassic() {
+    const c = this.save.classic;
+    this.matchSeed = this.newSeed(99);
+    const theme: ThemeId = c.difficulty === 'easy' ? 'garden' : c.difficulty === 'normal' ? 'pier' : 'rooftop';
+    this.begin({ kind: 'classic', diff: c.difficulty, points: c.points, bestOf: c.bestOf }, { kind: 'classic', points: c.points, bestOf: c.bestOf }, classicCpu(c.difficulty), theme);
+    this.platform.event('classic_start', { difficulty: c.difficulty, points: c.points, bestOf: c.bestOf });
+  }
+
+  startCareer() {
+    this.seasonSummary = null;
+    const c = this.save.career;
+    const opp = careerOpponent(c.season, c.round, c.seasonRank);
+    this.matchSeed = this.newSeed(c.season, c.round, 55);
+    // Round 6 is always the stadium; the others visit the worlds you have reached.
+    const reached = WORLDS.slice(0, Math.max(3, worldOf(Math.min(this.save.unlocked, LEVEL_COUNT)).id));
+    const theme = c.round === 6 ? 'stadium' : reached[(c.season * 5 + c.round) % reached.length].theme;
+    this.begin({ kind: 'career', opp, points: c.points, bestOf: c.bestOf, season: c.season, round: c.round }, { kind: 'classic', points: c.points, bestOf: c.bestOf }, opp.cpu, theme);
+    this.platform.event('career_start', { season: c.season + 1, round: c.round, opponentRank: opp.rank });
+  }
+
+  startTarget() {
+    this.matchSeed = this.newSeed(201);
+    this.begin({ kind: 'target' }, { kind: 'target' }, classicCpu('easy'), 'pier');
+    this.platform.event('target_start');
+  }
+
+  startBugs() {
+    this.matchSeed = this.newSeed(301);
+    this.begin({ kind: 'bugs' }, { kind: 'bugs', seconds: C.BUG_TIME }, classicCpu('easy'), 'garden');
+    this.platform.event('bugs_start');
+  }
+
+  private restart() {
+    switch (this.mode.kind) {
+      case 'arcade': this.startArcade(this.mode.level); break;
+      case 'classic': this.startClassic(); break;
+      case 'career': this.startCareer(); break;
+      case 'target': this.startTarget(); break;
+      case 'bugs': this.startBugs(); break;
+    }
   }
 
   private play() {
@@ -266,7 +321,7 @@ export class Game {
   private leaveToMenu(view: string) {
     if (this.mode.kind !== 'menu') {
       void this.platform.endRound(null);
-      this.awardClassicLoss();
+      this.settleLoss();
     }
     this.platform.gameplay(false);
     this.startDemo();
@@ -295,8 +350,32 @@ export class Game {
         break;
       case 'point':
         if (!live) break;
+        if (this.match.isDrill) {
+          if (e.winner === 'cpu') { this.sound.pointLost(); this.toast(pointText(e.winner, e.reason), false); }
+          break;
+        }
         if (e.winner === 'you') this.sound.pointWon(); else this.sound.pointLost();
         this.toast(pointText(e.winner, e.reason), e.winner === 'you');
+        break;
+      case 'target':
+        this.sound.target();
+        this.stage.targetHit(e.x, e.z);
+        this.toast(e.score % 5 === 0 ? `${e.score} targets!` : 'Target!', true);
+        this.renderHud();
+        break;
+      case 'targetMiss':
+        this.sound.pointLost();
+        this.toast('Missed the target', false);
+        break;
+      case 'squash':
+        this.sound.squash();
+        this.stage.squash(e.x, e.z);
+        this.renderHud();
+        break;
+      case 'wave':
+        this.sound.wave();
+        this.toast(`Wave ${e.wave}! +${e.bonus} s`, true);
+        this.renderHud();
         break;
       case 'stars':
       case 'score':
@@ -310,19 +389,24 @@ export class Game {
         if (!live) break;
         this.overTimer = 0.9;
         this.platform.gameplay(false);
-        if (e.won) { this.sound.win(); this.stage.burstConfetti(0, C.TABLE_Y + 0.5, 0.5); } else this.sound.lose();
+        if (this.match.isDrill) {
+          if (this.mode.kind === 'bugs') this.toast('Time!', true);
+          this.sound.win();
+        } else if (e.won) { this.sound.win(); this.stage.burstConfetti(0, C.TABLE_Y + 0.5, 0.5); } else this.sound.lose();
         break;
     }
   }
 
   private showResult() {
     const m = this.match;
+    const mode = this.mode;
     this.stepping = false;
-    if (this.mode.kind === 'arcade') {
-      const level = this.mode.level;
+    if (mode.kind === 'arcade') {
+      const level = mode.level;
       const perfect = m.pointsPlayed === m.stars; // no point lost
       const r = completeLevel(this.save, level, perfect);
       this.platform.earn(this.save, r.coins);
+      const awards = this.grantAwards();
       void this.platform.endRound(level);
       void this.platform.save(this.save);
       this.platform.event('level_complete', { level, perfect, coins: r.coins });
@@ -331,60 +415,130 @@ export class Game {
       this.popup(V.levelDoneView({
         level, target: starTarget(level), coins: r.coins, perfect, firstClear: r.firstClear,
         worldCleared: this.save.cleared.filter((l) => Math.ceil(l / LEVELS_PER_WORLD) === w),
-        newBat: r.newBat ? BATS.find((b) => b.id === r.newBat)! : null, next: r.nextLevel,
+        newBat: r.newBat ? BATS.find((b) => b.id === r.newBat)! : null, next: r.nextLevel, awards,
       }));
       return;
     }
-    if (this.mode.kind === 'classic') {
+    if (mode.kind === 'classic' || mode.kind === 'career') {
       const won = !!m.won;
-      let coins = 0;
-      if (won) {
-        coins = COINS.classicWin[this.mode.diff] * (this.mode.bestOf > 1 ? 2 : 1);
-        this.platform.earn(this.save, coins);
-        this.save.classic.wins++;
-        this.sound.coin();
-      }
-      void this.platform.endRound(m.gamesYou * 100 + m.you);
-      if (won) void this.platform.save(this.save);
-      this.platform.event('classic_end', { won, difficulty: this.mode.diff });
       const price = won ? null : secondChancePrice(this.chancesUsed);
-      this.popup(V.classicDoneView({
-        won, you: m.you, cpu: m.cpu, gamesYou: m.gamesYou, gamesCpu: m.gamesCpu, bestOf: this.mode.bestOf, coins,
-        chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price, diff: this.mode.diff,
-      }));
+      const chance = { chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price };
+      const score = { won, you: m.you, cpu: m.cpu, gamesYou: m.gamesYou, gamesCpu: m.gamesCpu, bestOf: mode.bestOf };
+      void this.platform.endRound(m.gamesYou * 100 + m.you);
+      if (mode.kind === 'classic') {
+        let coins = 0;
+        if (won) {
+          coins = COINS.classicWin[mode.diff] * (mode.bestOf > 1 ? 2 : 1);
+          this.platform.earn(this.save, coins);
+          this.save.classic.wins++;
+          this.sound.coin();
+          void this.platform.save(this.save);
+        }
+        this.platform.event('classic_end', { won, difficulty: mode.diff });
+        this.popup(V.classicDoneView({ ...score, ...chance, coins, diff: mode.diff }));
+        return;
+      }
+      // Career: a win counts now; a loss counts when you move on (so a second chance can still save it).
+      this.platform.event('career_end', { won, season: mode.season + 1, round: mode.round });
+      if (won) {
+        const r = finishCareerMatch(this.save, true);
+        this.platform.earn(this.save, r.coins);
+        this.noteSeason(r);
+        const awards = this.grantAwards();
+        this.sound.coin();
+        void this.platform.save(this.save);
+        this.match.won = null; // settled
+        this.popup(V.careerDoneView({ ...score, ...chance, opp: mode.opp, coins: r.coins, rankBefore: r.rankBefore, rankAfter: r.rankAfter, round: r.round, seasonDone: r.seasonDone, results: r.results, awards }));
+      } else {
+        const rank = this.save.career.rank;
+        this.popup(V.careerDoneView({ ...score, ...chance, opp: mode.opp, coins: COINS.careerLoss, rankBefore: rank, rankAfter: Math.min(RANK_START, rank + rankLoss(mode.round)), round: mode.round, seasonDone: mode.round >= CAREER_ROUNDS, results: [...this.save.career.results, 'L'], awards: [] }));
+      }
+      return;
+    }
+    if (mode.kind === 'target' || mode.kind === 'bugs') {
+      const score = mode.kind === 'target' ? m.targetScore : m.squashed;
+      const r = mode.kind === 'target' ? finishTargetRun(this.save, score) : finishBugRun(this.save, score);
+      this.platform.earn(this.save, r.coins);
+      const awards = this.grantAwards();
+      void this.platform.endRound(score);
+      void this.platform.save(this.save);
+      this.platform.event(mode.kind === 'target' ? 'target_end' : 'bugs_end', { score, coins: r.coins, best: r.newBest });
+      if (r.coins > 0) this.sound.coin();
+      if (r.newBest && score > 0) this.stage.burstConfetti(0, C.TABLE_Y + 0.5, 0.5);
+      this.popup(V.drillDoneView({ kind: mode.kind, score, best: r.best, newBest: r.newBest, coins: r.coins, awards }));
     }
   }
 
-  /** A lost classic match pays a little when you leave it (not before a second chance). */
-  private awardClassicLoss() {
-    if (this.mode.kind === 'classic' && this.match.phase === 'over' && this.match.won === false) {
+  /** A lost match pays when you leave it (not before a second chance). Career: the loss also moves your rank and round. */
+  private settleLoss(): boolean {
+    const m = this.match;
+    if (m.phase !== 'over' || m.won !== false) return false;
+    if (this.mode.kind === 'classic') {
       this.platform.earn(this.save, COINS.classicLoss);
       this.save.classic.losses++;
-      void this.platform.save(this.save);
-      this.match.won = null; // paid once
+    } else if (this.mode.kind === 'career') {
+      const r = finishCareerMatch(this.save, false);
+      this.platform.earn(this.save, r.coins);
+      this.noteSeason(r);
+      this.grantAwards();
+    } else return false;
+    m.won = null; // paid once
+    void this.platform.save(this.save);
+    return true;
+  }
+
+  /** New awards: pay their Coins, play a sound and return them for the result popup. */
+  private grantAwards(): AwardDef[] {
+    const got = checkAwards(this.save);
+    if (got.length) {
+      this.platform.earn(this.save, got.length * COINS.award);
+      this.sound.award();
+      for (const a of got) this.platform.event('award', { award: a.id });
     }
+    return got;
   }
 
   // ---------- UI ----------
   private renderHud(starDelta = 0) {
+    const mute = `<button class="round-btn" data-a="mute" aria-label="Sound">${this.save.muted ? V.ICONS.soundOff : V.ICONS.soundOn}</button>`;
     if (this.mode.kind === 'menu') {
-      this.hudEl.innerHTML = `<span></span><span></span><button class="round-btn" data-a="mute" aria-label="Sound">${this.save.muted ? V.ICONS.soundOff : V.ICONS.soundOn}</button>`;
+      this.hudEl.innerHTML = `<span></span><span></span>${mute}`;
       return;
     }
     const m = this.match;
+    const mode = this.mode;
     let center = '';
-    if (this.mode.kind === 'arcade') {
-      const target = starTarget(this.mode.level);
+    if (mode.kind === 'arcade') {
+      const target = starTarget(mode.level);
       const stars = Array.from({ length: target }, (_, i) => V.starSvg(i < m.stars, starDelta > 0 && i === m.stars - 1 ? 'pop' : starDelta < 0 && i === m.stars ? 'drop' : '')).join('');
-      center = `<div class="hud-center"><div class="stars">${stars}</div><div class="pill">Level ${this.mode.level} · ${worldOf(this.mode.level).name}</div></div>`;
+      center = `<div class="hud-center"><div class="stars">${stars}</div><div class="pill">Level ${mode.level} · ${worldOf(mode.level).name}</div></div>`;
+    } else if (mode.kind === 'target') {
+      center = `<div class="hud-center"><div class="score drill"><span class="who">Targets</span><span class="n">${m.targetScore}</span></div><div class="pill small">Best ${this.save.best.target}</div></div>`;
+    } else if (mode.kind === 'bugs') {
+      const alive = m.bugs.filter((b) => b.alive).length;
+      center = `<div class="hud-center"><div class="score drill">${V.ICONS.bug}<span class="n">${m.squashed}</span><span class="timer" id="timer">${clock(m.timeLeft)}</span></div><div class="pill small">Wave ${m.wave} · ${alive} left · best ${this.save.best.bugs}</div></div>`;
+      this.hudSecs = Math.ceil(m.timeLeft);
     } else {
-      const need = Math.floor(this.mode.bestOf / 2) + 1;
-      const dots = (n: number) => this.mode.kind === 'classic' && this.mode.bestOf > 1 ? `<div class="dots">${Array.from({ length: need }, (_, i) => `<span class="dot ${i < n ? 'on' : ''}"></span>`).join('')}</div>` : '';
+      const need = Math.floor(mode.bestOf / 2) + 1;
+      const dots = (n: number) => mode.bestOf > 1 ? `<div class="dots">${Array.from({ length: need }, (_, i) => `<span class="dot ${i < n ? 'on' : ''}"></span>`).join('')}</div>` : '';
       const srv = (s: Side) => `<span class="serve ${m.server === s && m.phase !== 'over' ? 'on' : ''}"></span>`;
-      center = `<div class="hud-center"><div class="score"><div><div class="who">You</div>${dots(m.gamesYou)}</div>${srv('you')}<span class="n">${m.you}</span><span>–</span><span class="n">${m.cpu}</span>${srv('cpu')}<div><div class="who">CPU · ${cap(this.mode.diff)}</div>${dots(m.gamesCpu)}</div></div></div>`;
+      const who = mode.kind === 'classic' ? `CPU · ${cap(mode.diff)}` : `CPU · ${mode.opp.name} #${mode.opp.rank}`;
+      center = `<div class="hud-center"><div class="score"><div><div class="who">You</div>${dots(m.gamesYou)}</div>${srv('you')}<span class="n">${m.you}</span><span>–</span><span class="n">${m.cpu}</span>${srv('cpu')}<div><div class="who">${who}</div>${dots(m.gamesCpu)}</div></div></div>`;
     }
-    this.hudEl.innerHTML = `<button class="round-btn" data-a="pause" aria-label="Pause">${V.ICONS.pause}</button>${center}<button class="round-btn" data-a="mute" aria-label="Sound">${this.save.muted ? V.ICONS.soundOff : V.ICONS.soundOn}</button>`;
+    this.hudEl.innerHTML = `<button class="round-btn" data-a="pause" aria-label="Pause">${V.ICONS.pause}</button>${center}${mute}`;
     this.hintEl.innerHTML = '<span class="hand">☝</span> Swipe up through the ball to serve';
+  }
+
+  /** Bug Squash clock: only the number changes, once a second. */
+  private updateTimer() {
+    const s = Math.ceil(this.match.timeLeft);
+    if (s === this.hudSecs) return;
+    this.hudSecs = s;
+    const el = this.hudEl.querySelector('#timer');
+    if (el) {
+      el.textContent = clock(this.match.timeLeft);
+      el.classList.toggle('low', s <= 10);
+    }
   }
 
   private toast(text: string, good: boolean) {
@@ -410,10 +564,15 @@ export class Game {
   show(view: string) {
     this.returnTo = view;
     const coins = this.platform.coins(this.save);
-    if (view === 'home') this.popup(V.homeView(this.save, coins));
-    else if (view === 'levels') this.popup(V.levelsView(this.save, coins, this.unlockAll));
-    else if (view === 'classic-setup') this.popup(V.classicView(this.save));
-    else if (view === 'bats') this.popup(V.batsView(this.save, coins));
+    const s = this.save;
+    if (view === 'home') this.popup(V.homeView(s, coins));
+    else if (view === 'levels') this.popup(V.levelsView(s, coins, this.unlockAll));
+    else if (view === 'modes') this.popup(V.modesView(s, coins));
+    else if (view === 'classic-setup') this.popup(V.classicView(s));
+    else if (view === 'career') this.popup(V.careerView(s, careerOpponent(s.career.season, s.career.round, s.career.seasonRank)));
+    else if (view === 'bats') this.popup(V.batsView(s, coins));
+    else if (view === 'awards') this.popup(V.awardsView(s));
+    else if (view === 'settings') this.popup(V.settingsView(s));
     else if (view === 'help') this.popup(V.helpView(false));
   }
 
@@ -433,33 +592,68 @@ export class Game {
         this.sound.setMuted(s.muted || this.platform.muted);
         void this.platform.save(s);
         this.renderHud();
-        if (this.screen && this.mode.kind !== 'menu' && !this.stepping && el.closest('#pop')) this.popup(V.pauseView(s.muted, this.mode.kind as 'arcade' | 'classic'));
+        if (this.screen && el.closest('#pop')) {
+          if (this.mode.kind !== 'menu' && !this.stepping) this.popup(V.pauseView(s.muted, this.mode.kind));
+          else if (this.returnTo === 'settings') this.show('settings');
+        }
+        break;
+      case 'sound':
+        s.muted = v === 'off';
+        this.sound.setMuted(s.muted || this.platform.muted);
+        void this.platform.save(s);
+        this.show('settings');
         break;
       case 'pause': this.pause(); break;
       case 'resume': this.play(); break;
       case 'restart':
         void this.platform.endRound(null);
-        if (this.mode.kind === 'arcade') this.startArcade(this.mode.level); else this.startClassic();
+        this.settleLoss();
+        this.restart();
         break;
       case 'home': this.leaveToMenu('home'); break;
       case 'levels': this.leaveToMenu('levels'); break;
+      case 'modes': this.leaveToMenu('modes'); break;
       case 'classic-setup': this.leaveToMenu('classic-setup'); break;
+      case 'career': this.leaveToMenu('career'); break;
       case 'bats': this.show('bats'); break;
+      case 'awards': this.show('awards'); break;
+      case 'settings': this.show('settings'); break;
       case 'help': this.show('help'); break;
       case 'help-ok':
         s.seenHelp = true;
         void this.platform.save(s);
         this.play();
         break;
-      case 'arcade': this.awardClassicLoss(); this.startArcade(Number(v)); break;
+      case 'arcade': this.settleLoss(); this.startArcade(Number(v)); break;
       case 'diff': s.classic.difficulty = v as Difficulty; this.show('classic-setup'); break;
       case 'points': s.classic.points = Number(v); this.show('classic-setup'); break;
       case 'bestof': s.classic.bestOf = Number(v); this.show('classic-setup'); break;
       case 'classic-start':
-        this.awardClassicLoss();
+        this.settleLoss();
         void this.platform.save(s);
         this.startClassic();
         break;
+      case 'career-points': s.career.points = Number(v) === 7 ? 7 : 11; void this.platform.save(s); this.show('career'); break;
+      case 'career-bestof': s.career.bestOf = Number(v) === 1 ? 1 : 3; void this.platform.save(s); this.show('career'); break;
+      case 'career-start':
+        this.settleLoss();
+        this.startCareer();
+        break;
+      case 'career-next':
+        // Leaving a career result: a loss counts now; after round 6 the season summary shows first.
+        this.settleLoss();
+        this.platform.gameplay(false);
+        this.startDemo();
+        if (this.seasonSummary) {
+          this.returnTo = 'career';
+          this.popup(V.seasonDoneView(this.seasonSummary, s.career.rank));
+          this.seasonSummary = null;
+        } else this.show('career');
+        break;
+      case 'career-map': this.show('career'); break;
+      case 'target-start': this.startTarget(); break;
+      case 'bugs-start': this.startBugs(); break;
+      case 'sens': s.sensitivity = Math.max(0, Math.min(SENSITIVITY.length - 1, Number(v))); void this.platform.save(s); this.show('settings'); break;
       case 'second-chance': {
         const price = secondChancePrice(this.chancesUsed);
         if (price > 0 && !this.platform.spend(s, price)) { void this.openCoins(); break; }
@@ -468,13 +662,14 @@ export class Game {
         this.match.secondChance();
         this.renderHud();
         void this.platform.startRound();
-        this.platform.event('second_chance', { price });
+        this.platform.event('second_chance', { price, mode: this.mode.kind });
         this.play();
         break;
       }
       case 'bat': {
         const def = BATS.find((b) => b.id === v);
         if (!def) break;
+        let awards: AwardDef[] = [];
         if (s.bats.includes(def.id)) {
           s.bat = def.id;
           this.stage.setYourBat(def);
@@ -485,11 +680,13 @@ export class Game {
             s.bat = def.id;
             this.stage.setYourBat(def);
             this.sound.coin();
+            awards = this.grantAwards();
             void this.platform.save(s);
             this.platform.event('bat_bought', { bat: def.id, price: def.unlock.price });
           } else { void this.openCoins(); break; }
         }
-        this.show('bats');
+        this.returnTo = 'bats';
+        this.popup(V.batsView(s, this.platform.coins(s), awards));
         break;
       }
       case 'equip-new': {
@@ -500,7 +697,9 @@ export class Game {
       }
       case 'coins-popup': void this.openCoins(); break;
       case 'coins-close':
-        if (this.mode.kind === 'classic' && this.match.phase === 'over') this.showResult(); else this.show(this.returnTo === 'home' ? 'home' : this.returnTo);
+        // Back from buying Coins for a second chance: show the (still unsettled) lost match again.
+        if ((this.mode.kind === 'classic' || this.mode.kind === 'career') && this.match.phase === 'over' && this.match.won === false) this.showResult();
+        else this.show(this.returnTo === 'home' ? 'home' : this.returnTo);
         break;
       case 'buy':
         void this.platform.buy(v!).then(async (r) => {
@@ -512,6 +711,13 @@ export class Game {
       case 'reset-do': this.resetSave(); this.show('home'); break;
       case 'reload': location.reload(); break;
     }
+  }
+
+  /** Set when a career match ends a season; shown when you leave the result. */
+  private seasonSummary: { season: number; results: ('W' | 'L')[] } | null = null;
+
+  private noteSeason(r: CareerResult) {
+    this.seasonSummary = r.seasonDone ? { season: r.season, results: r.results } : null;
   }
 
   resetSave() {
@@ -530,14 +736,23 @@ export class Game {
   forceWin() {
     if (this.mode.kind === 'menu') return;
     const m = this.match;
+    if (m.isDrill) { this.forceEnd(); return; }
     for (let g = 0; g < 200 && m.phase !== 'over'; g++) { this.forcePoint('you'); if ((m.phase as string) !== 'over') this.settle(); }
     this.stepping = true;
   }
   forceLose() {
     if (this.mode.kind === 'menu') return;
     const m = this.match;
+    if (m.isDrill) { this.forceEnd(); return; }
     if (m.rules.kind === 'arcade') { this.forcePoint('cpu'); return; } // arcade has no losing: stars just drop
     for (let g = 0; g < 200 && m.phase !== 'over'; g++) { this.forcePoint('cpu'); if ((m.phase as string) !== 'over') this.settle(); }
+    this.stepping = true;
+  }
+  /** Drills: end the run now with the score so far. */
+  private forceEnd() {
+    const m = this.match;
+    if (m.rules.kind === 'bugs') m.timeLeft = 0.001;
+    else m.point('cpu', 'missed');
     this.stepping = true;
   }
   forcePoint(side: Side) {
@@ -546,13 +761,22 @@ export class Game {
     for (const e of this.match.events) this.onEvent(e);
     this.match.events.length = 0;
   }
+  /** Test autoplay. In the Target challenge it plays like a person (it sometimes misses), so a run ends. */
+  private newAutoplay() {
+    return new Autoplay(this.matchSeed + 1, this.mode.kind === 'target');
+  }
   setAutoplay(on: boolean) {
     this.autoplay = on;
-    this.ap = on ? new Autoplay(this.matchSeed + 1) : null;
+    this.ap = on ? this.newAutoplay() : null;
   }
 }
 
 function cap(s: string) { return s[0].toUpperCase() + s.slice(1); }
+
+function clock(t: number) {
+  const s = Math.max(0, Math.ceil(t));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 
 function pointText(w: Side, r: PointReason): string {
   if (w === 'you') {

@@ -4,14 +4,16 @@
  * (balance from economy.getCoins, changes sent as coinsDelta with every save, never twice).
  */
 import type { DareHopSDK, DareHopCoinPackage } from "./darehop-sdk";
+import { TALENTS, talentCost, talentMax, type TalentDef, type TalentLevels } from "../core/data";
 
 export interface SaveData {
-  v: 1;
+  v: 2;
   coins: number; // Coins kept in the save (guests and games without the economy grant)
   best: number; // highest stage number cleared (0 = none)
   cleared: number[];
   skipped: number[];
   fails: Record<string, number>;
+  talents: TalentLevels; // Dojo levels bought with Coins
   muted: boolean;
   saveId: string;
 }
@@ -19,18 +21,29 @@ export interface SaveData {
 export const SAVE_KEY = "progress";
 const LOCAL_KEY = "inkfist:save";
 
+/** 0.x saves (v1) had 4 stages; 1.0 has 7. Old stage numbers move to their new place. */
+const V1_STAGE = [0, 1, 2, 4, 7];
+const fromV1 = (n: number) => V1_STAGE[n] ?? n;
+
 export function freshSave(): SaveData {
-  return { v: 1, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, muted: false, saveId: "" };
+  return { v: 2, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, muted: false, saveId: "" };
 }
 
-function sanitize(v: any): SaveData {
+export function sanitize(v: any): SaveData {
   const s = freshSave();
   if (!v || typeof v !== "object") return s;
+  const old = v.v !== 2;
+  const num = (n: number) => (old ? fromV1(n) : n);
   s.coins = Math.max(0, Math.floor(Number(v.coins) || 0));
-  s.best = Math.max(0, Math.floor(Number(v.best) || 0));
-  s.cleared = Array.isArray(v.cleared) ? v.cleared.filter((n: any) => Number.isInteger(n)) : [];
-  s.skipped = Array.isArray(v.skipped) ? v.skipped.filter((n: any) => Number.isInteger(n)) : [];
-  s.fails = v.fails && typeof v.fails === "object" ? { ...v.fails } : {};
+  s.best = num(Math.max(0, Math.floor(Number(v.best) || 0)));
+  s.cleared = Array.isArray(v.cleared) ? v.cleared.filter((n: any) => Number.isInteger(n)).map(num) : [];
+  s.skipped = Array.isArray(v.skipped) ? v.skipped.filter((n: any) => Number.isInteger(n)).map(num) : [];
+  s.fails = {};
+  if (v.fails && typeof v.fails === "object") for (const [k, n] of Object.entries(v.fails)) s.fails[String(num(Number(k)))] = Math.max(0, Math.floor(Number(n) || 0));
+  for (const t of TALENTS) {
+    const n = Math.max(0, Math.min(talentMax(t.id), Math.floor(Number(v.talents?.[t.id]) || 0)));
+    if (n > 0) s.talents[t.id] = n;
+  }
   s.muted = !!v.muted;
   s.saveId = typeof v.saveId === "string" ? v.saveId : "";
   return s;
@@ -165,6 +178,18 @@ class Platform {
     }
   }
 
+  /** Buys the next level of a Dojo talent with Coins (sent as a negative coinsDelta with the save). False when maxed or short. */
+  buyTalent(id: TalentDef["id"]): boolean {
+    const lv = this.save.talents[id] ?? 0;
+    const cost = talentCost(id, lv);
+    if (cost === null || this.coins() < cost) return false;
+    this.addCoins(-cost);
+    this.save.talents[id] = lv + 1;
+    this.persist();
+    this.event("talent_buy", { talent: id, level: lv + 1, cost });
+    return true;
+  }
+
   async resetSave() {
     const muted = this.save.muted;
     this.save = freshSave();
@@ -217,13 +242,19 @@ class Platform {
 export function mergeSaves(a: SaveData, b: SaveData): SaveData {
   const fails: Record<string, number> = { ...b.fails };
   for (const [k, v] of Object.entries(a.fails)) fails[k] = Math.max(v, fails[k] ?? 0);
+  const talents: TalentLevels = {};
+  for (const t of TALENTS) {
+    const n = Math.max(a.talents[t.id] ?? 0, b.talents[t.id] ?? 0);
+    if (n > 0) talents[t.id] = n;
+  }
   return {
-    v: 1,
+    v: 2,
     coins: Math.max(a.coins, b.coins),
     best: Math.max(a.best, b.best),
-    cleared: [...new Set([...a.cleared, ...b.cleared])].sort(),
-    skipped: [...new Set([...a.skipped, ...b.skipped])].sort(),
+    cleared: [...new Set([...a.cleared, ...b.cleared])].sort((x, y) => x - y),
+    skipped: [...new Set([...a.skipped, ...b.skipped])].sort((x, y) => x - y),
     fails,
+    talents,
     muted: a.muted,
     saveId: a.saveId,
   };

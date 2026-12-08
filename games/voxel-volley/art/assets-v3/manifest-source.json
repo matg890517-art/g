@@ -1,0 +1,2611 @@
+{
+  "version": "3.0",
+  "palette": {
+    "outline": "#1D2236",
+    "yellow": "#FFCC33",
+    "green": "#4CC75A",
+    "orange": "#FF6A3D"
+  },
+  "assets": [
+    {
+      "id": "button_green_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_green_square_normal.png",
+      "svg": "buttons/button_green_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_green_square_pressed.png",
+      "svg": "buttons/button_green_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_green_wide_normal.png",
+      "svg": "buttons/button_green_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_green_wide_pressed.png",
+      "svg": "buttons/button_green_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_green_compact_normal.png",
+      "svg": "buttons/button_green_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_green_compact_pressed.png",
+      "svg": "buttons/button_green_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_orange_square_normal.png",
+      "svg": "buttons/button_orange_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_orange_square_pressed.png",
+      "svg": "buttons/button_orange_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_orange_wide_normal.png",
+      "svg": "buttons/button_orange_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_orange_wide_pressed.png",
+      "svg": "buttons/button_orange_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_orange_compact_normal.png",
+      "svg": "buttons/button_orange_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_orange_compact_pressed.png",
+      "svg": "buttons/button_orange_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_yellow_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_yellow_square_normal.png",
+      "svg": "buttons/button_yellow_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_yellow_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_yellow_square_pressed.png",
+      "svg": "buttons/button_yellow_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_yellow_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_yellow_wide_normal.png",
+      "svg": "buttons/button_yellow_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_yellow_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_yellow_wide_pressed.png",
+      "svg": "buttons/button_yellow_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_yellow_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_yellow_compact_normal.png",
+      "svg": "buttons/button_yellow_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_yellow_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_yellow_compact_pressed.png",
+      "svg": "buttons/button_yellow_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_blue_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_blue_square_normal.png",
+      "svg": "buttons/button_blue_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_blue_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_blue_square_pressed.png",
+      "svg": "buttons/button_blue_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_blue_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_blue_wide_normal.png",
+      "svg": "buttons/button_blue_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_blue_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_blue_wide_pressed.png",
+      "svg": "buttons/button_blue_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_blue_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_blue_compact_normal.png",
+      "svg": "buttons/button_blue_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_blue_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_blue_compact_pressed.png",
+      "svg": "buttons/button_blue_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_purple_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_purple_square_normal.png",
+      "svg": "buttons/button_purple_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_purple_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_purple_square_pressed.png",
+      "svg": "buttons/button_purple_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_purple_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_purple_wide_normal.png",
+      "svg": "buttons/button_purple_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_purple_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_purple_wide_pressed.png",
+      "svg": "buttons/button_purple_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_purple_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_purple_compact_normal.png",
+      "svg": "buttons/button_purple_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_purple_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_purple_compact_pressed.png",
+      "svg": "buttons/button_purple_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_red_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_red_square_normal.png",
+      "svg": "buttons/button_red_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_red_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_red_square_pressed.png",
+      "svg": "buttons/button_red_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_red_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_red_wide_normal.png",
+      "svg": "buttons/button_red_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_red_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_red_wide_pressed.png",
+      "svg": "buttons/button_red_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_red_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_red_compact_normal.png",
+      "svg": "buttons/button_red_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_red_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_red_compact_pressed.png",
+      "svg": "buttons/button_red_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_white_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_white_square_normal.png",
+      "svg": "buttons/button_white_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_white_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_white_square_pressed.png",
+      "svg": "buttons/button_white_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_white_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_white_wide_normal.png",
+      "svg": "buttons/button_white_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_white_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_white_wide_pressed.png",
+      "svg": "buttons/button_white_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_white_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_white_compact_normal.png",
+      "svg": "buttons/button_white_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_white_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_white_compact_pressed.png",
+      "svg": "buttons/button_white_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_square_normal",
+      "folder": "buttons",
+      "png": "buttons/button_navy_square_normal.png",
+      "svg": "buttons/button_navy_square_normal.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_square_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_navy_square_pressed.png",
+      "svg": "buttons/button_navy_square_pressed.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_square_disabled",
+      "folder": "buttons",
+      "png": "buttons/button_navy_square_disabled.png",
+      "svg": "buttons/button_navy_square_disabled.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        112,
+        112
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_wide_normal",
+      "folder": "buttons",
+      "png": "buttons/button_navy_wide_normal.png",
+      "svg": "buttons/button_navy_wide_normal.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_wide_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_navy_wide_pressed.png",
+      "svg": "buttons/button_navy_wide_pressed.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_wide_disabled",
+      "folder": "buttons",
+      "png": "buttons/button_navy_wide_disabled.png",
+      "svg": "buttons/button_navy_wide_disabled.svg",
+      "width": 768,
+      "height": 282,
+      "logical_size": [
+        256,
+        94
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_compact_normal",
+      "folder": "buttons",
+      "png": "buttons/button_navy_compact_normal.png",
+      "svg": "buttons/button_navy_compact_normal.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_compact_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_navy_compact_pressed.png",
+      "svg": "buttons/button_navy_compact_pressed.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_navy_compact_disabled",
+      "folder": "buttons",
+      "png": "buttons/button_navy_compact_disabled.png",
+      "svg": "buttons/button_navy_compact_disabled.svg",
+      "width": 516,
+      "height": 246,
+      "logical_size": [
+        172,
+        82
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "note": "Blank; overlay icon and text in runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "popup_cream",
+      "folder": "panels",
+      "png": "panels/popup_cream.png",
+      "svg": "panels/popup_cream.svg",
+      "width": 1020,
+      "height": 1230,
+      "logical_size": [
+        340,
+        410
+      ],
+      "alpha_bounds": [
+        7,
+        7,
+        1013,
+        1220
+      ],
+      "note": "Blank panel. Use 9-slice in engine.",
+      "clear_edge_px": 7
+    },
+    {
+      "id": "upgrade_panel",
+      "folder": "panels",
+      "png": "panels/upgrade_panel.png",
+      "svg": "panels/upgrade_panel.svg",
+      "width": 1260,
+      "height": 810,
+      "logical_size": [
+        420,
+        270
+      ],
+      "alpha_bounds": [
+        7,
+        7,
+        1253,
+        800
+      ],
+      "note": "Blank panel; 9-slice.",
+      "clear_edge_px": 7
+    },
+    {
+      "id": "upgrade_row",
+      "folder": "panels",
+      "png": "panels/upgrade_row.png",
+      "svg": "panels/upgrade_row.svg",
+      "width": 1080,
+      "height": 276,
+      "logical_size": [
+        360,
+        92
+      ],
+      "alpha_bounds": [
+        12,
+        15,
+        1068,
+        258
+      ],
+      "note": "",
+      "clear_edge_px": 12
+    },
+    {
+      "id": "victory_banner",
+      "folder": "panels",
+      "png": "panels/victory_banner.png",
+      "svg": "panels/victory_banner.svg",
+      "width": 1080,
+      "height": 282,
+      "logical_size": [
+        360,
+        94
+      ],
+      "alpha_bounds": [
+        10,
+        9,
+        1070,
+        267
+      ],
+      "note": "",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "pill_short",
+      "folder": "panels",
+      "png": "panels/pill_short.png",
+      "svg": "panels/pill_short.svg",
+      "width": 450,
+      "height": 144,
+      "logical_size": [
+        150,
+        48
+      ],
+      "alpha_bounds": [
+        9,
+        6,
+        441,
+        135
+      ],
+      "note": "",
+      "clear_edge_px": 6
+    },
+    {
+      "id": "pill_wide",
+      "folder": "panels",
+      "png": "panels/pill_wide.png",
+      "svg": "panels/pill_wide.svg",
+      "width": 870,
+      "height": 150,
+      "logical_size": [
+        290,
+        50
+      ],
+      "alpha_bounds": [
+        9,
+        6,
+        861,
+        141
+      ],
+      "note": "",
+      "clear_edge_px": 6
+    },
+    {
+      "id": "coin_counter",
+      "folder": "panels",
+      "png": "panels/coin_counter.png",
+      "svg": "panels/coin_counter.svg",
+      "width": 660,
+      "height": 168,
+      "logical_size": [
+        220,
+        56
+      ],
+      "alpha_bounds": [
+        9,
+        6,
+        651,
+        159
+      ],
+      "note": "",
+      "clear_edge_px": 6
+    },
+    {
+      "id": "health_card_player",
+      "folder": "panels",
+      "png": "panels/health_card_player.png",
+      "svg": "panels/health_card_player.svg",
+      "width": 840,
+      "height": 288,
+      "logical_size": [
+        280,
+        96
+      ],
+      "alpha_bounds": [
+        7,
+        7,
+        833,
+        278
+      ],
+      "note": "Blank tank slot, label and bar track; fill independently.",
+      "clear_edge_px": 7
+    },
+    {
+      "id": "health_card_enemy",
+      "folder": "panels",
+      "png": "panels/health_card_enemy.png",
+      "svg": "panels/health_card_enemy.svg",
+      "width": 840,
+      "height": 288,
+      "logical_size": [
+        280,
+        96
+      ],
+      "alpha_bounds": [
+        7,
+        7,
+        833,
+        278
+      ],
+      "note": "Blank tank slot, label and bar track; fill independently.",
+      "clear_edge_px": 7
+    },
+    {
+      "id": "health_green_fill",
+      "folder": "meters",
+      "png": "meters/health_green_fill.png",
+      "svg": "meters/health_green_fill.svg",
+      "width": 480,
+      "height": 72,
+      "logical_size": [
+        160,
+        24
+      ],
+      "alpha_bounds": [
+        5,
+        5,
+        475,
+        67
+      ],
+      "note": "Clip horizontally for runtime value.",
+      "clear_edge_px": 5
+    },
+    {
+      "id": "health_red_fill",
+      "folder": "meters",
+      "png": "meters/health_red_fill.png",
+      "svg": "meters/health_red_fill.svg",
+      "width": 480,
+      "height": 72,
+      "logical_size": [
+        160,
+        24
+      ],
+      "alpha_bounds": [
+        5,
+        5,
+        475,
+        67
+      ],
+      "note": "Clip horizontally for runtime value.",
+      "clear_edge_px": 5
+    },
+    {
+      "id": "fuel_green_fill",
+      "folder": "meters",
+      "png": "meters/fuel_green_fill.png",
+      "svg": "meters/fuel_green_fill.svg",
+      "width": 480,
+      "height": 72,
+      "logical_size": [
+        160,
+        24
+      ],
+      "alpha_bounds": [
+        5,
+        5,
+        475,
+        67
+      ],
+      "note": "Clip horizontally for runtime value.",
+      "clear_edge_px": 5
+    },
+    {
+      "id": "meter_track",
+      "folder": "meters",
+      "png": "meters/meter_track.png",
+      "svg": "meters/meter_track.svg",
+      "width": 540,
+      "height": 90,
+      "logical_size": [
+        180,
+        30
+      ],
+      "alpha_bounds": [
+        5,
+        5,
+        535,
+        85
+      ],
+      "note": "",
+      "clear_edge_px": 5
+    },
+    {
+      "id": "level_segment_filled",
+      "folder": "meters",
+      "png": "meters/level_segment_filled.png",
+      "svg": "meters/level_segment_filled.svg",
+      "width": 120,
+      "height": 144,
+      "logical_size": [
+        30,
+        36
+      ],
+      "alpha_bounds": [
+        7,
+        7,
+        113,
+        137
+      ],
+      "note": "",
+      "clear_edge_px": 7
+    },
+    {
+      "id": "level_segment_empty",
+      "folder": "meters",
+      "png": "meters/level_segment_empty.png",
+      "svg": "meters/level_segment_empty.svg",
+      "width": 120,
+      "height": 144,
+      "logical_size": [
+        30,
+        36
+      ],
+      "alpha_bounds": [
+        7,
+        7,
+        113,
+        137
+      ],
+      "note": "",
+      "clear_edge_px": 7
+    },
+    {
+      "id": "level_track_10",
+      "folder": "meters",
+      "png": "meters/level_track_10.png",
+      "svg": "meters/level_track_10.svg",
+      "width": 960,
+      "height": 132,
+      "logical_size": [
+        320,
+        44
+      ],
+      "alpha_bounds": [
+        5,
+        5,
+        955,
+        127
+      ],
+      "note": "Place 10 separate segments in runtime.",
+      "clear_edge_px": 5
+    },
+    {
+      "id": "counter_yellow",
+      "folder": "badges",
+      "png": "badges/counter_yellow.png",
+      "svg": "badges/counter_yellow.svg",
+      "width": 336,
+      "height": 336,
+      "logical_size": [
+        56,
+        56
+      ],
+      "alpha_bounds": [
+        30,
+        24,
+        306,
+        318
+      ],
+      "note": "Blank numeric badge, attach as separate layer; no baked-in number.",
+      "clear_edge_px": 18
+    },
+    {
+      "id": "play",
+      "folder": "icons",
+      "png": "icons/play.png",
+      "svg": "icons/play.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        125,
+        83,
+        437,
+        425
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 75
+    },
+    {
+      "id": "drive_right",
+      "folder": "icons",
+      "png": "icons/drive_right.png",
+      "svg": "icons/drive_right.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        105,
+        95,
+        423,
+        414
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 89
+    },
+    {
+      "id": "drive_left",
+      "folder": "icons",
+      "png": "icons/drive_left.png",
+      "svg": "icons/drive_left.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        89,
+        95,
+        407,
+        414
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 89
+    },
+    {
+      "id": "plus",
+      "folder": "icons",
+      "png": "icons/plus.png",
+      "svg": "icons/plus.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        65,
+        65,
+        447,
+        447
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 65
+    },
+    {
+      "id": "pause",
+      "folder": "icons",
+      "png": "icons/pause.png",
+      "svg": "icons/pause.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        105,
+        73,
+        407,
+        439
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 73
+    },
+    {
+      "id": "home",
+      "folder": "icons",
+      "png": "icons/home.png",
+      "svg": "icons/home.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        45,
+        45,
+        467,
+        455
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 45
+    },
+    {
+      "id": "close",
+      "folder": "icons",
+      "png": "icons/close.png",
+      "svg": "icons/close.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        56,
+        56,
+        456,
+        456
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 56
+    },
+    {
+      "id": "missions",
+      "folder": "icons",
+      "png": "icons/missions.png",
+      "svg": "icons/missions.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        58,
+        78,
+        446,
+        434
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 58
+    },
+    {
+      "id": "sound",
+      "folder": "icons",
+      "png": "icons/sound.png",
+      "svg": "icons/sound.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        61,
+        80,
+        491,
+        430
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 21
+    },
+    {
+      "id": "sound_off",
+      "folder": "icons",
+      "png": "icons/sound_off.png",
+      "svg": "icons/sound_off.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        61,
+        80,
+        477,
+        430
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 35
+    },
+    {
+      "id": "wrench",
+      "folder": "icons",
+      "png": "icons/wrench.png",
+      "svg": "icons/wrench.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        37,
+        34,
+        480,
+        490
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 22
+    },
+    {
+      "id": "paintbrush",
+      "folder": "icons",
+      "png": "icons/paintbrush.png",
+      "svg": "icons/paintbrush.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        21,
+        36,
+        497,
+        469
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 15
+    },
+    {
+      "id": "crosshair",
+      "folder": "icons",
+      "png": "icons/crosshair.png",
+      "svg": "icons/crosshair.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        18,
+        18,
+        494,
+        494
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 18
+    },
+    {
+      "id": "wind",
+      "folder": "icons",
+      "png": "icons/wind.png",
+      "svg": "icons/wind.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        81,
+        33,
+        431,
+        463
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 33
+    },
+    {
+      "id": "star_gold",
+      "folder": "icons",
+      "png": "icons/star_gold.png",
+      "svg": "icons/star_gold.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        47,
+        40,
+        465,
+        456
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 40
+    },
+    {
+      "id": "star_empty",
+      "folder": "icons",
+      "png": "icons/star_empty.png",
+      "svg": "icons/star_empty.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        47,
+        37,
+        465,
+        436
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 37
+    },
+    {
+      "id": "coin",
+      "folder": "icons",
+      "png": "icons/coin.png",
+      "svg": "icons/coin.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        68,
+        29,
+        444,
+        487
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 25
+    },
+    {
+      "id": "rocket",
+      "folder": "icons",
+      "png": "icons/rocket.png",
+      "svg": "icons/rocket.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        66,
+        38,
+        437,
+        474
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 38
+    },
+    {
+      "id": "cluster",
+      "folder": "icons",
+      "png": "icons/cluster.png",
+      "svg": "icons/cluster.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        51,
+        42,
+        474,
+        479
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 33
+    },
+    {
+      "id": "hint_bulb",
+      "folder": "icons",
+      "png": "icons/hint_bulb.png",
+      "svg": "icons/hint_bulb.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        10,
+        14,
+        502,
+        478
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 10
+    },
+    {
+      "id": "armor",
+      "folder": "icons",
+      "png": "icons/armor.png",
+      "svg": "icons/armor.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        61,
+        33,
+        451,
+        475
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 33
+    },
+    {
+      "id": "fuel",
+      "folder": "icons",
+      "png": "icons/fuel.png",
+      "svg": "icons/fuel.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        61,
+        36,
+        451,
+        475
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 36
+    },
+    {
+      "id": "firepower",
+      "folder": "icons",
+      "png": "icons/firepower.png",
+      "svg": "icons/firepower.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        14,
+        17,
+        460,
+        490
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 14
+    },
+    {
+      "id": "fire",
+      "folder": "icons",
+      "png": "icons/fire.png",
+      "svg": "icons/fire.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        42,
+        42,
+        470,
+        470
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 42
+    },
+    {
+      "id": "lock",
+      "folder": "icons",
+      "png": "icons/lock.png",
+      "svg": "icons/lock.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        88,
+        41,
+        424,
+        468
+      ],
+      "note": "Standalone icon; no text, badge or button background.",
+      "clear_edge_px": 41
+    },
+    {
+      "id": "player_green_front",
+      "folder": "tanks",
+      "png": "tanks/player_green_front.png",
+      "svg": null,
+      "width": 1536,
+      "height": 1536,
+      "alpha_bounds": [
+        132,
+        180,
+        1403,
+        1356
+      ],
+      "note": "New standalone generated tank render; red variant color-mapped. 2D key art, not a mesh.",
+      "clear_edge_px": 132
+    },
+    {
+      "id": "player_green_rear",
+      "folder": "tanks",
+      "png": "tanks/player_green_rear.png",
+      "svg": "tanks/player_green_rear.svg",
+      "width": 1260,
+      "height": 1080,
+      "logical_size": [
+        420,
+        360
+      ],
+      "alpha_bounds": [
+        153,
+        76,
+        1107,
+        1004
+      ],
+      "note": "Original vector voxel render; not a cropped screenshot.",
+      "clear_edge_px": 76
+    },
+    {
+      "id": "player_green_chassis",
+      "folder": "tanks",
+      "png": "tanks/player_green_chassis.png",
+      "svg": "tanks/player_green_chassis.svg",
+      "width": 1260,
+      "height": 900,
+      "logical_size": [
+        420,
+        300
+      ],
+      "alpha_bounds": [
+        91,
+        76,
+        1169,
+        824
+      ],
+      "note": "",
+      "clear_edge_px": 76
+    },
+    {
+      "id": "player_green_turret",
+      "folder": "tanks",
+      "png": "tanks/player_green_turret.png",
+      "svg": "tanks/player_green_turret.svg",
+      "width": 1020,
+      "height": 750,
+      "logical_size": [
+        340,
+        250
+      ],
+      "alpha_bounds": [
+        76,
+        112,
+        944,
+        638
+      ],
+      "note": "",
+      "clear_edge_px": 76
+    },
+    {
+      "id": "enemy_red_front",
+      "folder": "tanks",
+      "png": "tanks/enemy_red_front.png",
+      "svg": null,
+      "width": 1536,
+      "height": 1536,
+      "alpha_bounds": [
+        132,
+        180,
+        1403,
+        1356
+      ],
+      "note": "New standalone generated tank render; red variant color-mapped. 2D key art, not a mesh.",
+      "clear_edge_px": 132
+    },
+    {
+      "id": "enemy_red_rear",
+      "folder": "tanks",
+      "png": "tanks/enemy_red_rear.png",
+      "svg": "tanks/enemy_red_rear.svg",
+      "width": 1260,
+      "height": 1080,
+      "logical_size": [
+        420,
+        360
+      ],
+      "alpha_bounds": [
+        153,
+        76,
+        1107,
+        1004
+      ],
+      "note": "Original vector voxel render; not a cropped screenshot.",
+      "clear_edge_px": 76
+    },
+    {
+      "id": "enemy_red_chassis",
+      "folder": "tanks",
+      "png": "tanks/enemy_red_chassis.png",
+      "svg": "tanks/enemy_red_chassis.svg",
+      "width": 1260,
+      "height": 900,
+      "logical_size": [
+        420,
+        300
+      ],
+      "alpha_bounds": [
+        91,
+        76,
+        1169,
+        824
+      ],
+      "note": "",
+      "clear_edge_px": 76
+    },
+    {
+      "id": "enemy_red_turret",
+      "folder": "tanks",
+      "png": "tanks/enemy_red_turret.png",
+      "svg": "tanks/enemy_red_turret.svg",
+      "width": 1020,
+      "height": 750,
+      "logical_size": [
+        340,
+        250
+      ],
+      "alpha_bounds": [
+        76,
+        112,
+        944,
+        638
+      ],
+      "note": "",
+      "clear_edge_px": 76
+    },
+    {
+      "id": "sandstone_block",
+      "folder": "world",
+      "png": "world/sandstone_block.png",
+      "svg": "world/sandstone_block.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        49,
+        76,
+        719,
+        692
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "sandstone_wall",
+      "folder": "world",
+      "png": "world/sandstone_wall.png",
+      "svg": "world/sandstone_wall.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        49,
+        103,
+        719,
+        665
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "grass_tile",
+      "folder": "world",
+      "png": "world/grass_tile.png",
+      "svg": "world/grass_tile.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        49,
+        125,
+        719,
+        643
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "road_tile_light",
+      "folder": "world",
+      "png": "world/road_tile_light.png",
+      "svg": "world/road_tile_light.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        49,
+        189,
+        719,
+        579
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "road_tile_dark",
+      "folder": "world",
+      "png": "world/road_tile_dark.png",
+      "svg": "world/road_tile_dark.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        49,
+        189,
+        719,
+        579
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "cactus",
+      "folder": "world",
+      "png": "world/cactus.png",
+      "svg": "world/cactus.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        180,
+        49,
+        588,
+        719
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "rock",
+      "folder": "world",
+      "png": "world/rock.png",
+      "svg": "world/rock.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        60,
+        49,
+        708,
+        719
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "crate",
+      "folder": "world",
+      "png": "world/crate.png",
+      "svg": "world/crate.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        83,
+        49,
+        685,
+        719
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "red_rock_pillar",
+      "folder": "world",
+      "png": "world/red_rock_pillar.png",
+      "svg": "world/red_rock_pillar.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        203,
+        49,
+        565,
+        719
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "shell",
+      "folder": "world",
+      "png": "world/shell.png",
+      "svg": "world/shell.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        49,
+        146,
+        719,
+        622
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "debris_cube",
+      "folder": "world",
+      "png": "world/debris_cube.png",
+      "svg": "world/debris_cube.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        85,
+        49,
+        683,
+        719
+      ],
+      "note": "",
+      "clear_edge_px": 49
+    },
+    {
+      "id": "explosion_01",
+      "folder": "effects",
+      "png": "effects/explosion_01.png",
+      "svg": "effects/explosion_01.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        202,
+        165,
+        592,
+        535
+      ],
+      "note": "Illustrative sequential effect frame; center pivot.",
+      "clear_edge_px": 165
+    },
+    {
+      "id": "explosion_02",
+      "folder": "effects",
+      "png": "effects/explosion_02.png",
+      "svg": "effects/explosion_02.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        160,
+        133,
+        650,
+        586
+      ],
+      "note": "Illustrative sequential effect frame; center pivot.",
+      "clear_edge_px": 118
+    },
+    {
+      "id": "explosion_03",
+      "folder": "effects",
+      "png": "effects/explosion_03.png",
+      "svg": "effects/explosion_03.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        101,
+        94,
+        704,
+        642
+      ],
+      "note": "Illustrative sequential effect frame; center pivot.",
+      "clear_edge_px": 64
+    },
+    {
+      "id": "explosion_04",
+      "folder": "effects",
+      "png": "effects/explosion_04.png",
+      "svg": "effects/explosion_04.svg",
+      "width": 768,
+      "height": 768,
+      "logical_size": [
+        256,
+        256
+      ],
+      "alpha_bounds": [
+        46,
+        52,
+        750,
+        728
+      ],
+      "note": "Illustrative sequential effect frame; center pivot.",
+      "clear_edge_px": 18
+    },
+    {
+      "id": "trajectory_dot",
+      "folder": "effects",
+      "png": "effects/trajectory_dot.png",
+      "svg": "effects/trajectory_dot.svg",
+      "width": 160,
+      "height": 160,
+      "logical_size": [
+        40,
+        40
+      ],
+      "alpha_bounds": [
+        22,
+        22,
+        138,
+        138
+      ],
+      "note": "",
+      "clear_edge_px": 22
+    },
+    {
+      "id": "muzzle_flash",
+      "folder": "effects",
+      "png": "effects/muzzle_flash.png",
+      "svg": "effects/muzzle_flash.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        44,
+        44,
+        468,
+        468
+      ],
+      "note": "",
+      "clear_edge_px": 44
+    },
+    {
+      "id": "logo",
+      "folder": "branding",
+      "png": "branding/logo.png",
+      "svg": "branding/logo.svg",
+      "width": 1920,
+      "height": 990,
+      "logical_size": [
+        640,
+        330
+      ],
+      "alpha_bounds": [
+        82,
+        58,
+        1838,
+        935
+      ],
+      "note": "New vector logo wordmark, not extracted. Letterforms differ slightly from concept art.",
+      "clear_edge_px": 55
+    },
+    {
+      "id": "app_icon",
+      "folder": "branding",
+      "png": "branding/app_icon.png",
+      "svg": null,
+      "width": 1024,
+      "height": 1024,
+      "alpha_bounds": [
+        24,
+        24,
+        1000,
+        1000
+      ],
+      "note": "Original standalone approved app icon, preserved; resized with transparent padding.",
+      "clear_edge_px": 24
+    },
+    {
+      "id": "button_green_cta_normal",
+      "folder": "buttons",
+      "png": "buttons/button_green_cta_normal.png",
+      "svg": "buttons/button_green_cta_normal.svg",
+      "width": 990,
+      "height": 378,
+      "logical_size": [
+        330,
+        126
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        981,
+        369
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_cta_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_green_cta_pressed.png",
+      "svg": "buttons/button_green_cta_pressed.svg",
+      "width": 990,
+      "height": 378,
+      "logical_size": [
+        330,
+        126
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        981,
+        369
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_cta_normal",
+      "folder": "buttons",
+      "png": "buttons/button_orange_cta_normal.png",
+      "svg": "buttons/button_orange_cta_normal.svg",
+      "width": 990,
+      "height": 378,
+      "logical_size": [
+        330,
+        126
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        981,
+        369
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_orange_cta_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_orange_cta_pressed.png",
+      "svg": "buttons/button_orange_cta_pressed.svg",
+      "width": 990,
+      "height": 378,
+      "logical_size": [
+        330,
+        126
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        981,
+        369
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "tab_yellow_selected",
+      "folder": "buttons",
+      "png": "buttons/tab_yellow_selected.png",
+      "svg": "buttons/tab_yellow_selected.svg",
+      "width": 660,
+      "height": 228,
+      "logical_size": [
+        220,
+        76
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        651,
+        219
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "tab_blue_idle",
+      "folder": "buttons",
+      "png": "buttons/tab_blue_idle.png",
+      "svg": "buttons/tab_blue_idle.svg",
+      "width": 660,
+      "height": 228,
+      "logical_size": [
+        220,
+        76
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        651,
+        219
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_price_normal",
+      "folder": "buttons",
+      "png": "buttons/button_green_price_normal.png",
+      "svg": "buttons/button_green_price_normal.svg",
+      "width": 468,
+      "height": 222,
+      "logical_size": [
+        156,
+        74
+      ],
+      "alpha_bounds": [
+        9,
+        9,
+        459,
+        213
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "button_green_price_pressed",
+      "folder": "buttons",
+      "png": "buttons/button_green_price_pressed.png",
+      "svg": "buttons/button_green_price_pressed.svg",
+      "width": 468,
+      "height": 222,
+      "logical_size": [
+        156,
+        74
+      ],
+      "alpha_bounds": [
+        9,
+        24,
+        459,
+        213
+      ],
+      "note": "Blank rounded control; add text and icon at runtime.",
+      "clear_edge_px": 9
+    },
+    {
+      "id": "cluster_bomblets",
+      "folder": "icons",
+      "png": "icons/cluster_bomblets.png",
+      "svg": "icons/cluster_bomblets.svg",
+      "width": 512,
+      "height": 512,
+      "logical_size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        24,
+        48,
+        488,
+        472
+      ],
+      "note": "Alternative cluster icon from the first HUD design; no badge.",
+      "clear_edge_px": 24
+    },
+    {
+      "id": "player_tank_portrait",
+      "folder": "icons",
+      "png": "icons/player_tank_portrait.png",
+      "svg": null,
+      "width": 512,
+      "height": 512,
+      "alpha_bounds": [
+        48,
+        69,
+        465,
+        433
+      ],
+      "note": "Tank portrait from new key art.",
+      "clear_edge_px": 47
+    },
+    {
+      "id": "enemy_tank_portrait",
+      "folder": "icons",
+      "png": "icons/enemy_tank_portrait.png",
+      "svg": null,
+      "width": 512,
+      "height": 512,
+      "alpha_bounds": [
+        48,
+        69,
+        465,
+        433
+      ],
+      "note": "Tank portrait from new key art.",
+      "clear_edge_px": 47
+    }
+  ]
+}

@@ -82,5 +82,9 @@ export class Sound {
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.22, i * 0.11)); }
   lose() { [392, 330, 262].forEach((f, i) => this.tone(f, 0.25, 'sine', 0.2, i * 0.14)); }
   button() { this.tone(880, 0.05, 'sine', 0.12); }
+  target() { this.tone(880, 0.08, 'triangle', 0.22); this.tone(1320, 0.14, 'triangle', 0.22, 0.07); }
+  squash() { this.click(0.7, 380, 0.09); this.tone(220, 0.1, 'square', 0.08, 0, -120); }
+  wave() { [659, 880, 1109].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.16, i * 0.07)); }
+  award() { [784, 1047, 1319, 1568].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.16, i * 0.08)); }
   coin() { this.tone(1320, 0.07, 'square', 0.07); this.tone(1760, 0.1, 'square', 0.07, 0.06); }
 }

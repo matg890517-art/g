@@ -2,9 +2,10 @@
 // Usage: node tools/check-build.mjs [path/to/zip]   (default: release/<name>-<version>-darehop.zip)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { unzipSync } from "fflate";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const manifest = JSON.parse(readFileSync(join(root, "darehop.json"), "utf8"));
 const zipPath = process.argv[2] ?? join(root, "release", `${pkg.name}-${pkg.version}-darehop.zip`);

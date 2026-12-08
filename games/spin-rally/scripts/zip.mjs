@@ -1,4 +1,4 @@
-// Makes release/<game>-<version>-darehop.zip (upload), -test.zip (playable test link) and -source.zip.
+// Makes release/<game>-<version>-darehop.zip (upload) and -source.zip.
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { zipSync } from 'fflate';
@@ -22,7 +22,6 @@ mkdirSync('release', { recursive: true });
 const name = `${pkg.name}-${pkg.version}`;
 const jobs = [
   [`release/${name}-darehop.zip`, collect('dist', 'dist', false)],
-  [`release/${name}-test.zip`, collect('dist-test', 'dist-test', false)],
   [`release/${name}-source.zip`, Object.fromEntries(Object.entries(collect('.', '.', true)).map(([k, v]) => [`${name}/${k}`, v]))],
 ];
 for (const [file, files] of jobs) {

@@ -13,7 +13,8 @@ Web games for DareHop (our Poki-style site). One folder per game in `games/<slug
 ## Commands (repo root)
 - `pnpm dev <slug>` — live-reload dev server for one game.
 - `pnpm site` — build every game's test build + portal into `site/`, serve at http://localhost:8080.
-- `pnpm release <slug>` — tests → DareHop build → `games/<slug>/release/<slug>-<ver>-darehop.zip` → DareHop's 6 checks.
+- `pnpm release <slug>` — tests → DareHop build → `games/<slug>/release/<slug>-<ver>-darehop.zip` → DareHop's 6 checks → `<slug>-<ver>-source.zip` (the game folder as committed in git; commit first). `pnpm source-zip <slug>` makes only the source zip.
+- `pnpm test:scripts` — tests of the repo scripts. The "Tests" workflow runs them plus the tests of each game a PR or push to `main` touches.
 - Inside a game: `pnpm test`, `pnpm build` (DareHop), `pnpm build:pages` (test site, no SDK).
 
 ## Every game must
@@ -30,7 +31,7 @@ Web games for DareHop (our Poki-style site). One folder per game in `games/<slug
 
 ## Versions and release
 - Semver in the game's `package.json`. Commit message: `<slug>: <what> (x.y.z)`.
-- Release = tag `<slug>@<x.y.z>` and push the tag; the Release workflow builds the DareHop zip, runs the checks and attaches it to a GitHub Release.
+- Release = tag `<slug>@<x.y.z>` and push the tag; the Release workflow runs `pnpm release <slug>` and attaches the DareHop zip and the source zip to a GitHub Release.
 - Upload to DareHop and Coin packs: done from the claude.ai project (Claude in Chrome), not from here.
 
 ## Working in this repo
