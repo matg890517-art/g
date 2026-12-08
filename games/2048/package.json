@@ -1,0 +1,37 @@
+{
+  "name": "2048",
+  "version": "1.8.0",
+  "description": "2048 for DareHop: our own art and sounds, 4 board sizes, undo.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "build:pages": "vite build --mode pages",
+    "build:artifact": "vite build --mode artifact",
+    "test": "vitest run",
+    "preview": "vite preview --port 4173",
+    "assets": "python3 tools/make_assets.py && python3 tools/make_sheet.py",
+    "package": "node tools/package.mjs",
+    "checks": "tsx tools/darehop-checks.ts",
+    "release": "npm run test && npm run build && npm run package && npm run checks"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^3.2.7"
+  },
+  "private": true,
+  "type": "module",
+  "darehop": {
+    "title": "2048",
+    "short": "Slide the tiles, merge equal numbers and make a 2048. Classic and 2-minute Rush modes on four board sizes.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": []
+  }
+}

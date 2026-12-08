@@ -1,0 +1,70 @@
+{
+ "2": {
+  "text": "#24505E",
+  "glow": false
+ },
+ "4": {
+  "text": "#24505E",
+  "glow": false
+ },
+ "8": {
+  "text": "#1C4A4F",
+  "glow": false
+ },
+ "16": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "32": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "64": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "128": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "256": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "512": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "1024": {
+  "text": "#FFFFFF",
+  "glow": false
+ },
+ "2048": {
+  "text": "#4A2E05",
+  "glow": true
+ },
+ "4096": {
+  "text": "#FFE39A",
+  "glow": true
+ },
+ "8192": {
+  "text": "#FFE39A",
+  "glow": true
+ },
+ "16384": {
+  "text": "#FFE39A",
+  "glow": true
+ },
+ "32768": {
+  "text": "#FFE39A",
+  "glow": true
+ },
+ "65536": {
+  "text": "#FFE39A",
+  "glow": true
+ },
+ "131072": {
+  "text": "#FFFFFF",
+  "glow": true
+ }
+}

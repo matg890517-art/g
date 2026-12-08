@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#E6F2EF" />
+  <title>2048</title>
+  <script>
+    // Apply the player's last look (light / dark) before the first paint; the save confirms it later.
+    try { if (localStorage.getItem("2048:theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <!--DAREHOP_SDK--><script src="/__darehop/sdk.js"></script><!--/DAREHOP_SDK-->
+</head>
+<body>
+  <div id="app">
+    <!-- Home: pick a board size -->
+    <section id="home" class="screen" aria-label="Choose a board">
+      <div class="home-tools">
+        <button class="coin-pill" id="home-coins" aria-label="Coins"><img class="coin-ic" alt="" /><span class="n">0</span><span class="ic plus" data-icon="plus"></span></button>
+        <span class="grow"></span>
+        <button class="icon-btn" id="home-help" aria-label="How to play"></button>
+        <button class="icon-btn" id="home-stats" aria-label="Stats and achievements"></button>
+        <button class="icon-btn" id="home-sound" aria-label="Sound"></button>
+        <button class="icon-btn" id="home-settings" aria-label="Settings"></button>
+      </div>
+      <div class="home-main">
+        <h1 class="logo-wrap"><img class="logo" id="home-logo" alt="2048" /></h1>
+        <p class="tagline">Slide the tiles, merge equal numbers, make a 2048.</p>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Game mode">
+          <button role="tab" data-tab="classic"><span class="ic" data-icon="grid"></span>Classic</button>
+          <button role="tab" data-tab="rush"><span class="ic" data-icon="timer"></span>Rush</button>
+        </div>
+        <p class="mode-note" id="mode-note"></p>
+        <div class="sizes" id="sizes" role="list"></div>
+      </div>
+    </section>
+
+    <!-- Game -->
+    <section id="game" class="screen" aria-label="Game" hidden>
+      <div class="panel">
+        <div class="bar">
+          <button class="btn sec back" id="btn-home"><span class="ic" data-icon="grid"></span><span class="t">Boards</span></button>
+          <img class="logo-sm" id="game-logo" alt="2048" />
+          <button class="icon-btn" id="btn-settings" aria-label="Settings"></button>
+        </div>
+        <div class="scores">
+          <div class="score-box" id="score-box"><span class="lbl">Score</span><span class="val" id="score">0</span></div>
+          <div class="score-box best"><span class="lbl">Best</span><span class="val" id="best">0</span></div>
+          <button class="score-box coin-box" id="coin-box" aria-label="Coins"><span class="lbl">Coins</span><span class="val"><img class="coin-ic" alt="" /><span id="coins">0</span></span></button>
+        </div>
+        <div class="meta"><span id="size-label">4×4 Classic</span><span class="timer" id="timer" hidden><span class="ic" data-icon="timer"></span><b id="timer-t">2:00</b></span><span id="moves">0 moves</span></div>
+        <div class="actions">
+          <button class="btn sec" id="btn-undo"><span class="ic" data-icon="undo"></span><span class="t">Undo</span><span class="badge" id="undo-count">1</span></button>
+          <button class="btn sec" id="btn-new"><span class="ic" data-icon="restart"></span><span class="t">New game</span></button>
+          <button class="icon-btn big" id="btn-sound" aria-label="Sound"></button>
+        </div>
+      </div>
+      <div class="board-wrap" id="board-wrap">
+        <div class="board" id="board">
+          <div class="cells"></div>
+          <div class="tiles"></div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+          <div class="banner" id="banner" role="status" aria-live="polite" hidden></div>
+          <div class="end" id="end" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal-root" id="modal-root" hidden></div>
+    <div class="paused" id="paused" hidden><div class="paused-card"><span class="ic" data-icon="pause"></span>Paused</div></div>
+    <div class="fatal" id="fatal" hidden></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

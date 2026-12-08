@@ -22,6 +22,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Zigzag Pilot | `games/zigzag-pilot` | 1.2.1 |
 | Mallow Meadow | `games/mallow-meadow` | 1.4.2 |
 | Ludo | `games/ludo` | 1.0.4 |
+| 2048 | `games/2048` | 1.8.0 |
 
 ## Setup (once)
 
