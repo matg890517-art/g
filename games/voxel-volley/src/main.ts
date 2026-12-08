@@ -1,7 +1,6 @@
 import "./ui/styles.css";
 import { App } from "./app";
-import { defaultSave, mergeSaves, type GameSave } from "./core/economy";
-import { MISSION_COUNT } from "./core/missions";
+import { defaultSave, fixSave, mergeSaves, type GameSave } from "./core/economy";
 import { Platform } from "./platform/darehop";
 import { SaveStore } from "./platform/saveStore";
 import { Sfx } from "./platform/sfx";
@@ -35,9 +34,8 @@ async function boot() {
   const sw = platform.isLive ? NO_SWITCHES : readSwitches();
   const save = new SaveStore<GameSave>(platform, defaultSave, mergeSaves);
   await save.load();
-  // Older saves may miss missions added later.
-  while (save.data.stars.length < MISSION_COUNT) save.data.stars.push(0);
-  while (save.data.fails.length < MISSION_COUNT) save.data.fails.push(0);
+  // Older saves may miss missions added later (and players who beat the old last mission move on).
+  fixSave(save.data);
   platform.loading(0.7);
   setBoot(0.7);
 
@@ -63,6 +61,7 @@ async function boot() {
       lose: () => app.lose(),
       setCoins: (n: number) => save.setCoins(n),
       resetSave: () => app.resetSave(),
+      chestNextDay: () => app.chestNextDay(),
       memory: () => engine.renderer.info.memory,
     };
   }

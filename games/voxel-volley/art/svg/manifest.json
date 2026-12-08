@@ -1,0 +1,19 @@
+{
+  "note": "Icons drawn in code (tools/make-chest-icon.mjs), not part of the owner's v3 set.",
+  "assets": [
+    {
+      "name": "chest",
+      "file": "art/svg/chest.svg",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": "centre",
+      "usedIn": [
+        "home: daily chest button",
+        "daily chest popup",
+        "day 7 tile"
+      ]
+    }
+  ]
+}

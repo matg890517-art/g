@@ -20,7 +20,8 @@ Each package fits inside one Credit pack (Handful 99 · Pouch 549 · Chest 1,199
 | Win a mission | 50 + 20 per star (70 / 90 / 110) |
 | First win of a mission | +50 |
 | Lose a mission | 10 |
-| First pass through the 10 missions (about 2 stars each) | about 1,400 |
+| First pass through the 25 missions (about 2 stars each) | about 3,500 |
+| Daily chest, 7 days in a row (a missed day starts over) | 30 · 40 · 50 · 60 · 80 · 100 · 200 = 560 a week |
 
 | Spend | Coins |
 |---|---|

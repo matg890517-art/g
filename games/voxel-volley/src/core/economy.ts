@@ -55,6 +55,9 @@ export interface GameSave {
   /** The game's own sound switch (DareHop's mute always wins). */
   sound: boolean;
   wins: number;
+  /** Daily chest: local day number of the last claim (-1 = never) and the streak it was part of. */
+  chestDay: number;
+  chestStreak: number;
 }
 
 export function defaultSave(): GameSave {
@@ -70,11 +73,28 @@ export function defaultSave(): GameSave {
     skipped: [],
     sound: true,
     wins: 0,
+    chestDay: -1,
+    chestStreak: 0,
   };
+}
+
+/**
+ * Brings an older save up to date (call after loading): one stars / fails slot per mission, and a
+ * player who beat the last mission of an older version moves on to the missions added after it.
+ */
+export function fixSave(s: GameSave): GameSave {
+  while (s.stars.length < MISSION_COUNT) s.stars.push(0);
+  while (s.fails.length < MISSION_COUNT) s.fails.push(0);
+  while (s.reached < MISSION_COUNT && (s.stars[s.reached - 1] > 0 || s.skipped.includes(s.reached))) s.reached++;
+  if (typeof s.chestDay !== "number") s.chestDay = -1;
+  if (typeof s.chestStreak !== "number") s.chestStreak = 0;
+  return s;
 }
 
 /** After a save conflict: keep the best of both (progress never goes back). */
 export function mergeSaves(a: GameSave, b: GameSave): GameSave {
+  fixSave(a);
+  fixSave(b);
   const m = { ...b };
   m.reached = Math.max(a.reached, b.reached);
   m.stars = b.stars.map((s, i) => Math.max(s, a.stars[i] ?? 0));
@@ -88,7 +108,56 @@ export function mergeSaves(a: GameSave, b: GameSave): GameSave {
   m.wins = Math.max(a.wins, b.wins);
   m.coins = Math.max(a.coins, b.coins);
   m.skipped = Array.from(new Set([...a.skipped, ...b.skipped]));
+  // Daily chest: the later claim wins, so a chest is never claimed twice on one day.
+  if (a.chestDay > b.chestDay || (a.chestDay === b.chestDay && a.chestStreak > b.chestStreak)) {
+    m.chestDay = a.chestDay;
+    m.chestStreak = a.chestStreak;
+  }
   return m;
+}
+
+// ---------------- Daily chest ----------------
+
+/** Coins in the daily chest by streak day; day 8 starts the week again. Missing a day starts over at day 1. */
+export const CHEST_REWARDS = [30, 40, 50, 60, 80, 100, 200];
+
+/** Local calendar day number (days since 1970-01-01 in the player's time zone). */
+export function dayNumber(d = new Date()): number {
+  return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+}
+
+export interface ChestState {
+  /** A chest can be opened today. */
+  ready: boolean;
+  /** Streak of the chest that is ready, or (not ready) of tomorrow's chest. */
+  streak: number;
+  /** Day of the week row, 1–7, for that chest. */
+  weekDay: number;
+  coins: number;
+}
+
+const weekDay = (streak: number) => ((streak - 1) % CHEST_REWARDS.length) + 1;
+
+export function chestState(s: GameSave, today: number): ChestState {
+  // A clock set back never reopens a chest: only a later day does.
+  const ready = today > s.chestDay;
+  const streak = ready ? (today - s.chestDay === 1 ? s.chestStreak + 1 : 1) : s.chestStreak + 1;
+  const wd = weekDay(streak);
+  return { ready, streak, weekDay: wd, coins: CHEST_REWARDS[wd - 1] };
+}
+
+/** Opens today's chest: records the claim in the save and returns the Coins to add (0 if not ready). */
+export function claimChest(s: GameSave, today: number): number {
+  const c = chestState(s, today);
+  if (!c.ready) return 0;
+  s.chestDay = today;
+  s.chestStreak = c.streak;
+  return c.coins;
+}
+
+/** Week-row day (1–7) of the last claimed chest, 0 if none. */
+export function lastChestWeekDay(s: GameSave): number {
+  return s.chestStreak > 0 ? weekDay(s.chestStreak) : 0;
 }
 
 /** Special shells open as the player reaches missions. */

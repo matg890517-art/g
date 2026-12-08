@@ -17,6 +17,10 @@ export interface Theme {
   crownAlt: number;
   /** Tree shape: round crowns, cone pines, stone pillars or bare stumps. */
   scenery: "trees" | "pillars" | "pines" | "stumps";
+  /** Pillar worlds only: mix green voxel cacti in with the pillars. */
+  cacti?: boolean;
+  /** Glow colour (emissive) of the crown blocks: embers, crystals. */
+  glow?: number;
   sun: number;
   sunIntensity: number;
   hemiSky: number;
@@ -61,6 +65,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     crown: 0xff9962,
     crownAlt: 0xffa575,
     scenery: "pillars",
+    cacti: true,
     sun: 0xffe0b8,
     sunIntensity: 2.6,
     hemiSky: 0xffd3a8,
@@ -103,11 +108,79 @@ export const THEMES: Record<ThemeId, Theme> = {
     crown: 0xff7a2e,
     crownAlt: 0xffa040,
     scenery: "stumps",
+    glow: 0x662200,
     sun: 0xffb27a,
     sunIntensity: 2.0,
     hemiSky: 0xff9a6a,
     hemiGround: 0x2a1c22,
     mountain: 0x5a3446,
+  },
+  // Autumn Woods: golden ground, red and amber tree crowns, warm haze.
+  autumn: {
+    skyTop: 0x8fb8e8,
+    skyBottom: 0xffe2b8,
+    fog: 0xf3d9b8,
+    top: 0xe0a548,
+    topAlt: 0xcf8f3a,
+    dirt: 0x9a5a32,
+    rock: 0x6e3f26,
+    outer: 0xd89a44,
+    brick: 0xc9844c,
+    brickDark: 0x9e5f34,
+    trunk: 0x5e3a22,
+    crown: 0xe0602c,
+    crownAlt: 0xf2a03a,
+    scenery: "trees",
+    sun: 0xffe6c0,
+    sunIntensity: 2.4,
+    hemiSky: 0xffe0b8,
+    hemiGround: 0x7a4a2a,
+    mountain: 0xb8866a,
+  },
+  // Misty Marsh: moss ground, grey-green mist, old stumps with mossy blocks.
+  marsh: {
+    skyTop: 0x6f8f8a,
+    skyBottom: 0xcfe0c4,
+    fog: 0xb8cdb0,
+    top: 0x6f9a4a,
+    topAlt: 0x5e8a3e,
+    dirt: 0x5a4a32,
+    rock: 0x3e3a2c,
+    outer: 0x58804a,
+    brick: 0x7d8a6a,
+    brickDark: 0x5e6a50,
+    trunk: 0x4a3a28,
+    crown: 0x5f7f3a,
+    crownAlt: 0x7a9a48,
+    scenery: "stumps",
+    sun: 0xf4f0d0,
+    sunIntensity: 1.9,
+    hemiSky: 0xd8e8cc,
+    hemiGround: 0x3a4a2a,
+    mountain: 0x7d958a,
+  },
+  // Crystal Peaks: violet dusk, pale lilac ground, glowing purple and cyan crystal pillars.
+  crystal: {
+    skyTop: 0x24204a,
+    skyBottom: 0x8a7ae0,
+    fog: 0x5a4f9a,
+    top: 0xc8d4f0,
+    topAlt: 0xb4c0e8,
+    dirt: 0x6a5a9a,
+    rock: 0x3e3466,
+    outer: 0xa8b2de,
+    brick: 0x7fe0f0,
+    brickDark: 0x4fb0d0,
+    trunk: 0x9a5ae0,
+    crown: 0xe0a0ff,
+    crownAlt: 0x80f0ff,
+    scenery: "pillars",
+    glow: 0x2a1450,
+    sun: 0xe8e0ff,
+    sunIntensity: 2.1,
+    hemiSky: 0xc0b0ff,
+    hemiGround: 0x3a2f5a,
+    mountain: 0x5a4a90,
   },
 };
 
