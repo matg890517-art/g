@@ -1,4 +1,4 @@
-# Spin Rally — v0.11.0 (full v1 scope)
+# Spin Rally — v0.11.1 (full v1 scope)
 
 One-finger table tennis in real 3D (Three.js + TypeScript + Vite) for DareHop. Built from the Ping Pong Go! study (stage-1 doc: https://claude.ai/artifact/8mvQNvbLA59JtjDmCeTGoX), with our own name, worlds and numbers. The 3D scene is built in code; menus, icons, bats and the cover come from our own ChatGPT design package (`art/source/`). Nothing from the reference ships.
 
@@ -63,7 +63,7 @@ Inside this folder: `pnpm test` (rules + every level played by autoplay), `pnpm 
 
 1. `pnpm release spin-rally` (repo root) → 6/6.
 2. DareHop developer console → New game → fill the form above → **Save and upload a build**.
-3. Upload `release/spin-rally-0.11.0-darehop.zip`; wait for the 6 checks (all pass).
+3. Upload `release/spin-rally-0.11.1-darehop.zip`; wait for the 6 checks (all pass).
 4. Coins tab: add the packages from COIN_PACKS.md.
 5. Open the preview, play one arcade level, a career round and one run of each challenge, then send for review.
 

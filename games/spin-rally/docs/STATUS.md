@@ -4,6 +4,14 @@
 
 Our own one-finger 3D table tennis. Three.js + TypeScript + Vite, own ball math in metres. Week-1 cut: Arcade 3 worlds × 5 levels + Classic, 8 bats. Design package `spin-rally-design-and-assets.zip` is in `art/source/`. Test site: https://matg890517-art.github.io/g/play.html?g=spin-rally
 
+## 0.11.1 — 8 Dec 2026 (bat fix and look)
+- Owner: "the paddle is hitting the board"; lean with the left/right position; paddle look from the reference pack.
+- Fix (drawing only, rules unchanged): over the table a bat tilts its face open, then lifts just enough that no part of the blade or handle goes into the table. Off the table it stays where the game puts it.
+- Lean: both bats roll outward with their distance from the centre line (0.9 rad per metre, at most 1.05 rad, smoothed), plus a little with sideways speed. The reference's bats do the same; our numbers.
+- New 3D bat, after studying the reference pack's paddles (egg blade, picture face, outline, wooden handle): our own geometry; the face shows the bat's own menu picture (`public/art/bats/<id>.png`). Nothing from the pack is used (its README: study only).
+- 102/102 tests; the new `tests/bat-pose.test.ts` checks every vertex of both bats over 2,970 positions, heights and leans.
+- Not checked: the new bat in a browser (repo rule: the owner playtests).
+
 ## 0.11.0 — 8 Dec 2026 (full v1 scope)
 - Arcade 10 worlds × 5 levels: Snowy Lodge, Canyon Ranch, Palm Beach, Maple Park, Neon Arcade, Moon Base, Grand Stadium added, each its own 3D scene and badge; CPU curve extended to level 50.
 - Game modes: Career (rank from #500, 6-round seasons, countries, Coins 50 + 10/season + round, rank ±5–25), Quick match (= Classic), Target challenge (moving, shrinking ring; one miss ends the run), Bug Squash (60 s, +5 s a wave).
