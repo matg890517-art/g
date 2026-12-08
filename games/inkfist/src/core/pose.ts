@@ -140,6 +140,11 @@ export const ATTACK_POSE: Record<string, [Pose, Pose]> = {
     { lean: -0.2, crouch: 0.12, aF: [0.6, 2.0], aB: [0.5, 2.0], lF: [0.4, 0.0], lB: [-0.4, -0.6] },
     { lean: 0.45, crouch: 0.1, aF: [1.5, 1.7], aB: [1.4, 1.7], lF: [0.6, 0.15], lB: [-0.5, -0.5] },
   ],
+  // Brush Brute: both fists raised high, then a slow overhead smash
+  e_smash: [
+    { lean: -0.3, crouch: 0.06, aF: [3.2, 3.5], aB: [3.0, 3.4], lF: [0.35, 0.05], lB: [-0.35, -0.45] },
+    { lean: 0.55, crouch: 0.22, aF: [1.0, 0.75], aB: [0.9, 0.65], lF: [0.6, 0.15], lB: [-0.5, -0.75] },
+  ],
   b_slash: [
     { lean: -0.25, crouch: 0.08, aF: [3.1, 3.3], aB: [0.3, 1.4], lF: [0.35, 0.05], lB: [-0.35, -0.4] },
     { lean: 0.4, crouch: 0.12, aF: [1.0, 0.9], aB: [0.3, 1.2], lF: [0.5, 0.1], lB: [-0.45, -0.5] },

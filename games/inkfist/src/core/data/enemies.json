@@ -103,6 +103,42 @@
     "coins": 6,
     "kitChance": 0.2
   },
+  "brute": {
+    "name": "Brush Brute",
+    "hp": 340,
+    "atk": 32,
+    "speed": 2.7,
+    "scale": 1.28,
+    "color": "#5b3a6e",
+    "mark": "topknot",
+    "ai": "rush",
+    "armor": true,
+    "range": 1.1,
+    "cooldown": [
+      1.6,
+      2.3
+    ],
+    "attack": {
+      "id": "e_smash",
+      "dmg": 1.0,
+      "dur": 0.85,
+      "hit": 0.62,
+      "reach": 1.15,
+      "height": [
+        0.3,
+        2.2
+      ],
+      "push": [
+        6.5,
+        3.0
+      ],
+      "knockdown": true,
+      "lunge": 1.4
+    },
+    "xp": 50,
+    "coins": 8,
+    "kitChance": 0.25
+  },
   "warlord": {
     "name": "The Ink Warlord",
     "hp": 2600,
