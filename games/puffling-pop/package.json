@@ -1,0 +1,41 @@
+{
+  "name": "puffling-pop",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:pages": "vite build --mode pages",
+    "test": "vitest run",
+    "release": "vitest run && pnpm run build && vite-node scripts/release.ts",
+    "levels": "vite-node scripts/gen-levels.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "fflate": "^0.8.3",
+    "typescript": "5.9",
+    "vite": "^8.4.1",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "phaser": "^4.2.1"
+  },
+  "darehop": {
+    "title": "Puffling Pop",
+    "short": "Pop bubbles, free the baby puffins! Aim, bounce and match 3 before your shots run out.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "seed",
+      "bg"
+    ]
+  }
+}

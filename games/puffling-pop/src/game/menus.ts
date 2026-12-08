@@ -1,0 +1,246 @@
+import Phaser from "phaser";
+import { makeTextures, UI } from "./art";
+import { drawBackdrop } from "./backdrop";
+import { Button, text, drawIcon } from "./ui";
+import { store } from "./save";
+import { sfx } from "./audio";
+import { LEVELS } from "../levels/levels";
+import { switches } from "../platform/switches";
+import { platform } from "../platform/platform";
+import { openCoinsPopup, popupUnit } from "./popup";
+import { ART } from "./art-files";
+
+/** Restarts a menu scene when the window size changes (menus keep no state worth saving). */
+function restartOnResize(scene: Phaser.Scene): void {
+  const handler = () => scene.scene.restart();
+  scene.scale.on("resize", handler);
+  scene.events.once("shutdown", () => scene.scale.off("resize", handler));
+}
+
+export class BootScene extends Phaser.Scene {
+  constructor() { super("boot"); }
+  preload(): void {
+    // ChatGPT art (when it arrives) is listed in ART and loaded under the code-art texture keys.
+    for (const [key, file] of Object.entries(ART)) this.load.image(key, file);
+  }
+  create(): void {
+    makeTextures(this);
+    platform.loading(1);
+    if (switches.level) this.scene.start("play", { level: Math.min(LEVELS.length, switches.level) });
+    else if (switches.autoplay) this.scene.start("play", { level: 1 });
+    else this.scene.start("home");
+  }
+}
+
+function soundButton(scene: Phaser.Scene, x: number, y: number, s: number): Button {
+  return new Button(scene, x, y, s, s, "", () => {
+    store.p.sound = !store.p.sound;
+    sfx.enabled = store.p.sound;
+    sfx.apply();
+    store.save();
+    scene.scene.restart();
+  }, { round: true, icon: store.p.sound ? "soundOn" : "soundOff" });
+}
+
+/** Coin bar: coin, balance on a navy pill and a green + (opens the Coins popup). */
+export function coinChip(scene: Phaser.Scene, x: number, y: number, u: number, onChange?: () => void): Phaser.GameObjects.Container {
+  const c = scene.add.container(x, y);
+  const w = u * 3.6, h = u * 0.95;
+  const g = scene.add.graphics();
+  g.fillStyle(0x0f2c55, 0.35).fillRoundedRect(-w / 2, -h / 2 + h * 0.1, w, h, h / 2);
+  g.fillStyle(0x1f4f8c, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.fillStyle(0x2c6cb5, 1).fillRoundedRect(-w / 2 + h * 0.1, -h / 2 + h * 0.1, w - h * 0.2, h * 0.45, h * 0.22);
+  const icon = scene.add.image(-w / 2 + h * 0.2, 0, "coin");
+  icon.setScale((h * 1.35) / icon.height);
+  const t = text(scene, -h * 0.05, -h * 0.04, store.coins.toLocaleString(), h * 0.56, "#ffffff", 800);
+  const plus = scene.add.image(w / 2 - h * 0.1, 0, "roundGrey").setTint(0x46c43a);
+  plus.setScale((h * 1.15) / plus.height);
+  const pg = scene.add.graphics();
+  pg.fillStyle(0xffffff, 1).fillRoundedRect(w / 2 - h * 0.1 - h * 0.07, -h * 0.3, h * 0.14, h * 0.6, h * 0.05).fillRoundedRect(w / 2 - h * 0.1 - h * 0.3, -h * 0.07, h * 0.6, h * 0.14, h * 0.05);
+  c.add([g, icon, t, plus, pg]);
+  c.setSize(w + h, h * 1.3).setInteractive(new Phaser.Geom.Rectangle(0, 0, w + h, h * 1.3), Phaser.Geom.Rectangle.Contains);
+  c.on("pointerup", () => { sfx.play("click"); openCoinsPopup(scene, () => { t.setText(store.coins.toLocaleString()); onChange?.(); }); });
+  c.setData("label", t);
+  return c;
+}
+
+/** The "Puffling POP" logo: white word, yellow POP with a trapped puffling as the O. */
+export function drawLogo(scene: Phaser.Scene, x: number, y: number, size: number): Phaser.GameObjects.Container {
+  const c = scene.add.container(x, y);
+  const top = text(scene, 0, -size * 0.42, "Puffling", size, "#ffffff", 800);
+  top.setStroke("#1d4f9c", size * 0.2).setShadow(0, size * 0.08, "#0d2a5a", 0, true, true);
+  const leaf = scene.add.graphics();
+  leaf.fillStyle(0x3f9e34, 1).fillEllipse(0, 0, size * 0.55, size * 0.28);
+  leaf.fillStyle(0x6cc84a, 1).fillEllipse(-size * 0.02, -size * 0.03, size * 0.46, size * 0.18);
+  leaf.lineStyle(size * 0.03, 0x2f7d28, 1).lineBetween(-size * 0.22, size * 0.02, size * 0.22, -size * 0.02);
+  leaf.setPosition(-top.width * 0.05, -size * 1.0).setAngle(-20);
+  const popSize = size * 1.15;
+  const p1 = text(scene, -popSize * 0.95, size * 0.55, "P", popSize, "#ffc21f", 800);
+  const p2 = text(scene, popSize * 0.95, size * 0.55, "P", popSize, "#ffc21f", 800);
+  for (const p of [p1, p2]) p.setStroke("#1d4f9c", size * 0.2).setShadow(0, size * 0.08, "#0d2a5a", 0, true, true);
+  const o = scene.add.image(0, size * 0.55, "trapped");
+  o.setScale((popSize * 1.05) / o.height);
+  scene.tweens.add({ targets: o, scale: o.scale * 1.05, duration: 900, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+  c.add([leaf, top, p1, p2, o]);
+  return c;
+}
+
+export class HomeScene extends Phaser.Scene {
+  constructor() { super("home"); }
+  create(): void {
+    restartOnResize(this);
+    const { width: w, height: h } = this.scale;
+    const u = popupUnit(this);
+    const portrait = h >= w;
+    drawBackdrop(this, w, h, "home");
+    platform.gameplayStop();
+
+    soundButton(this, u * 1.0, u * 1.0, u * 1.35);
+    coinChip(this, w - u * 2.6, u * 1.0, u);
+
+    const logoSize = portrait ? Math.min(u * 1.6, w / 7.5) : Math.min(h * 0.095, w / 10);
+    drawLogo(this, w / 2, portrait ? h * 0.19 : h * 0.2, logoSize);
+
+    // Floating bubbles and trapped pufflings.
+    const float = (key: string, fx: number, fy: number, d: number, delay: number) => {
+      const img = this.add.image(w * fx, h * fy, key);
+      img.setScale((d * u) / img.height);
+      this.tweens.add({ targets: img, y: img.y - u * 0.3, duration: 1200 + delay, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    };
+    if (portrait) {
+      float("b2", 0.22, 0.31, 1.0, 0); float("b4", 0.32, 0.36, 0.8, 200); float("b0", 0.85, 0.3, 1.0, 300);
+      float("b3", 0.57, 0.43, 0.9, 100); float("b1", 0.8, 0.45, 0.7, 400);
+      float("trapped", 0.45, 0.39, 1.8, 250); float("trapped", 0.72, 0.38, 2.4, 50);
+    } else {
+      float("b2", 0.3, 0.26, 0.9, 0); float("b4", 0.37, 0.33, 0.7, 200); float("b0", 0.7, 0.24, 0.9, 300);
+      float("b3", 0.53, 0.42, 0.8, 100); float("b1", 0.7, 0.44, 0.7, 400);
+      float("trapped", 0.45, 0.38, 1.6, 250); float("trapped", 0.62, 0.36, 2.0, 50);
+    }
+
+    // Mama and the shell on the rock.
+    const groundY = portrait ? h * 0.76 : h * 0.77;
+    const mama = this.add.image(w / 2 - (portrait ? w * 0.2 : h * 0.17), groundY, "mamaHappy").setOrigin(0.5, 1);
+    mama.setScale((portrait ? u * 5.4 : h * 0.36) / mama.height);
+    const shell = this.add.image(w / 2 + (portrait ? w * 0.12 : h * 0.12), groundY - u * 0.2, "launcher").setOrigin(0.5, 1);
+    shell.setScale((portrait ? u * 3.4 : h * 0.22) / shell.height);
+    const ball = this.add.image(shell.x, shell.y - shell.displayHeight * 0.4, "b0");
+    ball.setScale((shell.displayHeight * 0.36) / ball.height);
+    this.tweens.add({ targets: mama, angle: { from: -2, to: 2 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+
+    new Button(this, w / 2, portrait ? h * 0.875 : h * 0.88, Math.min(w * 0.68, u * 7.5), u * 1.75, "Play", () => {
+      const first = !store.done(1);
+      this.scene.start(first ? "play" : "levels", { level: 1 });
+    }, { color: UI.green, textSize: u * 0.95 });
+    const stars = store.totalStars();
+    if (stars) text(this, w / 2, portrait ? h * 0.955 : h * 0.97, `${stars} / ${LEVELS.length * 3} stars`, u * 0.45, "#ffffff", 700).setStroke("#1d4f9c", u * 0.1);
+    this.input.once("pointerdown", () => sfx.unlock());
+  }
+}
+
+/** Wooden sign with the chapter name, hanging from two ropes. */
+function chapterSign(scene: Phaser.Scene, x: number, y: number, u: number): void {
+  const g = scene.add.graphics();
+  const w = u * 5.6, h = u * 1.5;
+  g.fillStyle(0xc9a66b, 1).fillRect(x - w * 0.2 - u * 0.08, 0, u * 0.16, y - h / 2 + 4).fillRect(x + w * 0.2 - u * 0.08, 0, u * 0.16, y - h / 2 + 4);
+  g.fillStyle(0x5a3418, 1).fillRoundedRect(x - w / 2, y - h / 2 + u * 0.1, w, h, u * 0.35);
+  g.fillStyle(0xa8693a, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h * 0.94, u * 0.35);
+  g.fillStyle(0xc4844c, 1).fillRoundedRect(x - w / 2 + u * 0.15, y - h / 2 + u * 0.12, w - u * 0.3, h * 0.3, u * 0.15);
+  // Leaves at the corners.
+  for (const [lx, a] of [[x - w / 2, -30], [x + w / 2, 30]] as [number, number][]) {
+    const leaf = scene.add.graphics();
+    leaf.fillStyle(0x4fae3a, 1).fillEllipse(0, 0, u * 0.9, u * 0.42);
+    leaf.fillStyle(0x7ed35a, 1).fillEllipse(0, -u * 0.04, u * 0.7, u * 0.24);
+    leaf.setPosition(lx, y - h * 0.3).setAngle(a);
+  }
+  text(scene, x, y - h * 0.08, "Cliffside", u * 0.95, "#ffffff", 800).setStroke("#4a2a12", u * 0.16);
+  const pw = u * 3.0, ph = u * 0.62, py = y + h * 0.5;
+  g.fillStyle(0x8a6a3a, 1).fillRoundedRect(x - pw / 2, py - ph / 2 + u * 0.06, pw, ph, ph / 2);
+  g.fillStyle(0xfff0c8, 1).fillRoundedRect(x - pw / 2, py - ph / 2, pw, ph, ph / 2);
+  text(scene, x, py - u * 0.03, "Chapter 1", u * 0.38, "#5a3418", 800);
+}
+
+export class LevelsScene extends Phaser.Scene {
+  constructor() { super("levels"); }
+  create(): void {
+    restartOnResize(this);
+    const { width: w, height: h } = this.scale;
+    const u = popupUnit(this);
+    const portrait = h >= w;
+    drawBackdrop(this, w, h, "levels");
+    platform.gameplayStop();
+    new Button(this, u * 1.0, u * 1.0, u * 1.35, u * 1.35, "", () => this.scene.start("home"), { round: true, icon: "back" });
+    coinChip(this, w - u * 2.6, u * 1.0, u);
+    chapterSign(this, w / 2, portrait ? u * 2.75 : u * 1.55, Math.min(u, w / 7.2));
+
+    // Serpentine path from the bottom (level 1) to the top (level 20), 4 levels a row.
+    const cols = 4, rows = Math.ceil(LEVELS.length / cols);
+    const top = portrait ? u * 4.6 : u * 3.6, bottom = h - u * (portrait ? 3.0 : 0.9);
+    const rowH = (bottom - top) / rows;
+    const areaW = portrait ? w * 0.84 : Math.min(w * 0.5, rowH * 6.2);
+    const colW = areaW / cols;
+    const size = Math.min(colW * 0.86, rowH * 0.84);
+    const x0 = portrait ? w * 0.57 - areaW / 2 + colW / 2 : w / 2 - areaW / 2 + colW / 2;
+    const pos = LEVELS.map((_, i) => {
+      const row = Math.floor(i / cols), k = i % cols;
+      const col = row % 2 === 0 ? cols - 1 - k : k; // level 1 bottom right, like the design
+      return { x: x0 + col * colW, y: bottom - rowH * (row + 0.5) };
+    });
+    // The path.
+    const path = this.add.graphics();
+    const drawPath = (width: number, color: number) => {
+      path.lineStyle(width, color, 1);
+      path.beginPath();
+      pos.forEach((p, i) => (i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y)));
+      path.strokePath();
+      pos.forEach((p) => path.fillStyle(color, 1).fillCircle(p.x, p.y, width / 2));
+    };
+    drawPath(size * 0.62, 0x6fbf4a);
+    drawPath(size * 0.48, 0xd9b07c);
+    drawPath(size * 0.36, 0xe8c493);
+
+    const current = LEVELS.find((l) => !store.done(l.id))?.id ?? 0;
+    LEVELS.forEach((lv, i) => {
+      const { x, y } = pos[i];
+      const open = store.isOpen(lv.id);
+      const stars = store.p.stars[lv.id] ?? 0;
+      const isCurrent = lv.id === current && open;
+      // Stone base.
+      const base = this.add.graphics();
+      base.fillStyle(0x8f8a8c, 1).fillEllipse(x, y + size * 0.36, size * 1.05, size * 0.42);
+      base.fillStyle(0xc9c3c3, 1).fillEllipse(x, y + size * 0.31, size * 0.98, size * 0.34);
+      if (isCurrent) base.fillStyle(0xffd23f, 1).fillEllipse(x, y + size * 0.31, size * 1.08, size * 0.38);
+      const dome = this.add.image(x, y, open ? "roundBlue" : "roundGrey");
+      dome.setScale(size / dome.height);
+      if (isCurrent) {
+        dome.setTexture("roundGrey").setTint(0xffc21f);
+        const shine = this.add.image(x, y, "roundGrey").setScale(dome.scale).setTint(0xffe27a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+        this.tweens.add({ targets: shine, scale: dome.scale * 1.06, duration: 650, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+        const glow = this.add.graphics().setDepth(-1);
+        glow.fillStyle(0xfff3a0, 0.45).fillCircle(x, y, size * 0.72);
+        this.tweens.add({ targets: dome, scale: dome.scale * 1.06, duration: 650, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+      }
+      const num = text(this, x, y - size * (open ? 0.12 : 0.17), String(lv.id), size * 0.42, "#ffffff", 800).setStroke(open ? "#1d4f9c" : "#4a4f5a", size * 0.08);
+      void num;
+      if (open) {
+        for (let s = 0; s < 3; s++) {
+          const st = this.add.image(x + (s - 1) * size * 0.25, y + size * 0.2, s < stars ? "star" : "starEmpty");
+          st.setScale((size * 0.27) / st.height);
+        }
+        if (store.p.skipped.includes(lv.id)) text(this, x, y + size * 0.48, "skipped", size * 0.17, "#ffffff", 700).setStroke("#24324a", size * 0.04);
+        const hit = this.add.zone(x, y, size, size).setInteractive();
+        hit.on("pointerup", () => { sfx.unlock(); sfx.play("click"); this.scene.start("play", { level: lv.id }); });
+      } else {
+        const lg = this.add.graphics();
+        lg.setPosition(x, y + size * 0.18);
+        drawIcon(lg, "lock", size * 0.36, 0x4a4f5a);
+      }
+    });
+
+    // Mama and a puffling cheer from the corner.
+    const mama = this.add.image(portrait ? w * 0.13 : w * 0.13, h - u * 0.2, "mamaHappy").setOrigin(0.5, 1);
+    mama.setScale((u * (portrait ? 3.0 : 4.2)) / mama.height);
+    const chick = this.add.image(mama.x + u * (portrait ? 1.6 : 2.2), h - u * 0.3, "puffling").setOrigin(0.5, 1);
+    chick.setScale((u * (portrait ? 1.4 : 2.0)) / chick.height);
+    this.tweens.add({ targets: chick, y: chick.y - u * 0.25, duration: 500, yoyo: true, repeat: -1, ease: "Quad.Out" });
+  }
+}
