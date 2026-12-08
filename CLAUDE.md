@@ -16,13 +16,13 @@ Web games for DareHop (our Poki-style site). One folder per game in `games/<slug
 
 ## Every game must
 - Stack: Phaser 4 + TypeScript + Vite (Three.js for 3D). 60 fps on phones; landscape + portrait; rotation keeps state.
-- `vite.config.ts`: `base: './'`; `mode === 'pages'` → outDir `dist-pages` and the `/__darehop/sdk.js` script tag removed. Asset paths relative (never start with `/`).
+- `vite.config.ts`: `base: './'`; `mode === 'pages'` → outDir `dist-pages`, SDK shipped as `./__darehop/sdk.js` (the portal is a fake DareHop host, `portal/host.js`). Asset paths relative (never start with `/`).
 - Save keys prefixed with the slug (`stretchbug:save`) — all games share one origin on the test site.
 - Never use `window.top`, `window.parent`, `document.cookie`, `eval`, `new Function`, or any http(s) URL to another site.
 - DareHop SDK 1.0 with a local fallback (works without the SDK): loading, gameplayStart/Stop, one round at a time, storage with expectedRevision + coinsDelta, pause stops play AND sound, settings mute.
 - Coins: packages come from `economy.getPackages()`, never hardcoded. `COIN_PACKS.md` in the game folder.
-- Test tools: `?unlock`, `?level=N`, `?autoplay`, `?speed=N`, `?seed=N`, `?bg=flat` (only those that fit) + `window.__<short>` helper; ignored on DareHop for real players. `pnpm test` plays every level.
-- `package.json` → `"darehop": { title, short, category, orientation, cover, switches }` (the portal reads it).
+- Test tools: `?unlock`, `?level=N`, `?autoplay`, `?speed=N`, `?seed=N`, `?bg=flat` (only those that fit) + `window.__<short>` helper; off only when the SDK environment is `portal` (real players), on in `preview` (test portal) and without the SDK. `pnpm test` plays every level.
+- `package.json` → `"darehop": { title, short, category, orientation, cover, switches }` (the portal reads it); the portal's Coin packages start from the JSON block in `COIN_PACKS.md`.
 - README: DareHop New game form values, "Testing levels and rounds", link to COIN_PACKS.md.
 - Nothing from a reference game ships (art, sounds, levels, code, names, numbers). Free fonts only.
 

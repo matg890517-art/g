@@ -22,21 +22,99 @@
     </label>
     <button class="btn" id="reload" type="button">Reload</button>
     <a class="btn" id="full" target="_blank" rel="noopener">Full screen</a>
+  </div>
+  <div class="bar host">
+    <span class="chip" id="who"></span>
+    <span class="chip" id="credits"></span>
+    <span class="chip" id="coins"></span>
+    <button class="btn" id="mute" type="button"></button>
+    <button class="btn" id="pause" type="button"></button>
+    <button class="btn primary" id="settingsBtn" type="button">Settings</button>
+    <span class="grow"></span>
+    <span class="state" id="state"></span>
     <span class="traffic" id="traffic"></span>
   </div>
   <div class="stage" id="stage">
     <iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
   </div>
 
+  <!-- Purchase dialog (DareHop draws its own; the game never names a price) -->
+  <dialog id="buy" class="dlg">
+    <form method="dialog">
+      <h3>Buy Coins</h3>
+      <p id="buyText"></p>
+      <p class="dim" id="buyBalance"></p>
+      <p class="warn" id="buyWarn"></p>
+      <div class="row end">
+        <button class="btn" value="cancel">Cancel</button>
+        <button class="btn primary" value="buy" id="buyOk">Buy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings: fake account, Credits, this game's Coins tab, grants, SDK log -->
+  <dialog id="settings" class="dlg wide">
+    <form method="dialog" id="settingsForm">
+      <div class="row"><h3 class="grow">Test settings</h3><button class="btn" value="close">Close</button></div>
+      <p class="dim">Fake DareHop for testing: nothing leaves this browser and no money is used.</p>
+
+      <h4>Player</h4>
+      <div class="row">
+        <label>Name <input id="sName" type="text" maxlength="30" /></label>
+        <label><input id="sSigned" type="checkbox" /> Signed in</label>
+        <span class="dim" id="sStorage"></span>
+      </div>
+
+      <h4>Credits (whole DareHop)</h4>
+      <div class="row">
+        <label>Balance <input id="sCredits" type="number" min="0" step="1" /></label>
+        <span id="creditPacks"></span>
+      </div>
+
+      <h4>This game</h4>
+      <div class="row">
+        <label>Coins <input id="sCoins" type="number" min="0" step="1" /></label>
+        <label><input id="sEconomy" type="checkbox" /> Economy granted (economy.balance.read + economy.exchange)</label>
+      </div>
+
+      <h4>Coin packages (Coins tab)</h4>
+      <p class="dim">Same rules as DareHop's Coins tab: up to 6; id 1–32 lowercase letters, digits, - or _; title up to 40 characters. Starts from the game's COIN_PACKS.md. The game reads them fresh each time it asks.</p>
+      <table class="packs">
+        <thead><tr><th>id</th><th>title</th><th>credits</th><th>coins</th><th>≈ US$</th><th></th></tr></thead>
+        <tbody id="packRows"></tbody>
+      </table>
+      <div class="row">
+        <button class="btn" type="button" id="addPack">Add package</button>
+        <button class="btn" type="button" id="resetPacks">Reset to COIN_PACKS.md</button>
+        <span class="grow"></span>
+        <span class="warn" id="packMsg"></span>
+        <button class="btn primary" type="button" id="savePacks">Save packages</button>
+      </div>
+
+      <h4>Reset</h4>
+      <div class="row">
+        <button class="btn" type="button" id="resetGame">Delete this game's test saves and Coins</button>
+        <span class="dim">Changes to Signed in take effect after Reload (saves stay where they started, like DareHop).</span>
+      </div>
+
+      <h4>SDK calls</h4>
+      <pre class="log" id="log"></pre>
+    </form>
+  </dialog>
+
+  <script src="traffic.js"></script>
+  <script src="host.js"></script>
   <script>
     const qs = new URLSearchParams(location.search);
     const slug = qs.get('g');
     const frame = document.getElementById('frame');
     const stage = document.getElementById('stage');
-    const MONTH_KEY = 'portal:traffic:' + new Date().toISOString().slice(0, 7);
+    const $ = (id) => document.getElementById(id);
     const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
+    const fmt = (n) => Number(n).toLocaleString('en-US');
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-    // Test switches the game understands (from games.json → package.json "darehop.switches").
+    // Test switches the game understands (games.json ← package.json "darehop.switches").
     const SWITCH_UI = {
       unlock: () => `<label><input type="checkbox" data-sw="unlock">unlock</label>`,
       level: () => `<label>level <input type="number" min="1" data-sw="level"></label>`,
@@ -45,79 +123,152 @@
       seed: () => `<label>seed <input type="number" data-sw="seed"></label>`,
       bg: () => `<label><input type="checkbox" data-sw="bg" data-on="flat">flat bg</label>`,
     };
-
-    function gameQuery() {
-      const q = new URLSearchParams(location.search);
-      q.delete('g'); q.delete('view');
-      return q.toString().replace(/=(?=&|$)/g, ''); // ?unlock&autoplay instead of ?unlock=&autoplay=
-    }
-
-    function setSwitchesFromUrl() {
-      for (const el of document.querySelectorAll('[data-sw]')) {
-        const v = qs.get(el.dataset.sw);
-        if (el.type === 'checkbox') el.checked = v !== null; else if (v) el.value = v;
-      }
-    }
+    const bare = (q) => q.toString().replace(/=(?=&|$)/g, ''); // ?unlock&autoplay, not ?unlock=&autoplay=
 
     function applySwitches() {
       const q = new URLSearchParams({ g: slug });
       for (const el of document.querySelectorAll('[data-sw]')) {
         const k = el.dataset.sw;
-        if (el.type === 'checkbox') { if (el.checked) q.set(k, el.dataset.on ?? ''); }
-        else if (el.value) q.set(k, el.value);
+        if (el.type === 'checkbox') { if (el.checked) q.set(k, el.dataset.on ?? ''); } else if (el.value) q.set(k, el.value);
       }
-      const view = document.getElementById('view').value;
-      if (view !== 'fill') q.set('view', view);
-      location.search = q.toString().replace(/=(?=&|$)/g, '');
+      if ($('view').value !== 'fill') q.set('view', $('view').value);
+      location.search = bare(q);
     }
 
-    // Traffic: what this browser actually downloaded for the game (cache hits count 0).
-    const seen = new Set(); let loadBytes = 0;
-    function tally(win) {
-      try {
-        for (const e of win.performance.getEntriesByType('resource')) {
-          const k = e.name + '@' + e.startTime;
-          if (!seen.has(k)) { seen.add(k); loadBytes += e.transferSize || 0; addMonth(e.transferSize || 0); }
-        }
-      } catch {}
+    // ---------- log ----------
+    const logLines = [];
+    function log(kind, method, data) {
+      const t = new Date().toLocaleTimeString();
+      let d = ''; try { d = data === undefined ? '' : JSON.stringify(data); } catch { /* */ }
+      if (d.length > 160) d = d.slice(0, 157) + '…';
+      logLines.push(`${t} ${kind.padEnd(5)} ${method} ${d}`);
+      if (logLines.length > 80) logLines.shift();
+      if ($('settings').open) $('log').textContent = logLines.slice().reverse().join('\n');
     }
-    function addMonth(n) {
-      if (!n) return;
-      try { localStorage.setItem(MONTH_KEY, String(Number(localStorage.getItem(MONTH_KEY) || 0) + n)); } catch {}
+
+    // ---------- purchase dialog ----------
+    function confirmPurchase(pack, credits) {
+      return new Promise((resolve) => {
+        const dlg = $('buy');
+        $('buyText').innerHTML = `<b>${esc(pack.title)}</b>: ${fmt(pack.coins)} Coins for <b>${fmt(pack.credits)} Credits</b> (≈ $${(pack.credits / 100).toFixed(2)})`;
+        $('buyBalance').textContent = `You have ${fmt(credits)} Credits.`;
+        const short = credits < pack.credits;
+        $('buyWarn').textContent = short ? 'Not enough Credits. Add some in Settings (test only), or Buy anyway to test the "insufficient_credits" answer.' : '';
+        dlg.returnValue = 'cancel';
+        dlg.addEventListener('close', () => resolve(dlg.returnValue === 'buy'), { once: true });
+        dlg.showModal();
+      });
     }
-    function showTraffic() {
-      let month = 0; try { month = Number(localStorage.getItem(MONTH_KEY) || 0); } catch {}
-      document.getElementById('traffic').textContent = `this load ${mb(loadBytes)} · this month ${mb(month)}`;
+
+    let host = null;
+    let game = null;
+
+    function refresh() {
+      if (!host) return;
+      const a = host.account();
+      const g = host.gameState();
+      $('who').textContent = `👤 ${a.name} · ${a.signedIn ? 'signed in' : 'guest'}${a.signedIn !== host.launch.signedIn ? ' (reload to apply)' : ''}`;
+      $('credits').textContent = `💳 ${fmt(a.credits)} Credits`;
+      $('coins').textContent = g.economy ? `🪙 ${fmt(g.coins)} Coins` : '🪙 economy not granted';
+      const muted = (JSON.parse(localStorage.getItem('portal:settings') || '{}').muted) === true;
+      $('mute').textContent = muted ? '🔇 Unmute' : '🔊 Mute';
+      $('pause').textContent = host.status.paused ? '▶ Resume' : '⏸ Pause';
+      const st = host.status;
+      $('state').textContent = !host.initialized ? 'SDK: waiting for init'
+        : `${st.loading < 1 ? `loading ${Math.round(st.loading * 100)}% · ` : ''}${st.paused ? 'paused' : st.playing ? 'playing' : 'break'}${host.openSession ? ' · round open' : ''}`;
+    }
+
+    // ---------- settings dialog ----------
+    function packRow(p = { id: '', title: '', credits: 99, coins: 100 }) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><input data-k="id" value="${esc(p.id)}" maxlength="32"></td>
+        <td><input data-k="title" value="${esc(p.title)}" maxlength="40"></td>
+        <td><input data-k="credits" type="number" min="1" step="1" value="${p.credits}"></td>
+        <td><input data-k="coins" type="number" min="1" step="1" value="${p.coins}"></td>
+        <td class="usd"></td>
+        <td><button class="btn" type="button" data-del>✕</button></td>`;
+      const usd = () => { tr.querySelector('.usd').textContent = '$' + (Number(tr.querySelector('[data-k=credits]').value) / 100).toFixed(2); };
+      tr.querySelector('[data-k=credits]').addEventListener('input', usd); usd();
+      tr.querySelector('[data-del]').addEventListener('click', () => tr.remove());
+      $('packRows').appendChild(tr);
+    }
+    function fillPacks(list) { $('packRows').innerHTML = ''; list.forEach(packRow); $('packMsg').textContent = ''; }
+    function openSettings() {
+      const a = host.account(); const g = host.gameState();
+      $('sName').value = a.name; $('sSigned').checked = a.signedIn; $('sCredits').value = a.credits;
+      $('sStorage').textContent = `This launch saves to: ${host.launch.storage === 'cloud' ? 'account (cloud)' : 'this browser (guest)'}`;
+      $('sCoins').value = g.coins; $('sEconomy').checked = g.economy;
+      fillPacks(host.packages());
+      $('log').textContent = logLines.slice().reverse().join('\n');
+      $('settings').showModal();
+    }
+    function wireSettings() {
+      $('creditPacks').innerHTML = host.CREDIT_PACKS.map((c) => `<button class="btn" type="button" data-credits="${c.credits}">+ ${c.title} ${fmt(c.credits)} ($${c.usd})</button>`).join(' ');
+      $('creditPacks').addEventListener('click', (e) => { const n = Number(e.target.dataset?.credits); if (n) { host.addCredits(n); $('sCredits').value = host.account().credits; } });
+      $('sName').addEventListener('change', () => host.setName($('sName').value.trim()));
+      $('sSigned').addEventListener('change', () => host.setSignedIn($('sSigned').checked));
+      $('sCredits').addEventListener('change', () => host.setCredits(Number($('sCredits').value)));
+      $('sCoins').addEventListener('change', () => host.setCoins(Number($('sCoins').value)));
+      $('sEconomy').addEventListener('change', () => host.setEconomy($('sEconomy').checked));
+      $('addPack').addEventListener('click', () => packRow());
+      $('resetPacks').addEventListener('click', () => { host.resetPacks(); fillPacks(host.packages()); $('packMsg').textContent = 'Back to COIN_PACKS.md.'; });
+      $('savePacks').addEventListener('click', () => {
+        const list = [...$('packRows').querySelectorAll('tr')].map((tr) => {
+          const v = (k) => tr.querySelector(`[data-k=${k}]`).value.trim();
+          return { id: v('id'), title: v('title'), credits: Number(v('credits')), coins: Number(v('coins')) };
+        });
+        const err = host.setPacks(list);
+        $('packMsg').textContent = err ?? `Saved ${list.length} package${list.length === 1 ? '' : 's'}.`;
+      });
+      $('resetGame').addEventListener('click', () => {
+        if (confirm('Delete this game\'s test saves and Coins in this browser, then reload?')) { host.resetGame(); location.reload(); }
+      });
     }
 
     fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
-      const g = data.games.find((x) => x.slug === slug);
-      if (!g) { document.getElementById('title').textContent = `Unknown game "${slug ?? ''}"`; return; }
-      document.title = `${g.title} ${g.version} — test site`;
-      document.getElementById('title').textContent = g.title;
-      document.getElementById('ver').textContent = g.version;
-      document.getElementById('switches').innerHTML = (g.switches || []).map((s) => SWITCH_UI[s]?.() ?? '').join(' ');
-      setSwitchesFromUrl();
-      for (const el of document.querySelectorAll('[data-sw]')) el.addEventListener('change', applySwitches);
-
+      game = data.games.find((x) => x.slug === slug);
+      if (!game) { $('title').textContent = `Unknown game "${slug ?? ''}"`; return; }
+      document.title = `${game.title} ${game.version} — test site`;
+      $('title').textContent = game.title;
+      $('ver').textContent = game.version;
+      $('switches').innerHTML = (game.switches || []).map((s) => SWITCH_UI[s]?.() ?? '').join(' ');
+      for (const el of document.querySelectorAll('[data-sw]')) {
+        const v = qs.get(el.dataset.sw);
+        if (el.type === 'checkbox') el.checked = v !== null; else if (v) el.value = v;
+        el.addEventListener('change', applySwitches);
+      }
       const view = qs.get('view') || 'fill';
-      document.getElementById('view').value = view;
-      stage.className = 'stage ' + view;
-      document.getElementById('view').addEventListener('change', applySwitches);
+      $('view').value = view; stage.className = 'stage ' + view;
+      $('view').addEventListener('change', applySwitches);
 
-      const q = gameQuery();
-      const src = `games/${encodeURIComponent(g.slug)}/index.html${q ? '?' + q : ''}`;
-      document.getElementById('full').href = src;
+      host = PortalHost.create({ frame, game, ui: { refresh, log, confirmPurchase } });
+      wireSettings();
+      $('mute').addEventListener('click', () => host.setMuted(!(JSON.parse(localStorage.getItem('portal:settings') || '{}').muted === true)));
+      $('pause').addEventListener('click', () => host.setPaused(!host.status.paused));
+      $('settingsBtn').addEventListener('click', openSettings);
+      refresh();
+
+      const q = new URLSearchParams(location.search); q.delete('g'); q.delete('view');
+      const path = `games/${encodeURIComponent(game.slug)}/index.html${q.toString() ? '?' + bare(q) : ''}`;
+      $('full').href = path;
+      // #host= puts the game's SDK in host mode: every SDK call comes to this page (host.js).
+      frame.src = `${path}#host=${encodeURIComponent(location.origin)}`;
+
+      const traffic = PortalTraffic.tracker(game.slug);
+      traffic.countLoad();
+      const showTraffic = () => {
+        traffic.tally(window, frame.contentWindow);
+        $('traffic').textContent = `this load ${mb(traffic.thisLoad)} · this month ${mb(PortalTraffic.summary().total)}`;
+      };
       frame.addEventListener('load', () => {
-        try { frame.contentWindow.performance.setResourceTimingBufferSize(5000); } catch {}
-        tally(window); tally(frame.contentWindow); showTraffic();
-        frame.focus();
+        try { frame.contentWindow.performance.setResourceTimingBufferSize(5000); } catch { /* */ }
+        showTraffic(); frame.focus();
       });
-      frame.src = src;
-      setInterval(() => { tally(window); tally(frame.contentWindow); showTraffic(); }, 3000); // files the game loads later
+      setInterval(showTraffic, 3000); // files the game loads later
     });
 
-    document.getElementById('reload').addEventListener('click', () => frame.contentWindow.location.reload());
+    // Reload the whole page: a new launch (sign-in state and save location are fixed per launch, like DareHop).
+    $('reload').addEventListener('click', () => location.reload());
   </script>
 </body>
 </html>

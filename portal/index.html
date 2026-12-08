@@ -10,11 +10,19 @@
 <body>
   <header class="top">
     <h1>DareHop games</h1>
-    <span class="sub">Test builds (no DareHop SDK: saves stay in this browser)</span>
+    <span class="sub">Test builds with a fake DareHop: test player, Credits and Coins live in this browser, no money</span>
   </header>
+  <section class="traffic-panel" id="traffic">
+    <div class="row"><b class="grow">Your traffic on this site (this browser)</b><button class="btn" type="button" id="resetTraffic">Reset</button></div>
+    <div class="nums" id="trafficNums"></div>
+    <div class="bar-meter" title="Share of GitHub Pages' soft limit of 100 GB per month (for all visitors together)"><i id="meter"></i></div>
+    <div class="dim" id="trafficNote"></div>
+    <table id="trafficGames"></table>
+  </section>
   <main id="grid" class="grid"></main>
   <footer id="foot" class="foot"></footer>
 
+  <script src="traffic.js"></script>
   <script>
     const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -36,11 +44,28 @@
           </div>
         </article>`).join('');
 
-      let month = 0;
-      try { month = Number(localStorage.getItem('portal:traffic:' + new Date().toISOString().slice(0, 7)) || 0); } catch {}
       document.getElementById('foot').textContent =
-        `${data.games.length} games · site ${mb(data.siteBytes)} · built ${new Date(data.builtAt).toLocaleString()} · ` +
-        `this browser downloaded ${mb(month)} from this site this month`;
+        `${data.games.length} games · site ${mb(data.siteBytes)} · built ${new Date(data.builtAt).toLocaleString()}`;
+      const titles = Object.fromEntries(data.games.map((g) => [g.slug, g.title]));
+      const pageTraffic = PortalTraffic.tracker(null);
+      const show = () => {
+        pageTraffic.tally(window);
+        const t = PortalTraffic.summary();
+        document.getElementById('trafficNums').innerHTML =
+          `<div class="num"><b>${mb(t.total)}</b><span>this month (${t.month})</span></div>` +
+          `<div class="num"><b>${mb(t.today)}</b><span>today</span></div>` +
+          `<div class="num"><b>${t.loads}</b><span>game loads this month</span></div>`;
+        const share = t.total / (100 * 1024 ** 3);
+        document.getElementById('meter').style.width = Math.min(100, Math.max(share * 100, t.total ? 0.5 : 0)) + '%';
+        document.getElementById('trafficNote').textContent =
+          `${(share * 100).toFixed(3)}% of GitHub Pages' 100 GB monthly soft limit (that limit is for all visitors together; this counts only this browser, and cached files count 0).`;
+        const rows = Object.entries(t.games).sort((a, b) => b[1].bytes - a[1].bytes)
+          .map(([s, g]) => `<tr><td>${esc(titles[s] ?? s)}</td><td>${g.loads}</td><td>${mb(g.bytes)}</td></tr>`).join('');
+        document.getElementById('trafficGames').innerHTML = rows ? `<tr><th>Game</th><th>Loads</th><th>Downloaded</th></tr>${rows}` : '';
+      };
+      show();
+      setInterval(show, 4000);
+      document.getElementById('resetTraffic').addEventListener('click', () => { PortalTraffic.reset(); show(); });
     }).catch(() => {
       document.getElementById('grid').outerHTML = '<p class="empty">games.json is missing: run <code>pnpm site</code>.</p>';
     });

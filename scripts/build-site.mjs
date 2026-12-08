@@ -74,6 +74,14 @@ for (const slug of readdirSync(join(ROOT, 'games')).sort()) {
     cover = `covers/${slug}${extname(meta.cover)}`;
     cpSync(join(dir, meta.cover), join(SITE, cover));
   }
+  // Coin packs: the JSON block {"packages":[…]} in the game's COIN_PACKS.md (the portal's fake Coins tab starts from it).
+  let coinPacks = [];
+  const packsMd = join(dir, 'COIN_PACKS.md');
+  if (existsSync(packsMd)) {
+    for (const m of readFileSync(packsMd, 'utf8').matchAll(/```json\s*([\s\S]*?)```/g)) {
+      try { const j = JSON.parse(m[1]); if (Array.isArray(j.packages)) { coinPacks = j.packages; break; } } catch { /* not the packs block */ }
+    }
+  }
   const size = measure(join(SITE, 'games', slug));
   games.push({
     slug,
@@ -87,6 +95,7 @@ for (const slug of readdirSync(join(ROOT, 'games')).sort()) {
     bytes: size.bytes,
     transferBytes: size.transfer,
     files: size.files,
+    coinPacks,
   });
 }
 

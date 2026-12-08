@@ -21,8 +21,9 @@ const q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 const num = (k: string) => { const v = Number(q.get(k)); return Number.isFinite(v) && v > 0 ? v : 0; };
 
 export const tester = {
-  /** false on DareHop (real SDK present): no switches, no tester mode, no console helper */
-  get allowed(): boolean { return !platform.sdk; },
+  /** false on DareHop's player site (real SDK, environment "portal"): no switches, no tester mode, no console helper.
+   *  Allowed without the SDK, in the SDK's debug mode, and in "preview" hosts (console preview, our test portal). */
+  get allowed(): boolean { return !platform.sdk || platform.environment !== 'portal'; },
   /** tester mode: all levels open, free Undo/Hint, TEST bar */
   get on(): boolean {
     if (!this.allowed) return false;

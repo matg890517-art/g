@@ -40,3 +40,37 @@ body.play { height: 100vh; display: flex; flex-direction: column; overflow: hidd
 .stage iframe { border: 0; background: #000; width: 100%; height: 100%; }
 .stage.landscape iframe { width: min(100%, calc((100vh - 60px) * 16 / 9)); height: auto; aspect-ratio: 16 / 9; }
 .stage.portrait iframe { height: 100%; width: auto; aspect-ratio: 9 / 16; max-width: 100%; }
+
+/* fake DareHop host */
+.bar.host { background: #1c1834; padding-top: 6px; padding-bottom: 6px; }
+.chip { background: #2d2650; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+.state { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.dlg { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; max-width: 420px; }
+.dlg.wide { max-width: 760px; width: calc(100% - 32px); max-height: calc(100vh - 40px); }
+.dlg::backdrop { background: rgba(8, 6, 20, 0.6); }
+.dlg h3 { margin: 0 0 8px; }
+.dlg h4 { margin: 18px 0 6px; font-size: 14px; color: var(--accent); }
+.dlg input[type=text], .dlg input[type=number], .packs input { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.row.end { justify-content: flex-end; }
+.grow { flex: 1; }
+.dim { color: var(--dim); font-size: 13px; }
+.warn { color: #ff9b8a; font-size: 13px; }
+table.packs { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.packs th { text-align: left; color: var(--dim); font-weight: 500; padding: 4px; }
+table.packs td { padding: 3px 4px; }
+table.packs input { width: 100%; }
+table.packs td:nth-child(3), table.packs td:nth-child(4) { width: 90px; }
+table.packs .usd { color: var(--dim); white-space: nowrap; }
+pre.log { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 11px; max-height: 180px; overflow: auto; white-space: pre-wrap; margin: 0; }
+
+/* traffic panel (home) */
+.traffic-panel { margin: 0 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.traffic-panel .nums { display: flex; gap: 28px; flex-wrap: wrap; }
+.traffic-panel .num b { display: block; font-size: 22px; color: var(--ok); }
+.traffic-panel .num span { color: var(--dim); font-size: 12px; }
+.traffic-panel table { margin-top: 10px; font-size: 13px; border-collapse: collapse; }
+.traffic-panel td, .traffic-panel th { padding: 2px 14px 2px 0; text-align: left; }
+.traffic-panel th { color: var(--dim); font-weight: 500; }
+.bar-meter { height: 8px; background: #2d2650; border-radius: 4px; overflow: hidden; margin-top: 10px; max-width: 520px; }
+.bar-meter i { display: block; height: 100%; background: var(--ok); }

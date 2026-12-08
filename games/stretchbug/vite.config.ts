@@ -43,16 +43,21 @@ const darehopSafe = (): Plugin => ({
   },
 });
 
-/** Pages / local-portal build: no DareHop SDK, so the game uses its local fallback (browser saves). */
-const noSdk = (): Plugin => ({
-  name: 'no-darehop-sdk',
+/**
+ * Pages / portal build: the SDK ships inside the build as ./__darehop/sdk.js (relative), so the test portal can
+ * act as a fake DareHop host (iframe + #host=). Opened alone on github.io the SDK is "none" and the game uses
+ * its local fallback; opened alone on localhost it runs in the SDK's debug mode.
+ */
+const pagesSdk = (): Plugin => ({
+  name: 'darehop-sdk-pages',
   apply: 'build',
-  transformIndexHtml: { order: 'post', handler: (html) => html.replace(/\s*<script src="[^"]*__darehop\/sdk\.js"><\/script>/, '') },
+  transformIndexHtml: { order: 'post', handler: (html) => html.replace(/<script src="[^"]*__darehop\/sdk\.js"><\/script>/, '<script src="./__darehop/sdk.js"></script>') },
+  generateBundle() { this.emitFile({ type: 'asset', fileName: '__darehop/sdk.js', source: readFileSync('tools/darehop/sdk.js', 'utf8') }); },
 });
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: mode === 'pages' ? [midiInline(), noSdk(), darehopSafe()] : [midiInline(), darehopSdk(), darehopSafe()],
+  plugins: mode === 'pages' ? [midiInline(), pagesSdk(), darehopSafe()] : [midiInline(), darehopSdk(), darehopSafe()],
   build: {
     outDir: mode === 'pages' ? 'dist-pages' : 'dist',
     target: 'es2020',

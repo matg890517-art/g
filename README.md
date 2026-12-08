@@ -6,13 +6,13 @@ All our DareHop games in one repo, plus a small test site: a portal page that sh
 - One game in the portal: `…/play.html?g=stretchbug` · with test switches: `…/play.html?g=stretchbug&unlock&level=12&autoplay&speed=4`
 - One game alone, full screen: `…/games/stretchbug/`
 
-The test site runs each game **without** the DareHop SDK: saves stay in the browser, Coins are device Coins. Cloud saves, real Coins, pause/mute from DareHop and the upload checks are tested on DareHop's own test site before release.
+The play page is a **fake DareHop**: the game's real SDK talks to the portal (`portal/host.js`), so it runs its DareHop code with a test player, Credits, Coins, Coin packages, the purchase dialog, cloud-style saves with revisions, rounds, and Mute / Pause / sign-in events. Everything stays in this browser; no money. **Settings** on the play page: player name, signed in or guest, Credits (plus fake Credit packs), this game's Coins, the economy grant, the **Coin packages** (Coins tab rules, starting from the game's `COIN_PACKS.md`), reset, and a log of every SDK call. Opened alone (Full screen) the game runs without DareHop (browser saves). Real servers and DareHop's upload checks are still tested on DareHop's test site before release.
 
 ## Games
 
 | Game | Folder | Version |
 |---|---|---|
-| Stretchbug | `games/stretchbug` | 1.3.9 |
+| Stretchbug | `games/stretchbug` | 1.3.10 |
 
 ## Setup (once)
 
@@ -40,7 +40,7 @@ pnpm install
 
 - **Cards** (`index.html`): cover, version, category, and how much one load downloads (gzip).
 - **Play page** (`play.html`): the game in an iframe, the game's test switches as checkboxes, a 16:9 / 9:16 view to check both layouts, Reload, Full screen.
-- **Traffic**: the play page counts what this browser actually downloaded (cached files count 0) for this load and this month. It is per browser; GitHub shows no bandwidth number for Pages. The Pages limit is a soft 100 GB per month.
+- **Traffic** (home page panel): what this browser downloaded this month and today, game loads, and per game (cached files count 0). Per browser only: GitHub shows no bandwidth number for Pages; its soft limit is 100 GB per month for all visitors together.
 - The build stops if the site grows past 800 MB (Pages allows 1 GB).
 
 ## Turn on GitHub Pages (once)
@@ -57,7 +57,7 @@ Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 ## Add a game
 
 1. Copy its source into `games/<slug>/` (without `node_modules` and `package-lock.json`).
-2. In `vite.config.ts`: `base: './'`, and a `pages` mode that builds to `dist-pages/` without the `/__darehop/sdk.js` script tag (copy Stretchbug's `noSdk` plugin).
+2. In `vite.config.ts`: `base: './'`, and a `pages` mode that builds to `dist-pages/` and ships the SDK as `./__darehop/sdk.js` (copy Stretchbug's `pagesSdk` plugin). Test switches must stay on unless the SDK's environment is `portal` (the fake host reports `preview`).
 3. Add `"build:pages": "vite build --mode pages"` and a `"darehop"` block to its `package.json` (see Stretchbug's).
 4. Prefix every localStorage key with the slug.
 5. `pnpm install`, then `pnpm site` and check the new card.
