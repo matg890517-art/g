@@ -8,9 +8,10 @@
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { months: {}, days: {} }; } catch { return { months: {}, days: {} }; } };
   const write = (t) => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* */ } };
 
-  // Site-wide counter (Google Sheet via Apps Script, portal/config.js). Reports are batched and sent with sendBeacon
-  // as text/plain, which needs no CORS preflight. Only the portal reports; games never call outside addresses.
-  const url = () => (window.PORTAL_CONFIG && window.PORTAL_CONFIG.trafficUrl) || '';
+  // Site-wide counter: each report is a Google Form submission (portal/config.js), sent with sendBeacon as
+  // form data, which needs no permission and no CORS preflight. Only the portal reports; games never call outside.
+  const cfg = () => window.PORTAL_CONFIG || {};
+  const form = () => { const f = cfg().trafficForm; return f && f.action && f.fields && f.fields.game ? f : null; };
   const pending = {};
   const visitor = (() => {
     try {
@@ -20,11 +21,16 @@
     } catch { return 'v_unknown'; }
   })();
   function flush() {
-    if (!url()) return;
+    const f = form();
+    if (!f) return;
     for (const [game, p] of Object.entries(pending)) {
       if (!p.bytes && !p.load) continue;
-      const body = JSON.stringify({ game, bytes: p.bytes, load: p.load, visitor });
-      try { navigator.sendBeacon(url(), new Blob([body], { type: 'text/plain' })); } catch { /* */ }
+      const body = new URLSearchParams();
+      body.set(f.fields.game, game);
+      body.set(f.fields.bytes, String(p.bytes));
+      body.set(f.fields.load, String(p.load));
+      body.set(f.fields.visitor, visitor);
+      try { navigator.sendBeacon(f.action, body); } catch { /* */ }
       delete pending[game];
     }
   }
@@ -33,12 +39,38 @@
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
-  /** All visitors this month from the sheet, or null when not configured or unreachable. */
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  /** All visitors this month from the published Summary tab, or null when not configured or unreachable.
+   *  Summary layout: A–D = month, game, bytes, loads (one row per month × game); F–G = month, visitors. */
   async function site() {
-    if (!url()) return null;
+    const url = cfg().summaryCsv;
+    if (!url) return null;
     try {
-      const r = await fetch(url() + '?month=' + month(), { cache: 'no-store' });
-      return await r.json();
+      const rows = parseCsv(await (await fetch(url, { cache: 'no-store' })).text());
+      const m = month();
+      const out = { month: m, bytes: 0, loads: 0, visitors: 0, games: {}, limitShare: 0 };
+      for (const r of rows.slice(1)) {
+        if (r[0] === m && r[1]) {
+          const bytes = Number(r[2]) || 0, loads = Number(r[3]) || 0;
+          out.bytes += bytes; out.loads += loads; out.games[r[1]] = { bytes, loads };
+        }
+        if (r[5] === m) out.visitors = Number(r[6]) || 0;
+      }
+      out.limitShare = out.bytes / (100 * 1024 ** 3);
+      return out;
     } catch { return null; }
   }
 

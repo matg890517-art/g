@@ -71,7 +71,7 @@
         const s = await PortalTraffic.site();
         if (!s) return;
         document.getElementById('siteNums').innerHTML =
-          `<div class="num"><b>${mb(s.bytes)}</b><span>all visitors this month (Google Sheet)</span></div>` +
+          `<div class="num"><b>${mb(s.bytes)}</b><span>all visitors this month (Google Sheet, ~5 min delay)</span></div>` +
           `<div class="num"><b>${s.loads}</b><span>game loads, all visitors</span></div>` +
           `<div class="num"><b>${s.visitors}</b><span>visitors this month</span></div>` +
           `<div class="num"><b>${(s.limitShare * 100).toFixed(3)}%</b><span>of the 100 GB monthly limit</span></div>`;
