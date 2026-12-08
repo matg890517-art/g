@@ -7,12 +7,13 @@
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { zipSync, strToU8 } from "fflate";
 import { runBuildChecks } from "./darehop/checks";
 import { VERSION } from "../src/version";
 import { STORE } from "./store-page";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
 const out = join(root, "release");
 mkdirSync(out, { recursive: true });

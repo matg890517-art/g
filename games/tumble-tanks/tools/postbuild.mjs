@@ -2,9 +2,10 @@
 // Usage: node tools/postbuild.mjs   (version from package.json)
 import { readFileSync, writeFileSync, rmSync, readdirSync, statSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { zipSync } from "fflate";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const dist = join(root, "dist");
 const out = join(root, "release");
