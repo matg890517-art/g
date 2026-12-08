@@ -1,4 +1,4 @@
-name: Game release (DareHop zip)
+name: Game release (DareHop zip + source zip)
 
 # Push a tag named <game>@<version>, e.g.  git tag stretchbug@1.3.10 && git push origin stretchbug@1.3.10
 on:
@@ -29,17 +29,28 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # tests → DareHop build → upload zip → DareHop's 6 build checks (fails the release if any check fails)
-      - run: pnpm run release
-        working-directory: games/${{ steps.tag.outputs.game }}
-      - name: Attach the zip to a GitHub Release
+      # tests → DareHop build → DareHop zip → DareHop's 6 build checks → source zip (fails the release if any step fails)
+      - run: pnpm release "$GAME"
+        env:
+          GAME: ${{ steps.tag.outputs.game }}
+      - name: Attach the zips to a GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GAME: ${{ steps.tag.outputs.game }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          ZIP="games/${{ steps.tag.outputs.game }}/release/${{ steps.tag.outputs.game }}-${{ steps.tag.outputs.version }}-darehop.zip"
+          DIR="games/$GAME/release"
+          ZIPS=("$DIR/$GAME-$VERSION-darehop.zip")
+          NOTES="DareHop upload zip for $GAME $VERSION"
+          # Prebuilt games (built zip only) have no source, so no source zip.
+          if [ -f "$DIR/$GAME-$VERSION-source.zip" ]; then
+            ZIPS+=("$DIR/$GAME-$VERSION-source.zip")
+            NOTES="$NOTES, and its source zip (games/$GAME as committed)"
+          fi
+          NOTES="$NOTES. Passed tests and DareHop's 6 build checks."
           # The release may already exist if the tag was made on github.com (Releases → Draft a new release).
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+            gh release upload "$GITHUB_REF_NAME" "${ZIPS[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "$GITHUB_REF_NAME" --notes "DareHop upload zip for ${{ steps.tag.outputs.game }} ${{ steps.tag.outputs.version }}. Passed tests and DareHop's 6 build checks."
+            gh release create "$GITHUB_REF_NAME" "${ZIPS[@]}" --title "$GITHUB_REF_NAME" --notes "$NOTES"
           fi

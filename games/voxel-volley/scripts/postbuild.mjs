@@ -1,6 +1,5 @@
-// After `vite build`: fail on anything DareHop's checks would block, and make the playable test
-// link build (dist-test: the same files without the SDK line, so it runs with the local fallback).
-import { readdirSync, readFileSync, statSync, writeFileSync, rmSync, cpSync } from "node:fs";
+// After `vite build`: fail on anything DareHop's checks would block.
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const DIST = "dist";
@@ -27,8 +26,3 @@ if (bad.length) {
 }
 const size = files.reduce((a, f) => a + statSync(f).size, 0);
 console.log(`postbuild: ok · ${files.length} files · ${(size / 1024 / 1024).toFixed(2)} MB`);
-
-rmSync("dist-test", { recursive: true, force: true });
-cpSync(DIST, "dist-test", { recursive: true });
-writeFileSync("dist-test/index.html", html.replace(/\s*<script[^>]+src=["']\/__darehop\/sdk\.js["'][^>]*><\/script>/, ""));
-console.log("postbuild: dist-test/ (playable test link, no SDK line)");
