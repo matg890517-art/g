@@ -6,7 +6,7 @@ import Phaser from "phaser";
 import { platform } from "../platform/platform";
 import { SW } from "../debug/switches";
 import { store } from "../game/app";
-import { loadArt, makeAnims } from "../art/art";
+import { loadArt, makeAnims, makeRuntimeArt } from "../art/art";
 import { FONT } from "../ui/kit";
 
 export class BootScene extends Phaser.Scene {
@@ -36,6 +36,7 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     makeAnims(this);
+    makeRuntimeArt(this);
     platform.loading(1);
     if (SW.level !== null) this.scene.start("battle", { level: SW.level });
     else if (!store.data.played && !SW.unlock) this.scene.start("battle", { level: 1 });

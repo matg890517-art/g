@@ -94,6 +94,14 @@ export class PhysicsWorld {
     this.handlers.set(key, list);
   }
 
+  /**
+   * Runs `fn` inside the step for every touching contact before it is solved.
+   * `contact.setEnabled(false)` there lets the two bodies pass through each other for that step.
+   */
+  onPreSolve(fn: (c: Contact) => void): void {
+    this.world.on("pre-solve", fn);
+  }
+
   /** Removes the body after the current step (safe inside handlers). */
   remove(body: Body | null | undefined): void {
     if (body) this.toRemove.add(body);

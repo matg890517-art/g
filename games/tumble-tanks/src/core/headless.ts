@@ -23,8 +23,8 @@ export interface RunResult {
   hitsTaken: number;
 }
 
-export function playLevel(n: number, opts: { seed?: number; god?: boolean; tank?: PlayerTankId; maxTime?: number; revives?: number } = {}): RunResult {
-  const b = new Battle({ level: LEVELS[n - 1], tank: opts.tank ?? "rookie", seed: opts.seed ?? 1, god: opts.god ?? true });
+export function playLevel(n: number, opts: { seed?: number; god?: boolean; tank?: PlayerTankId; maxTime?: number; revives?: number; pick?: string } = {}): RunResult {
+  const b = new Battle({ level: LEVELS[n - 1], tank: opts.tank ?? "rookie", seed: opts.seed ?? 1, god: opts.god ?? true, pick: opts.pick ?? null });
   const bot = new Bot();
   const maxSteps = Math.round((opts.maxTime ?? 120) / STEP);
   let flips = 0;

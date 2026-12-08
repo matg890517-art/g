@@ -136,3 +136,22 @@ describe("save and coins", () => {
     expect(be.sets.length).toBe(0);
   });
 });
+
+describe("saves from before worlds 2–3", () => {
+  it("a 10-level save opens with 30 levels and keeps its stars", async () => {
+    const { normalize } = await import("../src/core/progress");
+    const old = { v: 1, unlocked: 10, stars: [3, 3, 2, 3, 3, 1, 2, 3, 3, 2], fails: Array(10).fill(0), skipped: [], coins: 120, tanks: ["rookie", "bastion"], tank: "bastion", muted: false, played: true, id: "x" };
+    const d = normalize(old);
+    expect(d.stars.length).toBe(30);
+    expect(d.stars.slice(0, 10)).toEqual(old.stars);
+    expect(d.stars.slice(10).every((s) => s === 0)).toBe(true);
+    expect(d.unlocked).toBe(11); // level 10 was cleared, so World 2 opens
+    expect(d.tanks).toEqual(["rookie", "bastion"]);
+  });
+
+  it("a 10-level save that stopped before level 10 stays where it was", async () => {
+    const { normalize } = await import("../src/core/progress");
+    const d = normalize({ unlocked: 7, stars: [3, 2, 3, 1, 2, 3, 0, 0, 0, 0], skipped: [] });
+    expect(d.unlocked).toBe(7);
+  });
+});

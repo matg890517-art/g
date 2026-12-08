@@ -43,12 +43,16 @@ const A = (key: string, o: Partial<TankArt> = {}): TankArt => ({
 export const TANK_ART: Record<string, TankArt> = {
   rookie: A("rookie"),
   bastion: A("bastion", { turretW: 0.52 }),
+  // kit parts recoloured at load time (art.ts TANK_RECOLOURS)
+  sapper: A("sapper", { turretW: 0.5, turretUp: 0.12, barrelThick: 0.55, tread: 0x3a3a1a }),
+  skyhook: A("skyhook", { turretW: 0.5, turretUp: 0.16, hullW: 1.12, tread: 0x2e2450 }),
   scout: A("scout", { turretW: 0.52, turretUp: 0.18 }),
   dasher: A("dasher", { turretW: 0.6, turretUp: 0.2, hullW: 1.1 }),
   brute: A("brute", { turretW: 0.5, turretUp: 0.1, barrelThick: 0.36 }),
   lobber: A("lobber", { turretW: 0.5, turretUp: 0.14, barrelThick: 0.55 }),
   boss_tusk: A("old_tusk", { hullW: 1.16, turretW: 0.42, turretUp: 0.12, barrelThick: 0.32, tread: 0x3a2a1e }),
   boss_magma: A("magma_king", { hullW: 1.1, turretW: 0.42, turretUp: 0.14, barrelThick: 0.3, tread: 0x2a1512 }),
+  boss_warden: A("iron_warden", { hullW: 1.16, turretW: 0.42, turretUp: 0.12, barrelThick: 0.3, tread: 0x1e2a3a }),
 };
 
 /** Builds and updates the sprites for one tank. */

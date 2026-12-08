@@ -67,7 +67,10 @@ export class BattleView {
         const key = sh.big ? "battle/big_shell" : sh.team === "player" ? "battle/player_shell" : "battle/enemy_shell";
         const len = Math.max(0.55, sh.r * 4.4) * PPM;
         const sz = size(key);
-        return this.s.add.image(0, 0, key).setDepth(20).setDisplaySize(len, (len * sz.h) / sz.w);
+        const img = this.s.add.image(0, 0, key).setDepth(20).setDisplaySize(len, (len * sz.h) / sz.w);
+        if (sh.burn > 0) img.setTint(0xff9a50); // Hot Shell
+        else if (sh.seek > 0) img.setTint(0xffa0d8); // Seeker
+        return img;
       },
       (sh, img) => {
         const p = sh.body.getPosition();
@@ -123,8 +126,9 @@ export class BattleView {
         const a = Math.PI + (i / 12) * Math.PI;
         dome.push(P((Math.cos(a) * w) / 2, Math.sin(a) * h));
       }
+      const ours = m.team === "player"; // Mine Toss: olive with a green light
       g.fillStyle(0x1a2240, 1).fillPoints(dome.map((p) => ({ x: p.x + (p.x - x) * 0.08, y: p.y + (p.y - y) * 0.12 + 1 })), true);
-      g.fillStyle(this.night ? 0x3a3f5a : 0x4d5574, 1).fillPoints(dome, true);
+      g.fillStyle(ours ? (this.night ? 0x4f5f22 : 0x6f8a2e) : this.night ? 0x3a3f5a : 0x4d5574, 1).fillPoints(dome, true);
       const hi = P(-w * 0.18, -h * 0.62);
       g.fillStyle(0xffffff, 0.28).fillEllipse(hi.x, hi.y, w * 0.28, h * 0.22);
       for (const sx of [-0.32, 0.32]) {
@@ -134,8 +138,8 @@ export class BattleView {
       }
       const l = P(0, -h * 0.98);
       g.fillStyle(0x1a2240, 1).fillCircle(l.x, l.y, 5.5);
-      g.fillStyle(blink ? 0xff3a2a : 0x6a1a14, 1).fillCircle(l.x, l.y, 3.8);
-      if (blink) g.fillStyle(0xff6a4a, 0.35).fillCircle(l.x, l.y, 9);
+      g.fillStyle(ours ? (blink ? 0x5aff6a : 0x1a6a24) : blink ? 0xff3a2a : 0x6a1a14, 1).fillCircle(l.x, l.y, 3.8);
+      if (blink) g.fillStyle(ours ? 0x8aff9a : 0xff6a4a, 0.35).fillCircle(l.x, l.y, 9);
     }
   }
 
@@ -227,6 +231,8 @@ interface Spark {
   max: number;
   r: number;
   color: number;
+  /** Gravity on the particle (px/s²); default 600. */
+  g?: number;
 }
 
 export class Fx {
@@ -292,6 +298,12 @@ export class Fx {
     this.s.tweens.add({ targets: f, alpha: 0, duration: 110, delay: 40, onComplete: () => f.destroy() });
     this.smoke(xm * PPM + dx * len * 0.6, ym * PPM + dy * len * 0.6, 0.6 * PPM, 0.02);
   }
+  /** Hot Shell flames: orange embers rising from a burning tank `w` metres wide. */
+  flame(xm: number, ym: number, w: number): void {
+    const x = (xm + (Math.random() - 0.5) * w * 0.7) * PPM;
+    const y = ym * PPM;
+    this.sparksList.push({ x, y, vx: (Math.random() - 0.5) * 40, vy: -90 - Math.random() * 80, life: 0, max: 0.45 + Math.random() * 0.3, r: 4 + Math.random() * 4, color: Math.random() < 0.5 ? 0xff7a2a : 0xffc23a, g: -60 });
+  }
   sparks(xm: number, ym: number, color = 0xffffff): void {
     for (let i = 0; i < 7; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -319,7 +331,7 @@ export class Fx {
       const k = p.life / p.max;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 600 * dt;
+      p.vy += (p.g ?? 600) * dt;
       g.fillStyle(0x1a2240, 1 - k).fillCircle(p.x, p.y, p.r * (1 - k * 0.5) + 1.5);
       g.fillStyle(p.color, 1 - k).fillCircle(p.x, p.y, p.r * (1 - k * 0.5));
     }

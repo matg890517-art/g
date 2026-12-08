@@ -1,4 +1,4 @@
-/** Garage: browse the 2 tanks, see stats and booster, buy with coins, select. Kit art. */
+/** Garage: browse the 4 tanks, see stats and booster, buy with coins, select. Kit art (+ recoloured kit parts). */
 import Phaser from "phaser";
 import { BOOSTERS, PLAYER_TANKS } from "../data/tanks";
 import { SW } from "../debug/switches";

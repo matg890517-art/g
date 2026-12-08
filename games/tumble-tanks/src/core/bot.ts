@@ -67,6 +67,8 @@ export class Bot {
     if (b.boosterLeft <= 0) {
       if (b.boosterId === "repair" && p.hp < p.maxHp * 0.6) inp.booster = true;
       if (b.boosterId === "shield" && Math.abs(dx) < 16) inp.booster = true;
+      if (b.boosterId === "mine" && dx > 3 && dx < 16) inp.booster = true;
+      if (b.boosterId === "airstrike" && dx > 0 && dx < 28) inp.booster = true;
     }
 
     // stuck (e.g. nose in a dip): back up for a moment

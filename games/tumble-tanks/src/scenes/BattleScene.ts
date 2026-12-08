@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { Battle } from "../core/battle";
 import { Bot } from "../core/bot";
-import { LEVELS } from "../data/levels";
+import { LEVELS, worldOf } from "../data/levels";
 import { PPM, STEP, MAX_STEPS } from "../shared/physics/world";
 import { drawWorld } from "../shared/physics/phaserDraw";
 import { SW } from "../debug/switches";
@@ -14,7 +14,7 @@ import { app, store } from "../game/app";
 import { sfx } from "../audio/sfx";
 import { BattleView, Fx } from "../render/painter";
 import { buildBackdrop, buildGround, type Backdrop } from "../render/world";
-import { makeAnims } from "../art/art";
+import { ensureTheme, makeAnims } from "../art/art";
 import { randomSeed } from "../shared/rng";
 import type { PlayerTankId } from "../data/tanks";
 
@@ -57,8 +57,10 @@ export class BattleScene extends Phaser.Scene {
     this.battle = new Battle({ level, tank, seed: this.seed, god: SW.god, pick: SW.pick });
     this.bot = SW.autoplay ? new Bot() : null;
     makeAnims(this);
-    this.backdrop = buildBackdrop(this, !!level.night, SW.flat);
-    buildGround(this, this.battle.terrain, !!level.night, String(level.n), level.n * 7919);
+    const theme = worldOf(level.n).theme;
+    ensureTheme(this, theme);
+    this.backdrop = buildBackdrop(this, !!level.night, SW.flat, theme);
+    buildGround(this, this.battle.terrain, !!level.night, String(level.n), level.n * 7919, theme);
     this.view = new BattleView(this, this.battle, !!level.night);
     if (SW.debug) this.dbg = this.add.graphics().setDepth(70);
     this.fx = new Fx(this);
@@ -69,10 +71,20 @@ export class BattleScene extends Phaser.Scene {
       right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
       a: Phaser.Input.Keyboard.KeyCodes.A,
       d: Phaser.Input.Keyboard.KeyCodes.D,
+      w: Phaser.Input.Keyboard.KeyCodes.W,
+      s: Phaser.Input.Keyboard.KeyCodes.S,
+      up: Phaser.Input.Keyboard.KeyCodes.UP,
+      down: Phaser.Input.Keyboard.KeyCodes.DOWN,
       space: Phaser.Input.Keyboard.KeyCodes.SPACE,
     }) as Record<string, Phaser.Input.Keyboard.Key>;
     kb.on("keydown-B", () => this.booster());
-    kb.addCapture([Phaser.Input.Keyboard.KeyCodes.SPACE, Phaser.Input.Keyboard.KeyCodes.LEFT, Phaser.Input.Keyboard.KeyCodes.RIGHT]);
+    kb.addCapture([
+      Phaser.Input.Keyboard.KeyCodes.SPACE,
+      Phaser.Input.Keyboard.KeyCodes.LEFT,
+      Phaser.Input.Keyboard.KeyCodes.RIGHT,
+      Phaser.Input.Keyboard.KeyCodes.UP,
+      Phaser.Input.Keyboard.KeyCodes.DOWN,
+    ]);
 
     this.camX = this.battle.player.x * PPM;
     this.camY = this.battle.player.y * PPM;
@@ -140,6 +152,7 @@ export class BattleScene extends Phaser.Scene {
       const right = k.right.isDown || k.d.isDown || this.touch.right;
       b.input.move = (right ? 1 : 0) - (left ? 1 : 0);
       b.input.fire = k.space.isDown || this.touch.fire;
+      b.input.aim = (k.w.isDown || k.up.isDown ? 1 : 0) - (k.s.isDown || k.down.isDown ? 1 : 0);
     }
     let steps = 0;
     if (!paused && (b.state === "play" || b.state === "won")) {
@@ -191,12 +204,28 @@ export class BattleScene extends Phaser.Scene {
         case "mine":
           this.fx.shake = Math.max(this.fx.shake, 0.3);
           break;
+        case "skip":
+          this.fx.sparks(e.x, e.y, 0xffe066);
+          sfx.play("blocked", 0.5);
+          break;
+        case "rebound":
+          this.fx.sparks(e.x, e.y, 0xd8b8ff);
+          break;
+        case "heal":
+          this.fx.float(e.x, e.y, "+" + e.n, "#7dff8a", 26);
+          break;
+        case "secondwind":
+          sfx.play("levelup");
+          hud?.banner?.("Second Wind!");
+          this.fx.float(b.player.x, b.player.y - 1.5, "+" + Math.round(b.player.hp), "#7dff8a", 32);
+          break;
         case "crate":
           this.fx.float(e.x, e.y - 0.5, "+20", "#7dff8a");
           sfx.play("crate");
           break;
         case "booster":
-          sfx.play(e.id === "repair" ? "repair" : "shield");
+          sfx.play(e.id === "repair" ? "repair" : e.id === "mine" ? "pick" : "shield");
+          if (e.id === "airstrike") hud?.toast?.("Airstrike!");
           if (e.id === "repair") this.fx.float(b.player.x, b.player.y - 1.5, "+35", "#7dff8a", 30);
           break;
         case "flip":
@@ -214,6 +243,10 @@ export class BattleScene extends Phaser.Scene {
         case "summon":
           hud?.toast?.("Reinforcements!");
           break;
+        case "wardenshield":
+          sfx.play("shield");
+          hud?.toast?.("The Warden raises a shield!");
+          break;
         case "won":
           sfx.play("win");
           break;
@@ -230,6 +263,8 @@ export class BattleScene extends Phaser.Scene {
     const b = this.battle;
     this.view.update();
     this.fx.update(dt);
+    // Hot Shell: burning enemies give off flames
+    if (dt > 0) for (const en of b.enemies) if (en.tank.alive && en.tank.burn > 0 && Math.random() < dt * 14) this.fx.flame(en.tank.x, en.tank.y - en.tank.spec.h * 0.4, en.tank.spec.w);
     if (this.dbg) drawWorld(this.dbg, b.pw, { alpha: 0, line: 0xff00ff, lineWidth: 1 });
 
     // camera: player at ~35% from the left, looking ahead; smooth follow

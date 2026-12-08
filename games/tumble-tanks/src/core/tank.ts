@@ -1,7 +1,8 @@
 /**
  * A tank in the physics world: a hull (with a turret) on spring wheels driven by motors.
  * Facing: dir = 1 faces right (player), dir = -1 faces left (enemies).
- * Aim: the barrel follows the hull line + a fixed elevation; enemies may also turn it within aimConeDeg.
+ * Aim: the barrel follows the hull line + a fixed elevation + `aim` (enemies turn it within aimConeDeg;
+ * the player raises and lowers it with W / S).
  */
 import { Box, Circle, Polygon, Vec2, WheelJoint, type Body } from "planck";
 import { CAT, wrapAngle, type PhysicsWorld, type Tag } from "../shared/physics/world";
@@ -20,7 +21,7 @@ export class Tank {
   maxHp: number;
   reloadLeft = 0;
   alive = true;
-  /** Extra barrel elevation chosen by the aiming code (radians), enemies only. */
+  /** Extra barrel elevation (radians): set by the enemy aiming code, or by the player's W / S. */
   aim = 0;
   /** Seconds tipped over (for the auto-right). */
   tippedFor = 0;
@@ -30,6 +31,10 @@ export class Tank {
   shield = 0;
   /** Flashes white when hit (renderer). */
   hitFlash = 0;
+  /** Hot Shell: seconds of burning left, damage per pulse, seconds to the next pulse. */
+  burn = 0;
+  burnDmg = 0;
+  burnTick = 0;
   readonly group: number;
   stats: Effective;
 
@@ -129,8 +134,9 @@ export class Tank {
   turretLocal(): { x: number; y: number } {
     return { x: -this.dir * this.spec.w * 0.04, y: -this.spec.h / 2 - this.spec.h * 0.1 };
   }
+  /** Pivot to muzzle. 0.6 × hull length sticks well out of the turret art (0.42 left only a stub showing). */
   get barrelLen(): number {
-    return this.spec.w * 0.42;
+    return this.spec.w * 0.6;
   }
 
   /** Barrel angle above the horizontal, in the facing direction (radians). */
