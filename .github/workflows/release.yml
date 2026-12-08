@@ -37,4 +37,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ZIP="games/${{ steps.tag.outputs.game }}/release/${{ steps.tag.outputs.game }}-${{ steps.tag.outputs.version }}-darehop.zip"
-          gh release create "$GITHUB_REF_NAME" "$ZIP" --title "$GITHUB_REF_NAME" --notes "DareHop upload zip for ${{ steps.tag.outputs.game }} ${{ steps.tag.outputs.version }}. Passed tests and DareHop's 6 build checks."
+          # The release may already exist if the tag was made on github.com (Releases → Draft a new release).
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "$GITHUB_REF_NAME" --notes "DareHop upload zip for ${{ steps.tag.outputs.game }} ${{ steps.tag.outputs.version }}. Passed tests and DareHop's 6 build checks."
+          fi

@@ -50,7 +50,7 @@ Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 ## Release a version
 
 1. Bump `version` in `games/<slug>/package.json`, commit, push.
-2. Tag and push the tag: `git tag stretchbug@1.3.10 && git push origin stretchbug@1.3.10`
+2. Tag and push the tag: `git tag stretchbug@1.3.10 && git push origin stretchbug@1.3.10`, or on github.com: **Releases → Draft a new release → Choose a tag → type `stretchbug@1.3.10` → Create new tag → Publish**.
 3. The "Game release" workflow runs the tests, builds the DareHop zip, runs DareHop's 6 checks and attaches the zip to a GitHub Release named after the tag. If anything fails, there is no release.
 4. Claude uploads it to DareHop and sets its Coin packs from the game's `COIN_PACKS.md`.
 
