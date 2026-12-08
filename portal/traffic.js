@@ -8,8 +8,43 @@
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { months: {}, days: {} }; } catch { return { months: {}, days: {} }; } };
   const write = (t) => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* */ } };
 
+  // Site-wide counter (Google Sheet via Apps Script, portal/config.js). Reports are batched and sent with sendBeacon
+  // as text/plain, which needs no CORS preflight. Only the portal reports; games never call outside addresses.
+  const url = () => (window.PORTAL_CONFIG && window.PORTAL_CONFIG.trafficUrl) || '';
+  const pending = {};
+  const visitor = (() => {
+    try {
+      let v = localStorage.getItem('portal:visitor');
+      if (!v) { v = 'v_' + Math.random().toString(36).slice(2, 12); localStorage.setItem('portal:visitor', v); }
+      return v;
+    } catch { return 'v_unknown'; }
+  })();
+  function flush() {
+    if (!url()) return;
+    for (const [game, p] of Object.entries(pending)) {
+      if (!p.bytes && !p.load) continue;
+      const body = JSON.stringify({ game, bytes: p.bytes, load: p.load, visitor });
+      try { navigator.sendBeacon(url(), new Blob([body], { type: 'text/plain' })); } catch { /* */ }
+      delete pending[game];
+    }
+  }
+  setInterval(flush, 60000);
+  setTimeout(flush, 15000);
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+  /** All visitors this month from the sheet, or null when not configured or unreachable. */
+  async function site() {
+    if (!url()) return null;
+    try {
+      const r = await fetch(url() + '?month=' + month(), { cache: 'no-store' });
+      return await r.json();
+    } catch { return null; }
+  }
+
   function add(slug, bytes, load) {
     if (!bytes && !load) return;
+    if (slug) { const p = (pending[slug] ??= { bytes: 0, load: 0 }); p.bytes += bytes; if (load) p.load = 1; }
     const t = read();
     const m = (t.months[month()] ??= { total: 0, loads: 0, games: {} });
     m.total += bytes;
@@ -49,5 +84,5 @@
     return { month: month(), today: t.days[day()] ?? 0, ...(t.months[month()] ?? { total: 0, loads: 0, games: {} }) };
   }
 
-  window.PortalTraffic = { tracker, summary, reset() { try { localStorage.removeItem(KEY); } catch { /* */ } } };
+  window.PortalTraffic = { tracker, summary, site, reset() { try { localStorage.removeItem(KEY); } catch { /* */ } } };
 })();

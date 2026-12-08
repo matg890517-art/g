@@ -15,6 +15,7 @@
   <section class="traffic-panel" id="traffic">
     <div class="row"><b class="grow">Your traffic on this site (this browser)</b><button class="btn" type="button" id="resetTraffic">Reset</button></div>
     <div class="nums" id="trafficNums"></div>
+    <div class="nums" id="siteNums" style="margin-top:10px"></div>
     <div class="bar-meter" title="Share of GitHub Pages' soft limit of 100 GB per month (for all visitors together)"><i id="meter"></i></div>
     <div class="dim" id="trafficNote"></div>
     <table id="trafficGames"></table>
@@ -22,6 +23,7 @@
   <main id="grid" class="grid"></main>
   <footer id="foot" class="foot"></footer>
 
+  <script src="config.js"></script>
   <script src="traffic.js"></script>
   <script>
     const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
@@ -65,6 +67,18 @@
       };
       show();
       setInterval(show, 4000);
+      const showSite = async () => {
+        const s = await PortalTraffic.site();
+        if (!s) return;
+        document.getElementById('siteNums').innerHTML =
+          `<div class="num"><b>${mb(s.bytes)}</b><span>all visitors this month (Google Sheet)</span></div>` +
+          `<div class="num"><b>${s.loads}</b><span>game loads, all visitors</span></div>` +
+          `<div class="num"><b>${s.visitors}</b><span>visitors this month</span></div>` +
+          `<div class="num"><b>${(s.limitShare * 100).toFixed(3)}%</b><span>of the 100 GB monthly limit</span></div>`;
+        document.getElementById('meter').style.width = Math.min(100, Math.max(s.limitShare * 100, s.bytes ? 0.5 : 0)) + '%';
+      };
+      showSite();
+      setInterval(showSite, 60000);
       document.getElementById('resetTraffic').addEventListener('click', () => { PortalTraffic.reset(); show(); });
     }).catch(() => {
       document.getElementById('grid').outerHTML = '<p class="empty">games.json is missing: run <code>pnpm site</code>.</p>';
