@@ -211,7 +211,8 @@ export class BattleScene extends Phaser.Scene {
           sfx.play("crate");
           break;
         case "booster":
-          sfx.play(e.id === "repair" ? "repair" : "shield");
+          sfx.play(e.id === "repair" ? "repair" : e.id === "mine" ? "pick" : "shield");
+          if (e.id === "airstrike") hud?.toast?.("Airstrike!");
           if (e.id === "repair") this.fx.float(b.player.x, b.player.y - 1.5, "+35", "#7dff8a", 30);
           break;
         case "flip":

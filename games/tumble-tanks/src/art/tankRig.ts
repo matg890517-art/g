@@ -43,6 +43,9 @@ const A = (key: string, o: Partial<TankArt> = {}): TankArt => ({
 export const TANK_ART: Record<string, TankArt> = {
   rookie: A("rookie"),
   bastion: A("bastion", { turretW: 0.52 }),
+  // kit parts recoloured at load time (art.ts TANK_RECOLOURS)
+  sapper: A("sapper", { turretW: 0.5, turretUp: 0.12, barrelThick: 0.55, tread: 0x3a3a1a }),
+  skyhook: A("skyhook", { turretW: 0.5, turretUp: 0.16, hullW: 1.12, tread: 0x2e2450 }),
   scout: A("scout", { turretW: 0.52, turretUp: 0.18 }),
   dasher: A("dasher", { turretW: 0.6, turretUp: 0.2, hullW: 1.1 }),
   brute: A("brute", { turretW: 0.5, turretUp: 0.1, barrelThick: 0.36 }),

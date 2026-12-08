@@ -10,7 +10,7 @@ import { createTerrain, createWall, type Terrain } from "../shared/physics/terra
 import { Rng } from "../shared/rng";
 import { offerCards, takeCard, xpForLevel, type CardDef, type Stacks } from "../shared/cards/offer";
 import { ABILITIES, type AbilityCtx } from "../data/abilities";
-import { BOOSTERS, ENEMIES, PLAYER_TANKS, type EnemyDef, type EnemyKind, type PlayerTankId } from "../data/tanks";
+import { BOOSTERS, ENEMIES, PLAYER_TANKS, type BoosterId, type EnemyDef, type EnemyKind, type PlayerTankId } from "../data/tanks";
 import { groundPoints, WAKE_DIST, type LevelDef } from "../data/levels";
 import { applyAbilities } from "./stats";
 import { Tank, type Team } from "./tank";
@@ -35,6 +35,19 @@ const REBOUND_DMG = 0.6;
 const SKIP_BOUNCE = 0.6; // restitution of a Skip Shell
 const SEEK_RANGE = 22;
 const SECOND_WIND_SHIELD = 2.5;
+// booster numbers (see data/tanks.ts BOOSTERS)
+const TOSS_AT = [5, 9, 13]; // Mine Toss: mines this far ahead (m)
+const TOSS_MAX = 6; // live player mines at once (oldest goes)
+const TOSS_RADIUS = 3;
+const TOSS_DMG = 2; // × the tank's shell damage
+const TOSS_SENSE = 2.4; // an enemy hull this close sets it off (m)
+const STRIKE_RANGE = 32;
+const STRIKE_AT = [-3, -1.5, 0, 1.5, 3]; // bomb x offsets around the target (m)
+const STRIKE_GAP = 0.12; // s between bombs
+const STRIKE_HEIGHT = 16; // m above the ground
+const BOMB_DMG = 1.2; // × the tank's shell damage, direct hit
+const BOMB_SPLASH = 2.4; // m
+const BOMB_SPLASH_DMG = 0.8; // × shell damage at the centre
 
 export type BattleState = "pick" | "play" | "down" | "won" | "lost";
 
@@ -91,6 +104,10 @@ export interface Shell {
   seek: number;
   /** Burn per pulse as a share of dmg (Hot Shell). */
   burn: number;
+  /** Airstrike bombs: blast radius (m) and damage at its centre. */
+  splash: number;
+  splashDmg: number;
+  bomb: boolean;
 }
 
 interface ShellOpts {
@@ -104,6 +121,9 @@ interface ShellOpts {
   rebound?: boolean;
   seek?: number;
   burn?: number;
+  splash?: number;
+  splashDmg?: number;
+  bomb?: boolean;
 }
 
 export interface Enemy {
@@ -130,6 +150,9 @@ export interface Mine {
   /** Slope angle at the mine (radians). */
   angle: number;
   live: boolean;
+  /** Mine Toss mines: only enemies set them off and only enemies are hurt. Level traps have none. */
+  team?: Team;
+  dmg?: number;
 }
 
 export interface Crate {
@@ -160,7 +183,9 @@ export class Battle {
   readonly mines: Mine[] = [];
   readonly events: BattleEvent[] = [];
   readonly input: BattleInput = { move: 0, fire: false, booster: false };
-  readonly boosterId: "repair" | "shield";
+  readonly boosterId: BoosterId;
+  /** Airstrike bombs still to drop: game time and x. */
+  readonly strikes: { at: number; x: number }[] = [];
   readonly boosterCooldown: number;
   readonly god: boolean;
   readonly tankId: PlayerTankId;
@@ -310,6 +335,7 @@ export class Battle {
       this.useBooster();
     }
     if (p.updateFlip(dt, GRAVITY)) this.events.push({ t: "flip", team: "player" });
+    this.dropBombs();
 
     // enemies
     for (const en of this.enemies) if (en.tank.alive) this.think(en, dt);
@@ -347,8 +373,14 @@ export class Battle {
   private checkMines(): void {
     for (const m of this.mines) {
       if (!m.live) continue;
-      const tanks = [this.player, ...this.enemies.filter((e) => e.tank.alive).map((e) => e.tank)];
-      const hit = tanks.some((t) => t.alive && t.wheels.some((w) => Math.hypot(w.getPosition().x - m.x, w.getPosition().y - m.y) < t.spec.wheelR + MINE_TRIGGER));
+      const mine = m.team === "player";
+      const tanks = mine ? this.enemies.filter((e) => e.tank.alive).map((e) => e.tank) : [this.player, ...this.enemies.filter((e) => e.tank.alive).map((e) => e.tank)];
+      const hit = tanks.some(
+        (t) =>
+          t.alive &&
+          (t.wheels.some((w) => Math.hypot(w.getPosition().x - m.x, w.getPosition().y - m.y) < t.spec.wheelR + MINE_TRIGGER) ||
+            (mine && Math.hypot(t.x - m.x, t.y - m.y) < TOSS_SENSE + t.spec.w * 0.3)),
+      );
       if (hit) this.blowMine(m);
     }
   }
@@ -357,20 +389,22 @@ export class Battle {
   blowMine(m: Mine): void {
     if (!m.live) return;
     m.live = false;
+    const mine = m.team === "player";
+    const radius = mine ? TOSS_RADIUS : MINE_RADIUS;
     this.events.push({ t: "mine", x: m.x, y: m.y });
     this.events.push({ t: "boom", x: m.x, y: m.y - 0.3, size: 0.75 });
-    const tanks = [this.player, ...this.enemies.filter((e) => e.tank.alive).map((e) => e.tank)];
+    const tanks = mine ? this.enemies.filter((e) => e.tank.alive).map((e) => e.tank) : [this.player, ...this.enemies.filter((e) => e.tank.alive).map((e) => e.tank)];
     for (const t of tanks) {
       if (!t.alive) continue;
       const c = t.hull.getWorldCenter();
       const d = Math.hypot(c.x - m.x, c.y - m.y);
-      if (d > MINE_RADIUS) continue;
-      const k = 1 - d / MINE_RADIUS;
+      if (d > radius) continue;
+      const k = 1 - d / radius;
       const side = Math.sign(c.x - m.x) || 1;
       t.hull.applyLinearImpulse(new Vec2(side * t.mass * 2.2 * k, -t.mass * 7.5 * k), new Vec2(c.x - side * 0.6, c.y), true);
       const blocked = t.shield > 0 || (t === this.player && this.god);
       if (blocked) this.events.push({ t: "blocked", x: c.x, y: c.y });
-      else if (this.state === "play") this.damage(t, MINE_DMG * (0.5 + 0.5 * k), c.x, c.y);
+      else if (this.state === "play") this.damage(t, (m.dmg ?? MINE_DMG) * (0.5 + 0.5 * k), c.x, c.y);
     }
   }
 
@@ -434,6 +468,9 @@ export class Battle {
       rebound: !!o.rebound,
       seek: o.seek ?? 0,
       burn: o.burn ?? 0,
+      splash: o.splash ?? 0,
+      splashDmg: o.splashDmg ?? 0,
+      bomb: !!o.bomb,
     };
     body.setUserData({ tag: "shell", ref: shell, color: team === "player" ? 0xffd34d : 0xff7a3d, line: 0x332200 } as Tag);
     const isP = team === "player";
@@ -490,6 +527,21 @@ export class Battle {
     }
     if (shell.rebound) this.reboundFrom(shell, tank, pos.x, pos.y);
     this.damage(tank, shell.dmg, pos.x, pos.y);
+    if (shell.splash > 0) this.blast(shell, pos.x, pos.y, tank);
+  }
+
+  /** Airstrike bomb burst: hurts every enemy within the splash radius (not `skip`, already hit). */
+  private blast(shell: Shell, x: number, y: number, skip: Tank | null): void {
+    this.events.push({ t: "boom", x, y, size: 0.6 });
+    for (const en of this.enemies) {
+      const t = en.tank;
+      if (!t.alive || t === skip) continue;
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (d > shell.splash + t.spec.w * 0.3) continue;
+      const k = Math.max(0.3, 1 - d / (shell.splash + t.spec.w * 0.3));
+      if (t.shield > 0) this.events.push({ t: "blocked", x: t.x, y: t.y });
+      else this.damage(t, shell.splashDmg * k, t.x, t.y - t.spec.h * 0.5);
+    }
   }
 
   private onShellGround(shell: Shell, point: { x: number; y: number } | null): void {
@@ -502,7 +554,8 @@ export class Battle {
       return;
     }
     shell.dead = true;
-    this.events.push({ t: "boom", x: pos.x, y: pos.y, size: shell.r });
+    if (shell.splash > 0) this.blast(shell, pos.x, pos.y, null);
+    else this.events.push({ t: "boom", x: pos.x, y: pos.y, size: shell.r });
   }
 
   /** Rebound: a second, weaker shell flies straight at the nearest other enemy. */
@@ -746,11 +799,69 @@ export class Battle {
   useBooster(): boolean {
     if (this.boosterLeft > 0 || this.state !== "play") return false;
     const p = this.player;
-    if (this.boosterId === "repair") p.hp = Math.min(p.maxHp, p.hp + 35);
-    else p.shield = Math.max(p.shield, 4);
+    switch (this.boosterId) {
+      case "repair":
+        p.hp = Math.min(p.maxHp, p.hp + 35);
+        break;
+      case "shield":
+        p.shield = Math.max(p.shield, 4);
+        break;
+      case "mine":
+        this.tossMines();
+        break;
+      case "airstrike":
+        this.callStrike();
+        break;
+    }
     this.boosterLeft = this.boosterCooldown;
     this.events.push({ t: "booster", id: this.boosterId });
     return true;
+  }
+
+  /** Mine Toss: 3 mines on the ground ahead of the tank that only enemies set off. */
+  private tossMines(): void {
+    const p = this.player;
+    for (const ahead of TOSS_AT) {
+      const x = Math.min(this.level.length - 2, p.x + ahead);
+      if (this.mines.some((m) => m.live && Math.abs(m.x - x) < 1.5)) continue;
+      this.mines.push({ x, y: this.terrain.yAt(x), angle: this.terrain.slopeAt(x), live: true, team: "player", dmg: p.spec.dmg * TOSS_DMG });
+    }
+    const mine = this.mines.filter((m) => m.live && m.team === "player");
+    for (let i = 0; i < mine.length - TOSS_MAX; i++) mine[i].live = false;
+  }
+
+  /** Airstrike: bombs fall around the nearest enemy ahead (or 15 m ahead when none is near). */
+  private callStrike(): void {
+    const p = this.player;
+    let tx = Math.min(this.level.length - 3, p.x + 15);
+    let bd = STRIKE_RANGE;
+    for (const en of this.enemies) {
+      const d = en.tank.x - p.x;
+      if (en.tank.alive && d > -2 && d < bd) {
+        bd = d;
+        tx = en.tank.x;
+      }
+    }
+    STRIKE_AT.forEach((dx, i) => this.strikes.push({ at: this.time + 0.35 + i * STRIKE_GAP, x: Math.max(1, Math.min(this.level.length - 1, tx + dx)) }));
+  }
+
+  private dropBombs(): void {
+    const p = this.player;
+    for (let i = this.strikes.length - 1; i >= 0; i--) {
+      const st = this.strikes[i];
+      if (st.at > this.time) continue;
+      this.strikes.splice(i, 1);
+      const y = this.terrain.yAt(st.x) - STRIKE_HEIGHT;
+      this.makeShell("player", st.x, y, 0.4, 9, {
+        dmg: p.spec.dmg * BOMB_DMG,
+        r: 0.24,
+        big: true,
+        gravity: 1,
+        splash: BOMB_SPLASH,
+        splashDmg: p.spec.dmg * BOMB_SPLASH_DMG,
+        bomb: true,
+      });
+    }
   }
 
   private playerDown(): void {

@@ -126,8 +126,9 @@ export class BattleView {
         const a = Math.PI + (i / 12) * Math.PI;
         dome.push(P((Math.cos(a) * w) / 2, Math.sin(a) * h));
       }
+      const ours = m.team === "player"; // Mine Toss: olive with a green light
       g.fillStyle(0x1a2240, 1).fillPoints(dome.map((p) => ({ x: p.x + (p.x - x) * 0.08, y: p.y + (p.y - y) * 0.12 + 1 })), true);
-      g.fillStyle(this.night ? 0x3a3f5a : 0x4d5574, 1).fillPoints(dome, true);
+      g.fillStyle(ours ? (this.night ? 0x4f5f22 : 0x6f8a2e) : this.night ? 0x3a3f5a : 0x4d5574, 1).fillPoints(dome, true);
       const hi = P(-w * 0.18, -h * 0.62);
       g.fillStyle(0xffffff, 0.28).fillEllipse(hi.x, hi.y, w * 0.28, h * 0.22);
       for (const sx of [-0.32, 0.32]) {
@@ -137,8 +138,8 @@ export class BattleView {
       }
       const l = P(0, -h * 0.98);
       g.fillStyle(0x1a2240, 1).fillCircle(l.x, l.y, 5.5);
-      g.fillStyle(blink ? 0xff3a2a : 0x6a1a14, 1).fillCircle(l.x, l.y, 3.8);
-      if (blink) g.fillStyle(0xff6a4a, 0.35).fillCircle(l.x, l.y, 9);
+      g.fillStyle(ours ? (blink ? 0x5aff6a : 0x1a6a24) : blink ? 0xff3a2a : 0x6a1a14, 1).fillCircle(l.x, l.y, 3.8);
+      if (blink) g.fillStyle(ours ? 0x8aff9a : 0xff6a4a, 0.35).fillCircle(l.x, l.y, 9);
     }
   }
 

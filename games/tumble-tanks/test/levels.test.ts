@@ -7,6 +7,7 @@ import { playLevel } from "../src/core/headless";
 import { Battle } from "../src/core/battle";
 import { LEVELS } from "../src/data/levels";
 import { ABILITIES } from "../src/data/abilities";
+import { PLAYER_TANKS } from "../src/data/tanks";
 import { Vec2 } from "planck";
 
 const SEEDS = [1, 2, 3];
@@ -22,9 +23,8 @@ describe("every level can be finished (autoplay + god, 120 s game time)", () => 
       });
     }
   }
-  it("both player tanks finish level 10 (boss)", () => {
-    expect(playLevel(10, { seed: 1, god: true, tank: "bastion" }).won).toBe(true);
-    expect(playLevel(10, { seed: 1, god: true, tank: "rookie" }).won).toBe(true);
+  it("all 4 player tanks finish level 10 (boss)", () => {
+    for (const tank of ["rookie", "bastion", "sapper", "skyhook"] as const) expect(playLevel(10, { seed: 1, god: true, tank }).won, tank).toBe(true);
   });
 });
 
@@ -389,3 +389,65 @@ describe("abilities added in 0.4.0", () => {
 function playLevelWithPick(n: number, id: string) {
   return playLevel(n, { seed: 1, god: true, pick: id });
 }
+
+describe("tanks added in 0.5.0", () => {
+  const moveTo = (t: Battle["player"], x: number) => {
+    const dx = x - t.x;
+    t.hull.setTransform(new Vec2(x, t.y), t.hull.getAngle());
+    t.wheels.forEach((w) => w.setTransform(new Vec2(w.getPosition().x + dx, w.getPosition().y), 0));
+  };
+
+  it("4 player tanks, each with its own booster", () => {
+    expect(PLAYER_TANKS.map((t) => t.id)).toEqual(["rookie", "bastion", "sapper", "skyhook"]);
+    expect(new Set(PLAYER_TANKS.map((t) => t.booster)).size).toBe(4);
+    expect(PLAYER_TANKS.filter((t) => t.price === 0).length).toBe(1);
+  });
+
+  it("Sapper: Mine Toss lays 3 mines ahead; the player rolls over them, an enemy sets one off", () => {
+    const b = new Battle({ level: LEVELS[0], tank: "sapper", seed: 7 });
+    b.choose(0);
+    run(b, 0.7);
+    const traps = b.mines.length;
+    expect(b.useBooster()).toBe(true);
+    const ours = b.mines.slice(traps);
+    expect(ours.length).toBe(3);
+    expect(ours.every((m) => m.team === "player" && m.x > b.player.x)).toBe(true);
+    expect(b.useBooster()).toBe(false); // cooldown
+    // the player drives over its own mines: nothing happens
+    const hp0 = b.player.hp;
+    moveTo(b.player, ours[0].x);
+    run(b, 0.3);
+    expect(ours[0].live).toBe(true);
+    expect(b.player.hp).toBe(hp0);
+    // an enemy comes close: it goes off and only the enemy is hurt
+    const en = b.enemies[0].tank;
+    moveTo(b.player, 3);
+    moveTo(en, ours[2].x + 0.5);
+    const e0 = en.hp;
+    run(b, 0.2);
+    expect(ours[2].live).toBe(false);
+    expect(en.hp).toBeLessThan(e0);
+  });
+
+  it("Skyhook: Airstrike drops 5 bombs on the nearest enemy ahead", () => {
+    const b = new Battle({ level: LEVELS[0], tank: "skyhook", seed: 7 });
+    b.choose(0);
+    const en = b.enemies[0].tank;
+    const e0 = en.hp;
+    expect(b.useBooster()).toBe(true);
+    expect(b.strikes.length).toBe(5);
+    let bombs = 0;
+    for (let i = 0; i < 60 * 3; i++) {
+      b.step();
+      bombs = Math.max(bombs, b.shells.filter((s) => s.bomb).length);
+    }
+    expect(bombs).toBeGreaterThan(0);
+    expect(b.strikes.length).toBe(0);
+    expect(en.alive ? en.hp : 0).toBeLessThan(e0);
+  });
+
+  it("a tank costs coins in the garage", () => {
+    expect(PLAYER_TANKS.find((t) => t.id === "sapper")!.price).toBeGreaterThan(PLAYER_TANKS.find((t) => t.id === "bastion")!.price);
+    expect(PLAYER_TANKS.find((t) => t.id === "skyhook")!.price).toBeGreaterThan(PLAYER_TANKS.find((t) => t.id === "sapper")!.price);
+  });
+});

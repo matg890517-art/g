@@ -38,8 +38,8 @@ export interface TankSpec {
   trim: number;
 }
 
-export type PlayerTankId = "rookie" | "bastion";
-export type BoosterId = "repair" | "shield";
+export type PlayerTankId = "rookie" | "bastion" | "sapper" | "skyhook";
+export type BoosterId = "repair" | "shield" | "mine" | "airstrike";
 
 export interface PlayerTankDef {
   id: PlayerTankId;
@@ -95,6 +95,24 @@ export const PLAYER_TANKS: PlayerTankDef[] = [
     spec: { ...base, w: 3.3, h: 1.05, wheelR: 0.46, wheelX: [-1.2, 0, 1.2], density: 2.0, speed: 5.4, torque: 52, hp: 140, dmg: 24, reload: 0.95, recoil: 5.5, color: 0x3d6fa8, trim: 0x1f3a5c },
     bars: { armor: 4, damage: 3, speed: 2 },
   },
+  {
+    id: "sapper",
+    name: "Sapper",
+    blurb: "Lays mines ahead. Heavy, high shells.",
+    price: 350,
+    booster: "mine",
+    spec: { ...base, w: 3.2, h: 1.0, wheelR: 0.44, wheelX: [-1.15, 0, 1.15], density: 1.8, speed: 5.9, torque: 44, hp: 120, dmg: 23, reload: 0.9, shellSpeed: 25, shellR: 0.2, shellGravity: 0.45, elevationDeg: 5, recoil: 5, color: 0x8a8a2a, trim: 0x46461a },
+    bars: { armor: 3, damage: 3, speed: 3 },
+  },
+  {
+    id: "skyhook",
+    name: "Skyhook",
+    blurb: "Fast and light. Calls in an airstrike.",
+    price: 600,
+    booster: "airstrike",
+    spec: { ...base, w: 2.9, h: 0.82, wheelR: 0.4, wheelX: [-1.0, 1.0], density: 1.4, speed: 7.4, torque: 34, hp: 95, dmg: 18, reload: 0.6, shellSpeed: 29, recoil: 3.5, color: 0x7a48cc, trim: 0x3e2470 },
+    bars: { armor: 2, damage: 2, speed: 5 },
+  },
 ];
 
 export interface BoosterDef {
@@ -108,6 +126,8 @@ export interface BoosterDef {
 export const BOOSTERS: Record<BoosterId, BoosterDef> = {
   repair: { id: "repair", name: "Repair Kit", text: "Repairs 35 health", cooldown: 14, icon: "✚" },
   shield: { id: "shield", name: "Force Shield", text: "Blocks all shells for 4 s", cooldown: 16, icon: "◯" },
+  mine: { id: "mine", name: "Mine Toss", text: "3 mines ahead that only enemies set off", cooldown: 12, icon: "◒" },
+  airstrike: { id: "airstrike", name: "Airstrike", text: "5 bombs on the nearest enemy", cooldown: 18, icon: "✈" },
 };
 
 export type EnemyKind = "scout" | "dasher" | "brute" | "lobber" | "boss_tusk" | "boss_magma";

@@ -4,6 +4,13 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.5.0 — 8 Dec 2026 (4 player tanks)
+The doc's mine tank and drone tank, under our names (CHOICES.md 37–39):
+- **Sapper** — 350 Coins, 120 HP, 23 damage, heavier high shells. **Mine Toss** (every 12 s): 3 mines 5, 9 and 13 m ahead; only enemies set them off (wheel on it, or hull within 2.4 m) and only enemies are hurt: 2 × shell damage within 3 m, plus the upward throw. At most 6 live.
+- **Skyhook** — 600 Coins, 95 HP, 18 damage, reload 0.6 s, fastest. **Airstrike** (every 18 s): 5 bombs 0.12 s apart around the nearest enemy ahead within 32 m (else 15 m ahead); 1.2 × shell damage direct, 0.8 × in 2.4 m.
+- Art: kit parts recoloured when the game loads (`art.ts` TANK_RECOLOURS): Sapper = Brute hull, Bastion turret, Lobber barrel in olive; Skyhook = Dasher hull, Rookie turret, Scout barrel in violet. Both keep a star turret (enemies have the X). ChatGPT art can replace them (CHATGPT_PROMPTS.md prompt 4).
+- 74 tests (all 4 tanks beat the level-10 boss).
+
 ## 0.4.0 — 8 Dec 2026 (16 abilities)
 Requirements doc's 16 abilities, with our names and numbers (CHOICES.md 34–36):
 - **Needle Shell** (Small Bullet): shells 35% faster with 45% less drop, 15% less damage.
