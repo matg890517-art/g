@@ -24,7 +24,7 @@ v0.3.0 adds what we learned from the original's play-study pack: land mines in e
 pnpm install
 pnpm dev           # http://localhost:5173  (also on your LAN: the address Vite prints)
 pnpm test          # plays every level headless + rules and save tests
-pnpm build         # dist/ + release/tumble-tanks-<version>-darehop.zip and -test.zip
+pnpm build         # dist/ + release/tumble-tanks-<version>-darehop.zip
 pnpm check         # DareHop's 6 build checks on the release zip
 pnpm sim           # balance table: every level × 3 seeds (add god=0 for real damage)
 ```
@@ -75,7 +75,7 @@ The same values are in `darehop.json` (used by `pnpm check`).
 
 ## Testing levels and rounds
 
-Run locally with `pnpm install` then `pnpm dev` (or `pnpm dev tumble-tanks` from the repo root), open **http://localhost:5173**. The same switches work on the playable test link (`release/tumble-tanks-<version>-test.zip`, unzip and serve, or any static host). On DareHop for real players they are ignored.
+Run locally with `pnpm install` then `pnpm dev` (or `pnpm dev tumble-tanks` from the repo root), open **http://localhost:5173**. The same switches work on the test site (https://matg890517-art.github.io/g/play.html?g=tumble-tanks). On DareHop for real players they are ignored.
 
 | Switch | Does | Try |
 |---|---|---|

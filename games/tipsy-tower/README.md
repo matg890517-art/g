@@ -15,13 +15,14 @@ pnpm test          # rules + plays every level / round
 pnpm release       # build + test + zips in release/ + DareHop's 6 checks
 ```
 
-`release/` gets three zips:
+`release/` gets two zips:
 
 | File | What it is |
 |---|---|
 | `tipsy-tower-0.9.0-darehop.zip` | Upload this to DareHop (index.html at the root) |
-| `tipsy-tower-0.9.0-testlink.zip` | Same build without the SDK line: unzip on any static host for the playable test link (saves stay in that browser) |
 | `tipsy-tower-0.9.0-source.zip` | This source, without node_modules |
+
+To playtest, use the test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
 ## DareHop New game form
 
@@ -57,7 +58,7 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 
 ## Testing levels and rounds
 
-Run `npm install` then `npm run dev`, open http://localhost:5173. Switches can be combined. They also work on the test link and in DareHop's preview, and are ignored for real players on DareHop, so a real save never changes.
+Run `npm install` then `npm run dev`, open http://localhost:5173. Switches can be combined. They also work on the test site and in DareHop's preview, and are ignored for real players on DareHop, so a real save never changes.
 
 | Switch | Does | Try it |
 |---|---|---|

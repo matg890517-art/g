@@ -3,10 +3,9 @@
  *  1. Phaser fixes in dist (window.top → window, outside URLs removed, new Function dropped).
  *  2. Scan dist for http(s):// left over.
  *  3. Zip dist as release/puffling-pop-<v>-darehop.zip and run DareHop's 6 build checks on it.
- *  4. Make the playable test link build (same build without the SDK line) and its zip.
- *  5. Zip the source.
+ *  4. Zip the source.
  */
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, rmSync, cpSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { runBuildChecks } from "./darehop/checks";
@@ -63,15 +62,7 @@ const passed = res.results.filter((r) => r.status === "pass").length;
 console.log(`DareHop checks: ${passed}/6 pass${res.passed ? "" : " — FAILED"}`);
 if (!res.passed) process.exit(1);
 
-// 4. Test link build: no SDK line, so it runs anywhere with the local fallback.
-const tl = join(root, "dist-testlink");
-rmSync(tl, { recursive: true, force: true });
-cpSync(dist, tl, { recursive: true });
-const idx = join(tl, "index.html");
-writeFileSync(idx, readFileSync(idx, "utf8").replace(/\s*<script src="\/__darehop\/sdk\.js"><\/script>/, ""));
-writeFileSync(join(out, `${name}-testlink.zip`), zipDir(tl));
-
-// 5. Source zip.
+// 4. Source zip.
 const skip = /^(node_modules|dist|dist-pages|dist-testlink|dist-artifact|release)(\/|$)|\.DS_Store$/;
 const src: Record<string, Uint8Array> = {};
 for (const f of walk(root)) {
@@ -80,5 +71,5 @@ for (const f of walk(root)) {
 }
 writeFileSync(join(out, `${name}-source.zip`), zipSync(src, { level: 9 }));
 const kb = (f: string) => Math.round(statSync(join(out, f)).size / 1024);
-console.log(`release/: ${name}-darehop.zip (${kb(`${name}-darehop.zip`)} KB), ${name}-testlink.zip, ${name}-source.zip (${kb(`${name}-source.zip`)} KB)`);
+console.log(`release/: ${name}-darehop.zip (${kb(`${name}-darehop.zip`)} KB), ${name}-source.zip (${kb(`${name}-source.zip`)} KB)`);
 void strToU8; void existsSync;

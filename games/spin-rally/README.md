@@ -19,7 +19,7 @@ pnpm release spin-rally      # tests → DareHop build → release/spin-rally-<v
 pnpm site                    # test portal with every game (play.html?g=spin-rally)
 ```
 
-Inside this folder: `pnpm test` (rules + every level played by autoplay), `pnpm build` (DareHop build to dist/, scan, and dist-test/ without the SDK line), `pnpm build:pages` (test-site build to dist-pages/ with the SDK as ./__darehop/sdk.js), `pnpm zip`, `pnpm check`.
+Inside this folder: `pnpm test` (rules + every level played by autoplay), `pnpm build` (DareHop build to dist/ and scan), `pnpm build:pages` (test-site build to dist-pages/ with the SDK as ./__darehop/sdk.js), `pnpm zip`, `pnpm check`.
 
 ## DareHop New game form
 
@@ -64,7 +64,7 @@ Inside this folder: `pnpm test` (rules + every level played by autoplay), `pnpm 
 
 ## Testing levels and rounds
 
-Run `pnpm dev spin-rally` and open the printed address, or the test site (`…/play.html?g=spin-rally`), or the playable test link (the `-test.zip` build). The switches below work there and in DareHop's preview; **for real players on DareHop they are ignored**, so a real save never changes.
+Run `pnpm dev spin-rally` and open the printed address, or the test site (`…/play.html?g=spin-rally`). The switches below work there and in DareHop's preview; **for real players on DareHop they are ignored**, so a real save never changes.
 
 | Switch | What it does | Example |
 |---|---|---|
@@ -76,7 +76,7 @@ Run `pnpm dev spin-rally` and open the printed address, or the test site (`…/p
 | `?seed=N` | the same CPU and the same random shots every time | http://localhost:5173/?level=7&seed=42&autoplay |
 | `?bg=flat` | lighter graphics for slow computers (pixel ratio 1, no shadows, no antialias) | http://localhost:5173/?bg=flat |
 
-Combine them: `http://localhost:5173/?unlock&level=12&autoplay&speed=4`. Where a page can't take a query (the hosted test link), use the hash form with dashes: `#level-12-autoplay-speed-4`, `#classic-hard-games-3-autoplay`, `#unlock`, `#seed-42-flat` (reload after changing it).
+Combine them: `http://localhost:5173/?unlock&level=12&autoplay&speed=4`. Where a page can't take a query, use the hash form with dashes: `#level-12-autoplay-speed-4`, `#classic-hard-games-3-autoplay`, `#unlock`, `#seed-42-flat` (reload after changing it).
 
 **Console helper** (browser console, `window.__pong`):
 

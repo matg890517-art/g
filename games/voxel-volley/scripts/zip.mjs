@@ -1,4 +1,4 @@
-// Makes release/<name>-<version>-darehop.zip (index.html at the root), the test-link zip and the source zip.
+// Makes release/<name>-<version>-darehop.zip (index.html at the root) and the source zip.
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { zipSync } from "fflate";
@@ -19,6 +19,5 @@ const zipDir = (dir, file, prefix = "", skip) => {
   console.log(`${out}/${file} · ${Object.keys(entries).length} files`);
 };
 zipDir("dist", `${pkg.name}-${pkg.version}-darehop.zip`);
-zipDir("dist-test", `${pkg.name}-${pkg.version}-test-link.zip`);
 const skipSrc = (p) => /(^|\/)(node_modules|dist|dist-test|release|\.git|test-results|shots)(\/|$)/.test(p);
 zipDir(".", `${pkg.name}-${pkg.version}-source.zip`, `${pkg.name}/`, skipSrc);

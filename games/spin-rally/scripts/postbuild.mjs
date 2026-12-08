@@ -1,5 +1,5 @@
-// After vite build: scan dist for anything DareHop's checks refuse, then make dist-test (same build, no SDK line).
-import { cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+// After vite build: scan dist for anything DareHop's checks refuse.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const files = [];
@@ -20,7 +20,3 @@ if (!html.includes('<script src="/__darehop/sdk.js"></script>')) bad.push('dist/
 if (bad.length) { console.error('postbuild: blocked\n' + bad.join('\n')); process.exit(1); }
 const total = files.reduce((s, f) => s + statSync(f).size, 0);
 console.log(`postbuild: ${files.length} files, ${(total / 1024 / 1024).toFixed(2)} MB, no outside URLs or forbidden code`);
-rmSync('dist-test', { recursive: true, force: true });
-cpSync('dist', 'dist-test', { recursive: true });
-writeFileSync('dist-test/index.html', html.replace(/\s*<script src="\/__darehop\/sdk.js"><\/script>/, '').replace(/ crossorigin/g, ''));
-console.log('postbuild: dist-test/ written (playable test link build, no SDK line)');
