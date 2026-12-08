@@ -265,6 +265,8 @@ export class HomeView {
     if (this.tank) {
       this.tank.root.rotation.y = this.t * 0.45;
       this.tank.turret.rotation.y = Math.sin(this.t * 0.8) * 0.5;
+      // Tracks crawl slowly while it turns on the stand; idle engine rumble and antenna.
+      this.tank.animate(dt, 0.5);
       this.tank.root.position.y = this.mode === "home" ? Math.sin(this.t * 1.6) * 0.05 : 0.2;
     }
     this.island.position.y = Math.sin(this.t * 0.9) * 0.15;

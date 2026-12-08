@@ -116,3 +116,12 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - Health cards are the glossy green / red wide button art (design A), not the v3 navy cards; both bars are green as in the design.
 - HUD bottom is one CSS grid of 8 controls, placed per orientation as in the design (landscape: fuel over drive, angle in the middle, Hint / Rocket / Cluster over FIRE; portrait: fuel + Hint, drive + Rocket + Cluster, angle, FIRE).
 - Tank pictures are cropped and scaled by the same tool (same sizes as before), so the Python tool is gone.
+
+## World, tanks and blasts (0.19.0, owner: "look at the default game … learn from them. update atmosphere and tank models (keep roblox) … one shot and block")
+- Studied the Tank Fury reference pack (scene, terrain, water, debris, tank model, suspension, driving effects) for approaches only; every shape, number and colour here is our own and nothing from the pack ships.
+- One 0.5-unit grid for ground and walls instead of 1-unit ground: craters read round, and the same cells can fly as debris. Cost: 8× more cells (about 175k bytes per battle) and a face mesh instead of one cube per cell to keep the triangle count down.
+- Debris uses the real removed cells (sampled to 70) so chunks match the crater; the old random debris is cut to a few bits.
+- The sky is a dome in world space, not a screen gradient, so the horizon always meets the fog.
+- The landscape is static (built once, about 60 ms); only the road is destructible, as before.
+- The tank keeps the owner's reference look and colours; only the detail, the moving tracks and the springs are new. Tracks and wheels stay level with the ground; only the hull and turret pitch.
+- `art/3d` GLBs are still the 0.15.0 shapes (not used by the game).

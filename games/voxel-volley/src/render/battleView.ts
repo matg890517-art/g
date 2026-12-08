@@ -5,7 +5,6 @@
 import {
   AmbientLight,
   BoxGeometry,
-  CanvasTexture,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -17,8 +16,6 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   Object3D,
-  PlaneGeometry,
-  SRGBColorSpace,
   Vector3,
   Fog,
   type BufferGeometry,
@@ -27,15 +24,18 @@ import {
 import type { Battle, BattleEvent, Tank } from "../core/battle";
 import { DEG } from "../core/ballistics";
 import { TANK_HEIGHT } from "../core/constants";
-import { BASE_TOP, HALF_WIDTH, Mat } from "../core/terrain";
-import { Rng } from "../core/rng";
+import { BASE_TOP, CELL, HALF_WIDTH, Mat } from "../core/terrain";
 import { CameraRig } from "./cameraRig";
 import { Effects } from "./effects";
 import type { Engine } from "./engine";
 import { BOSS_COLORS, DUMMY_COLORS, ENEMY_COLORS, SKINS, THEMES, type Theme } from "./palette";
 import { buildTank, type TankView } from "./tankModel";
+import { World } from "./world";
+import { blockTexture, Face, hash3, meshVoxels, noise2 } from "./voxelMesh";
 
 const DOTS = 160;
+/** Road slices along z (in cells) rebuilt separately after a blast. */
+const CHUNK = 16;
 
 export interface ViewEvents {
   onDamage?: (side: string, amount: number, screen: { x: number; y: number } | null, direct: boolean) => void;
@@ -47,16 +47,16 @@ export class BattleView {
   readonly effects: Effects;
   private root = new Group();
   private disposables: { dispose(): void }[] = [];
-  private terrainMesh!: InstancedMesh;
-  private wallMesh!: InstancedMesh;
-  private terrainVersion = -1;
-  private wallVersion = -1;
+  private world: World;
+  private chunks: (Mesh | null)[] = [];
+  private terrainMat!: MeshLambertMaterial;
+  private col2 = new Color();
+  private scorch: { x: number; y: number; z: number; r: number }[] = [];
   private tankViews = new Map<number, TankView>();
   private propViews = new Map<number, Group>();
   private shellMeshes: Mesh[] = [];
   private dots: InstancedMesh;
   private lastDots: InstancedMesh;
-  private tmp = new Object3D();
   private col = new Color();
   private lastImpact = new Vector3();
   private sun: DirectionalLight;
@@ -72,22 +72,13 @@ export class BattleView {
     scene.add(this.root);
     this.rig = new CameraRig(engine.camera);
     this.effects = new Effects(scene);
+    this.effects.ground = (x, z) => battle.terrain.groundAt(x, z);
 
-    // Sky gradient and fog.
-    const c = document.createElement("canvas");
-    c.width = 2;
-    c.height = 256;
-    const g = c.getContext("2d")!;
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, "#" + t.skyTop.toString(16).padStart(6, "0"));
-    grad.addColorStop(1, "#" + t.skyBottom.toString(16).padStart(6, "0"));
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 2, 256);
-    const sky = new CanvasTexture(c);
-    sky.colorSpace = SRGBColorSpace;
-    scene.background = sky;
-    this.disposables.push(sky);
-    scene.fog = new Fog(t.fog, 70, 190);
+    // Sky dome, clouds, landscape, sea and scenery; fog blends it all into the horizon.
+    this.world = new World(t, { zMin: battle.terrain.zMin, zMax: battle.terrain.zMax, seed: battle.mission.n * 977 + 3, flat: engine.opts.flat });
+    this.root.add(this.world.root);
+    scene.background = new Color(t.fog);
+    scene.fog = new Fog(t.fog, 70, 280);
 
     // Lights: hemisphere + one sun with shadows over the road.
     const hemi = new HemisphereLight(t.hemiSky, t.hemiGround, 1.4);
@@ -109,8 +100,6 @@ export class BattleView {
     this.sun.shadow.bias = -0.0008;
     this.root.add(this.sun, this.sun.target);
 
-    this.buildGround();
-    this.buildScenery();
     this.buildTerrainMeshes();
     for (const tk of battle.tanks) this.addTank(tk, skinId);
     this.skinId = skinId;
@@ -173,203 +162,121 @@ export class BattleView {
     return g;
   }
 
-  private buildGround() {
-    const t = this.theme;
-    const tr = this.battle.terrain;
-    const plane = this.geo(new PlaneGeometry(1, 1));
-    plane.rotateX(-Math.PI / 2);
-    const m = this.mat(t.outer);
-    const far = 260;
-    const parts: [number, number, number, number][] = [
-      // x0, x1, z0, z1
-      [-far, -HALF_WIDTH, -far, far],
-      [HALF_WIDTH, far, -far, far],
-      [-HALF_WIDTH, HALF_WIDTH, -far, tr.zMin],
-      [-HALF_WIDTH, HALF_WIDTH, tr.zMax, far],
-    ];
-    for (const [x0, x1, z0, z1] of parts) {
-      const mesh = new Mesh(plane, m);
-      mesh.scale.set(x1 - x0, 1, z1 - z0);
-      mesh.position.set((x0 + x1) / 2, BASE_TOP, (z0 + z1) / 2);
-      mesh.receiveShadow = true;
-      this.root.add(mesh);
-    }
-  }
-
-  private buildScenery() {
-    const t = this.theme;
-    const D = this.battle.mission.distance;
-    const rng = new Rng(this.battle.mission.n * 977 + 3);
-    const box = this.geo(new BoxGeometry(1, 1, 1));
-    // Distant mountains: big blocks faded by fog.
-    const mount = new InstancedMesh(box, this.mat(t.mountain), 26);
-    for (let i = 0; i < 26; i++) {
-      const side = i % 2 ? 1 : -1;
-      const z = -40 + (i / 26) * (D + 140);
-      const x = side * rng.range(70, 120);
-      const h = rng.range(14, 40);
-      this.tmp.position.set(x, BASE_TOP + h / 2 - 2, z);
-      this.tmp.rotation.set(0, rng.range(0, 1.5), 0);
-      this.tmp.scale.set(rng.range(18, 34), h, rng.range(18, 34));
-      this.tmp.updateMatrix();
-      mount.setMatrixAt(i, this.tmp.matrix);
-    }
-    this.root.add(mount);
-    this.disposables.push(mount);
-
-    // Trees / pillars / pines / stumps along both sides of the road.
-    const N = 70;
-    const trunk = new InstancedMesh(box, this.mat(t.trunk), N);
-    const crown = new InstancedMesh(box, this.mat(0xffffff), N * 5);
-    crown.setColorAt(0, this.col.setHex(t.crown));
-    let ci = 0;
-    for (let i = 0; i < N; i++) {
-      const side = i % 2 ? 1 : -1;
-      const x = side * rng.range(10.5, 40);
-      const z = rng.range(-30, D + 40);
-      const s = rng.range(0.8, 1.4);
-      let th = 1.6 * s;
-      let tw = 0.5 * s;
-      const cactus = t.scenery === "pillars" && !!t.cacti && rng.chance(0.45);
-      if (t.scenery === "pillars" && !cactus) {
-        th = rng.range(3, 9);
-        tw = rng.range(1.6, 3.2);
-      }
-      if (cactus) {
-        // Green voxel cactus: trunk and two arms (drawn with the crown mesh), close to the road.
-        const cx = side * rng.range(9.5, 18);
-        const h = rng.range(1.8, 3);
-        const parts: [number, number, number, number, number, number][] = [
-          [0, h / 2, 0, 0.6, h, 0.6],
-          [-0.55, h * 0.55, 0, 0.5, 0.4, 0.4],
-          [-0.8, h * 0.75, 0, 0.4, 0.8, 0.4],
-          [0.55, h * 0.4, 0, 0.5, 0.4, 0.4],
-          [0.8, h * 0.6, 0, 0.4, 0.7, 0.4],
-        ];
-        for (const [px, py, pz, sx, sy, sz] of parts) {
-          this.tmp.position.set(cx + px, BASE_TOP + py, z + pz);
-          this.tmp.rotation.set(0, 0, 0);
-          this.tmp.scale.set(sx, sy, sz);
-          this.tmp.updateMatrix();
-          crown.setMatrixAt(ci, this.tmp.matrix);
-          crown.setColorAt(ci++, this.col.setHex(py > h * 0.5 ? 0x87d042 : 0x68a133));
-        }
-        this.tmp.scale.set(0, 0, 0);
-        this.tmp.updateMatrix();
-        trunk.setMatrixAt(i, this.tmp.matrix);
-        continue;
-      }
-      if (t.scenery === "stumps") th = rng.range(1, 3.2) * s;
-      this.tmp.position.set(x, BASE_TOP + th / 2, z);
-      this.tmp.rotation.set(0, rng.range(0, 1.5), 0);
-      this.tmp.scale.set(tw, th, tw);
-      this.tmp.updateMatrix();
-      trunk.setMatrixAt(i, this.tmp.matrix);
-      if (t.scenery === "pillars") {
-        // Stepped rock: a lighter ledge and cap on top of the pillar.
-        const ry = this.tmp.rotation.y;
-        for (const [k, f] of [[0, 1.12], [1, 0.72]] as const) {
-          this.tmp.position.set(x, BASE_TOP + th + (k ? 0.9 : -th * 0.35), z);
-          this.tmp.rotation.set(0, ry, 0);
-          this.tmp.scale.set(tw * f, k ? 1.4 : th * 0.3, tw * f);
-          this.tmp.updateMatrix();
-          crown.setMatrixAt(ci, this.tmp.matrix);
-          crown.setColorAt(ci++, this.col.setHex(k ? t.crownAlt : t.crown));
-        }
-      }
-      if (t.scenery === "trees") {
-        const w = rng.range(1.8, 2.6) * s;
-        this.tmp.position.set(x, BASE_TOP + th + w / 2 - 0.2, z);
-        this.tmp.scale.set(w, w, w);
-        this.tmp.updateMatrix();
-        crown.setMatrixAt(ci, this.tmp.matrix);
-        crown.setColorAt(ci++, this.col.setHex(rng.chance(0.5) ? t.crown : t.crownAlt));
-      } else if (t.scenery === "pines") {
-        for (let k = 0; k < 2; k++) {
-          const w = (2.2 - k * 0.9) * s;
-          this.tmp.position.set(x, BASE_TOP + th + k * 1.1 * s + 0.4, z);
-          this.tmp.scale.set(w, 1.1 * s, w);
-          this.tmp.updateMatrix();
-          crown.setMatrixAt(ci, this.tmp.matrix);
-          crown.setColorAt(ci++, this.col.setHex(k ? t.crownAlt : t.crown));
-        }
-      } else if (t.scenery === "stumps" && rng.chance(0.4)) {
-        // Glowing ember blocks.
-        this.tmp.position.set(x + 0.8, BASE_TOP + 0.2, z);
-        this.tmp.scale.set(0.9, 0.4, 0.9);
-        this.tmp.updateMatrix();
-        crown.setMatrixAt(ci, this.tmp.matrix);
-        crown.setColorAt(ci++, this.col.setHex(rng.chance(0.5) ? t.crown : t.crownAlt));
-      }
-    }
-    crown.count = ci;
-    trunk.castShadow = true;
-    crown.castShadow = true;
-    if (t.glow) (crown.material as MeshLambertMaterial).emissive.setHex(t.glow);
-    this.root.add(trunk, crown);
-    this.disposables.push(trunk, crown);
-  }
-
   private buildTerrainMeshes() {
     const tr = this.battle.terrain;
-    const box = this.geo(new BoxGeometry(1, 1, 1));
-    const m = this.mat(0xffffff);
-    this.terrainMesh = new InstancedMesh(box, m, tr.nx * tr.nz * tr.ny);
-    this.terrainMesh.receiveShadow = true;
-    this.terrainMesh.castShadow = true;
-    this.terrainMesh.setColorAt(0, this.col);
-    this.root.add(this.terrainMesh);
-    const wbox = this.geo(new BoxGeometry(0.5, 0.5, 0.5));
-    let wallCount = 0;
-    tr.forEachWall(() => wallCount++);
-    this.wallMesh = new InstancedMesh(wbox, this.mat(0xffffff), Math.max(1, wallCount));
-    this.wallMesh.castShadow = true;
-    this.wallMesh.receiveShadow = true;
-    this.wallMesh.setColorAt(0, this.col);
-    this.root.add(this.wallMesh);
-    this.disposables.push(this.terrainMesh, this.wallMesh);
+    this.terrainMat = new MeshLambertMaterial({ vertexColors: true, map: blockTexture(0.45) });
+    this.disposables.push(this.terrainMat);
+    this.chunks = new Array(Math.ceil(tr.nz / CHUNK)).fill(null);
     this.syncTerrain();
   }
 
+  /** Ground and walls as one grid; outside the road, ground continues flat at BASE_TOP. */
+  private grid = {
+    at: (i: number, j: number, k: number): number => {
+      const tr = this.battle.terrain;
+      if (j < 0) return Mat.Rock;
+      if (i < 0 || i >= tr.nx || k < 0 || k >= tr.nz) return j < BASE_TOP / CELL ? Mat.Dirt : 0;
+      return tr.wallAtCell(i, j, k) || tr.groundAtCell(i, j, k);
+    },
+  };
+
+  /** Colour of a road cell: grass patches on top, banded dirt and rock in the sides, scorch near blasts. */
+  private cellColor = (i: number, j: number, k: number, mat: number, face: Face, out: Color) => {
+    const t = this.theme;
+    const h = hash3(i, j, k);
+    if (mat === Mat.Top) {
+      if (face === Face.PY) {
+        const n = noise2(i * 0.16, k * 0.16, 11);
+        out.setHex(t.top).lerp(this.col2.setHex(t.topAlt), Math.min(1, Math.max(0, (n - 0.35) * 2.2)));
+        // A worn track down the middle of the road, with ragged edges.
+        const x = Math.abs((i + 0.5) * CELL - HALF_WIDTH);
+        const edge = 2.1 + noise2(i * 0.5, k * 0.35, 4) * 1.1;
+        if (x < edge) out.lerp(this.col2.setHex(t.dirt), x < edge - 0.5 ? 0.42 : 0.24);
+        out.multiplyScalar(0.95 + h * 0.1);
+      } else out.setHex(t.topAlt).multiplyScalar(0.86 + h * 0.06);
+    } else if (mat === Mat.Dirt) {
+      out.setHex(t.dirt).multiplyScalar(((j >> 1) & 1 ? 0.93 : 1.02) * (0.93 + h * 0.12));
+    } else if (mat === Mat.Rock) {
+      out.setHex(t.rock).multiplyScalar(((j >> 1) % 3 === 0 ? 0.9 : 1) * (0.88 + h * 0.16));
+    } else {
+      out.setHex(mat === Mat.BrickDark ? t.brickDark : t.brick).multiplyScalar(0.94 + h * 0.1);
+    }
+    // Scorch: blasted ground stays dark around each crater.
+    if (this.scorch.length) {
+      const x = (i + 0.5) * CELL - HALF_WIDTH;
+      const y = (j + 0.5) * CELL;
+      const z = (k + 0.5) * CELL + this.battle.terrain.zMin;
+      let burn = 0;
+      for (const s of this.scorch) {
+        const d = Math.hypot(x - s.x, y - s.y, z - s.z);
+        const reach = s.r + 0.9;
+        if (d < reach) burn = Math.max(burn, 1 - d / reach);
+      }
+      if (burn > 0) out.lerp(this.col2.setHex(0x2e2621), Math.min(0.78, Math.sqrt(burn) * 0.85 + (h - 0.5) * 0.1));
+    }
+  };
+
   private syncTerrain() {
     const tr = this.battle.terrain;
-    const t = this.theme;
-    if (tr.version !== this.terrainVersion) {
-      this.terrainVersion = tr.version;
-      let n = 0;
-      tr.forEachVisible((x, y, z, mat) => {
-        this.tmp.position.set(x, y, z);
-        this.tmp.rotation.set(0, 0, 0);
-        this.tmp.scale.set(1, 1, 1);
-        this.tmp.updateMatrix();
-        this.terrainMesh.setMatrixAt(n, this.tmp.matrix);
-        const base = mat === Mat.Top ? (((x + z) | 0) & 1 ? t.top : t.topAlt) : mat === Mat.Rock ? t.rock : t.dirt;
-        // Small per-cell shade change for a hand-made voxel look.
-        const j = Math.abs((Math.sin(x * 12.9898 + z * 78.233 + y * 3.7) * 43758.5453) % 1);
-        this.col.setHex(base).multiplyScalar(0.9 + j * 0.2);
-        this.terrainMesh.setColorAt(n, this.col);
-        n++;
-      });
-      this.terrainMesh.count = n;
-      this.terrainMesh.instanceMatrix.needsUpdate = true;
-      if (this.terrainMesh.instanceColor) this.terrainMesh.instanceColor.needsUpdate = true;
+    if (tr.dirtyK1 < tr.dirtyK0) return;
+    // A cell's faces and corner shading depend on its neighbours: redraw one cell past each side.
+    const c0 = Math.max(0, Math.floor((tr.dirtyK0 - 1) / CHUNK));
+    const c1 = Math.min(this.chunks.length - 1, Math.floor((tr.dirtyK1 + 1) / CHUNK));
+    tr.clearDirty();
+    for (let c = c0; c <= c1; c++) {
+      const old = this.chunks[c];
+      if (old) {
+        this.root.remove(old);
+        old.geometry.dispose();
+      }
+      const geo = meshVoxels(
+        this.grid,
+        { i0: 0, i1: tr.nx - 1, j0: 0, j1: tr.ny - 1, k0: c * CHUNK, k1: Math.min(tr.nz - 1, c * CHUNK + CHUNK - 1) },
+        this.cellColor,
+        { cell: CELL, ox: -HALF_WIDTH, oy: 0, oz: tr.zMin, skipBottom: true },
+      );
+      if (!geo) {
+        this.chunks[c] = null;
+        continue;
+      }
+      const mesh = new Mesh(geo, this.terrainMat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.root.add(mesh);
+      this.chunks[c] = mesh;
     }
-    if (tr.wallVersion !== this.wallVersion) {
-      this.wallVersion = tr.wallVersion;
-      let n = 0;
-      tr.forEachWall((x, y, z, mat) => {
-        this.tmp.position.set(x, y, z);
-        this.tmp.rotation.set(0, 0, 0);
-        this.tmp.scale.set(1, 1, 1);
-        this.tmp.updateMatrix();
-        this.wallMesh.setMatrixAt(n, this.tmp.matrix);
-        this.wallMesh.setColorAt(n, this.col.setHex(mat === Mat.BrickDark ? t.brickDark : t.brick));
-        n++;
-      });
-      this.wallMesh.count = n;
-      this.wallMesh.instanceMatrix.needsUpdate = true;
-      if (this.wallMesh.instanceColor) this.wallMesh.instanceColor.needsUpdate = true;
+  }
+
+  /** Cells a blast knocked out fly as real voxel chunks in their own colours. */
+  private spawnChunks(x: number, y: number, z: number, r: number) {
+    const log = this.battle.terrain.removed;
+    const n = log.length / 4;
+    if (!n) return;
+    const tr = this.battle.terrain;
+    const want = Math.min(n, 70);
+    const step = n / want;
+    for (let s = 0; s < want; s++) {
+      const o = Math.floor(s * step + Math.random() * step * 0.99) * 4;
+      const px = log[o];
+      const py = log[o + 1];
+      const pz = log[o + 2];
+      const i = Math.floor((px + HALF_WIDTH) / CELL);
+      const j = Math.floor(py / CELL);
+      const k = Math.floor((pz - tr.zMin) / CELL);
+      this.cellColor(i, j, k, log[o + 3], Face.PY, this.col);
+      const dx = px - x;
+      const dz = pz - z;
+      const d = Math.max(0.3, Math.hypot(dx, dz));
+      const sp = (3 + Math.random() * 5) * Math.sqrt(r / 2.4);
+      this.effects.chunk(px, py + 0.2, pz, (dx / d) * sp + (Math.random() - 0.5) * 2, 5 + Math.random() * 8 + Math.max(0, py - y) * 2, (dz / d) * sp + (Math.random() - 0.5) * 2, CELL * (0.6 + Math.random() * 0.4), this.col.getHex());
     }
+    log.length = 0;
+  }
+
+  private addScorch(x: number, y: number, z: number, r: number) {
+    this.scorch.push({ x, y, z, r });
+    if (this.scorch.length > 40) this.scorch.shift();
+    this.battle.terrain.markDirty(Math.floor((z - r - 1 - this.battle.terrain.zMin) / CELL), Math.ceil((z + r + 1 - this.battle.terrain.zMin) / CELL));
   }
 
   private buildProps() {
@@ -438,15 +345,21 @@ export class BattleView {
     switch (e.type) {
       case "blast":
         this.effects.blast(e.x, e.y, e.z, e.r, [t.top, t.dirt, t.brick, 0xf28330], e.big);
+        this.spawnChunks(e.x, e.y, e.z, e.r);
+        this.addScorch(e.x, e.y, e.z, e.r);
         this.lastImpact.set(e.x, e.y, e.z);
         this.rig.shake(e.big ? 0.5 : 0.3);
         break;
       case "propBlast":
         this.effects.blast(e.x, e.y, e.z, e.r * 1.4, [0xff6a2a, 0xffd24a, 0x3a3a3a, t.dirt], true);
+        this.spawnChunks(e.x, e.y, e.z, e.r);
+        this.addScorch(e.x, e.y, e.z, e.r);
         this.lastImpact.set(e.x, e.y, e.z);
         this.rig.shake(0.6);
         break;
       case "fire": {
+        const shooter = e.side === "player" ? this.battle.player : this.battle.enemy;
+        this.tankViews.get(shooter.id)?.kick(e.kind === "rocket" ? 1.3 : 1);
         const sh = this.battle.shells[this.battle.shells.length - 1];
         this.effects.muzzle(e.x, e.y, e.z, true, sh?.v);
         if (e.side === "player") this.rig.shake(0.15);
@@ -480,11 +393,19 @@ export class BattleView {
     for (const tk of b.tanks) {
       const v = this.tankViews.get(tk.id);
       if (!v) continue;
+      // Speed from how far it moved since the last frame (drives the tracks, wheels and springs).
+      const last = this.lastZ.get(tk.id) ?? tk.z;
+      this.lastZ.set(tk.id, tk.z);
+      const speed = dt > 0 ? ((tk.z - last) / dt) * tk.facing : 0;
+      v.animate(dt, tk.alive ? speed : 0);
+      if (tk.alive) this.driveEffects(tk, speed, dt);
       v.root.position.set(tk.x, tk.y, tk.z);
       v.root.rotation.y = tk.facing > 0 ? 0 : Math.PI;
       v.turret.rotation.y = tk.yaw * DEG * tk.facing;
       v.barrel.rotation.x = -tk.elev * DEG;
-      v.gun.position.z = -Math.min(0.35, tk.recoil * 1.2);
+      // Recoil: the barrel snaps back and eases home.
+      const rk = Math.min(1, tk.recoil / 0.3);
+      v.gun.position.z = -0.34 * rk * rk;
       if (!tk.alive) {
         v.root.rotation.z = 0.12;
         for (const m of v.materials) m.color.lerp(this.col.setHex(0x2a2a2a), Math.min(1, dt * 3));
@@ -531,6 +452,41 @@ export class BattleView {
     this.updateCamera();
     this.effects.update(dt);
     this.rig.update(dt);
+    this.world.update(dt, this.engine.camera);
+  }
+
+  private lastZ = new Map<number, number>();
+  private dustT = 0;
+  private exhaustT = 0;
+
+  /** Dust from the tracks while driving, and exhaust puffs from the back of the hull. */
+  private driveEffects(tk: Tank, speed: number, dt: number) {
+    const f = tk.facing;
+    const s = tk.size;
+    const moving = Math.abs(speed) > 0.4;
+    if (moving) {
+      this.dustT += dt;
+      if (this.dustT > 0.05) {
+        this.dustT = 0;
+        const back = speed > 0 ? -1 : 1;
+        for (const side of [-1, 1]) {
+          const x = tk.x + side * 0.95 * s * f;
+          const z = tk.z + back * 1.35 * s * f;
+          const c = Math.random() < 0.5 ? this.theme.dirt : this.theme.topAlt;
+          this.effects.dust(x + (Math.random() - 0.5) * 0.3, tk.y + 0.15, z, (Math.random() - 0.5) * 0.8, back * f * (0.6 + Math.random() * 0.6), 0.32 + Math.random() * 0.2, c);
+        }
+      }
+    }
+    this.exhaustT -= dt;
+    if (this.exhaustT <= 0) {
+      this.exhaustT = moving ? 0.12 : 0.9 + Math.random() * 0.8;
+      for (const side of [-1, 1]) {
+        if (!moving && Math.random() < 0.5) continue;
+        const x = tk.x + side * 0.33 * s * f;
+        const z = tk.z - 1.45 * s * f;
+        this.effects.dust(x, tk.y + 1.1 * s, z, (Math.random() - 0.5) * 0.3, -f * 0.3, moving ? 0.26 : 0.18, moving ? 0x6a6466 : 0x9a9496);
+      }
+    }
   }
 
   private dashObj = new Object3D();
@@ -588,7 +544,7 @@ export class BattleView {
     const side = port ? -2.8 : -6;
     this.v1.set(p.x + side - Math.sin(yaw) * back, p.y + up, p.z - Math.cos(yaw) * back);
     // Look down far enough that the tank sits above the bottom buttons.
-    this.v2.set(p.x + (port ? -1.6 : -3.8) + Math.sin(yaw) * 30, p.y + (port ? -8.5 : -4.2), p.z + (port ? 22 : 26));
+    this.v2.set(p.x + (port ? -1.6 : -3.8) + Math.sin(yaw) * 30, p.y + (port ? -7.6 : -3.2), p.z + (port ? 22 : 26));
     this.rig.set(this.v1, this.v2, rate, 4);
   }
 
@@ -661,7 +617,10 @@ export class BattleView {
     this.engine.scene.remove(this.root);
     for (const v of this.tankViews.values()) v.dispose();
     this.tankViews.clear();
+    for (const c of this.chunks) c?.geometry.dispose();
+    this.chunks.length = 0;
     this.effects.dispose();
+    this.world.dispose();
     for (const d of this.disposables) d.dispose();
     this.disposables.length = 0;
     this.engine.scene.fog = null;
