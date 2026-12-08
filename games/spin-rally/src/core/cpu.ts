@@ -5,12 +5,16 @@ export interface CpuProfile { skill: number; power: number; spin: number }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-/** Arcade level L (1-based). Our own curve: the CPU starts gentle and grows to about 0.75 by level 15 (capped so world 4+ can add star targets instead). */
+/**
+ * Arcade level L (1-based). Our own curve: the CPU starts gentle and climbs fast through worlds 1–3
+ * (skill about 0.6 by level 15), then slowly to about 0.71 by level 50 while the star target stays at 5.
+ */
 export function arcadeCpu(level: number, rng: Rng): CpuProfile {
+  const late = Math.max(0, level - 15);
   return {
-    skill: clamp01(rng.range(0, 0.1) + Math.min(0.05 + level * 0.037, 0.62)),
-    power: clamp01(rng.range(0, 0.1) + Math.min(level * 0.042, 0.65)),
-    spin: clamp01(rng.range(0, 0.1) + Math.min(level * 0.03, 0.5)),
+    skill: clamp01(rng.range(0, 0.1) + Math.min(0.05 + level * 0.037, 0.605) + late * 0.003),
+    power: clamp01(rng.range(0, 0.1) + Math.min(level * 0.042, 0.63) + late * 0.003),
+    spin: clamp01(rng.range(0, 0.1) + Math.min(level * 0.03, 0.45) + late * 0.005),
   };
 }
 

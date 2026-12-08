@@ -9,7 +9,11 @@ const sideSign = (s: Side) => (s === 'you' ? 1 : -1);
 
 export type Rules =
   | { kind: 'arcade'; targetStars: number }
-  | { kind: 'classic'; points: number; bestOf: number };
+  | { kind: 'classic'; points: number; bestOf: number }
+  /** Target challenge: land each return in the ring; one miss ends the run. */
+  | { kind: 'target' }
+  /** Bug Squash: squash bugs with your returns until the time runs out. */
+  | { kind: 'bugs'; seconds: number };
 
 export type PointReason = 'missed' | 'double' | 'out' | 'net' | 'fault' | 'ownside';
 
@@ -24,7 +28,14 @@ export type MatchEvent =
   | { t: 'score'; you: number; cpu: number; gamesYou: number; gamesCpu: number }
   | { t: 'game'; winner: Side }
   | { t: 'cheer'; hits: number }
+  | { t: 'target'; score: number; x: number; z: number }
+  | { t: 'targetMiss'; x: number; z: number }
+  | { t: 'squash'; x: number; z: number; total: number }
+  | { t: 'wave'; wave: number; bonus: number }
   | { t: 'over'; won: boolean };
+
+export interface Ring { x: number; z: number; r: number }
+export interface Bug { id: number; x: number; z: number; dir: number; alive: boolean }
 
 export interface BatInput {
   x: number;
@@ -99,6 +110,8 @@ export class Match {
   private bouncesAtReceiver = 0;
   private netTouched = false;
   hits = 0;
+  /** Every hit and serve of the match, never reset (autoplay plans once per shot). */
+  shots = 0;
   /** Tests: false makes the CPU never return the ball. */
   cpuEnabled = true;
   private phaseT = 0;
@@ -112,12 +125,134 @@ export class Match {
   private cpuPlan: { x: number; z: number; react: number; planned: boolean; missed: boolean } = { x: 0, z: C.CPU_HIT_Z, react: 0, planned: false, missed: false };
   private stepEv: BallEvent[] = [];
 
+  // Drills.
+  /** Target challenge: targets hit this run. */
+  targetScore = 0;
+  private ringBase = { z: -0.8, phase: 0, t0: 0, r: C.RING_R0, omega: 0 };
+  /** Bug Squash. */
+  bugs: Bug[] = [];
+  wave = 0;
+  squashed = 0;
+  timeLeft = 0;
+  private bugId = 0;
+
   constructor(rules: Rules, cpu: CpuProfile, seed: number) {
     this.rules = rules;
     this.base = cpu;
     this.rng = new Rng(seed);
+    if (this.isDrill) this.server = 'cpu';
+    if (rules.kind === 'target') this.newRing();
+    if (rules.kind === 'bugs') {
+      this.timeLeft = rules.seconds;
+      this.spawnWave();
+    }
     this.startServe();
   }
+
+  get isDrill(): boolean {
+    return this.rules.kind === 'target' || this.rules.kind === 'bugs';
+  }
+
+  // ---------- drills ----------
+  /** The target ring at match time t (it sways side to side). */
+  ringAt(t = this.time): Ring {
+    const b = this.ringBase;
+    return { x: C.RING_SWAY * Math.sin(b.phase + b.omega * (t - b.t0)), z: b.z, r: b.r };
+  }
+
+  private newRing() {
+    const s = this.targetScore;
+    const speed = Math.min(C.RING_SPEED0 + C.RING_SPEED_STEP * s, C.RING_SPEED_MAX);
+    this.ringBase = {
+      z: -this.rng.range(C.RING_DEPTH_MIN, C.RING_DEPTH_MAX),
+      phase: this.rng.range(0, Math.PI * 2),
+      t0: this.time,
+      r: Math.max(C.RING_R_MIN, C.RING_R0 - C.RING_R_STEP * s),
+      omega: speed / C.RING_SWAY,
+    };
+  }
+
+  private spawnWave() {
+    this.wave++;
+    const n = Math.min(C.BUGS_FIRST + this.wave - 1, C.BUGS_MAX);
+    const a = C.BUG_AREA;
+    this.bugs = Array.from({ length: n }, () => ({
+      id: ++this.bugId,
+      x: this.rng.range(a.minX, a.maxX),
+      z: this.rng.range(a.minZ, a.maxZ),
+      dir: this.rng.range(0, Math.PI * 2),
+      alive: true,
+    }));
+  }
+
+  get bugSpeed(): number {
+    return Math.min(C.BUG_SPEED0 + C.BUG_SPEED_STEP * (this.wave - 1), C.BUG_SPEED_MAX);
+  }
+
+  private stepBugs(dt: number) {
+    const a = C.BUG_AREA;
+    const sp = this.bugSpeed;
+    for (const b of this.bugs) {
+      if (!b.alive) continue;
+      b.dir += this.rng.range(-1, 1) * 2.4 * dt;
+      b.x += Math.cos(b.dir) * sp * dt;
+      b.z += Math.sin(b.dir) * sp * dt;
+      if (b.x < a.minX || b.x > a.maxX) { b.x = Math.max(a.minX, Math.min(a.maxX, b.x)); b.dir = Math.PI - b.dir; }
+      if (b.z < a.minZ || b.z > a.maxZ) { b.z = Math.max(a.minZ, Math.min(a.maxZ, b.z)); b.dir = -b.dir; }
+    }
+  }
+
+  /** Your return bounced on the far half. */
+  private drillBounce(x: number, z: number) {
+    if (this.rules.kind === 'target') {
+      const ring = this.ringAt();
+      if (Math.hypot(x - ring.x, z - ring.z) <= ring.r + C.BALL_R) {
+        this.targetScore++;
+        this.events.push({ t: 'target', score: this.targetScore, x, z });
+        this.newRing();
+        this.endBall();
+      } else {
+        this.events.push({ t: 'targetMiss', x, z });
+        this.lastPoint = { winner: 'cpu', reason: 'out' };
+        this.finish(true);
+      }
+      return;
+    }
+    // Bugs: every bounce of your return can squash; the ball plays on until it is dead.
+    this.landed = true;
+    for (const b of this.bugs) {
+      if (b.alive && Math.hypot(b.x - x, b.z - z) <= C.SQUASH_R) {
+        b.alive = false;
+        this.squashed++;
+        this.events.push({ t: 'squash', x: b.x, z: b.z, total: this.squashed });
+      }
+    }
+    if (this.bugs.every((b) => !b.alive)) {
+      this.timeLeft += C.BUG_WAVE_BONUS;
+      this.spawnWave();
+      this.events.push({ t: 'wave', wave: this.wave, bonus: C.BUG_WAVE_BONUS });
+    }
+  }
+
+  /** The ball in a drill is done (not a failure): short pause, then the next feed. */
+  private endBall() {
+    this.phase = 'point';
+    this.phaseT = 0;
+    this.armedFor = null;
+  }
+
+  private feed() {
+    const speed = Math.min(C.FEED_SPEED + C.FEED_SPEED_STEP * this.targetScore, C.FEED_SPEED_MAX);
+    this.phase = 'rally';
+    this.phaseT = 0;
+    this.serving = false;
+    this.hits = 0;
+    this.landed = false;
+    this.hit('cpu', this.rng.range(-0.45, 0.45), this.rng.range(0.55, 1.05), speed, 0, 0.3);
+  }
+
+  /** Bugs: your current return has bounced on the far half (so its end is not "out"). */
+  private landed = false;
 
   get profile(): CpuProfile {
     return withAdjust(this.base, this.adj);
@@ -139,6 +274,14 @@ export class Match {
     this.time += dt;
     this.phaseT += dt;
     this.moveYourBat(input, dt);
+    if (this.rules.kind === 'bugs' && this.phase !== 'over') {
+      this.stepBugs(dt);
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft <= 0) {
+        this.finish(true);
+        return;
+      }
+    }
 
     if (this.phase === 'serve') {
       this.stepServe(dt);
@@ -150,11 +293,11 @@ export class Match {
     }
     if (this.phase === 'point') {
       this.stepLooseBall(dt);
-      if (this.phaseT >= C.POINT_PAUSE) this.afterPoint();
+      if (this.phaseT >= (this.isDrill ? C.DRILL_PAUSE : C.POINT_PAUSE)) this.afterPoint();
       return;
     }
     // Rally.
-    this.stepCpu(dt);
+    if (this.isDrill) this.stepCpuIdle(dt); else this.stepCpu(dt);
     this.stepEv.length = 0;
     stepBall(this.ball, dt, this.stepEv);
     for (const e of this.stepEv) {
@@ -239,7 +382,9 @@ export class Match {
       }
     } else {
       this.ball.p = { x: this.cpuBat.x * 0.5, y: C.SERVE_Y + Math.sin(this.phaseT * 3) * 0.04, z: -C.SERVE_Z };
-      if (this.phaseT >= C.CPU_SERVE_DELAY) {
+      if (this.isDrill) {
+        if (this.phaseT >= C.FEED_DELAY) this.feed();
+      } else if (this.phaseT >= C.CPU_SERVE_DELAY) {
         const p = this.profile;
         this.serve('cpu', this.rng.range(0.2, 0.6 + p.power * 0.4), 0);
       }
@@ -276,6 +421,7 @@ export class Match {
     this.phase = 'rally';
     this.phaseT = 0;
     this.hits = 1;
+    this.shots++;
     this.events.push({ t: 'hit', side: by, power, x: b.p.x, y: b.p.y, z: b.p.z, serve: true });
     if (by === 'you') this.planCpu();
   }
@@ -297,6 +443,11 @@ export class Match {
     }
     const side: Side = e.side === 1 ? 'you' : 'cpu';
     this.events.push({ t: 'bounce', side, x: e.x, z: e.z });
+    if (this.isDrill && this.hitter === 'you') {
+      if (side === 'you') this.point('cpu', this.netTouched ? 'net' : 'ownside');
+      else this.drillBounce(e.x, e.z);
+      return;
+    }
     const receiver = other(this.hitter);
     if (this.serving) {
       this.serving = false;
@@ -335,6 +486,7 @@ export class Match {
     this.bouncesAtReceiver = 0;
     this.netTouched = false;
     this.hits++;
+    this.shots++;
     this.events.push({ t: 'hit', side: by, power, x: b.p.x, y: b.p.y, z: b.p.z, serve: false });
     if (this.hits === 9) this.events.push({ t: 'cheer', hits: this.hits });
     if (by === 'you') this.planCpu();
@@ -417,7 +569,7 @@ export class Match {
   }
 
   private tryCpuHit() {
-    if (!this.cpuEnabled || this.armedFor !== 'cpu' || this.cpuPlan.missed) return;
+    if (this.isDrill || !this.cpuEnabled || this.armedFor !== 'cpu' || this.cpuPlan.missed) return;
     const b = this.ball;
     const bat = this.cpuBat;
     const atDepth = b.p.z <= this.cpuPlan.z + 0.02 || (b.v.y < 0 && b.p.y <= C.TABLE_Y + 0.09 && b.p.z < 0);
@@ -461,6 +613,14 @@ export class Match {
   /** Ends the rally. Public so tests and the console helper can award points. */
   point(winner: Side, reason: PointReason) {
     if (this.phase === 'over') return;
+    if (this.isDrill) {
+      // Drills have no score: a ball you miss or hit out ends a target run; anything else just brings the next ball.
+      this.lastPoint = { winner, reason };
+      if (!this.landed) this.events.push({ t: 'point', winner, reason });
+      if (this.rules.kind === 'target' && winner === 'cpu') this.finish(true);
+      else this.endBall();
+      return;
+    }
     this.snapshot = this.takeSnapshot();
     this.lastPoint = { winner, reason };
     this.events.push({ t: 'point', winner, reason });
@@ -477,6 +637,7 @@ export class Match {
       if (this.stars >= r.targetStars) this.finish(true);
       return;
     }
+    if (r.kind !== 'classic') return;
     if (winner === 'you') this.you++; else this.cpu++;
     const lead = this.you - this.cpu;
     if ((this.you >= r.points || this.cpu >= r.points) && Math.abs(lead) >= 2) {
@@ -525,6 +686,7 @@ export class Match {
 
   nextServer(): Side {
     const r = this.rules;
+    if (this.isDrill) return 'cpu';
     if (r.kind === 'classic') {
       const d = r.points - 1;
       const deuce = this.you >= d && this.cpu >= d;

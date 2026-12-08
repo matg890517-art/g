@@ -48,7 +48,7 @@ describe('arcade stars (test cases 1–3)', () => {
     expect(m.stars).toBe(0);
   });
   it('TC3: star targets by level', () => {
-    expect([5, 6, 11, 16, 25].map(starTarget)).toEqual([2, 3, 4, 5, 5]);
+    expect([5, 6, 11, 16, 25, 50].map(starTarget)).toEqual([2, 3, 4, 5, 5, 5]);
   });
 });
 
@@ -156,9 +156,12 @@ describe('progress, bats and coins (test case 8)', () => {
     expect(m.secondChance()).toBe(true);
     expect([m.you, m.cpu, m.phase, m.server]).toEqual([0, 10, 'serve', 'you']);
   });
-  it('8 bats: 1 free, 3 world rewards, 4 for Coins', () => {
-    expect(BATS.length).toBe(8);
-    expect(BATS.filter((b) => b.unlock.kind === 'coins').length).toBe(4);
+  it('30 bats: 1 free, 10 world prizes, 19 for Coins', () => {
+    expect(BATS.length).toBe(30);
+    expect(new Set(BATS.map((b) => b.id)).size).toBe(30);
+    expect(BATS.filter((b) => b.unlock.kind === 'free').length).toBe(1);
+    expect(BATS.filter((b) => b.unlock.kind === 'world').map((b) => (b.unlock as { world: number }).world)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(BATS.filter((b) => b.unlock.kind === 'coins').length).toBe(19);
   });
   it('a broken save loads as a fresh one', () => {
     expect(loadSave('junk')).toEqual(newSave());
@@ -193,7 +196,11 @@ describe('test switches', () => {
   it('query and hash forms', () => {
     expect(readSwitches('?unlock&level=12&autoplay&speed=4')).toMatchObject({ unlock: true, level: 12, autoplay: true, speed: 4 });
     expect(readSwitches('?' + hashToQuery('#classic-hard-games-3-autoplay-seed-9'))).toMatchObject({ mode: 'classic', diff: 'hard', games: 3, autoplay: true, seed: 9 });
-    expect(readSwitches('?level=99&speed=20').level).toBe(15);
+    expect(readSwitches('?level=99&speed=20').level).toBe(50);
+    expect(readSwitches('?mode=quick').mode).toBe('classic');
+    expect(readSwitches('?' + hashToQuery('#career-autoplay')).mode).toBe('career');
+    expect(readSwitches('?' + hashToQuery('#bugs-speed-4'))).toMatchObject({ mode: 'bugs', speed: 4 });
+    expect(readSwitches('?mode=nope').mode).toBeNull();
     expect(readSwitches('?speed=20').speed).toBe(8);
   });
 });
