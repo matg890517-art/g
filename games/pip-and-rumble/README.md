@@ -1,4 +1,4 @@
-# Pip & Rumble: Toy Factory Escape — v1.0.0 (12 levels + bonus level)
+# Pip & Rumble: Toy Factory Escape — v1.1.0 (new look; 12 levels + bonus level)
 
 Two-character co-op puzzle platformer for DareHop (our own take on the ZOOM-BE genre). A tiny wind-up mouse (**Pip**) and a big tin robot (**Rumble**) escape a toy factory at night. Both must reach the exit without being seen by the night watchmen's flashlights. 12 levels plus a bonus level that opens with every star, 3 stars each.
 
@@ -24,7 +24,7 @@ npm run testlink     # dist-link/ = test-link page (Phaser from jsDelivr, font f
 Make the upload zip from `dist/` with `index.html` at the zip root:
 
 ```bash
-cd dist && zip -qr ../pip-and-rumble-1.0.0-darehop.zip . && cd ..
+cd dist && zip -qr ../pip-and-rumble-1.1.0-darehop.zip . && cd ..
 ```
 
 ## DareHop: New game form
@@ -79,7 +79,7 @@ R restarts the level, Esc pauses.
 
 ### Upload steps
 1. DareHop developer console → **New game** → fill the three cards with the values above → **Save and upload a build**.
-2. Upload `pip-and-rumble-1.0.0-darehop.zip` (`pnpm release pip-and-rumble` at the repo root makes it in `release/`). All 6 automatic checks should pass (Claude ran DareHop's `checks.ts` on this zip: 6/6).
+2. Upload `pip-and-rumble-1.1.0-darehop.zip` (`pnpm release pip-and-rumble` at the repo root makes it in `release/`). All 6 automatic checks should pass (Claude ran DareHop's `checks.ts` on this zip: 6/6).
 3. **Coins tab:** type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for `economy.balance.read` and `economy.exchange`; without them Coins stay in the game save and the shop popup only explains how to earn them.
 4. Open the **preview**, play a level, check that pause and mute work, then send it to review.
 

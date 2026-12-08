@@ -4,6 +4,15 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 1.1.0 — 8 Dec 2026 (new look)
+- **Why:** owner, 8 Dec, after playing ZOOM-BE on Poki: "background, UI, animation — all is missing".
+- **Level art (ours, painted in code):** toy-block walls with ink outlines in 5 hall colours; each level painted with its own wall props, lamps and light; redrawn gate, cracked wall, lift, buttons, exit door; blocks continue past the level edges (no black bars). See CHOICES 43–46.
+- **UI:** chunky outlined buttons/popups, illustrated title (logo, round play button), toy-block level cards, floating HUD with star panel, level intro. CHOICES 47.
+- **Animation:** stars fly to the HUD, lamp flicker, dust, glows, shadows, confetti, shake when caught, screen fades. CHOICES 48.
+- **Loading** in dev ~20 s → ~3 s (rig index bundled).
+- 50/50 tests (new: only loaded pictures ship); typecheck; `pnpm release` (see below). Checked in the browser: title, select, levels 1, 9, 12, pause and win popups at 800×600, and title, select, level 3 at 375×812.
+- Not checked: real phones and 60 fps with the painted level (one canvas texture per level, up to 1920×1088), every level by eye (props are placed by a seeded fit), Safari.
+
 ## 1.0.0 — 8 Dec 2026 (12 levels + bonus level)
 - **Why:** the requirements' v1 scope is 12 levels plus a bonus level that opens with every star; 0.3.0 had the week-1 cut of 8.
 - **New levels (ours, v1 objects only):** 9 Bridge (a held lift as a bridge), 10 Stack up (crate + Rumble + Pip tower; a crate holds the button), 11 Hide and seek (a pushed crate as a flashlight shield; the lift that moves by itself), 12 Two lifts (kick a crate onto the button while both ride), bonus 13 Night shift (everything). Each has 3 stars, a hint and a bot-recorded solve; levels 1–8 are byte-identical.
@@ -33,7 +42,8 @@ Two runaway toys in a toy factory at night, night watchmen with flashlights; 8 l
 1. Name: "Pip & Rumble: Toy Factory Escape" is a working name.
 2. Help prices (40 / 30, doubling) and Coin packs (3 packages, no Vault yet), see COIN_PACKS.md.
 3. Level 8's timing and the new levels 9–13 need a hand playtest.
-4. Upload 1.0.0 now, or after the playtest? Not uploaded to DareHop yet.
+4. Upload 1.1.0 now, or after the playtest? Not uploaded to DareHop yet.
+5. The new look: keep the toy-block walls and hall colours, or change direction?
 
 ## Next
-Owner plays 1.0.0 (levels 9–13, `?anim`) → one batch of level/animation fixes → upload with Coin packs after approval.
+Owner plays 1.1.0 (new look; levels 9–13, `?anim`) → one batch of level/animation fixes → upload with Coin packs after approval.

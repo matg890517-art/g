@@ -2,6 +2,7 @@
 // their joints. A pose gives each part an angle, an offset and a scale; forward kinematics places
 // the parts every frame, like a Spine skeleton built in code.
 import Phaser from "phaser";
+import RIG_META from "../../public/rig/rig.json";
 
 export interface PartMeta { x: number; y: number; w: number; h: number; pivot: [number, number]; parent: string | null }
 export interface RigMeta { height: number; src: [number, number]; order: string[]; parts: Record<string, PartMeta> }
@@ -21,14 +22,15 @@ export const RIG_POINTS = {
 const RES = 3;
 
 export function preloadRigs(scene: Phaser.Scene) {
-  scene.load.json("rig-meta", "rig/rig.json");
-  scene.load.once("filecomplete-json-rig-meta", (_k: string, _t: string, meta: Record<RigName, RigMeta>) => {
-    for (const name of Object.keys(meta) as RigName[]) {
-      const m = meta[name];
-      const k = (m.height / contentHeight(m)) * RES;
-      for (const p of m.order) scene.load.svg(`rig-${name}-${p}`, `rig/${name}/${p}.svg`, { scale: k });
-    }
-  });
+  // the 4 KB index is bundled: queueing the parts from a loader callback left the loader idle
+  // for many seconds before it fetched them
+  const meta = RIG_META as unknown as Record<RigName, RigMeta>;
+  if (!scene.cache.json.exists("rig-meta")) scene.cache.json.add("rig-meta", meta);
+  for (const name of Object.keys(meta) as RigName[]) {
+    const m = meta[name];
+    const k = (m.height / contentHeight(m)) * RES;
+    for (const p of m.order) scene.load.svg(`rig-${name}-${p}`, `rig/${name}/${p}.svg`, { scale: k });
+  }
 }
 
 export function hasRigs(scene: Phaser.Scene) {

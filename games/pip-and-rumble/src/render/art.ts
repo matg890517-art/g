@@ -5,12 +5,14 @@ import type { World } from "../sim/world";
 import { TILE, type CharState } from "../sim/types";
 import { Rig, hasRigs, preloadRigs, RIG_POINTS } from "./rig";
 import { PipAnim, RumbleAnim, GuardAnim, type CharCtx } from "./anim";
+import { zoneOf, paintScale, paintLevel, paintBlockTile, paintGate, paintCracked, paintLift, paintButton, paintExit, paintGlow, toTexture, BUTTON } from "./paint";
 
 export const ART_KEYS = [
   "pip-idle", "pip-run", "pip-jump", "rumble-idle", "rumble-run", "rumble-jump", "rumble-kick",
-  "watchman-walk", "watchman-look", "watchman-asleep", "crate", "crate-big", "carton-wall", "gate", "lift",
-  "button-light", "button-heavy", "exit", "star", "tile-wall", "tile-shelf", "background",
+  "watchman-walk", "watchman-look", "watchman-asleep", "crate", "crate-big", "star",
 ];
+// Walls, background, gates, cracked walls, lifts, buttons and the exit are painted in code (paint.ts).
+let paintId = 0;
 
 /** Loads every picture (relative path, works in any folder DareHop serves the build from). */
 export function preloadArt(scene: Phaser.Scene) {
@@ -31,6 +33,14 @@ export class ArtLayer {
   readonly mid: Phaser.GameObjects.Container; // objects and characters
   private exit!: Img;
   private buttons: Img[] = [];
+  private caps: Img[] = [];
+  private lamps: Img[] = [];
+  private halos: Img[] = [];
+  private exitGlow!: Img;
+  private shadows!: Phaser.GameObjects.Graphics;
+  private motes: { x: number; y: number; vx: number; vy: number; a: number; r: number }[] = [];
+  private moteG!: Phaser.GameObjects.Graphics;
+  private painted: string[] = [];
   private doors: Img[] = [];
   private breaks: Img[] = [];
   private lifts: Img[] = [];
@@ -64,58 +74,58 @@ export class ArtLayer {
     const s = this.scene, lv = world.lv;
     const img = (key: string, x = 0, y = 0) => s.add.image(x, y, key);
 
-    // background: cover the level, cut top and bottom evenly
-    if (!flat) {
-      const bg = img("background").setOrigin(0, 0);
-      const k = world.W / bg.width;
-      const visH = world.H / k;
-      const cut = (bg.height - visH) / 2;
-      bg.setScale(k).setCrop(0, cut, bg.width, visH).setY(-cut * k);
-      this.back.add(bg);
-    } else {
-      this.back.add(s.add.rectangle(0, 0, world.W, world.H, 0x1b2140).setOrigin(0));
+    // the painted level (wall, props, lamps, block masses, shelves) and the blocks around it
+    for (const key of this.painted) if (s.textures.exists(key)) s.textures.remove(key);
+    this.painted = [];
+    const z = zoneOf(lv.id, lv.bonus);
+    const k = paintScale(s, world.W, world.H);
+    const tex = (cv: HTMLCanvasElement) => { const key = `paint-${++paintId}`; this.painted.push(key); return toTexture(s, key, cv); };
+    const M = 24 * TILE;
+    const blocks = tex(paintBlockTile(z, k));
+    for (const [x, y, w, h] of [[-M, -M, M, world.H + 2 * M], [world.W, -M, M, world.H + 2 * M], [0, -M, world.W, M], [0, world.H, world.W, M]]) {
+      this.back.add(s.add.tileSprite(x, y, w, h, blocks).setOrigin(0).setTileScale(1 / k));
     }
-
-    // walls and shelves (a run of shelf tiles is one plank)
-    const tg = s.add.graphics();
-    for (let ty = 0; ty < world.rows; ty++) {
-      let runStart = -1;
-      for (let tx = 0; tx <= world.cols; tx++) {
-        const v = tx < world.cols ? world.tileAt(tx, ty) : 0;
-        if (v === 1) {
-          this.back.add(img("tile-wall", tx * TILE, ty * TILE).setOrigin(0).setDisplaySize(TILE, TILE));
-          if (ty > 0 && world.tileAt(tx, ty - 1) !== 1) { tg.fillStyle(0x6d7bb0, 0.9); tg.fillRect(tx * TILE, ty * TILE, TILE, 3); }
-        }
-        if (v === 2 && runStart < 0) runStart = tx;
-        if (v !== 2 && runStart >= 0) {
-          const w = (tx - runStart) * TILE;
-          this.back.add(img("tile-shelf", runStart * TILE - 2, ty * TILE - 1).setOrigin(0).setDisplaySize(w + 4, Math.max(9, Math.min(14, w / 6))));
-          runStart = -1;
-        }
-      }
+    // open bottom cells (pits) fall away into the dark below the level
+    const pit = s.add.graphics();
+    for (let x = 0; x < world.cols; x++) if (world.tileAt(x, world.rows - 1) !== 1) {
+      pit.fillGradientStyle(0x150b24, 0x150b24, 0x07030d, 0x07030d, 1); pit.fillRect(x * TILE, world.H, TILE, M);
+      pit.fillStyle(0x2a1b38, 1);
+      if (world.tileAt(x - 1, world.rows - 1) === 1) pit.fillRect(x * TILE, world.H, 3, M);
+      if (world.tileAt(x + 1, world.rows - 1) === 1) pit.fillRect((x + 1) * TILE - 3, world.H, 3, M);
     }
-    this.back.add(tg);
+    this.back.add(pit);
+    const pic = paintLevel(world, z, k, flat);
+    this.back.add(img(tex(pic.cv)).setOrigin(0).setDisplaySize(world.W, world.H));
+    // lamp glows flicker a little; dust drifts through the light
+    if (!s.textures.exists("glow")) toTexture(s, "glow", paintGlow());
+    const lampTint = parseInt(z.lamp.slice(1), 16);
+    this.lamps = pic.lamps.map(([x, y]) => img("glow", x, y + 4).setDisplaySize(70, 70).setTint(lampTint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5));
+    this.back.add(this.lamps);
+    this.moteG = s.add.graphics();
+    this.back.add(this.moteG);
+    const R = Phaser.Math.RND;
+    this.motes = flat ? [] : Array.from({ length: 34 }, () => ({ x: R.between(0, world.W), y: R.between(0, world.H), vx: R.realInRange(-6, 6), vy: R.realInRange(-9, -3), a: R.realInRange(0.15, 0.45), r: R.realInRange(0.8, 1.8) }));
 
     const e = lv.exit;
-    const ew = e.w * TILE + 10;
-    this.exit = img("exit", e.x * TILE + (e.w * TILE) / 2, (e.y + e.h) * TILE).setOrigin(0.5, 1);
-    this.exit.setDisplaySize(ew, ew / (this.exit.width / this.exit.height));
-    this.mid.add(this.exit);
+    const ew = e.w * TILE + 10, eh = e.h * TILE + 24;
+    this.exit = img(tex(paintExit(ew, eh, k)), e.x * TILE + (e.w * TILE) / 2, (e.y + e.h) * TILE).setOrigin(0.5, 1).setDisplaySize(ew, eh);
+    this.exitGlow = img("glow", e.x * TILE + (e.w * TILE) / 2, (e.y + e.h / 2) * TILE + 6).setDisplaySize(ew * 1.6, eh * 1.4).setTint(0x7fe8ff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25);
+    this.mid.add([this.exitGlow, this.exit]);
 
-    this.buttons = (lv.buttons ?? []).map((b) => img(b.heavy ? "button-heavy" : "button-light", b.x * TILE + TILE / 2, (b.y + 1) * TILE).setOrigin(0.5, 1));
-    this.doors = world.s.doors.map((d) => img("gate", d.x + d.w / 2, d.y).setOrigin(0.5, 1));
-    this.breaks = world.s.breaks.map((b) => {
-      const i = img("carton-wall", b.x + b.w / 2, b.y).setOrigin(0.5, 0);
-      i.setDisplaySize(b.h * (i.width / i.height), b.h);
-      return i;
-    });
-    this.lifts = world.s.lifts.map(() => img("lift").setOrigin(0, 0));
+    const btnTex = [false, true].map((heavy) => paintButton(heavy, k).map(tex));
+    this.caps = (lv.buttons ?? []).map((b) => img(btnTex[b.heavy ? 1 : 0][1], b.x * TILE + TILE / 2, (b.y + 1) * TILE).setOrigin(0.5, 1).setDisplaySize(b.heavy ? BUTTON.heavyW : BUTTON.capW, BUTTON.capH));
+    this.buttons = (lv.buttons ?? []).map((b) => img(btnTex[b.heavy ? 1 : 0][0], b.x * TILE + TILE / 2, (b.y + 1) * TILE).setOrigin(0.5, 1).setDisplaySize(BUTTON.baseW, BUTTON.baseH));
+    this.doors = world.s.doors.map((d) => img(tex(paintGate(TILE - 4, d.h, k)), d.x + d.w / 2, d.y).setOrigin(0.5, 1));
+    this.breaks = world.s.breaks.map((b, i) => img(tex(paintCracked(b.w, b.h, z, k, `${lv.id}-${i}`)), b.x + b.w / 2, b.y).setOrigin(0.5, 0).setDisplaySize(b.w, b.h));
+    this.lifts = world.s.lifts.map((L) => img(tex(paintLift(L.w, L.h + 4, k))).setOrigin(0, 0).setDisplaySize(L.w, L.h + 4));
     this.boxes = world.s.boxes.map((b) => img(b.big ? "crate-big" : "crate").setOrigin(0, 0).setDisplaySize(b.w, b.h));
-    this.stars = lv.stars.map(() => img("star").setDisplaySize(24, 23));
+    this.halos = lv.stars.map((st) => img("glow", st.x * TILE + 16, st.y * TILE + 16).setDisplaySize(56, 56).setTint(0xffd23f).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45));
+    this.stars = lv.stars.map(() => img("star").setDisplaySize(26, 25));
+    this.shadows = s.add.graphics();
     this.guards = world.s.guards.map(() => img("watchman-walk").setScale(this.kGuard));
     this.rumble = img("rumble-idle").setScale(this.kRumble);
     this.pip = img("pip-idle").setScale(this.kPip);
-    this.mid.add([...this.buttons, ...this.doors, ...this.breaks, ...this.lifts, ...this.boxes, ...this.stars, ...this.guards, this.rumble, this.pip]);
+    this.mid.add([...this.caps, ...this.buttons, ...this.doors, ...this.breaks, ...this.lifts, ...this.boxes, ...this.halos, ...this.stars, this.shadows, ...this.guards, this.rumble, this.pip]);
     this.rigs = null;
     if (hasRigs(s)) {
       const guards = world.s.guards.map(() => ({ awake: new Rig(s, "watchman"), asleep: new Rig(s, "watchmanAsleep"), anim: new GuardAnim() }));
@@ -129,7 +139,36 @@ export class ArtLayer {
 
   update(world: World, t: number) {
     const s = world.s, lv = world.lv;
-    (lv.buttons ?? []).forEach((b, i) => this.buttons[i].setDisplaySize(30, s.pressed[i] ? 4 : 8));
+    (lv.buttons ?? []).forEach((b, i) => this.caps[i].setY((b.y + 1) * TILE - (s.pressed[i] ? 2 : 6)));
+    this.lamps.forEach((l, i) => l.setAlpha(0.42 + 0.06 * Math.sin(t * 7 + i * 2.1) + (Math.sin(t * 23 + i) > 0.985 ? -0.25 : 0)));
+    lv.stars.forEach((st, i) => this.halos[i].setVisible(!s.stars[i]).setAlpha(0.35 + 0.15 * Math.sin(t * 4 + i)).setY(st.y * TILE + 16 + Math.sin(t * 3 + i) * 2));
+    const inside = s.chars.filter((c) => c.inExit).length;
+    this.exitGlow.setAlpha(0.22 + 0.05 * Math.sin(t * 3) + inside * 0.18);
+    // dust in the air
+    const dt = 1 / 60;
+    this.moteG.clear();
+    for (const m of this.motes) {
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.y < -4) { m.y = world.H + 4; m.x = Math.random() * world.W; }
+      if (m.x < -4) m.x = world.W + 4; else if (m.x > world.W + 4) m.x = -4;
+      this.moteG.fillStyle(0xfff4d6, m.a * (0.7 + 0.3 * Math.sin(t * 2 + m.x)));
+      this.moteG.fillCircle(m.x, m.y, m.r);
+    }
+    // soft shadows under the toys and watchmen
+    const sh = this.shadows; sh.clear();
+    const shadow = (cx: number, feet: number, w: number, grounded: boolean) => {
+      let fy = feet, k = 1;
+      if (!grounded) {
+        const tx = Math.floor(cx / TILE);
+        let ty = Math.floor(feet / TILE);
+        while (ty < world.rows && world.tileAt(tx, ty) === 0) ty++;
+        fy = ty * TILE; k = Math.max(0, 1 - (fy - feet) / 160);
+      }
+      if (k <= 0 || fy >= world.H) return;
+      sh.fillStyle(0x0a0418, 0.32 * k); sh.fillEllipse(cx, fy, w * (0.6 + 0.4 * k), 7 * k);
+    };
+    if (!this.hideToys) for (const c of s.chars) shadow(c.x + c.w / 2, c.y + c.h, c.w * 1.4, c.grounded);
+    for (const g of s.guards) shadow(g.x, g.feet, 40, true);
     s.doors.forEach((d, i) => {
       const im = this.doors[i];
       const cur = Math.ceil(d.h - d.open);

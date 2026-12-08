@@ -2,6 +2,7 @@
 
 One line per version. Details: CHOICES.md and docs/STATUS.md.
 
+- 1.1.0 (2026-12-08): new look, all drawn in code: every level painted as its own toy-factory hall (light outlined toy-block walls in 4 hall colours + a gold bonus vault, panelled wall, lamps with light cones, windows, posters, pipes, shelves, vents), redrawn gates, cracked walls, lifts, buttons and exit door; chunky outlined UI kit, illustrated title (logo, round play button), toy-block level cards, floating HUD with a star panel stars fly into, "Level N" intro, confetti, screen fades, shake when caught, flickering lamps, dust, shadows; no black bars on any screen; loading ~20 s → ~3 s in dev (rig index bundled). 9 retired pictures removed; 50 tests.
 - 1.0.0 (2026-12-08): the requirements' full v1: levels 9–12 (Bridge, Stack up, Hide and seek, Two lifts) and the bonus level Night shift, which opens with all 36 stars; Level Select fits 13 cards on any screen; `__pr.allStars()`; 49 tests.
 - 0.3.0 (2026-12-08): added to the monorepo. Animated SVG characters (Pip, Rumble, watchman traced from the art into parts, animated in code; `?anim` gallery), exit walk-in and star pop-in on a win, separate sound/music switches. Pages build ships the SDK for the test portal; save keys prefixed `pip-and-rumble:`.
 - 0.2.0 (2026-12-07): ChatGPT art in the game (sprites, tiles, background, cover.png).

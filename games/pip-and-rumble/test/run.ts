@@ -1,5 +1,6 @@
 // npm test — plays every level's recorded solve (at ×1 and ×8) and checks the rules from the
 // requirements doc's test cases. Fails (exit 1) if any level can't be finished or any rule breaks.
+import { readFileSync, readdirSync } from "node:fs";
 import levelsJson from "../src/levels/levels.json";
 import { World } from "../src/sim/world";
 import { replay, emptyInput } from "../src/sim/tape";
@@ -127,6 +128,14 @@ console.log("Rules:");
   for (let i = 0; i < 4; i++) p.fail("L03");
   const before = p.canSkip("L03"); p.fail("L03");
   check("skip is offered after 5 fails", !before && p.canSkip("L03"));
+}
+
+// 14. only pictures the game loads ship (walls, background, gates, lifts, buttons and the exit are painted in code)
+{
+  const src = readFileSync(new URL("../src/render/art.ts", import.meta.url), "utf8");
+  const keys = [...(src.match(/ART_KEYS = \[([\s\S]*?)\];/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  const files = readdirSync(new URL("../public/art/", import.meta.url)).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort();
+  check("public/art holds exactly the pictures the game loads", keys.length > 0 && JSON.stringify(keys) === JSON.stringify(files));
 }
 
 console.log(`\n${passes} passed, ${fails} failed`);
