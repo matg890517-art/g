@@ -250,7 +250,10 @@
       refresh();
 
       const q = new URLSearchParams(location.search); q.delete('g'); q.delete('view');
-      const path = `games/${encodeURIComponent(game.slug)}/index.html${q.toString() ? '?' + bare(q) : ''}`;
+      // The version in the game's address: GitHub Pages lets browsers keep a page for 10 minutes, so without it
+      // a new version can show on the card while the frame still runs the old cached game. Games ignore "v".
+      q.set('v', game.version);
+      const path = `games/${encodeURIComponent(game.slug)}/index.html?${bare(q)}`;
       $('full').href = path;
       // #host= puts the game's SDK in host mode: every SDK call comes to this page (host.js).
       frame.src = `${path}#host=${encodeURIComponent(location.origin)}`;
