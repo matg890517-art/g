@@ -1,0 +1,77 @@
+{
+  "note": "Made by tools/make-svg-art.ts (pnpm art). The PNGs in public/art/ are the approved ChatGPT pack (tools/prep_art.py).",
+  "assets": [
+    {
+      "name": "fire",
+      "file": "public/art/fire.svg",
+      "size": [
+        128,
+        128
+      ],
+      "loadAt": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "used": "fire bubble on the board (levels 21+), editor palette"
+    },
+    {
+      "name": "fish",
+      "file": "public/art/fish.svg",
+      "size": [
+        128,
+        128
+      ],
+      "loadAt": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "used": "fish (+3 shots) bubble on the board (levels 27+), editor palette"
+    },
+    {
+      "name": "b5",
+      "file": "public/art/b5.svg",
+      "size": [
+        128,
+        128
+      ],
+      "loadAt": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "used": "rainbow shot (boost) in the shell and in flight; rainbow boost button"
+    },
+    {
+      "name": "icAim",
+      "file": "public/art/icAim.svg",
+      "size": [
+        128,
+        128
+      ],
+      "loadAt": [
+        128,
+        128
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "used": "long-aim boost button icon (on the round button art)"
+    }
+  ]
+}

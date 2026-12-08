@@ -8,7 +8,7 @@ Phaser 4 + TypeScript + Vite. The game rules are a deterministic simulation in `
 - Suggested Coin packs for the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Art: ChatGPT pictures in `art/src/` (originals), prepared for the game by `python3 tools/art.py` into `public/art/` (trimmed, about 3× game size). Prompts: project doc `claude/pip-rumble-chatgpt-prompts.md`. Without the art files the game falls back to plain shapes.
 - **Animated characters (SVG rigs):** Pip, Rumble and the watchman are traced from the art into layered SVG parts (`npm run rig` → `public/rig/`), then animated part by part in code (`src/render/rig.ts`, `src/render/anim.ts`). See every animation at `?anim`.
-- Playable test link (no DareHop SDK, saves stay in your browser): https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF
+- Playtest on the test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble
 
 ## Run it
 
@@ -16,9 +16,8 @@ Phaser 4 + TypeScript + Vite. The game rules are a deterministic simulation in `
 npm install
 npm run dev          # http://localhost:5173  (DareHop SDK runs in its local debug mode)
 npm test             # plays every level's recorded solve + rule checks
-npm run build        # dist/ = the DareHop build, dist-test/ = same build without the SDK line
-npm run levels       # re-solves levels 1–13 from tools/author.ts and rewrites src/levels/levels.json
-npm run testlink     # dist-link/ = test-link page (Phaser from jsDelivr, font from Google Fonts)
+npm run build        # dist/ = the DareHop build
+npm run levels       # re-solves levels 1–8 from tools/author.ts and rewrites src/levels/levels.json
 ```
 
 Make the upload zip from `dist/` with `index.html` at the zip root:
@@ -100,13 +99,7 @@ They work with `npm run dev` and on the test build. On DareHop they are ignored 
 
 `?seed` is not used: the game has no randomness (watchmen follow fixed routes).
 
-**On the test link** the host passes only a `#name`, so write the switches as a hash, joined with `-`:
-- https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#unlock
-- https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#level-6
-- https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#level-1-autoplay-speed-8 (watches every level in a row)
-- https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#anim (animation gallery)
-
-The hash form also works locally, e.g. http://localhost:5173/#level-3-autoplay-speed-4.
+**Hash form** (for pages that pass only a `#name`): the switches joined with `-`, e.g. `#unlock`, `#level-6`, `#level-1-autoplay-speed-8` (watches all 8 levels in a row), `#anim` (animation gallery). Locally: http://localhost:5173/#level-3-autoplay-speed-4.
 
 ### Console helper
 Open the browser console (F12):
@@ -124,10 +117,10 @@ __pr.save            // the save data
 __pr.resetSave()     // clear the save and go back to the title
 ```
 
-To reset the save without the console: on the test link or `npm run dev`, clear the site data in the browser, or run `__pr.resetSave()`. In DareHop's local debug mode `DareHop.debug.clearStorage()` also clears it.
+To reset the save without the console: on the test site or `npm run dev`, clear the site data in the browser, or run `__pr.resetSave()`. In DareHop's local debug mode `DareHop.debug.clearStorage()` also clears it.
 
 ### Level editor (`?edit`, use it with `npm run dev`)
-Paint walls, shelves and glass, place toys, exit, stars, gates, carton walls, crates, buttons, switches, lifts and watchmen. **Link** connects a button or switch to a gate or lift. (Reversed gates and alarm bells are set in the JSON: a door's `"inv": true`, a watchman's `"bell": column`.) **Test & record** plays the level: winning stores your exact key presses as the level's solve, which `?autoplay` and `npm test` replay. **Export JSON** downloads the level in the format of `src/levels/levels.json`. (On the test link, the editor's name/hint/import dialogs are blocked by the host; use it locally.)
+Paint walls, shelves and glass, place toys, exit, stars, gates, carton walls, crates, buttons, switches, lifts and watchmen. **Link** connects a button or switch to a gate or lift. (Reversed gates and alarm bells are set in the JSON: a door's `"inv": true`, a watchman's `"bell": column`.) **Test & record** plays the level: winning stores your exact key presses as the level's solve, which `?autoplay` and `npm test` replay. **Export JSON** downloads the level in the format of `src/levels/levels.json`.
 
 ### Characters: art → SVG rig → animation
 1. `art/src/pip-idle.png`, `rumble-idle.png`, `watchman-look.png`, `watchman-asleep.png` are the source pictures.

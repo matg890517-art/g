@@ -43,7 +43,12 @@ async function boot() {
     if (sw.diff) save.classic.difficulty = sw.diff;
     if (sw.games) save.classic.bestOf = sw.games;
     game.startClassic();
-  } else if (sw.level) game.startArcade(sw.level);
+  } else if (sw.mode === 'career') {
+    if (sw.games) save.career.bestOf = sw.games;
+    game.startCareer();
+  } else if (sw.mode === 'target') game.startTarget();
+  else if (sw.mode === 'bugs') game.startBugs();
+  else if (sw.level) game.startArcade(sw.level);
   else game.show('home');
 }
 

@@ -4,6 +4,13 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.0.0 — 8 Dec 2026 (v1.0: the requirements doc's full scope, waiting for owner play)
+- 24 levels: 16–24 found with `scripts/gen.ts` and picked by hand (24–40 moves). The search now throws out decoration: in 13–24 every switch, bridge, ice field and split pad changes the shortest route (checked by taking each away). 16 two keys, 17 close-only button, 18 split + button, 19 toggle, 20 ice + plate, 21 split, 22 plate + close-only + ice, 23 two toggles, 24 everything (40 moves).
+- `?edit` level editor (`src/editor/`, loaded only with `?edit`): paint on a 2D grid, switches/bridges, live 3D preview, Solve (fills `best`), Play with the HUD (no save, Coins or DareHop round), Export/Import of the `levels.ts` text, undo, draft in the browser. `__blox.editor()`.
+- 0.9 saves that cleared level 15 open level 16. Store description, README, COIN_PACKS (24 levels pay 720 Coins), CHOICES #12, #13, #22 updated.
+- Checks: `pnpm test` 52 (new: editor export/import of every level, painting, resize); DareHop 6/6 (437 KB zip, 12 files); headless Chrome (no screenshots): editor in landscape and portrait (load, solve, play to the hole, back, paint, undo, export, pause → Editor), save untouched by test play, 24 levels in the grid, `?level=16&autoplay&speed=8` cleared 16–24 at best moves, 30 draw calls, no console errors.
+- Not checked: a real phone or tablet; sound by ear; the editor on a touch screen; whether 16–24 are fun (needs a hand playtest).
+
 ## 0.9.0 — 7 Dec 2026 (v1.0 candidate, waiting for owner play)
 - Real 3D (Three.js + TS + Vite) rolling-block puzzle, 15 own levels (1–12 hand-made, one idea each; 13–15 found with `scripts/gen.ts` and picked by hand): standing / lying tower, thin ice, soft buttons, heavy plates, toggle/open/close bridges, split pad with 2 cubes (swap, join).
 - Undo always free (also after a fall), restart, hint = next solver move (1 free per level, then 30/60/120… Coins), skip after 5 fails, stars vs solver best, saves with merge, Coins (+20 first clear, +5 replay, +10 first 3 stars).
@@ -15,5 +22,5 @@ Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Bui
 ## Open questions
 Final name; hint price 30; 3 or 4 Coin packages; goal tile holds a lying tower (our choice, CHOICES.md #2).
 
-## Next (v1.1 from 14 Dec)
-9 more levels (24); in-browser editor (`?edit`).
+## Next
+Owner playtest of 16–24 and the editor; then upload 1.0.0 after approval.

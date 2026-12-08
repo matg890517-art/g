@@ -1,4 +1,4 @@
-import { Board, ResolveResult, SCORE } from "./board";
+import { Board, RAINBOW, ResolveResult, SCORE } from "./board";
 import { LevelDef, boardFromGrid } from "./level";
 import { Rng } from "./rng";
 import { ShotPath, traceShot } from "./shot";
@@ -11,7 +11,19 @@ export interface ShotOutcome {
   result: ResolveResult;
   state: RunState;
   bonus: number; // shots-left bonus added on a win
+  /** The shot did not use up a shot (rainbow). */
+  free: boolean;
 }
+
+/**
+ * Free boosts, a few per try (never sold). Rainbow: the next shot matches every colour it touches and
+ * costs no shot. Long aim: the aim line shows the whole path, bounces too, for a few shots.
+ * `from` = first level where the boost shows (it gets a tip there).
+ */
+export const BOOSTS = {
+  rainbow: { perTry: 1, from: 8 },
+  aim: { perTry: 1, from: 4, shots: 5 },
+} as const;
 
 /** Help prices (Coins), doubling with each paid use inside one try of a level. */
 export const HELP = {
@@ -42,6 +54,14 @@ export class LevelRun {
   readonly creaturesStart: number;
   hintsUsed = 0;
   revivesUsed = 0;
+  rainbowsUsed = 0;
+  aimsUsed = 0;
+  /** Shots left with the long aim line on. */
+  aimShots = 0;
+  /** Shots won from fish this try (calibration and stats). */
+  bonusTaken = 0;
+  /** The colour the rainbow pushed out of the shell; it comes back after the rainbow shot. */
+  private held: number | null = null;
 
   constructor(def: LevelDef, seed: number) {
     this.def = def;
@@ -61,9 +81,38 @@ export class LevelRun {
     return this.rng.pick(this.board.shotColors(this.def.colors));
   }
 
+  /** Swaps the shell and the next bubble (not while the rainbow is loaded). */
   swap(): void {
-    if (this.state !== "play") return;
+    if (this.state !== "play" || this.current === RAINBOW) return;
     [this.current, this.next] = [this.next, this.current];
+  }
+
+  /** Boost uses left in this try; 0 when the boost has not opened yet (`def.id` below its level; editor levels have all). */
+  boostLeft(kind: keyof typeof BOOSTS): number {
+    const b = BOOSTS[kind];
+    if (this.def.id > 0 && this.def.id < b.from) return 0;
+    return b.perTry - (kind === "rainbow" ? this.rainbowsUsed : this.aimsUsed);
+  }
+
+  boostOpen(kind: keyof typeof BOOSTS): boolean {
+    return this.def.id <= 0 || this.def.id >= BOOSTS[kind].from;
+  }
+
+  /** Loads the rainbow into the shell; the bubble that was there comes back after the rainbow shot. */
+  useRainbow(): boolean {
+    if (this.state !== "play" || this.current === RAINBOW || this.boostLeft("rainbow") <= 0) return false;
+    this.rainbowsUsed++;
+    this.held = this.current;
+    this.current = RAINBOW;
+    return true;
+  }
+
+  /** Turns the long aim line on for the next few shots. */
+  useLongAim(): boolean {
+    if (this.state !== "play" || this.aimShots > 0 || this.boostLeft("aim") <= 0) return false;
+    this.aimsUsed++;
+    this.aimShots = BOOSTS.aim.shots;
+    return true;
   }
 
   aim(deg: number): ShotPath {
@@ -73,16 +122,28 @@ export class LevelRun {
   shoot(deg: number): ShotOutcome {
     if (this.state !== "play") throw new Error("run is over");
     const color = this.current;
+    const free = color === RAINBOW;
     const path = traceShot(this.board, deg);
     const result = this.board.placeAndResolve(path.cell, color);
     this.score += result.score;
-    this.shotsLeft--;
+    if (!free) this.shotsLeft--;
+    this.shotsLeft += result.bonusShots;
+    this.bonusTaken += result.bonusShots;
     this.shotsTaken++;
+    if (this.aimShots > 0) this.aimShots--;
 
-    // Queue: next moves up; a colour no longer on the board is replaced.
+    // Queue: next moves up (after a rainbow, the bubble it pushed out comes back);
+    // a colour no longer on the board is replaced.
     const allowed = this.board.shotColors(this.def.colors);
-    this.current = allowed.includes(this.next) ? this.next : this.pickColor();
-    this.next = this.pickColor();
+    if (free) {
+      const back = this.held;
+      this.held = null;
+      this.current = back !== null && allowed.includes(back) ? back : this.pickColor();
+      if (!allowed.includes(this.next)) this.next = this.pickColor();
+    } else {
+      this.current = allowed.includes(this.next) ? this.next : this.pickColor();
+      this.next = this.pickColor();
+    }
 
     let bonus = 0;
     if (this.creaturesLeft === 0) {
@@ -92,7 +153,7 @@ export class LevelRun {
     } else if (this.shotsLeft <= 0) {
       this.state = "lost";
     }
-    return { color, path, result, state: this.state, bonus };
+    return { color, path, result, state: this.state, bonus, free };
   }
 
   /** +5 shots after running out (free once, then Coins — the caller charges). */

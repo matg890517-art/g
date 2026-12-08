@@ -4,6 +4,15 @@
 
 Our own one-finger 3D table tennis. Three.js + TypeScript + Vite, own ball math in metres. Week-1 cut: Arcade 3 worlds × 5 levels + Classic, 8 bats. Design package `spin-rally-design-and-assets.zip` is in `art/source/`. Test site: https://matg890517-art.github.io/g/play.html?g=spin-rally
 
+## 0.11.0 — 8 Dec 2026 (full v1 scope)
+- Arcade 10 worlds × 5 levels: Snowy Lodge, Canyon Ranch, Palm Beach, Maple Park, Neon Arcade, Moon Base, Grand Stadium added, each its own 3D scene and badge; CPU curve extended to level 50.
+- Game modes: Career (rank from #500, 6-round seasons, countries, Coins 50 + 10/season + round, rank ±5–25), Quick match (= Classic), Target challenge (moving, shrinking ring; one miss ends the run), Bug Squash (60 s, +5 s a wave).
+- 30 bats (22 new, drawn in code from the package style), 16 awards (25 Coins each), Settings with 5 swing sensitivities. Saves from 0.10.0 load with the new parts at their start values.
+- COIN_PACKS.md resized for 30 bats: 99→150, 499→825, 999→1,900, 1,999→4,250.
+- Test tools: `?mode=career|quick|target|bugs`, `?level` up to 50, `__pong.career() / target() / bugs()`.
+- 98/98 tests (all 50 levels × 3 seeds, 12 career rounds and both challenges finished by autoplay); DareHop checks 6/6 (zip 1.8 MB, 58 files); `build:pages` OK. New worlds: 53–61 draw calls each in both orientations (headless Chrome, by the world builder); nothing tall near the table, the far half kept clear for the ring and bugs.
+- Not checked: the new screens and popups in a browser (repo rule: the owner playtests), the ring and bugs together with the new scenery, real phones and tablets, sounds by ear, a signed-in DareHop purchase, difficulty of worlds 4–10 and the challenges by hand.
+
 ## 0.10.0 — 7 Dec 2026 (v1.0 candidate, art in)
 - Art from the design package: cover, coin, 8 bat thumbnails, 3 world badges, stars, round buttons (128–256 px); screens follow the mockups. The package's button PNGs aren't used (HTML/CSS buttons match them and keep live text).
 - 3D worlds toward the mockups: netted net, sky gradients, garden clouds and hills, sunset pier with sailboats and a lighthouse, night rooftop with stars, moon and string lights. Lower camera behind your end. 67–83 draw calls per world.
@@ -18,8 +27,9 @@ Our own one-finger 3D table tennis. Three.js + TypeScript + Vite, own ball math 
 - Test tools: `?unlock ?level=N ?mode=classic(&diff &games) ?autoplay ?speed=N ?seed=N ?bg=flat`; console `__pong`.
 
 ## Open for the owner
+- 0.11.0: Coin pack sizes (COIN_PACKS.md questions); award goals and Bug Squash Coins (CHOICES 23–24); the orange ball has less contrast on the pale sand of Canyon Ranch and Palm Beach.
 - Name "Spin Rally" OK? Swipe feel and difficulty (tuning numbers in `src/core/constants.ts`).
 - Own platform layer (`src/platform/`), save key `spin-rally:save`.
 
 ## Next
-Owner play of 0.10.0 → tune → 1.0.0 → upload to DareHop and set the Coin packs.
+Owner play of 0.11.0 → tune → 1.0.0 → upload to DareHop and set the Coin packs.

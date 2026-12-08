@@ -11,8 +11,10 @@
     "site": "node scripts/build-site.mjs && node scripts/serve.mjs",
     "site:build": "node scripts/build-site.mjs",
     "site:serve": "node scripts/serve.mjs",
-    "test": "pnpm -r --filter \"./games/*\" run test",
+    "test": "pnpm -r --filter \"!darehop-games\" run test",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "release": "node scripts/release.mjs",
+    "source-zip": "node scripts/source-zip.mjs",
     "add-prebuilt": "node scripts/add-prebuilt.mjs"
   },
   "pnpm": {

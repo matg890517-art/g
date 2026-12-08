@@ -116,7 +116,7 @@ export class UI {
   }
 
   // ---------- screens ----------
-  show(screen: "title" | "levels" | "game") {
+  show(screen: "title" | "levels" | "game" | "editor") {
     this.q("#title").classList.toggle("hidden", screen !== "title");
     this.q("#levels").classList.toggle("hidden", screen !== "levels");
     this.q("#hud").classList.toggle("hidden", screen !== "game");
@@ -137,7 +137,7 @@ export class UI {
   }
 
   // ---------- HUD ----------
-  setLevel(n: number, name: string) { this.q("#lvl-name").innerHTML = `${n} <small>· ${name}</small>`; }
+  setLevel(n: number | string, name: string) { this.q("#lvl-name").innerHTML = `${n} <small>· ${name}</small>`; }
   setMoves(moves: number, best: number) { this.q("#moves").innerHTML = `<b>${moves}</b><span>moves</span><span class="bst">· best ${best}</span>`; }
   setHintPrice(price: number) { this.q("#hint-price").innerHTML = price ? `<span class="price">${ICONS.coin}${price}</span>` : `<span class="free">free</span>`; }
   setSplit(on: boolean) { this.q('[data-a="swap"]').classList.toggle("hidden", !on); }
@@ -148,6 +148,10 @@ export class UI {
   toast(text: string, ms = 1100) {
     const t = this.q("#toast"); t.textContent = text; t.classList.add("show");
     clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => t.classList.remove("show"), ms);
+  }
+  /** While a level from the ?edit editor is played, the "Levels" buttons go back to the editor. */
+  setTestPlay(on: boolean) {
+    this.root.querySelectorAll('[data-a="levels-g"] span').forEach((s) => (s.textContent = on ? "Editor" : "Levels"));
   }
   testBadge() { if (!document.getElementById("test-badge")) this.root.appendChild(h(`<div id="test-badge">TEST</div>`)); }
 
@@ -166,8 +170,8 @@ export class UI {
   }
 
   // ---------- popups ----------
-  win(o: { stars: number; moves: number; best: number; coins: number; last: boolean; newBest: boolean }) {
-    this.q("#win-title").textContent = o.last ? "Summit reached!" : o.stars === 3 ? "Perfect!" : "Level clear!";
+  win(o: { stars: number; moves: number; best: number; coins: number; last: boolean; newBest: boolean; title?: string }) {
+    this.q("#win-title").textContent = o.title ?? (o.last ? "Summit reached!" : o.stars === 3 ? "Perfect!" : "Level clear!");
     this.q("#win-stars").innerHTML = stars(o.stars, "pop");
     this.q("#win-moves").textContent = `${o.moves} moves · best ${o.best}${o.newBest ? " · new record!" : ""}`;
     this.q("#win-coins").innerHTML = o.coins ? `+${o.coins} ${ICONS.coin}` : "";

@@ -1,14 +1,15 @@
 import Phaser from "phaser";
 import { makeTextures, UI } from "./art";
 import { drawBackdrop } from "./backdrop";
-import { Button, text, drawIcon } from "./ui";
+import { Button, text, drawIcon, fitText } from "./ui";
+import { CHAPTERS, Chapter, chapterOf } from "../levels/chapters";
 import { store } from "./save";
 import { sfx } from "./audio";
 import { LEVELS } from "../levels/levels";
 import { switches } from "../platform/switches";
 import { platform } from "../platform/platform";
 import { openCoinsPopup, popupUnit } from "./popup";
-import { ART } from "./art-files";
+import { ART, ART_SVG, ART_SVG_SIZE } from "./art-files";
 
 /** Restarts a menu scene when the window size changes (menus keep no state worth saving). */
 function restartOnResize(scene: Phaser.Scene): void {
@@ -22,11 +23,13 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     // ChatGPT art (when it arrives) is listed in ART and loaded under the code-art texture keys.
     for (const [key, file] of Object.entries(ART)) this.load.image(key, file);
+    for (const [key, file] of Object.entries(ART_SVG)) this.load.svg(key, file, { width: ART_SVG_SIZE, height: ART_SVG_SIZE });
   }
   create(): void {
     makeTextures(this);
     platform.loading(1);
-    if (switches.level) this.scene.start("play", { level: Math.min(LEVELS.length, switches.level) });
+    if (switches.edit) this.scene.start("edit");
+    else if (switches.level) this.scene.start("play", { level: Math.min(LEVELS.length, switches.level) });
     else if (switches.autoplay) this.scene.start("play", { level: 1 });
     else this.scene.start("home");
   }
@@ -138,7 +141,7 @@ export class HomeScene extends Phaser.Scene {
 }
 
 /** Wooden sign with the chapter name, hanging from two ropes. */
-function chapterSign(scene: Phaser.Scene, x: number, y: number, u: number): void {
+function chapterSign(scene: Phaser.Scene, x: number, y: number, u: number, ch: Chapter): void {
   const g = scene.add.graphics();
   const w = u * 5.6, h = u * 1.5;
   g.fillStyle(0xc9a66b, 1).fillRect(x - w * 0.2 - u * 0.08, 0, u * 0.16, y - h / 2 + 4).fillRect(x + w * 0.2 - u * 0.08, 0, u * 0.16, y - h / 2 + 4);
@@ -152,17 +155,28 @@ function chapterSign(scene: Phaser.Scene, x: number, y: number, u: number): void
     leaf.fillStyle(0x7ed35a, 1).fillEllipse(0, -u * 0.04, u * 0.7, u * 0.24);
     leaf.setPosition(lx, y - h * 0.3).setAngle(a);
   }
-  text(scene, x, y - h * 0.08, "Cliffside", u * 0.95, "#ffffff", 800).setStroke("#4a2a12", u * 0.16);
+  const title = text(scene, x, y - h * 0.08, ch.name, u * 0.95, "#ffffff", 800).setStroke("#4a2a12", u * 0.16);
+  fitText(title, w * 0.9);
   const pw = u * 3.0, ph = u * 0.62, py = y + h * 0.5;
   g.fillStyle(0x8a6a3a, 1).fillRoundedRect(x - pw / 2, py - ph / 2 + u * 0.06, pw, ph, ph / 2);
   g.fillStyle(0xfff0c8, 1).fillRoundedRect(x - pw / 2, py - ph / 2, pw, ph, ph / 2);
-  text(scene, x, py - u * 0.03, "Chapter 1", u * 0.38, "#5a3418", 800);
+  text(scene, x, py - u * 0.03, `Chapter ${ch.id}`, u * 0.38, "#5a3418", 800);
 }
 
 export class LevelsScene extends Phaser.Scene {
+  private chapter: Chapter = CHAPTERS[0];
   constructor() { super("levels"); }
+
+  /** Opens the chapter asked for, else the one with the first level not yet done. */
+  init(data: { chapter?: number }): void {
+    const current = LEVELS.find((l) => !store.done(l.id))?.id ?? LEVELS.length;
+    this.chapter = CHAPTERS.find((c) => c.id === data.chapter) ?? chapterOf(current);
+  }
+
   create(): void {
-    restartOnResize(this);
+    const handler = () => this.scene.restart({ chapter: this.chapter.id });
+    this.scale.on("resize", handler);
+    this.events.once("shutdown", () => this.scale.off("resize", handler));
     const { width: w, height: h } = this.scale;
     const u = popupUnit(this);
     const portrait = h >= w;
@@ -170,17 +184,31 @@ export class LevelsScene extends Phaser.Scene {
     platform.gameplayStop();
     new Button(this, u * 1.0, u * 1.0, u * 1.35, u * 1.35, "", () => this.scene.start("home"), { round: true, icon: "back" });
     coinChip(this, w - u * 2.6, u * 1.0, u);
-    chapterSign(this, w / 2, portrait ? u * 2.75 : u * 1.55, Math.min(u, w / 7.2));
+    const su = Math.min(u, w / 7.2);
+    const signY = portrait ? u * 2.75 : u * 1.55;
+    chapterSign(this, w / 2, signY, su, this.chapter);
+    // Arrows to the other chapters, beside the sign.
+    const ci = CHAPTERS.indexOf(this.chapter);
+    const arrow = (dir: -1 | 1) => {
+      const to = CHAPTERS[ci + dir];
+      if (!to) return;
+      const bx = w / 2 + dir * (su * 2.8 + u * 0.95);
+      const b = new Button(this, bx, signY, u * 1.2, u * 1.2, "", () => this.scene.restart({ chapter: to.id }), { round: true, icon: dir < 0 ? "back" : "next" });
+      if (!store.isOpen(to.first) && dir > 0) b.setAlpha(0.75);
+    };
+    arrow(-1);
+    arrow(1);
 
-    // Serpentine path from the bottom (level 1) to the top (level 20), 4 levels a row.
-    const cols = 4, rows = Math.ceil(LEVELS.length / cols);
+    // Serpentine path from the bottom (first level) to the top (last level), 4 levels a row.
+    const chapterLevels = LEVELS.filter((l) => l.id >= this.chapter.first && l.id <= this.chapter.last);
+    const cols = 4, rows = Math.ceil(chapterLevels.length / cols);
     const top = portrait ? u * 4.6 : u * 3.6, bottom = h - u * (portrait ? 3.0 : 0.9);
     const rowH = (bottom - top) / rows;
     const areaW = portrait ? w * 0.84 : Math.min(w * 0.5, rowH * 6.2);
     const colW = areaW / cols;
     const size = Math.min(colW * 0.86, rowH * 0.84);
     const x0 = portrait ? w * 0.57 - areaW / 2 + colW / 2 : w / 2 - areaW / 2 + colW / 2;
-    const pos = LEVELS.map((_, i) => {
+    const pos = chapterLevels.map((_, i) => {
       const row = Math.floor(i / cols), k = i % cols;
       const col = row % 2 === 0 ? cols - 1 - k : k; // level 1 bottom right, like the design
       return { x: x0 + col * colW, y: bottom - rowH * (row + 0.5) };
@@ -199,7 +227,7 @@ export class LevelsScene extends Phaser.Scene {
     drawPath(size * 0.36, 0xe8c493);
 
     const current = LEVELS.find((l) => !store.done(l.id))?.id ?? 0;
-    LEVELS.forEach((lv, i) => {
+    chapterLevels.forEach((lv, i) => {
       const { x, y } = pos[i];
       const open = store.isOpen(lv.id);
       const stars = store.p.stars[lv.id] ?? 0;
