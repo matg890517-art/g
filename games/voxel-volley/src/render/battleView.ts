@@ -230,7 +230,7 @@ export class BattleView {
       const s = rng.range(0.8, 1.4);
       let th = 1.6 * s;
       let tw = 0.5 * s;
-      const cactus = t.scenery === "pillars" && rng.chance(0.45);
+      const cactus = t.scenery === "pillars" && !!t.cacti && rng.chance(0.45);
       if (t.scenery === "pillars" && !cactus) {
         th = rng.range(3, 9);
         tw = rng.range(1.6, 3.2);
@@ -305,7 +305,7 @@ export class BattleView {
     crown.count = ci;
     trunk.castShadow = true;
     crown.castShadow = true;
-    if (t.scenery === "stumps") (crown.material as MeshLambertMaterial).emissive.setHex(0x662200);
+    if (t.glow) (crown.material as MeshLambertMaterial).emissive.setHex(t.glow);
     this.root.add(trunk, crown);
     this.disposables.push(trunk, crown);
   }

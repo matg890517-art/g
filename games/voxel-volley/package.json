@@ -1,7 +1,7 @@
 {
   "name": "voxel-volley",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -11,7 +11,7 @@
     "test": "vitest run",
     "zip": "node scripts/zip.mjs",
     "check": "node scripts/check-build.mjs",
-    "balance": "BALANCE=1 AIM_ERR=11 vitest run tests/balance.test.ts",
+    "balance": "node scripts/balance.mjs",
     "release": "pnpm run test && pnpm run build && pnpm run zip && pnpm run check"
   },
   "dependencies": {

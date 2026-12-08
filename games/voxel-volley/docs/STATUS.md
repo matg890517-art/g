@@ -2,9 +2,16 @@
 
 > Copied from the claude.ai project "Game EcoSystem" (claude/voxel-volley-status.md) on 2026-12-08. This repo copy is now the source of truth. Other project docs: claude/voxel-volley-chatgpt-prompts.md, claude/tank-fury-reference-analysis.md. Requirements: https://claude.ai/artifact/SCsuqnmwo5GjRSzdUyBW7i
 
-Our own 3D voxel tank duel. Three.js + TypeScript + Vite. Week-1 cut: 10 missions, bosses at 5 and 10, 2 special shells (Rocket, Cluster), wind from mission 6. Test site: https://matg890517-art.github.io/g/play.html?g=voxel-volley
+Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells (Rocket, Cluster), wind from mission 6, daily chest. Still to come from the requirements: Mega bomb, seeded endless mode. Test site: https://matg890517-art.github.io/g/play.html?g=voxel-volley
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-b-use-this, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
+
+## 0.15.0 — 8 Dec 2026 (missions 11–25, daily chest; owner: "add missions, daily chest")
+- 3 new worlds × 5 missions, each ending in a boss: Autumn Woods (11–15), Misty Marsh (16–20), Crystal Peaks (21–25). New layouts with existing rules (high ledges, double and staggered walls, crate chains, walls in front of the player). World names in the Missions list.
+- Enemy shell damage: +0.4 per mission up to 10 (unchanged), then +0.2. Balance (`pnpm run balance`, now works on Windows): normal 80–100%, bosses 75–95%, final boss 65%, with Armor/Firepower 1–3 assumed from mission 11.
+- Daily chest: 30 · 40 · 50 · 60 · 80 · 100 · 200 Coins for 7 days in a row, missed day starts over, local calendar, clock set back opens nothing. Pops up once per visit on Home; chest button with "!". Icon drawn in code (`tools/make-chest-icon.mjs`). Console `__tank.chestNextDay()`.
+- Old saves: 25 slots; a player who beat mission 10 opens 11.
+- 103 tests; checks 6/6 (2.62 MB, 115 files). Not looked at in a browser yet (owner playtests).
 
 ## 0.14.0 — 7 Dec 2026 (tank rebuilt after the owner's reference image)
 - Bevelled voxel cubes: purple tracks with rounded ends, 3 big square grey wheels per side, wide hull with a stepped deck, pink front lamps, stepped turret with a white star each side, thick square barrel. Boss gets skirts and a ram; practice target is voxels too. Colours follow the skins.
@@ -26,7 +33,7 @@ UI from the owner's v3 asset set (blank art + live text, 9-slice SVGs in `src/ui
 - Test tools `?unlock ?level=N (&boss) ?autoplay ?speed=N ?seed=N ?bg=flat`; console `__tank`.
 
 ## Open for the owner
-Name "Voxel Volley" OK? Upgrade cap 10 or 5? Default tank colour. Not uploaded to DareHop yet.
+Name "Voxel Volley" OK? Upgrade cap 10 or 5? Default tank colour. Daily chest amounts OK (560 Coins a week)? A chest icon from the art pass to replace the code-drawn one? Next features (suggested 8 Dec): music per world, star rewards, daily quests, Mega bomb, new enemy types, endless Arena, daily challenge, slow-motion final shot. Not uploaded to DareHop yet.
 
 ## Shared part
 `darehop-3d-starter.zip` (engine, camera rig, DareHop wrapper + save store, Web Audio sfx, test switches, HTML UI kit, sample game, postbuild scan, DareHop's checks.ts) was shared with sessions 2 and 7.

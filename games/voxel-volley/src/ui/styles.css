@@ -284,6 +284,15 @@ button {
 .topbar .b.ib {
   --bh: calc(var(--s) * 6.5);
 }
+.topbar .tb-right {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--s) * 1);
+}
+/* "!" on the daily chest button while today's chest is waiting. */
+.b.chest .chest-dot {
+  font-size: calc(var(--bh) * 0.3);
+}
 
 /* Home (4-home.png): logo, PLAY and the two buttons stacked on the right half. */
 .home .menu {
@@ -485,6 +494,15 @@ button {
 }
 .mcard .mtag.wind {
   background: linear-gradient(#bfeaff, #7fcaf4);
+}
+/* World name above each world's missions. */
+.missions-grid .world-head {
+  grid-column: 1 / -1;
+  font-size: calc(var(--u) * 6);
+  color: #fff;
+  text-shadow: var(--txt-out);
+  text-align: left;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1) 0;
 }
 @media (orientation: portrait) {
   .missions-panel {
@@ -1260,6 +1278,51 @@ button {
 .pack .b {
   --bh: calc(var(--pu) * 11);
   font-size: calc(var(--pu) * 4.6);
+}
+/* Daily chest: the week row (4 + 3, day 7 twice as wide), today's chest pulses, opened days fade. */
+.chest-week {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--pu) * 2);
+}
+.cday {
+  --pw: calc(var(--pu) * 4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--pu) * 0.6);
+  padding: calc(var(--pu) * 1.6) calc(var(--pu) * 1);
+  color: #fff;
+  text-shadow: var(--txt-out);
+  font-size: calc(var(--pu) * 4.2);
+  line-height: 1;
+  border-radius: calc(var(--pu) * 3);
+}
+.cday:last-child {
+  grid-column: span 2;
+}
+.cday .ci {
+  height: calc(var(--pu) * 9);
+  width: auto;
+}
+.cday:last-child .ci {
+  height: calc(var(--pu) * 11);
+}
+.cday .cv {
+  font-size: 1.25em;
+}
+.cday.got {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+.cday.today {
+  outline: calc(var(--pu) * 1) solid var(--yellow);
+  outline-offset: calc(var(--pu) * 0.3);
+  animation: chestpulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes chestpulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
 }
 .popup .sound {
   margin: 0 auto;
