@@ -1,0 +1,44 @@
+{
+  "name": "pip-and-rumble",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node tools/postbuild.mjs",
+    "build:pages": "vite build --mode pages",
+    "test": "tsx test/run.ts",
+    "typecheck": "tsc -p .",
+    "package": "node tools/package.mjs",
+    "checks": "tsx tools/darehop-checks.ts",
+    "release": "pnpm test && pnpm typecheck && pnpm build && pnpm package && pnpm checks",
+    "levels": "tsx tools/make-levels.ts",
+    "rig": "python3 tools/rig/build_rig.py",
+    "testlink": "vite build -c vite.testlink.config.ts && rm -rf dist-link/__darehop && cp tools/testlink-index.html dist-link/index.html"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "fflate": "^0.8.3"
+  },
+  "darehop": {
+    "title": "Pip & Rumble: Toy Factory Escape",
+    "short": "Two runaway toys, one way out: team up to sneak past the night watch and escape the toy factory.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "art/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "bg"
+    ]
+  }
+}

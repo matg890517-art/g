@@ -1,0 +1,771 @@
+{
+ "_about": "Parts for the SVG rigs. Coordinates are pixels in art/src/<source>.png (1024 x 1024). Each part: a rough polygon that picks the colour regions between outlines, a pivot (joint) and a parent. 'order' is back to front. 'height' is the on-screen height in level pixels.",
+ "pip": {
+  "source": "pip-idle",
+  "height": 32,
+  "K": 18,
+  "order": [
+   "tail",
+   "key",
+   "earBack",
+   "footBackL",
+   "footBackR",
+   "body",
+   "footFrontL",
+   "footFrontR",
+   "head",
+   "earFront"
+  ],
+  "lookup": [
+   "earFront",
+   "head",
+   "footFrontR",
+   "footFrontL",
+   "key",
+   "tail",
+   "earBack",
+   "footBackR",
+   "footBackL",
+   "body"
+  ],
+  "parts": {
+   "tail": {
+    "poly": [
+     [
+      30,
+      600
+     ],
+     [
+      262,
+      600
+     ],
+     [
+      284,
+      700
+     ],
+     [
+      262,
+      790
+     ],
+     [
+      30,
+      800
+     ]
+    ],
+    "pivot": [
+     285,
+     700
+    ],
+    "parent": "body"
+   },
+   "key": {
+    "poly": [
+     [
+      80,
+      250
+     ],
+     [
+      372,
+      250
+     ],
+     [
+      372,
+      500
+     ],
+     [
+      345,
+      560
+     ],
+     [
+      300,
+      582
+     ],
+     [
+      80,
+      582
+     ]
+    ],
+    "pivot": [
+     335,
+     540
+    ],
+    "parent": "body"
+   },
+   "earBack": {
+    "poly": [
+     [
+      630,
+      110
+     ],
+     [
+      905,
+      110
+     ],
+     [
+      905,
+      440
+     ],
+     [
+      690,
+      440
+     ],
+     [
+      640,
+      330
+     ]
+    ],
+    "pivot": [
+     730,
+     400
+    ],
+    "parent": "head"
+   },
+   "footBackL": {
+    "poly": [
+     [
+      405,
+      790
+     ],
+     [
+      505,
+      790
+     ],
+     [
+      505,
+      885
+     ],
+     [
+      405,
+      885
+     ]
+    ],
+    "pivot": [
+     455,
+     805
+    ],
+    "parent": "body"
+   },
+   "footBackR": {
+    "poly": [
+     [
+      655,
+      755
+     ],
+     [
+      795,
+      755
+     ],
+     [
+      795,
+      885
+     ],
+     [
+      655,
+      885
+     ]
+    ],
+    "pivot": [
+     695,
+     780
+    ],
+    "parent": "body"
+   },
+   "body": {
+    "poly": [
+     [
+      225,
+      430
+     ],
+     [
+      720,
+      430
+     ],
+     [
+      720,
+      815
+     ],
+     [
+      225,
+      815
+     ]
+    ],
+    "pivot": [
+     470,
+     790
+    ],
+    "parent": null,
+    "underpaint": true
+   },
+   "footFrontL": {
+    "poly": [
+     [
+      245,
+      772
+     ],
+     [
+      445,
+      772
+     ],
+     [
+      445,
+      898
+     ],
+     [
+      245,
+      898
+     ]
+    ],
+    "pivot": [
+     335,
+     770
+    ],
+    "parent": "body"
+   },
+   "footFrontR": {
+    "poly": [
+     [
+      505,
+      772
+     ],
+     [
+      682,
+      772
+     ],
+     [
+      682,
+      898
+     ],
+     [
+      505,
+      898
+     ]
+    ],
+    "pivot": [
+     585,
+     760
+    ],
+    "parent": "body"
+   },
+   "head": {
+    "poly": [
+     [
+      480,
+      470
+     ],
+     [
+      560,
+      370
+     ],
+     [
+      700,
+      330
+     ],
+     [
+      860,
+      380
+     ],
+     [
+      940,
+      460
+     ],
+     [
+      990,
+      540
+     ],
+     [
+      940,
+      650
+     ],
+     [
+      870,
+      720
+     ],
+     [
+      800,
+      745
+     ],
+     [
+      650,
+      700
+     ],
+     [
+      500,
+      640
+     ]
+    ],
+    "pivot": [
+     610,
+     690
+    ],
+    "parent": "body",
+    "underpaint": true
+   },
+   "earFront": {
+    "poly": [
+     [
+      325,
+      175
+     ],
+     [
+      672,
+      175
+     ],
+     [
+      672,
+      485
+     ],
+     [
+      430,
+      485
+     ],
+     [
+      325,
+      410
+     ]
+    ],
+    "pivot": [
+     560,
+     455
+    ],
+    "parent": "head"
+   }
+  }
+ },
+ "rumble": {
+  "source": "rumble-idle",
+  "height": 62,
+  "K": 18,
+  "order": [
+   "armBack",
+   "legL",
+   "legR",
+   "torso",
+   "antenna",
+   "head",
+   "armFront"
+  ],
+  "lookup": [
+   "antenna",
+   "head",
+   "legL",
+   "legR",
+   "armFront",
+   "armBack",
+   "torso"
+  ],
+  "parts": {
+   "antenna": {
+    "poly": [
+     [
+      425,
+      40
+     ],
+     [
+      565,
+      40
+     ],
+     [
+      565,
+      200
+     ],
+     [
+      425,
+      200
+     ]
+    ],
+    "pivot": [
+     507,
+     192
+    ],
+    "parent": "head"
+   },
+   "armBack": {
+    "poly": [
+     [
+      750,
+      380
+     ],
+     [
+      805,
+      380
+     ],
+     [
+      900,
+      560
+     ],
+     [
+      900,
+      800
+     ],
+     [
+      700,
+      800
+     ],
+     [
+      700,
+      610
+     ],
+     [
+      750,
+      575
+     ]
+    ],
+    "pivot": [
+     735,
+     440
+    ],
+    "parent": "torso"
+   },
+   "legL": {
+    "poly": [
+     [
+      215,
+      742
+     ],
+     [
+      497,
+      742
+     ],
+     [
+      497,
+      980
+     ],
+     [
+      215,
+      980
+     ]
+    ],
+    "pivot": [
+     385,
+     752
+    ],
+    "parent": "torso"
+   },
+   "legR": {
+    "poly": [
+     [
+      497,
+      742
+     ],
+     [
+      780,
+      742
+     ],
+     [
+      780,
+      970
+     ],
+     [
+      497,
+      970
+     ]
+    ],
+    "pivot": [
+     560,
+     752
+    ],
+    "parent": "torso"
+   },
+   "torso": {
+    "poly": [
+     [
+      352,
+      378
+     ],
+     [
+      748,
+      378
+     ],
+     [
+      748,
+      805
+     ],
+     [
+      352,
+      805
+     ]
+    ],
+    "pivot": [
+     545,
+     740
+    ],
+    "parent": null,
+    "underpaint": true
+   },
+   "head": {
+    "poly": [
+     [
+      285,
+      165
+     ],
+     [
+      722,
+      165
+     ],
+     [
+      722,
+      396
+     ],
+     [
+      285,
+      396
+     ]
+    ],
+    "pivot": [
+     520,
+     390
+    ],
+    "parent": "torso",
+    "underpaint": true
+   },
+   "armFront": {
+    "poly": [
+     [
+      115,
+      372
+     ],
+     [
+      350,
+      372
+     ],
+     [
+      350,
+      640
+     ],
+     [
+      402,
+      700
+     ],
+     [
+      402,
+      815
+     ],
+     [
+      115,
+      815
+     ]
+    ],
+    "pivot": [
+     320,
+     445
+    ],
+    "parent": "torso"
+   }
+  }
+ },
+ "watchman": {
+  "source": "watchman-look",
+  "height": 62,
+  "K": 18,
+  "order": [
+   "legL",
+   "legR",
+   "torso",
+   "head",
+   "armFist",
+   "armLamp"
+  ],
+  "lookup": [
+   "head",
+   "armLamp",
+   "armFist",
+   "legL",
+   "legR",
+   "torso"
+  ],
+  "parts": {
+   "head": {
+    "poly": [
+     [
+      170,
+      30
+     ],
+     [
+      710,
+      30
+     ],
+     [
+      710,
+      505
+     ],
+     [
+      170,
+      505
+     ]
+    ],
+    "pivot": [
+     430,
+     490
+    ],
+    "parent": "torso",
+    "underpaint": true
+   },
+   "armLamp": {
+    "poly": [
+     [
+      628,
+      465
+     ],
+     [
+      915,
+      465
+     ],
+     [
+      915,
+      735
+     ],
+     [
+      628,
+      735
+     ]
+    ],
+    "pivot": [
+     650,
+     560
+    ],
+    "parent": "torso"
+   },
+   "armFist": {
+    "poly": [
+     [
+      115,
+      535
+     ],
+     [
+      322,
+      535
+     ],
+     [
+      322,
+      795
+     ],
+     [
+      115,
+      795
+     ]
+    ],
+    "pivot": [
+     265,
+     560
+    ],
+    "parent": "torso"
+   },
+   "legL": {
+    "poly": [
+     [
+      205,
+      772
+     ],
+     [
+      452,
+      772
+     ],
+     [
+      452,
+      995
+     ],
+     [
+      205,
+      995
+     ]
+    ],
+    "pivot": [
+     340,
+     780
+    ],
+    "parent": "torso",
+    "split": true
+   },
+   "legR": {
+    "poly": [
+     [
+      452,
+      772
+     ],
+     [
+      690,
+      772
+     ],
+     [
+      690,
+      995
+     ],
+     [
+      452,
+      995
+     ]
+    ],
+    "pivot": [
+     560,
+     780
+    ],
+    "parent": "torso",
+    "split": true
+   },
+   "torso": {
+    "poly": [
+     [
+      140,
+      480
+     ],
+     [
+      660,
+      480
+     ],
+     [
+      660,
+      800
+     ],
+     [
+      140,
+      800
+     ]
+    ],
+    "pivot": [
+     420,
+     790
+    ],
+    "parent": null,
+    "underpaint": true
+   }
+  }
+ },
+ "watchmanAsleep": {
+  "source": "watchman-asleep",
+  "height": 46,
+  "K": 18,
+  "order": [
+   "all"
+  ],
+  "lookup": [
+   "all"
+  ],
+  "parts": {
+   "all": {
+    "poly": [
+     [
+      0,
+      0
+     ],
+     [
+      1024,
+      0
+     ],
+     [
+      1024,
+      1024
+     ],
+     [
+      0,
+      1024
+     ]
+    ],
+    "pivot": [
+     512,
+     980
+    ],
+    "parent": null
+   }
+  }
+ }
+}

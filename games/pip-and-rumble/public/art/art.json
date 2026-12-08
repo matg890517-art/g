@@ -1,0 +1,90 @@
+{
+ "pip-idle": {
+  "w": 231,
+  "h": 192
+ },
+ "pip-run": {
+  "w": 231,
+  "h": 169
+ },
+ "pip-jump": {
+  "w": 216,
+  "h": 231
+ },
+ "rumble-idle": {
+  "w": 192,
+  "h": 231
+ },
+ "rumble-run": {
+  "w": 230,
+  "h": 231
+ },
+ "rumble-jump": {
+  "w": 231,
+  "h": 228
+ },
+ "rumble-kick": {
+  "w": 231,
+  "h": 221
+ },
+ "watchman-walk": {
+  "w": 202,
+  "h": 237
+ },
+ "watchman-look": {
+  "w": 194,
+  "h": 237
+ },
+ "watchman-asleep": {
+  "w": 233,
+  "h": 232
+ },
+ "crate": {
+  "w": 96,
+  "h": 96
+ },
+ "crate-big": {
+  "w": 192,
+  "h": 192
+ },
+ "carton-wall": {
+  "w": 114,
+  "h": 288
+ },
+ "gate": {
+  "w": 98,
+  "h": 288
+ },
+ "lift": {
+  "w": 288,
+  "h": 49
+ },
+ "button-light": {
+  "w": 96,
+  "h": 24
+ },
+ "button-heavy": {
+  "w": 96,
+  "h": 24
+ },
+ "exit": {
+  "w": 300,
+  "h": 203
+ },
+ "star": {
+  "w": 64,
+  "h": 61
+ },
+ "tile-wall": {
+  "w": 64,
+  "h": 64
+ },
+ "tile-shelf": {
+  "w": 384,
+  "h": 61
+ },
+ "background": {
+  "w": 1536,
+  "h": 1024
+ }
+}

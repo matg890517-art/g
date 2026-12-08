@@ -1,0 +1,131 @@
+// DareHop SDK 1.0 hookup with a local fallback.
+// SHARED-SHELL SLOT: session 7's darehop-game-shell.zip can replace this file; the rest of the game
+// only uses the methods below (init, loading, gameplay, round, load/save, coins, events).
+/// <reference path="./sdk.d.ts" />
+import type { DareHopSDK, DareHopCoinPackage } from "./sdk.d";
+
+export type Env = "portal" | "preview" | "debug" | "local";
+
+type Listener = () => void;
+
+class Platform {
+  sdk: DareHopSDK | null = null;
+  env: Env = "local";
+  signedIn = false;
+  caps: string[] = [];
+  muted = false;
+  private playing = false;
+  private session: string | null = null;
+  private pauseL: Listener[] = [];
+  private resumeL: Listener[] = [];
+  private muteL: ((m: boolean) => void)[] = [];
+  private playerL: Listener[] = [];
+
+  async init(): Promise<void> {
+    const dh = (window as unknown as { DareHop?: DareHopSDK }).DareHop;
+    if (dh && dh.mode !== "none") {
+      try {
+        const info = await dh.init();
+        this.sdk = dh;
+        this.env = info.environment;
+        this.signedIn = info.player.status === "signed_in";
+        this.caps = info.capabilities;
+        this.muted = info.settings.muted;
+        dh.on("pause", () => this.pauseL.forEach((f) => f()));
+        dh.on("resume", () => this.resumeL.forEach((f) => f()));
+        dh.on("settings", (s) => { this.muted = s.muted; this.muteL.forEach((f) => f(s.muted)); });
+        dh.on("player", () => this.playerL.forEach((f) => f()));
+        return;
+      } catch (e) { console.warn("[pip-rumble] DareHop init failed, running locally", e); }
+    }
+    this.sdk = null;
+    this.env = "local";
+    // Without DareHop: pause when the tab is hidden.
+    document.addEventListener("visibilitychange", () => (document.hidden ? this.pauseL : this.resumeL).forEach((f) => f()));
+  }
+
+  /** Real players on DareHop: test switches are ignored. */
+  get isPortal() { return this.env === "portal"; }
+
+  loading(p: number) { try { (window as unknown as { DareHop?: DareHopSDK }).DareHop?.game.loading(p); } catch { /* fire and forget */ } }
+
+  gameplayStart() { if (!this.playing) { this.playing = true; this.sdk?.game.gameplayStart(); } }
+  gameplayStop() { if (this.playing) { this.playing = false; this.sdk?.game.gameplayStop(); } }
+
+  async roundStart() {
+    if (!this.sdk) return;
+    try {
+      if (this.session) await this.roundEnd(null);
+      this.session = (await this.sdk.game.start()).sessionId;
+    } catch (e) {
+      const d = (e as { details?: { sessionId?: string } }).details;
+      if (d?.sessionId) { try { await this.sdk.game.end(d.sessionId); } catch { /* ignore */ } }
+      this.session = null;
+    }
+  }
+  async roundEnd(score: number | null): Promise<string | null> {
+    if (!this.sdk || !this.session) return null;
+    const id = this.session; this.session = null;
+    try { const r = await this.sdk.game.end(id, score === null ? {} : { score }); return r.note; } catch { return null; }
+  }
+
+  // ---------- storage ----------
+  async load(key: string): Promise<{ value: unknown; revision: number }> {
+    if (this.sdk) {
+      try { const r = await this.sdk.storage.get(key); return { value: r.value, revision: r.revision }; } catch (e) { console.warn("[pip-rumble] load failed", e); }
+    }
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) { const o = JSON.parse(raw); return { value: o.value, revision: o.revision ?? 0 }; }
+    } catch { /* storage blocked */ }
+    return { value: null, revision: 0 };
+  }
+
+  /** Saves with expectedRevision; on a conflict, `merge` combines the newer stored value with ours and we retry. */
+  async save(key: string, value: unknown, revision: number, coinsDelta: number, merge: (stored: unknown) => unknown): Promise<{ revision: number; coins?: number } | null> {
+    if (this.sdk) {
+      let v = value, rev = revision;
+      for (let i = 0; i < 3; i++) {
+        try {
+          const opts: { expectedRevision: number; coinsDelta?: number } = { expectedRevision: rev };
+          if (coinsDelta !== 0 && this.hasDareHopCoins) opts.coinsDelta = coinsDelta;
+          const r = await this.sdk.storage.set(key, v, opts);
+          return { revision: r.revision, coins: r.coins };
+        } catch (e) {
+          const err = e as { code?: string };
+          if (err.code !== "save_conflict") { console.warn("[pip-rumble] save failed", e); return null; }
+          const cur = await this.sdk.storage.get(key);
+          v = merge(cur.value); rev = cur.revision;
+        }
+      }
+      return null;
+    }
+    try { localStorage.setItem(key, JSON.stringify({ value, revision: revision + 1 })); } catch { /* storage blocked */ }
+    return { revision: revision + 1 };
+  }
+
+  async remove(key: string) {
+    if (this.sdk) { try { await this.sdk.storage.remove(key); } catch { /* ignore */ } }
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+  }
+
+  // ---------- coins ----------
+  /** DareHop keeps this game's Coins (needs the grant and a signed-in player); otherwise Coins live in our save. */
+  get hasDareHopCoins() { return !!this.sdk && this.signedIn && this.caps.includes("economy.balance.read"); }
+  get canBuy() { return this.hasDareHopCoins && this.caps.includes("economy.exchange"); }
+  async getCoins(): Promise<number | null> { if (!this.hasDareHopCoins) return null; try { return (await this.sdk!.economy.getCoins()).coins; } catch { return null; } }
+  async getPackages(): Promise<DareHopCoinPackage[]> { if (!this.hasDareHopCoins) return []; try { return (await this.sdk!.economy.getPackages()).packages; } catch { return []; } }
+  async buy(id: string): Promise<{ ok: boolean; coinsTotal?: number; reason?: string }> {
+    if (!this.canBuy) return { ok: false, reason: "not_available" };
+    try { const r = await this.sdk!.economy.buyPackage(id); return { ok: true, coinsTotal: r.coinsTotal }; } catch (e) { return { ok: false, reason: (e as { code?: string }).code }; }
+  }
+
+  event(name: string, data?: Record<string, unknown>) { try { void this.sdk?.analytics.event(name, data); } catch { /* ignore */ } }
+
+  onPause(f: Listener) { this.pauseL.push(f); }
+  onResume(f: Listener) { this.resumeL.push(f); }
+  onMute(f: (m: boolean) => void) { this.muteL.push(f); }
+  onPlayer(f: Listener) { this.playerL.push(f); }
+}
+
+export const platform = new Platform();
