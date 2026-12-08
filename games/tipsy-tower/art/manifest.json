@@ -1,0 +1,262 @@
+{
+  "game": "Tipsy Tower",
+  "palette": "src/render/palette.ts + src/ui/icons.ts ICON_PAL",
+  "icons": [
+    {
+      "name": "pause",
+      "file": "svg/pause.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD top-left"
+    },
+    {
+      "name": "play",
+      "file": "svg/play.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "title Play, pause Resume"
+    },
+    {
+      "name": "undo",
+      "file": "svg/undo.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD"
+    },
+    {
+      "name": "restart",
+      "file": "svg/restart.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD, pause, win"
+    },
+    {
+      "name": "hint",
+      "file": "svg/hint.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD"
+    },
+    {
+      "name": "swap",
+      "file": "svg/swap.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD (split)"
+    },
+    {
+      "name": "skip",
+      "file": "svg/skip.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD (after 5 fails)"
+    },
+    {
+      "name": "soundOn",
+      "file": "svg/soundOn.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "title, pause"
+    },
+    {
+      "name": "soundOff",
+      "file": "svg/soundOff.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "title, pause"
+    },
+    {
+      "name": "coin",
+      "file": "svg/coin.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "HUD, levels, win, coins popup"
+    },
+    {
+      "name": "star",
+      "file": "svg/star.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "levels, win"
+    },
+    {
+      "name": "starEmpty",
+      "file": "svg/starEmpty.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "levels, win"
+    },
+    {
+      "name": "lock",
+      "file": "svg/lock.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "levels"
+    },
+    {
+      "name": "levels",
+      "file": "svg/levels.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "title, pause, win"
+    },
+    {
+      "name": "home",
+      "file": "svg/home.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "levels"
+    },
+    {
+      "name": "arrow",
+      "file": "svg/arrow.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "d-pad (rotated)"
+    },
+    {
+      "name": "close",
+      "file": "svg/close.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "coins popup"
+    },
+    {
+      "name": "next",
+      "file": "svg/next.svg",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "win"
+    }
+  ],
+  "covers": [
+    "public/cover.png (1280x720)",
+    "art/cover-square.png (1080x1080)"
+  ]
+}

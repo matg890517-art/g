@@ -1,0 +1,46 @@
+{
+  "name": "tipsy-tower",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build:pages": "vite build --mode pages",
+    "release": "vitest run && tsc --noEmit && vite build && node scripts/release.mjs",
+    "check": "node scripts/check-build.mjs",
+    "form": "node scripts/form.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/three": "^0.187.0",
+    "fflate": "^0.8.3",
+    "opentype.js": "^2.0.0",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "darehop": {
+    "title": "Tipsy Tower",
+    "short": "Tip a wobbly tower across floating sky tiles and stand it up in the glowing hole.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "public/cover.png",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "bg"
+    ]
+  }
+}

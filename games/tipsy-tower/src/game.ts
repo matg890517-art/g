@@ -1,0 +1,352 @@
+/*
+ * game.ts — Tipsy Tower's controller: screens, input, moves, undo, hints, falls, wins, Coins,
+ * saves, rounds and the test tools. Rules come from src/core, drawing from src/render and src/ui.
+ */
+import { LEVELS } from "./core/levels";
+import { move, startState, starsFor, swap, type Dir, type Level, type Move, type State } from "./core/rules";
+import { solve } from "./core/solver";
+import { LevelHelp, canSkip, DEFAULT_HELP, type Shell, Sfx } from "./darehop";
+import { World } from "./render/world";
+import { UI } from "./ui/ui";
+
+export interface Progress {
+  unlocked: number;                    // highest level that can be played
+  stars: Record<string, number>;       // best stars per level id
+  best: Record<string, number>;        // fewest moves per level id
+  fails: Record<string, number>;       // falls + restarts since the last clear (skip after 5)
+  sound: boolean;
+}
+
+export const HELP = { ...DEFAULT_HELP, hintBase: 30 };
+export const COINS = { firstClear: 20, replay: 5, threeStars: 10 };
+
+export class Game {
+  ui: UI;
+  screen: "title" | "levels" | "game" = "title";
+  levelNo = 1;
+  level: Level = LEVELS[0];
+  state: State = startState(LEVELS[0]);
+  history: State[] = [];
+  help = new LevelHelp(HELP);
+  busy = false;
+  queued: Move | null = null;
+  won = false;
+  tipShown = false;
+  private autoWait = 0;
+
+  constructor(private shell: Shell<Progress>, public world: World, private sfx: Sfx) {
+    const g = this;
+    this.ui = new UI({
+      play: () => g.startLevel(Math.min(LEVELS.length, g.firstUnfinished())),
+      openLevels: () => g.openLevels(),
+      pickLevel: (n) => g.startLevel(n),
+      backToTitle: () => g.toTitle(),
+      pause: () => g.pause(true),
+      resume: () => g.pause(false),
+      undo: () => g.undo(),
+      restart: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); g.restart(true); },
+      hint: () => g.hint(),
+      swap: () => g.swapCube(),
+      skip: () => g.skip(),
+      dir: (d) => g.input({ d }),
+      toggleSound: () => g.toggleSound(),
+      next: () => g.next(),
+      replay: () => g.startLevel(g.levelNo),
+      levelsFromGame: () => g.leaveLevel(() => g.openLevels()),
+      buy: (id) => void g.buy(id),
+      closeCoins: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); },
+    });
+    this.ui.setSound(shell.save.data.sound);
+    shell.save.onCoins((c) => this.ui.setCoins(c));
+    if (shell.switches.any) this.ui.testBadge();
+    this.ui.setDpad(true);
+    this.bindInput();
+    addEventListener("resize", () => this.layout());
+  }
+
+  // ---------- progress ----------
+  get data() { return this.shell.save.data; }
+  isOpen(n: number) { return this.shell.switches.unlock || n <= this.data.unlocked; }
+  firstUnfinished() { for (const l of LEVELS) if (!this.data.stars[l.id]) return Math.min(l.id, this.data.unlocked); return this.data.unlocked; }
+
+  // ---------- screens ----------
+  showTitle() {
+    this.screen = "title";
+    this.ui.show("title");
+    // The board sits under the title: below the buttons in portrait, low behind them in landscape.
+    this.world.setVisible(true);
+    const portrait = innerHeight > innerWidth;
+    const below = (document.querySelector("#title .row") as HTMLElement | null)?.getBoundingClientRect().bottom ?? innerHeight * 0.6;
+    this.world.setInsets({ top: portrait ? below + 12 : innerHeight * 0.42, bottom: portrait ? 24 : 0, left: 0, right: 0 });
+    this.world.loadLevel(LEVELS[0], startState(LEVELS[0]), false);
+  }
+  toTitle() { this.showTitle(); }
+  openLevels() {
+    this.screen = "levels";
+    this.ui.levelGrid(LEVELS.map((l) => ({ n: l.id, name: l.name, open: this.isOpen(l.id), stars: this.data.stars[l.id] ?? 0, current: l.id === this.firstUnfinished() })));
+    this.ui.show("levels");
+    this.world.setVisible(false);
+  }
+  private layout() {
+    if (this.screen === "game") requestAnimationFrame(() => this.world.setInsets(this.ui.insets()));
+    else if (this.screen === "title") requestAnimationFrame(() => this.showTitle());
+  }
+
+  /** `force` (test switches, console) opens a level even if it is locked; the save is not changed. */
+  startLevel(n: number, force = false) {
+    if (!force && !this.isOpen(n)) return;
+    this.screen = "game";
+    this.levelNo = n;
+    this.level = LEVELS[n - 1];
+    this.state = startState(this.level);
+    this.history = [];
+    this.help = new LevelHelp(HELP);
+    this.won = false; this.queued = null; this.busy = true;
+    this.shell.platform.setMenuPause(false);
+    this.ui.show("game");
+    this.world.setVisible(true);
+    this.ui.setLevel(n, this.level.name);
+    this.tipShown = !!this.level.tip && (n <= 10 || !this.data.stars[n]);
+    this.ui.tip(this.tipShown ? this.level.tip : null);
+    this.refreshHud();
+    this.world.setInsets(this.ui.insets());
+    this.world.loadLevel(this.level, this.state, true, () => {
+      this.busy = false;
+      this.shell.platform.setPlaying(true);
+    });
+    this.layout();
+    void this.shell.platform.roundStart();
+    this.shell.platform.event("level_start", { level: n });
+    this.sfx.play({ f: 392, t: 0.07 }, { f: 523, t: 0.09 });
+  }
+
+  /** Ends play of the current level (no score) and runs `then`. */
+  leaveLevel(then: () => void) {
+    this.shell.platform.setPlaying(false);
+    this.shell.platform.setMenuPause(false);
+    if (!this.won) void this.shell.platform.roundEnd(null);
+    this.world.hideHint();
+    then();
+  }
+
+  next() {
+    if (this.levelNo >= LEVELS.length) { this.leaveLevel(() => this.openLevels()); return; }
+    this.ui.popup(null);
+    this.busy = true;
+    this.world.outro(() => this.startLevel(this.levelNo + 1));
+  }
+
+  refreshHud() {
+    this.ui.setMoves(this.state.moves, this.level.best);
+    this.ui.setHintPrice(this.help.hintPrice);
+    this.ui.setSplit(this.state.p.t === "cubes");
+    this.ui.setSkip(canSkip(this.data.fails, this.level.id, HELP) && !this.won);
+    this.ui.setUndo(this.history.length > 0);
+  }
+
+  // ---------- input ----------
+  private bindInput() {
+    const keys: Record<string, Dir> = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", KeyW: "U", KeyS: "D", KeyA: "L", KeyD: "R" };
+    addEventListener("keydown", (e) => {
+      if (this.screen !== "game") { if (this.screen === "title" && (e.code === "Enter" || e.code === "Space")) this.startLevel(this.firstUnfinished()); return; }
+      if (this.ui.popupOpen) {
+        if (e.code === "Escape" || e.code === "KeyP") { if (!this.won) this.pause(false); }
+        if (e.code === "Enter" && this.won) this.next();
+        return;
+      }
+      if (keys[e.code]) { e.preventDefault(); this.input({ d: keys[e.code] }); }
+      else if (e.code === "Space" || e.code === "Tab") { e.preventDefault(); this.swapCube(); }
+      else if (e.code === "KeyZ" || e.code === "Backspace") this.undo();
+      else if (e.code === "KeyR") this.restart(true);
+      else if (e.code === "KeyH") this.hint();
+      else if (e.code === "Escape" || e.code === "KeyP") this.pause(true);
+    });
+    const el = this.world.renderer.domElement;
+    let down: { x: number; y: number; id: number } | null = null;
+    el.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+    el.addEventListener("pointerup", (e) => {
+      if (!down || down.id !== e.pointerId || this.screen !== "game" || this.ui.popupOpen) { down = null; return; }
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      down = null;
+      if (Math.hypot(dx, dy) < 24) {
+        const c = this.world.pickCube(e.clientX, e.clientY);
+        if (c != null && this.state.p.t === "cubes" && this.state.p.active !== c) this.swapCube();
+        return;
+      }
+      this.input({ d: this.world.screenDir(dx, dy) });
+    });
+  }
+
+  input(m: Move) {
+    if (this.screen !== "game" || this.won || this.ui.popupOpen || this.shell.platform.state.paused) return;
+    if (this.busy) { this.queued = m; return; }
+    this.doMove(m);
+  }
+
+  doMove(m: Move) {
+    const r = move(this.level, this.state, m);
+    if (!r) return;
+    const prev = this.state;
+    if (this.tipShown) { this.tipShown = false; this.ui.tip(null); this.layout(); }
+    this.history.push(prev);
+    this.state = r.state;
+    this.busy = true;
+    this.refreshHud();
+    this.sfx.play({ f: 170 + Math.random() * 30, t: 0.07, type: "sine", gain: 0.22 });
+    if (r.fired.length) this.sfx.play({ f: 880, t: 0.05, type: "square", gain: 0.07 }, { f: 660, t: 0.06, type: "square", gain: 0.05 });
+    if (r.split) this.sfx.play({ f: 520, t: 0.06 }, { f: 780, t: 0.08 });
+    if (r.merged) this.sfx.play({ f: 780, t: 0.06 }, { f: 520, t: 0.08 });
+    this.world.animateMove(prev, m, r, () => {
+      if (r.outcome === "fall") return this.onFall(prev);
+      if (r.outcome === "win") return this.onWin();
+      this.busy = false;
+      this.refreshHud();
+      const q = this.queued; this.queued = null;
+      if (q) this.doMove(q);
+    });
+    if (r.outcome === "fall") this.sfx.play({ f: 420, t: 0.5, type: "sine", slide: -330, gain: 0.18 });
+  }
+
+  // ---------- falls, restart, undo ----------
+  private addFail() { this.shell.save.update((d) => { d.fails[this.level.id] = (d.fails[this.level.id] ?? 0) + 1; }); }
+
+  private onFall(_before: State) {
+    this.queued = null;
+    this.addFail();
+    this.shell.platform.event("level_fall", { level: this.levelNo, moves: this.state.moves });
+    this.ui.toast(canSkip(this.data.fails, this.level.id, HELP) ? "Oops! Skip is open if you're stuck." : "Oops!");
+    // Back to the start; the history stays, so Undo goes back to just before the fall.
+    this.state = startState(this.level);
+    this.world.loadLevel(this.level, this.state, false);
+    this.busy = false;
+    this.refreshHud();
+  }
+
+  restart(countFail: boolean) {
+    if (this.screen !== "game" || this.won) return;
+    if (countFail && this.state.moves > 0) this.addFail();
+    this.history = [];
+    this.state = startState(this.level);
+    this.queued = null;
+    this.world.loadLevel(this.level, this.state, false);
+    this.busy = false;
+    this.refreshHud();
+  }
+
+  undo() {
+    if (this.screen !== "game" || this.busy || this.won || !this.history.length) return;
+    const p = this.history.pop()!;
+    const bridgesChanged = p.bridges !== this.state.bridges;
+    this.state = p;
+    if (bridgesChanged) this.world.setBridges(p.bridges, false);
+    this.world.setPiece(p.p);
+    this.world.hideHint();
+    this.refreshHud();
+    this.sfx.play({ f: 300, t: 0.05, type: "sine" });
+  }
+
+  swapCube() {
+    if (this.state.p.t !== "cubes" || this.busy || this.won) return;
+    this.state = swap(this.state);
+    this.world.setActive(this.state.p);
+    this.sfx.play({ f: 640, t: 0.04 });
+  }
+
+  // ---------- hint, skip, coins ----------
+  hint() {
+    if (this.screen !== "game" || this.busy || this.won) return;
+    const path = solve(this.level, this.state);
+    if (!path) { this.ui.toast("No way from here. Undo or restart.", 1800); return; }
+    if (!this.help.useHint((n, why) => this.shell.save.spend(n, why))) { void this.openCoins(); return; }
+    const m = path[0];
+    if (this.state.p.t === "cubes" && m.cube !== undefined && m.cube !== this.state.p.active) { this.state = swap(this.state); this.world.setActive(this.state.p); }
+    this.world.showHint(m, this.state);
+    this.refreshHud();
+    this.sfx.play({ f: 988, t: 0.06 }, { f: 1319, t: 0.1 });
+  }
+
+  async openCoins() {
+    this.shell.platform.setMenuPause(true);
+    const packs = await this.shell.save.packages();
+    this.ui.coins(packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. Earn ${COINS.firstClear} for each new level and ${COINS.threeStars} more for 3 stars.`, packs);
+  }
+
+  async buy(id: string) {
+    const ok = await this.shell.save.buy(id);
+    if (ok) { this.ui.popup(null); this.shell.platform.setMenuPause(false); this.ui.toast("Coins added!"); }
+  }
+
+  skip() {
+    if (!canSkip(this.data.fails, this.level.id, HELP) || this.won) return;
+    this.shell.save.update((d) => { d.unlocked = Math.max(d.unlocked, Math.min(LEVELS.length, this.level.id + 1)); d.fails[this.level.id] = 0; });
+    void this.shell.save.flush();
+    this.shell.platform.event("level_skip", { level: this.levelNo });
+    if (this.levelNo >= LEVELS.length) { this.leaveLevel(() => this.openLevels()); return; }
+    this.leaveLevel(() => { this.busy = true; this.world.outro(() => this.startLevel(this.levelNo + 1)); });
+  }
+
+  // ---------- win ----------
+  onWin() {
+    this.won = true;
+    this.busy = false;
+    const l = this.level, moves = this.state.moves;
+    const stars = starsFor(l.best, moves);
+    const firstClear = !this.data.stars[l.id];
+    const firstThree = stars === 3 && (this.data.stars[l.id] ?? 0) < 3;
+    const prevBest = this.data.best[l.id];
+    const coins = (firstClear ? COINS.firstClear : COINS.replay) + (firstThree ? COINS.threeStars : 0);
+    this.shell.platform.setPlaying(false);
+    void this.shell.platform.roundEnd(stars * 1000 + Math.max(0, 999 - moves));
+    this.shell.save.update((d) => {
+      d.stars[l.id] = Math.max(d.stars[l.id] ?? 0, stars);
+      d.best[l.id] = Math.min(d.best[l.id] ?? Infinity, moves);
+      d.unlocked = Math.max(d.unlocked, Math.min(LEVELS.length, l.id + 1));
+      d.fails[l.id] = 0;
+    });
+    this.shell.save.earn(coins, firstClear ? "level_first" : "level_replay");
+    void this.shell.save.flush();
+    this.shell.platform.event("level_win", { level: l.id, moves, stars });
+    this.sfx.play({ f: 523, t: 0.1 }, { f: 659, t: 0.1 }, { f: 784, t: 0.1 }, { f: 1047, t: 0.22 });
+    this.refreshHud();
+    this.ui.win({ stars, moves, best: l.best, coins, last: l.id === LEVELS.length, newBest: prevBest !== undefined && moves < prevBest });
+    this.autoWait = 0;
+  }
+
+  // ---------- pause, sound ----------
+  pause(on: boolean) {
+    if (this.screen !== "game" || this.won) return;
+    this.shell.platform.setMenuPause(on);
+    this.ui.popup(on ? "pause" : null);
+  }
+  toggleSound() {
+    this.shell.save.update((d) => (d.sound = !d.sound));
+    this.shell.platform.setSoundOn(this.data.sound);
+    this.ui.setSound(this.data.sound);
+  }
+
+  // ---------- frame ----------
+  /** Called every frame while gameplay isn't frozen. Runs ?autoplay. */
+  tick(dt: number) {
+    if (!this.shell.switches.autoplay || this.screen !== "game") return;
+    if (this.won) {
+      this.autoWait += dt;
+      if (this.autoWait > 0.8 && this.levelNo < LEVELS.length) { this.autoWait = -99; this.ui.popup(null); this.busy = true; this.world.outro(() => this.startLevel(this.levelNo + 1, true)); }
+      return;
+    }
+    if (this.busy || this.ui.popupOpen) return;
+    const m = solve(this.level, this.state)?.[0];
+    if (m) this.doMove(m);
+  }
+
+  // ---------- test helpers ----------
+  forceWin() {
+    if (this.screen !== "game" || this.won) return;
+    this.state = { ...this.state, moves: this.level.best };
+    this.world.hideHint();
+    this.onWin();
+  }
+  forceFall() {
+    if (this.screen !== "game" || this.won) return;
+    this.onFall(this.state);
+  }
+}

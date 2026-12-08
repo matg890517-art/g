@@ -1,0 +1,164 @@
+/*
+ * platform.ts — one object between the game and DareHop.
+ *
+ * - Picks the real SDK (inside DareHop, or debug mode on localhost) or the local fallback.
+ * - init() never throws: if the real SDK fails, the game keeps running on the local fallback.
+ * - Pause and mute: one state built from DareHop's pause/resume/settings, the browser tab being
+ *   hidden, and the game's own pause button / sound toggle. Engines subscribe with onState().
+ * - gameplayStart/Stop are sent only when the state really changes, and never while paused.
+ * - Rounds: roundStart()/roundEnd() keep exactly one round open and swallow round errors
+ *   (a lost round must never break play).
+ */
+import type { DareHopInit } from "./sdk-types";
+import { LocalSdk, type SdkLike } from "./local-sdk";
+
+export type Environment = "portal" | "preview" | "debug" | "local";
+
+export interface PlayState {
+  /** Gameplay must be frozen (any pause reason active). */
+  paused: boolean;
+  /** Every sound must be silent (DareHop mute, or the game's own sound off, or paused). */
+  silent: boolean;
+  /** DareHop's mute button. */
+  hostMuted: boolean;
+  /** The game's own sound toggle. */
+  soundOn: boolean;
+  /** Active pause reasons: "host" (DareHop asked), "hidden" (tab hidden), "menu" (game's own pause). */
+  reasons: string[];
+}
+
+export interface PlatformOptions {
+  /** Short id used for local saves, e.g. "bloxorz". */
+  gameId: string;
+  /** Force an SDK (tests). Default: window.DareHop if usable, else LocalSdk. */
+  sdk?: SdkLike;
+  /** Listen to document visibility (default true in browsers). */
+  watchVisibility?: boolean;
+}
+
+export class Platform {
+  readonly sdk: SdkLike;
+  info!: DareHopInit;
+  /** "local" when running on the fallback. */
+  environment: Environment = "local";
+  private reasons = new Set<string>();
+  private hostMuted = false;
+  private soundOn = true;
+  private stateFns = new Set<(s: PlayState) => void>();
+  private playerFns = new Set<(d: { status: string; reloadRecommended: boolean }) => void>();
+  private wantPlay = false;
+  private sentPlay = false;
+  private roundId: string | null = null;
+  private roundBusy: Promise<unknown> = Promise.resolve();
+
+  private constructor(private opts: PlatformOptions, sdk: SdkLike) {
+    this.sdk = sdk;
+  }
+
+  /** Creates the platform and runs DareHop.init (or the fallback). Never throws. */
+  static async create(opts: PlatformOptions): Promise<Platform> {
+    const g = typeof window !== "undefined" ? (window.DareHop as unknown as SdkLike | undefined) : undefined;
+    let sdk: SdkLike = opts.sdk ?? (g && g.mode !== "none" ? g : new LocalSdk(opts.gameId));
+    let p = new Platform(opts, sdk);
+    try {
+      p.info = await sdk.init();
+    } catch (e) {
+      console.warn("[shell] DareHop.init failed, running on the local fallback", e);
+      sdk = new LocalSdk(opts.gameId);
+      p = new Platform(opts, sdk);
+      p.info = await sdk.init();
+    }
+    p.environment = sdk.mode === "local" ? "local" : p.info.environment;
+    p.hostMuted = !!p.info.settings?.muted;
+    p.wire();
+    return p;
+  }
+
+  private wire() {
+    this.sdk.on("pause", () => this.setReason("host", true));
+    this.sdk.on("resume", () => this.setReason("host", false));
+    this.sdk.on("settings", (s: { muted: boolean }) => { this.hostMuted = !!s.muted; this.emit(); });
+    this.sdk.on("player", (d: { status: string; reloadRecommended: boolean }) => this.playerFns.forEach((f) => f(d)));
+    if (this.opts.watchVisibility !== false && typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", () => this.setReason("hidden", document.hidden));
+    }
+  }
+
+  // ---------- info ----------
+  get isPortal() { return this.environment === "portal"; }
+  get signedIn() { return this.info.player.status === "signed_in"; }
+  has(cap: string) { return (this.info.capabilities as string[]).includes(cap); }
+  /** DareHop Coins can be used: grant + signed-in player. Otherwise Coins live in the save. */
+  get coinsEnabled() { return this.has("economy.balance.read") && this.signedIn; }
+  get canBuyCoins() { return this.coinsEnabled && this.has("economy.exchange"); }
+
+  // ---------- loading ----------
+  loading(p: number) { try { this.sdk.game.loading(Math.max(0, Math.min(1, p))); } catch { /* fire and forget */ } }
+
+  // ---------- pause / mute ----------
+  /** The game's own pause (pause button, menu over gameplay). */
+  setMenuPause(on: boolean) { this.setReason("menu", on); }
+  /** The game's own sound toggle. DareHop's mute still wins. */
+  setSoundOn(on: boolean) { this.soundOn = on; this.emit(); }
+  get state(): PlayState {
+    const paused = this.reasons.size > 0;
+    return { paused, silent: paused || this.hostMuted || !this.soundOn, hostMuted: this.hostMuted, soundOn: this.soundOn, reasons: [...this.reasons] };
+  }
+  /** Subscribe to pause/mute changes; called once right away. Returns an unsubscribe function. */
+  onState(fn: (s: PlayState) => void) { this.stateFns.add(fn); fn(this.state); return () => this.stateFns.delete(fn); }
+  /** Sign-in changes: offer a reload when reloadRecommended. */
+  onPlayer(fn: (d: { status: string; reloadRecommended: boolean }) => void) { this.playerFns.add(fn); return () => this.playerFns.delete(fn); }
+  private setReason(r: string, on: boolean) {
+    const had = this.reasons.has(r);
+    if (on === had) return;
+    if (on) this.reasons.add(r); else this.reasons.delete(r);
+    this.emit();
+  }
+  private emit() { const s = this.state; this.syncPlay(); this.stateFns.forEach((f) => f(s)); }
+
+  // ---------- gameplay markers ----------
+  /** Call when active play begins (level running) and ends (level end, game over, back to menu). */
+  setPlaying(on: boolean) { this.wantPlay = on; this.syncPlay(); }
+  private syncPlay() {
+    const should = this.wantPlay && this.reasons.size === 0;
+    if (should === this.sentPlay) return;
+    this.sentPlay = should;
+    try { if (should) this.sdk.game.gameplayStart(); else this.sdk.game.gameplayStop(); } catch { /* fire and forget */ }
+  }
+
+  // ---------- rounds ----------
+  /** Opens a round (closing an open one first, with no score). */
+  roundStart(): Promise<void> {
+    this.roundBusy = this.roundBusy.then(async () => {
+      if (this.roundId) await this.endOpen(null);
+      try { this.roundId = (await this.sdk.game.start()).sessionId; }
+      catch (e: any) {
+        if (e?.code === "session_already_open" && e.details?.sessionId) {
+          this.roundId = String(e.details.sessionId);
+          await this.endOpen(null);
+          try { this.roundId = (await this.sdk.game.start()).sessionId; } catch { this.roundId = null; }
+        } else this.roundId = null;
+      }
+    });
+    return this.roundBusy as Promise<void>;
+  }
+  /** Ends the open round with a score (whole number ≥ 0) or none. Returns DareHop's note, if any. */
+  roundEnd(score: number | null = null): Promise<string | null> {
+    let note: string | null = null;
+    this.roundBusy = this.roundBusy.then(async () => { note = await this.endOpen(score); });
+    return this.roundBusy.then(() => note);
+  }
+  get roundOpen() { return this.roundId != null; }
+  private async endOpen(score: number | null): Promise<string | null> {
+    const id = this.roundId;
+    this.roundId = null;
+    if (!id) return null;
+    try {
+      const r = await this.sdk.game.end(id, score == null ? {} : { score: Math.max(0, Math.floor(score)) });
+      return r.note;
+    } catch { return null; }
+  }
+
+  // ---------- analytics ----------
+  event(name: string, data?: Record<string, unknown>) { this.sdk.analytics.event(name, data).catch(() => {}); }
+}
