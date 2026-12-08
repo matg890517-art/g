@@ -109,6 +109,76 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #10132a; tou
 .help-steps li { display: flex; gap: 10px; align-items: center; margin: 8px 0; font-size: 16px; color: #3a3f60; }
 .help-steps b { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #fff1dc; display: grid; place-items: center; font-size: 18px; }
 .err { color: #fff; font-size: 18px; text-align: center; padding: 30px; }
+
+/* ---- v1: modes, career, challenges, awards, settings ---- */
+.ico { width: 30px; height: 30px; display: inline-block; vertical-align: middle; flex: 0 0 auto; }
+.ico.big { display: block; width: 64px; height: 64px; margin: -4px auto 4px; }
+.ico.locked { border-radius: 50%; background: #e3e5ee; box-shadow: inset 0 0 0 3px #d2d5e2; }
+.tag { display: inline-block; font-size: 13px; font-weight: 600; background: rgba(29, 33, 64, 0.1); border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+.btn .tag { background: rgba(29, 33, 64, 0.12); }
+.rank-chip { font-weight: 700; font-size: 18px; background: #e8efff; color: var(--blue); border-radius: 999px; padding: 6px 14px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1); }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 4px; }
+.mode-card { display: flex; gap: 12px; align-items: center; text-align: left; padding: 14px 12px; border-radius: 18px; background: #f1f2f8; color: var(--ink); box-shadow: 0 4px 0 #d5d8e6; }
+.mode-card:active { transform: translateY(3px); box-shadow: 0 1px 0 #d5d8e6; }
+.mode-card .mi { flex: 0 0 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: #fff; }
+.mode-card .mi .ico { width: 40px; height: 40px; }
+.mode-card .mt { display: flex; flex-direction: column; gap: 2px; }
+.mode-card b { font-size: 19px; }
+.mode-card span span { font-size: 13px; color: #4a4f6e; line-height: 1.25; }
+.mode-card small { font-size: 13px; font-weight: 600; color: var(--accent-dark); }
+.mode-card.c-career .mi { background: #fff1dc; }
+.mode-card.c-quick .mi { background: #e8efff; }
+.mode-card.c-target .mi { background: #ffe8d6; }
+.mode-card.c-bugs .mi { background: #e3f7e9; }
+.flag { display: inline-grid; place-items: center; min-width: 38px; height: 26px; padding: 0 5px; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; vertical-align: middle; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18); }
+.flag.big { min-width: 58px; height: 42px; font-size: 16px; border-radius: 10px; }
+.opp { display: flex; align-items: center; justify-content: center; gap: 12px; background: #f1f2f8; border-radius: 18px; padding: 10px 14px; margin: 8px 0 10px; text-align: left; }
+.opp b { display: block; font-size: 20px; }
+.opp span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.opp-line { font-size: 17px !important; }
+.career-path { display: flex; align-items: center; justify-content: center; margin: 8px 0; }
+.career-path .stop { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: #e3e5ee; color: var(--muted); flex: 0 0 auto; }
+.career-path .stop.win { background: var(--green); color: #fff; }
+.career-path .stop.loss { background: #e03131; color: #fff; }
+.career-path .stop.now { background: var(--accent); color: #fff; box-shadow: 0 0 0 4px #ffd9b3; animation: glow 1.2s infinite alternate; }
+.career-path .road { flex: 1 1 auto; max-width: 30px; height: 4px; background: #d7d9e5; border-radius: 2px; }
+@keyframes glow { to { box-shadow: 0 0 0 7px #ffe8d0; } }
+.rank-move { font-size: 18px; margin: 6px 0; color: #4a4f6e; }
+.rank-move b { color: var(--ink); }
+.rank-move b.up { color: var(--green); }
+.rank-move b.down { color: #e03131; }
+.award-got { margin: 8px 0; display: grid; gap: 6px; }
+.award-got > div { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff6d6; border-radius: 14px; padding: 6px 10px; font-size: 16px; animation: in 0.4s ease-out; }
+.award-got .coins { font-size: 15px; padding: 2px 10px 2px 3px; }
+.award-got .coin-i { width: 22px; height: 22px; }
+.awards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; text-align: left; }
+.award { display: flex; gap: 10px; align-items: center; background: #f1f2f8; border-radius: 14px; padding: 8px 10px; }
+.award.done { background: #fff6d6; }
+.award > div { flex: 1; min-width: 0; }
+.award b { display: block; font-size: 15px; }
+.award span { display: block; font-size: 12px; color: var(--muted); }
+.award small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.award.done small { color: #9a6b00; }
+.award .bar { display: block; height: 6px; border-radius: 3px; background: #dfe1ec; margin: 4px 0 1px; overflow: hidden; }
+.award .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.big-score { font-size: 64px; font-weight: 700; line-height: 1; margin: 6px 0 0; color: var(--ink); }
+.big-score small { display: block; font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.best-line { margin: 6px 0 !important; }
+.new-best { color: var(--accent-dark); font-size: 20px; }
+.score.drill { gap: 8px; }
+.score.drill .ico { width: 26px; height: 26px; }
+.score .timer { font-size: 22px; min-width: 56px; text-align: center; color: var(--blue); font-variant-numeric: tabular-nums; }
+.score .timer.low { color: #e03131; animation: pop 0.5s infinite alternate; }
+.pill.small { font-size: 13px; padding: 3px 12px; }
+.seg button { white-space: nowrap; }
+@media (max-width: 520px) {
+  .modes, .awards { grid-template-columns: 1fr; }
+  .bats { grid-template-columns: repeat(3, 1fr); }
+  .seg button { font-size: 14px; padding: 9px 2px; }
+}
+@media (min-width: 600px) {
+  .bats { grid-template-columns: repeat(5, 1fr); }
+}
 @media (max-height: 460px) {
   .wbadge.big { width: 48px; height: 48px; margin-top: -4px; }
   .big-stars .star { width: 40px; height: 40px; }
@@ -119,4 +189,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #10132a; tou
   .btn { padding: 9px 12px; font-size: 17px; margin-top: 6px; }
   .levels { gap: 6px; }
   .lv { aspect-ratio: auto; height: 40px; }
+  .mode-card { padding: 9px 10px; }
+  .mode-card .mi { flex-basis: 42px; height: 42px; }
+  .big-score { font-size: 46px; }
+  .ico.big { width: 44px; height: 44px; }
+  .career-path .stop { width: 28px; height: 28px; }
+  .opp { padding: 6px 12px; margin: 4px 0 6px; }
 }

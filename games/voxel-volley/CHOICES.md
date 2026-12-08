@@ -23,7 +23,7 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 
 ## Help and Coins (the week's single help rule)
 - One currency: **Coins** (the reference's bolts are dropped; skins cost Coins).
-- **Hint** = the whole shot path with wind for this turn (yellow dots). 1st per battle free, then 30, doubling.
+- **Perfect Shot** (called Hint until 0.20.0) = the whole shot path with wind for this turn (yellow dots). 1st per battle free, then 30, doubling.
 - **Repair** (the revive) = continue with 40% health. 1st per battle free, then 50, doubling.
 - **Skip**: free after 5 losses in a row on a mission, never sold.
 - Stars by health left: 3 ★ ≥ 70%, 2 ★ ≥ 40%, 1 ★ any win.
@@ -32,7 +32,7 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 
 ## Controls and camera
 - Drag on the battlefield: up/down = angle, left/right = turn; letting go fires only if you dragged at least 10 px (a tap never fires). A FIRE button does the same.
-- Keyboard: arrows aim, W/S drive, Space/Enter fire, 1/2/3 shells, H hint, P/Esc pause.
+- Keyboard: arrows aim, W/S drive, Space/Enter fire, 1/2/3 shells, H Perfect Shot, P/Esc pause.
 - Camera: behind your tank while aiming; chases your shell; a high view from behind you on the enemy's turn; orbit on the result. Portrait uses a wider view and keeps the tank above the buttons.
 
 ## Test tools
@@ -93,3 +93,44 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - Saves: a player who beat mission 10 in 0.14 (the old last mission) opens mission 11 on the next load; older saves get 25 slots. Same save version (v: 1).
 - **Daily chest**: 30 · 40 · 50 · 60 · 80 · 100 · 200 Coins for days 1–7 in a row (560 a week, about 6 wins), then the row starts again; a missed day starts over at day 1. Days follow the player's local calendar; a clock set back never opens a second chest. Coins go through the save like win Coins (`coinsDelta` on DareHop). It pops up once per visit on the home screen when ready, and the chest button (top right, next to sound) shows a "!" until opened. Analytics event `daily_chest`.
 - Chest icon drawn in code in the v3 icon style (`tools/make-chest-icon.mjs`); not part of the owner's asset set, so the owner may want a matching one from the art pass.
+
+## UI on the production asset set (0.16.0, owner: "update the full project base on the zip (asset set)")
+- The whole set is kept in `art/production/` (its README, manifest, demo, previews, models and tools included). Six of its design images are byte-for-byte the files in `art/store/`, so they stay only there; the two battle mock-ups are new and kept.
+- Game UI now uses the set's SVGs: rounded (544×176) for compact, CTA and price buttons, square (256×256), wide (760×202), tabs; normal / hover / pressed art plus a grey disabled art per shape. Hover art is only used where there is a mouse (`@media (hover: hover)`), because on phones `:hover` sticks after a tap. The kit keeps each shape's old padding (`--kb`), so every screen keeps its layout and only the art changes; the 9-slice cuts are measured from each SVG's corner radius and bottom lip.
+- Pills: each HUD readout gets its own (mission and angle = yellow rim, wind = cyan rim, fuel = navy frame); toasts and tips use the plain navy reward pill. Coin counter, upgrade panel and rows, level segments (green / grey), round yellow badge and the arched victory ribbon from the set.
+- Health card built as the set's README says: blank card, portrait in the left third, live name, track with the fill inset 3% / 10%, percentage on top.
+- Icons from the set where it has one (19 SVG + coin and stars as PNG). The set has no firepower, wind or chest icon, and no plain cream popup: those stay from v3 / our chest tool. The logo is now the set's PNG (taller than the old SVG, so drawn a bit narrower to keep its height). Tank pictures (home, victory, skins) and portraits are the set's cleaned PNGs.
+- **Not used**, on purpose: the 14 GLB models — the tanks are 81 plain boxes with fixed colours and no normals; the game's own tanks (0.14.0) are bevelled voxels after the owner's reference, take the 5 skins and break apart on hits, and the walls and ground are destructible voxels. The 2D effect and world PNGs (explosions, smoke, aim brackets, road tile …): the world is all 3D (owner rule). The reference composites have baked text and values (the set's README says not to use them).
+- A test now checks every UI file the code names exists and that nothing unused sits in `src/assets/ui` (everything there is bundled).
+
+## Back to the v3 set from the 0.15.0 asset pack (0.17.0, owner: "use voxel-volley-0.15.0-asset-pack (2) to update the all asset")
+- The pack was assembled from our own 0.15.0 source zip. Its UI art (260 files), store images, fonts and source copies are identical to the repo's; new in it: the chest icon in `assets-v3`, 4× PNG exports of the SVGs, 57 GLB models exported from the game's own procedural geometry, previews and docs.
+- Asked which look to use (the pack's v3 set or 0.16.0's production set); the owner chose the pack. So the game's UI code and files are restored exactly as in 0.15.0 (only one commit, 0.16.0, had changed them), and the production set is removed from `art/` (still in git history).
+- The GLBs are not loaded by the game: they are the same shapes the code already builds, and the code version keeps skins, destructible ground and walls and the cube effects. Kept in `art/3d/` for another engine or a later refactor. Same for the 4× PNGs (the game draws the SVG masters).
+- The UI art test from 0.16.0 stays, checking the v3 file names.
+
+## UI to the 4 design images, PNG sprites only (0.18.0, owner: "update UI that make same as this designs. current there is too many svgs in game")
+- The game shipped 104 SVG files (every v3 master, used or not, because `src/assets/ui` is bundled whole). Now `tools/import-ui-png.mjs` renders only the 66 sprites the game uses to PNG (buttons and panels at 3×, the size of the v3 PNG exports, so the 9-slice numbers are the SVG numbers × 3; icons 192 px; logo 1200 px). 9-slice still keeps corners sharp. A test checks no SVG is in `src/assets/ui`.
+- Pressed state: a CSS darken + sink instead of a second sprite per button (halves the button files). Disabled keeps the navy art.
+- Colours the v3 set has not got are colour swaps of a v3 master in the tool: the Wind pill's blue rim, the green Wind arrow, the navy Hangar frame (upgrade panel with a navy face).
+- Health cards are the glossy green / red wide button art (design A), not the v3 navy cards; both bars are green as in the design.
+- HUD bottom is one CSS grid of 8 controls, placed per orientation as in the design (landscape: fuel over drive, angle in the middle, Hint / Rocket / Cluster over FIRE; portrait: fuel + Hint, drive + Rocket + Cluster, angle, FIRE).
+- Tank pictures are cropped and scaled by the same tool (same sizes as before), so the Python tool is gone.
+
+## World, tanks and blasts (0.19.0, owner: "look at the default game … learn from them. update atmosphere and tank models (keep roblox) … one shot and block")
+- Studied the Tank Fury reference pack (scene, terrain, water, debris, tank model, suspension, driving effects) for approaches only; every shape, number and colour here is our own and nothing from the pack ships.
+- One 0.5-unit grid for ground and walls instead of 1-unit ground: craters read round, and the same cells can fly as debris. Cost: 8× more cells (about 175k bytes per battle) and a face mesh instead of one cube per cell to keep the triangle count down.
+- Debris uses the real removed cells (sampled to 70) so chunks match the crater; the old random debris is cut to a few bits.
+- The sky is a dome in world space, not a screen gradient, so the horizon always meets the fog.
+- The landscape is static (built once, about 60 ms); only the road is destructible, as before.
+- The tank keeps the owner's reference look and colours; only the detail, the moving tracks and the springs are new. Tracks and wheels stay level with the ground; only the hull and turret pitch.
+- `art/3d` GLBs are still the 0.15.0 shapes (not used by the game).
+
+## Tank damage, shots, icons (0.20.0, owner: "tank's block also get damage … black. broken effect", "when tank destroyed, all block will exploding", "when under 30-50%, flame appear", "after repair, the block is blank", "hint … correct shot", "the ball is not good", "use the default's package's icon, not svg")
+- Damage is drawn where the shot landed: the core now puts the hit point (and the tank id) in the `damage` event. The view finds the nearest block of the tank to that point, blackens the blocks around it (radius grows with the hit) and knocks off up to 28 surface blocks near it, which fly off as debris. A tank can lose at most 260 blocks this way so it never looks hollow before it is destroyed. The barrel scorches but never loses blocks.
+- Smoke under 50% health, smoke and flames under 30% (the owner said "30-50%"): a thin line from the newest hit, so it does not hide the tank in the aim camera.
+- Destroyed: the whole tank flies apart into its own blocks (grouped 2×2×2, about 300–400 blocks plus track shoes and wheels) that bounce and lie on the ground for a few seconds; half as many in low-power mode. A repaired tank is rebuilt clean (before, it stayed darkened: the "blank" tank).
+- "Correct shot" became **Perfect Shot** (two words fit the button on two lines). Event names in code and analytics stay `hint`.
+- Shots are block models instead of single boxes: shell (brass case, copper band, stepped steel nose, red tip, glowing tracer) and rocket (white body, red band and nose, four fins, nozzle, flickering flame), both rolling in flight, with a tracer or fire-and-smoke trail.
+- Icons: the default package (voxel-volley-assets.zip) has clean PNG cut-outs only for armor, coin, firepower, fuel, star_gold and wrench; its other icons were cut from the design images with bits of the buttons around them (green, yellow, purple edges), so they stay SVG renders for now. Any PNG dropped in `art/icons-png/` with an icon's name now replaces the SVG render, so the owner's own PNGs go straight in. The empty star is the gold star in slate grey.
+- The start tip no longer sits over the shot path: landscape low in the middle above the controls, portrait mid-screen on the right; it goes away at the first touch on the battlefield or after 9 s.

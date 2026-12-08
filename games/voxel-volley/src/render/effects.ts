@@ -18,13 +18,13 @@ import {
   Vector3,
 } from "three";
 
-const MAX_LIT = 280;
+const MAX_LIT = 1100;
 const MAX_GLOW = 220;
 
 /** Fire colour ramp over a cube's life (0 → 1): white-hot, yellow, orange, red, dark ember. */
 const FIRE = [0xfff6c8, 0xffd23f, 0xff8a1e, 0xf2401c, 0x5a2418].map((h) => new Color(h));
 
-type Kind = 0 | 1 | 2 | 3; // 0 debris (gravity), 1 smoke (rises), 2 fire (drag, ramp), 3 spark (gravity, ramp)
+type Kind = 0 | 1 | 2 | 3 | 4; // 0 debris (gravity, bounces), 1 smoke (rises), 2 fire (drag, ramp), 3 spark (gravity, ramp), 4 dust (drifts, fades)
 
 interface Bit {
   p: Vector3;
@@ -95,6 +95,8 @@ export class Effects {
   private tmp = new Object3D();
   private col = new Color();
   private v = new Vector3();
+  /** Ground height under a point, so debris bounces and settles on the blasted ground. */
+  ground: ((x: number, z: number) => number) | null = null;
 
   constructor(private scene: Scene) {
     this.lit = new Pool(scene, new MeshLambertMaterial({ color: 0xffffff }), MAX_LIT);
@@ -164,8 +166,8 @@ export class Effects {
       const v = new Vector3(Math.cos(a) * r * 3.4, 0.3, Math.sin(a) * r * 3.4);
       this.spawn(this.glow, 2, new Vector3(x, y + 0.15, z), v, 0.55 * s, 0.32, 0, -0.4);
     }
-    // Debris in the ground's colours.
-    const n = Math.min(40, Math.round(10 + r * 7));
+    // A few loose bits in the ground's colours (the carved cells themselves fly via chunk()).
+    const n = Math.min(14, Math.round(4 + r * 2));
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 3 + Math.random() * 7;
@@ -203,8 +205,41 @@ export class Effects {
   trail(x: number, y: number, z: number, hot = false) {
     const p = new Vector3(x, y, z);
     const v = new Vector3((Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4);
-    if (hot) this.spawn(this.glow, 2, p, v, 0.3, 0.3);
-    else this.spawn(this.lit, 1, p, v, 0.2, 0.6, 0xeeeeee);
+    if (hot) {
+      // Rocket: a fire tail and a thick smoke line.
+      this.spawn(this.glow, 2, p, v, 0.34, 0.28, 0, 0.3);
+      this.spawn(this.lit, 1, p, v.clone().multiplyScalar(0.5), 0.3, 1.1, Math.random() < 0.5 ? 0xd8d2cc : 0xb8b2ac);
+    } else {
+      // Shell: a short glowing tracer streak and a thin smoke line.
+      this.spawn(this.glow, 3, p, v.clone().multiplyScalar(0.2), 0.14, 0.2).heat = 0.15;
+      this.spawn(this.lit, 1, p, v, 0.18, 0.7, 0xf2eeea);
+    }
+  }
+
+  /** Real cells knocked out of the ground or a wall: they fly out from the blast, bounce and settle. */
+  chunk(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, color: number, life = 1.8 + Math.random() * 1.2) {
+    this.spawn(this.lit, 0, this.v.set(x, y, z), new Vector3(vx, vy, vz), size, life, color);
+  }
+
+  /** A damaged tank: a thin line of smoke from a hit spot (darker when it is burning). */
+  smoke(x: number, y: number, z: number, dark: boolean) {
+    const p = this.v.set(x + (Math.random() - 0.5) * 0.2, y + 0.3, z + (Math.random() - 0.5) * 0.2);
+    const v = new Vector3((Math.random() - 0.5) * 0.4 + 0.25, 2 + Math.random() * 1.2, (Math.random() - 0.5) * 0.4);
+    const c = dark ? (Math.random() < 0.5 ? 0x2e2a28 : 0x45403c) : Math.random() < 0.5 ? 0x7a7470 : 0x5e5955;
+    this.spawn(this.lit, 1, p, v, 0.15 + Math.random() * 0.12, 1 + Math.random() * 0.6, c);
+  }
+
+  /** A badly hurt tank: small flames licking up from a hit spot. */
+  flame(x: number, y: number, z: number) {
+    const p = this.v.set(x + (Math.random() - 0.5) * 0.3, y + 0.05, z + (Math.random() - 0.5) * 0.3);
+    const v = new Vector3((Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 1.2, (Math.random() - 0.5) * 0.5);
+    this.spawn(this.glow, 2, p, v, 0.14 + Math.random() * 0.14, 0.3 + Math.random() * 0.2, 0, 0.3).heat = 0.2 + Math.random() * 0.25;
+  }
+
+  /** Dust kicked up by tracks: soft cubes that drift up and fade. */
+  dust(x: number, y: number, z: number, vx: number, vz: number, size: number, color: number) {
+    const b = this.spawn(this.lit, 4, this.v.set(x, y, z), new Vector3(vx, 0.6 + Math.random() * 0.8, vz), size, 0.7 + Math.random() * 0.5, color);
+    b.rv.multiplyScalar(0.2);
   }
 
   /** Wreck: burning cubes and a dark smoke column for a destroyed tank. */
@@ -233,6 +268,9 @@ export class Effects {
       if (b.kind === 1) {
         b.v.multiplyScalar(1 - 1.5 * dt);
         b.v.y += 0.8 * dt;
+      } else if (b.kind === 4) {
+        b.v.multiplyScalar(1 - 2.5 * dt);
+        b.v.y += 0.3 * dt;
       } else if (b.kind === 2) {
         b.v.multiplyScalar(Math.max(0, 1 - 4 * dt));
         b.v.y += 3 * dt; // hot air rises
@@ -240,11 +278,30 @@ export class Effects {
         b.v.y -= 22 * dt;
       }
       b.p.addScaledVector(b.v, dt);
-      if (b.kind === 0 && b.p.y < 0) b.life = b.max;
+      if (b.kind === 0) {
+        if (b.p.y < -1) b.life = b.max;
+        else if (this.ground) {
+          // Bounce off the ground, lose speed, then lie still until it shrinks away.
+          const gy = this.ground(b.p.x, b.p.z) + b.size * 0.5;
+          if (b.p.y < gy && b.p.y > gy - 1.2) {
+            b.p.y = gy;
+            b.v.y = Math.abs(b.v.y) * 0.3;
+            b.v.x *= 0.55;
+            b.v.z *= 0.55;
+            b.rv.multiplyScalar(0.45);
+            if (b.v.y < 1) {
+              b.v.y = 0;
+              b.rv.multiplyScalar(0.3);
+            }
+          }
+        }
+      }
       b.r.addScaledVector(b.rv, dt);
       const k = b.life / b.max;
       let s: number;
       if (b.kind === 1) s = b.size * (1 + k * 1.8) * (1 - k * 0.6);
+      else if (b.kind === 4) s = b.size * (0.6 + k * 1.2) * (1 - k * k);
+      else if (b.kind === 0) s = b.size * Math.min(1, (b.max - b.life) / 0.35);
       else if (b.kind === 2) s = b.size * (1 + b.grow * Math.min(1, k * 3)) * (1 - k * k);
       else s = b.size * (1 - k * k);
       this.tmp.position.copy(b.p);
@@ -256,8 +313,8 @@ export class Effects {
         const f = Math.min(0.999, b.heat + Math.pow(k, 1.4) * (1 - b.heat)) * (FIRE.length - 1);
         const i = Math.floor(f);
         this.col.copy(FIRE[i]).lerp(FIRE[i + 1], f - i);
-      } else if (b.kind === 1) {
-        // Smoke lightens as it thins.
+      } else if (b.kind === 1 || b.kind === 4) {
+        // Smoke and dust lighten as they thin.
         this.col.setHex(b.color).offsetHSL(0, 0, k * 0.25);
       } else {
         this.col.setHex(b.color);

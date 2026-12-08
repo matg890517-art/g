@@ -28,7 +28,17 @@ class App {
   }
 
   get order() { return this.levels.map((l) => l.id); }
-  isOpen(i: number) { return this.sw.unlock || this.progress.isOpen(this.levels[i].id, this.order); }
+  /** Levels 1–12 (the bonus level is not part of the chain). */
+  get mainIds() { return this.levels.filter((l) => !l.bonus).map((l) => l.id); }
+  /** Stars needed to open the bonus level. */
+  get bonusNeed() { return this.mainIds.length * 3; }
+  isOpen(i: number) {
+    const lv = this.levels[i];
+    if (this.sw.unlock) return true;
+    return lv.bonus ? this.progress.bonusOpen(this.mainIds) : this.progress.isOpen(lv.id, this.mainIds);
+  }
+  /** Is there a next level and is it open? (Autoplay goes on to the bonus level anyway.) */
+  nextOpen(i: number, autoplay = false) { return i < this.levels.length - 1 && (autoplay || this.isOpen(i + 1)); }
 
   // ---------- coins ----------
   get coins(): number { return platform.hasDareHopCoins ? Math.max(0, this.dhBase + this.pending) : this.progress.data.coins; }

@@ -1,20 +1,39 @@
-import {
-  AmbientLight, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Fog,
-  Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  MeshStandardMaterial, Object3D, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene,
-  SphereGeometry, SRGBColorSpace, Texture, TorusGeometry, Vector2, Vector3, WebGLRenderer, ConeGeometry,
-  BufferAttribute, Points, PointsMaterial, Shape, ShapeGeometry, DodecahedronGeometry, Line, LineBasicMaterial, AdditiveBlending,
+﻿import {
+  AmbientLight, BoxGeometry, BufferGeometry, Euler, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide,
+  ExtrudeGeometry, Fog, Group, HemisphereLight, InstancedMesh, LatheGeometry, Material, Matrix4, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene, Shape,
+  ShapeGeometry, SphereGeometry, SRGBColorSpace, Texture, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as C from '../core/constants';
 import type { BatDef } from '../core/content';
 import type { Match } from '../core/match';
+import { buildEnv, canvasTex, disposeTree, Theme } from './envs';
 import { BALL_COLOR, CPU_BAT, THEMES } from './palette';
-
-type Theme = keyof typeof THEMES;
 const BALL_VIS_R = 0.03; // drawn a little bigger than the real 2 cm so it reads on a phone
-const BAT_VIS_R = 0.105;
 
-interface Fx { mesh: Mesh; life: number; max: number; kind: 'ring' | 'mark' }
+// ---- Bats (drawn only; the rules use the bat's x, y, z from the match) ----
+// An egg-shaped blade (wider at the top, a neck into the handle), dark outline, coloured edge ring, glossy face
+// showing the bat's own menu picture, and a flared wooden handle. Sizes in metres; drawn bigger than a real bat so it reads on a phone.
+const BLADE_W = 0.104; // half-width scale of the blade
+const BLADE_H = 0.114; // half-height of the blade
+const NECK_Y = -BLADE_H - 0.022; // the handle starts here
+const HANDLE_LEN = 0.105;
+const BLADE_T = 0.009; // core thickness (plus a 2 mm bevel each side)
+const FACE_SCALE = 0.875; // face inside the edge ring, like the menu art (rubber r 34 inside r 38)
+const EDGE_SCALE = 0.94;
+const FACE_UV_R = 0.1; // the face picture covers a square of this half-size
+/** Lean outward with distance from the table's centre line: radians per metre, and the most it leans. */
+const BAT_ROLL_PER_M = 0.9;
+const BAT_ROLL_MAX = 1.05;
+/** Over the table the bat first opens its face (tilts back) for a low ball, then lifts, so no part goes into the table. */
+const BAT_OPEN_PER_M = 5;
+const BAT_OPEN_MAX = 0.75;
+const BAT_CLEAR = 0.01; // lowest part stays this far above the table top
+const TABLE_EDGE_SOFT = 0.03; // within this distance outside the table edge the rule fades out
+export interface BatPose { roll: number; open: number }
+
+interface Fx { mesh: Mesh; life: number; max: number; kind: 'ring' | 'mark' | 'splat' }
 interface Bit { v: Vector3; p: Vector3; r: Vector3; c: Color }
 
 export class Stage {
@@ -31,6 +50,8 @@ export class Stage {
   private yourBat: Group;
   private cpuBat: Group;
   private yourFace: MeshStandardMaterial;
+  private yourPose: BatPose = { roll: 0, open: 0 };
+  private cpuPose: BatPose = { roll: 0, open: 0 };
   private fx: Fx[] = [];
   private confetti: InstancedMesh;
   private bits: Bit[] = [];
@@ -46,6 +67,9 @@ export class Stage {
   private tmpQ = new Quaternion();
   private tmpV = new Vector3();
   serveHint: Mesh;
+  /** Target challenge ring and Bug Squash bugs (made on first use). */
+  private ring: Group | null = null;
+  private bugMeshes: Group[] = [];
   private width = 1;
   private height = 1;
 
@@ -95,9 +119,9 @@ export class Stage {
     this.scene.add(this.serveHint);
 
     // Bats.
-    this.yourFace = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+    this.yourFace = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.42 });
     this.yourBat = this.makeBat(this.yourFace, '#2b2b2b', '#c98b4a');
-    const cpuFace = new MeshStandardMaterial({ color: CPU_BAT.face, roughness: 0.6 });
+    const cpuFace = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, map: faceTexture({ face: CPU_BAT.face, edge: CPU_BAT.edge, pattern: 'plain' }) });
     this.cpuBat = this.makeBat(cpuFace, CPU_BAT.edge, CPU_BAT.handle);
     this.cpuBat.rotation.y = Math.PI;
     this.scene.add(this.yourBat, this.cpuBat);
@@ -113,32 +137,40 @@ export class Stage {
 
   private makeBat(face: MeshStandardMaterial, edge: string, handle: string): Group {
     const g = new Group();
-    const disc = new Mesh(new CylinderGeometry(BAT_VIS_R, BAT_VIS_R, 0.014, 36), [new MeshStandardMaterial({ color: edge }), face, face]);
-    // Cylinder caps: material index 1 = top cap, 2 = bottom cap; turn the disc so a cap faces the far end.
-    disc.rotation.x = Math.PI / 2;
-    disc.castShadow = !this.flat;
-    const rim = new Mesh(new TorusGeometry(BAT_VIS_R, 0.006, 8, 36), new MeshStandardMaterial({ color: edge }));
-    const hd = new Mesh(new BoxGeometry(0.03, 0.11, 0.022), new MeshStandardMaterial({ color: handle, roughness: 0.8 }));
-    hd.position.y = -BAT_VIS_R - 0.045;
-    hd.castShadow = !this.flat;
-    g.add(disc, rim, hd);
-    g.userData.rim = rim;
-    g.userData.disc = disc;
+    const parts = batParts();
+    const body = new Mesh(parts.body, new MeshStandardMaterial({ color: '#1d2140', roughness: 0.55 }));
+    const ring = new Mesh(parts.edge, new MeshStandardMaterial({ color: edge, roughness: 0.5 }));
+    const faces = new Mesh(parts.face, face);
+    const hd = new Mesh(parts.handle, new MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, map: woodTexture(handle) }));
+    body.castShadow = hd.castShadow = !this.flat;
+    g.add(body, ring, faces, hd);
+    g.userData.edge = ring;
     g.userData.handle = hd;
     return g;
   }
 
   setYourBat(def: BatDef) {
     const old = this.yourFace.map;
-    this.yourFace.map = batTexture(def);
+    this.yourFace.map = faceTexture(def, `./art/bats/${def.id}.png`);
     this.yourFace.color.set(0xffffff);
     this.yourFace.needsUpdate = true;
     old?.dispose();
     const g = this.yourBat;
-    ((g.userData.rim as Mesh).material as MeshStandardMaterial).color.set(def.edge);
-    const disc = g.userData.disc as Mesh;
-    ((disc.material as Material[])[0] as MeshStandardMaterial).color.set(def.edge);
-    ((g.userData.handle as Mesh).material as MeshStandardMaterial).color.set(def.handle);
+    ((g.userData.edge as Mesh).material as MeshStandardMaterial).color.set(def.edge);
+    const hm = (g.userData.handle as Mesh).material as MeshStandardMaterial;
+    hm.map?.dispose();
+    hm.map = woodTexture(def.handle);
+    hm.needsUpdate = true;
+  }
+
+  /**
+   * Places a bat: it leans outward with its distance from the centre line (like a player reaching for a wide ball),
+   * and over the table it tilts open and lifts so neither the blade nor the handle goes through the table top.
+   * Only the drawing moves; the rules keep using the match's bat position.
+   */
+  private placeBat(g: Group, pose: BatPose, x: number, y: number, z: number, pitch: number, yaw: number, roll: number, openSign: number, dt: number) {
+    const lift = poseBat(g.rotation, pose, x, y, z, pitch, yaw, roll, openSign, dt);
+    g.position.set(x, y + lift, z);
   }
 
   private buildTable() {
@@ -313,14 +345,59 @@ export class Stage {
       this.serveHint.quaternion.copy(this.camera.quaternion);
       this.serveHint.scale.setScalar(1 + 0.25 * Math.sin(performance.now() / 180));
     }
-    // Bats: tilt with sideways speed.
+    // Bats lean with their side position (plus a little with sideways speed) and never go into the table.
+    const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
     const y = m.yourBat;
-    this.yourBat.position.set(y.x, y.y + 0.03, y.z);
-    this.yourBat.rotation.set(-0.25 + Math.max(-0.4, Math.min(0.4, y.vz * 0.05)), 0, Math.max(-0.6, Math.min(0.6, -y.vx * 0.08)));
+    this.placeBat(this.yourBat, this.yourPose, y.x, y.y + 0.03, y.z, -0.25 + clamp(y.vz * 0.05, 0.4), 0,
+      -clamp(y.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(-y.vx * 0.03, 0.2), -1, dt);
     const c = m.cpuBat;
-    this.cpuBat.position.set(c.x, c.y + 0.03, c.z);
-    this.cpuBat.rotation.set(0.25, Math.PI, Math.max(-0.6, Math.min(0.6, c.vx * 0.08)));
+    this.placeBat(this.cpuBat, this.cpuPose, c.x, c.y + 0.03, c.z, 0.25, Math.PI,
+      clamp(c.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(c.vx * 0.03, 0.2), 1, dt);
+    this.syncDrill(m);
     this.stepFx(dt);
+  }
+
+  private syncDrill(m: Match) {
+    const kind = m.rules.kind;
+    if (kind === 'target') {
+      if (!this.ring) this.ring = makeRing(this.scene);
+      const r = m.ringAt();
+      this.ring.visible = m.phase !== 'over';
+      this.ring.position.set(r.x, C.TABLE_Y + 0.004, r.z);
+      this.ring.scale.setScalar(r.r * (1 + 0.04 * Math.sin(performance.now() / 160)));
+    } else if (this.ring) this.ring.visible = false;
+    const bugs = kind === 'bugs' ? m.bugs : [];
+    while (this.bugMeshes.length < bugs.length) this.bugMeshes.push(makeBug(this.scene));
+    const wiggle = performance.now() / 70;
+    this.bugMeshes.forEach((g, i) => {
+      const b = bugs[i];
+      g.visible = !!b && b.alive && m.phase !== 'over';
+      if (!g.visible) return;
+      g.position.set(b.x, C.TABLE_Y + 0.001, b.z);
+      g.rotation.y = -b.dir;
+      // Legs paddle a little.
+      g.children.forEach((c, k) => { if (c.userData.leg) c.rotation.y = c.userData.base + 0.35 * Math.sin(wiggle + b.id + k); });
+    });
+  }
+
+  /** A hit target: a gold flash on the table. */
+  targetHit(x: number, z: number) {
+    const ring = new Mesh(new RingGeometry(0.05, 0.08, 36), new MeshBasicMaterial({ color: 0xffd43b, transparent: true, opacity: 0.9, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, C.TABLE_Y + 0.006, z);
+    this.scene.add(ring);
+    this.fx.push({ mesh: ring, life: 0, max: 0.5, kind: 'ring' });
+  }
+
+  /** A squashed bug: a green splat that fades. */
+  squash(x: number, z: number) {
+    const splat = new Mesh(new CircleGeometry(0.045, 9), new MeshBasicMaterial({ color: 0x8bd346, transparent: true, opacity: 0.9, depthWrite: false }));
+    splat.rotation.x = -Math.PI / 2;
+    splat.rotation.z = Math.random() * Math.PI;
+    splat.position.set(x, C.TABLE_Y + 0.005, z);
+    this.scene.add(splat);
+    this.fx.push({ mesh: splat, life: 0, max: 1.2, kind: 'splat' });
+    this.shake = Math.max(this.shake, 0.08);
   }
 
   hitBurst(x: number, y: number, z: number, power: number) {
@@ -359,8 +436,8 @@ export class Stage {
       f.life += dt;
       const k = f.life / f.max;
       const mat = f.mesh.material as MeshBasicMaterial;
-      mat.opacity = Math.max(0, (f.kind === 'ring' ? 0.9 : 0.7) * (1 - k));
-      f.mesh.scale.setScalar(1 + k * (f.kind === 'ring' ? 2.5 : 1.2));
+      mat.opacity = Math.max(0, (f.kind === 'mark' ? 0.7 : 0.9) * (1 - k * k));
+      f.mesh.scale.setScalar(f.kind === 'splat' ? Math.min(1, 0.4 + k * 6) : 1 + k * (f.kind === 'ring' ? 2.5 : 1.2));
       if (k >= 1) {
         this.scene.remove(f.mesh);
         f.mesh.geometry.dispose();
@@ -412,237 +489,293 @@ export class Stage {
   }
 }
 
+
 // ---------- helpers ----------
-function disposeTree(o: Object3D) {
-  o.traverse((c) => {
-    const m = c as Mesh;
-    if (m.geometry) (m.geometry as BufferGeometry).dispose();
-    const mat = m.material as Material | Material[] | undefined;
-    const list = Array.isArray(mat) ? mat : mat ? [mat] : [];
-    for (const x of list) {
-      const map = (x as MeshStandardMaterial).map as Texture | null;
-      map?.dispose();
-      x.dispose();
-    }
-  });
+/** The bat outline (egg-shaped blade and its neck), scaled about the blade centre. */
+function bladeShape(scale = 1): Shape {
+  const sh = new Shape();
+  const d = 0.26; // the bottom arc that the neck replaces
+  const n = 56;
+  for (let i = 0; i <= n; i++) {
+    const t = Math.PI + d + (i / n) * (2 * Math.PI - 2 * d);
+    const w = BLADE_W * (1 + 0.1 * Math.cos(t)); // wider at the top
+    const px = w * Math.sin(t) * scale, py = BLADE_H * Math.cos(t) * scale;
+    if (i) sh.lineTo(px, py); else sh.moveTo(px, py);
+  }
+  const ny = NECK_Y * scale;
+  sh.quadraticCurveTo(0.017 * scale, ny + 0.013 * scale, 0.0145 * scale, ny);
+  sh.lineTo(-0.0145 * scale, ny);
+  const t0 = Math.PI + d;
+  sh.quadraticCurveTo(-0.017 * scale, ny + 0.013 * scale, BLADE_W * (1 + 0.1 * Math.cos(t0)) * Math.sin(t0) * scale, BLADE_H * Math.cos(t0) * scale);
+  return sh;
 }
 
-export function batTexture(def: BatDef): CanvasTexture {
+const HANDLE_PROFILE: [number, number][] = [
+  [0.0001, -HANDLE_LEN], [0.01, -HANDLE_LEN + 0.0004], [0.0165, -HANDLE_LEN + 0.004], [0.0188, -HANDLE_LEN + 0.012], [0.0178, -HANDLE_LEN + 0.026],
+  [0.0148, -HANDLE_LEN + 0.05], [0.0136, -0.03], [0.0138, -0.01], [0.0152, 0],
+];
+const HANDLE_FLAT = 0.62; // the handle's thickness is this share of its width
+
+/**
+ * Points checked against the table top: the blade's whole outline on both faces (bevel included) and rings around
+ * the handle — the drawn bat sits inside them (tests/bat-pose.test.ts checks every vertex).
+ */
+const BAT_PROBE: [number, number, number][] = (() => {
+  const pts: [number, number, number][] = [];
+  const zf = BLADE_T / 2 + 0.002;
+  for (const q of bladeShape(1).getPoints(8)) {
+    const r = Math.hypot(q.x, q.y) || 1;
+    const k = (r + 0.0025) / r; // grow by the bevel
+    pts.push([q.x * k, q.y * k, zf], [q.x * k, q.y * k, -zf]);
+  }
+  const top = NECK_Y + 0.004;
+  for (const [r, yy] of HANDLE_PROFILE) {
+    for (let a = 0; a < 12; a++) {
+      const t = (a / 12) * Math.PI * 2;
+      pts.push([r * Math.sin(t) * 1.02, top + yy, r * Math.cos(t) * HANDLE_FLAT * 1.02]);
+    }
+  }
+  return pts;
+})();
+
+const probeV = new Vector3();
+/**
+ * Sets a bat's rotation (into `rot`) and returns how far to lift it: it leans with `roll` (smoothed), and where its
+ * lower edge, neck or handle would go into the table it first tilts open (smoothed), then lifts the rest.
+ */
+export function poseBat(rot: Euler, pose: BatPose, x: number, y: number, z: number, pitch: number, yaw: number, roll: number, openSign: number, dt: number): number {
+  pose.roll += (roll - pose.roll) * Math.min(1, dt * 14);
+  const lift = (open: number) => {
+    rot.set(pitch + openSign * open, yaw, pose.roll);
+    let need = -Infinity;
+    for (const [px, py, pz] of BAT_PROBE) {
+      probeV.set(px, py, pz).applyEuler(rot);
+      const inside = Math.min(C.HALF_W - Math.abs(x + probeV.x), C.HALF_L - Math.abs(z + probeV.z));
+      if (inside < -TABLE_EDGE_SOFT) continue;
+      const w = Math.min(1, (inside + TABLE_EDGE_SOFT) / TABLE_EDGE_SOFT);
+      need = Math.max(need, C.TABLE_Y + BAT_CLEAR - probeV.y - (1 - w) * 0.06);
+    }
+    return Math.max(0, need - y);
+  };
+  const want = Math.min(BAT_OPEN_MAX, lift(0) * BAT_OPEN_PER_M);
+  pose.open += (want - pose.open) * Math.min(1, dt * 10);
+  return lift(pose.open);
+}
+
+/** Shared bat geometry (both bats use the same shapes). */
+let batGeo: { body: BufferGeometry; edge: BufferGeometry; face: BufferGeometry; handle: BufferGeometry } | null = null;
+export function batParts() {
+  if (batGeo) return batGeo;
+  const bevel = 0.002;
+  const body = new ExtrudeGeometry(bladeShape(1), { depth: BLADE_T, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 12 });
+  body.translate(0, 0, -BLADE_T / 2);
+  const surface = BLADE_T / 2 + bevel;
+  /** A flat layer on both faces: the front faces +z, the back (mirrored) faces -z. */
+  const layer = (scale: number, z: number, uv: boolean) => {
+    const f = new ShapeGeometry(bladeShape(scale), 12);
+    if (uv) {
+      const pos = f.getAttribute('position');
+      const uvs = f.getAttribute('uv');
+      for (let i = 0; i < pos.count; i++) uvs.setXY(i, pos.getX(i) / (2 * FACE_UV_R) + 0.5, pos.getY(i) / (2 * FACE_UV_R) + 0.5);
+    }
+    f.translate(0, 0, z);
+    const b = f.clone();
+    b.rotateY(Math.PI);
+    return mergeGeometries([f, b])!;
+  };
+  // Handle: turned wood, flared at the end, flattened like a real handle.
+  const handle = new LatheGeometry(HANDLE_PROFILE.map(([r, yy]) => new Vector2(r, yy)), 18);
+  handle.scale(1, 1, HANDLE_FLAT);
+  handle.translate(0, NECK_Y + 0.004, 0);
+  batGeo = { body, edge: layer(EDGE_SCALE, surface + 0.0004, false), face: layer(FACE_SCALE, surface + 0.0008, true), handle };
+  return batGeo;
+}
+
+/**
+ * The bat's face: its menu picture (public/art/bats/<id>.png, blade centre 128,88 and face radius 64 in the 256 px file),
+ * drawn over a pattern made in code so the face is never blank while the picture loads.
+ */
+function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?: string }, picture?: string): CanvasTexture {
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
+  cv.width = cv.height = 256;
   const g = cv.getContext('2d')!;
   g.fillStyle = def.face;
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = def.accent || def.edge;
-  if (def.pattern === 'stripe') for (let i = -128; i < 256; i += 36) { g.save(); g.translate(i, 0); g.rotate(0.6); g.fillRect(0, -40, 12, 260); g.restore(); }
-  if (def.pattern === 'dots') for (let x = 12; x < 128; x += 26) for (let y = 12 + ((x / 26) % 2) * 13; y < 128; y += 26) { g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); }
-  if (def.pattern === 'ring') { g.lineWidth = 10; g.strokeStyle = def.accent || def.edge; g.beginPath(); g.arc(64, 64, 34, 0, Math.PI * 2); g.stroke(); }
-  if (def.pattern === 'half') { g.fillRect(0, 64, 128, 64); }
-  const t = new CanvasTexture(cv);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
-
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]): CanvasTexture {
-  const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  draw(cv.getContext('2d')!);
-  const t = new CanvasTexture(cv);
-  t.colorSpace = SRGBColorSpace;
-  if (repeat) { t.wrapS = t.wrapT = 1000; t.repeat.set(repeat[0], repeat[1]); }
-  return t;
-}
-
-function scatter(g: Group, geo: BufferGeometry, mat: Material, items: { x: number; y: number; z: number; s: number; sy?: number; ry?: number }[], shadow: boolean) {
-  const im = new InstancedMesh(geo, mat, items.length);
-  const m = new Matrix4();
-  const q = new Quaternion();
-  items.forEach((it, i) => {
-    q.setFromAxisAngle(new Vector3(0, 1, 0), it.ry ?? 0);
-    m.compose(new Vector3(it.x, it.y, it.z), q, new Vector3(it.s, it.sy ?? it.s, it.s));
-    im.setMatrixAt(i, m);
-  });
-  im.castShadow = shadow;
-  g.add(im);
-  return im;
-}
-
-function rnd(seed: number) {
-  let s = seed;
-  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-}
-
-/** Far scenery ignores fog so it keeps its colour against the sky. */
-const far = (color: string) => new MeshBasicMaterial({ color, fog: false });
-
-function clouds(g: Group, r: () => number, n: number, color: string, y0: number, zMin: number) {
-  const items: { x: number; y: number; z: number; s: number; sy: number; ry: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const x = (r() - 0.5) * 70, y = y0 + r() * 6, z = zMin - r() * 18, s = 1.6 + r() * 2.2;
-    for (let k = 0; k < 3; k++) items.push({ x: x + (k - 1) * s * 0.9, y: y + (k === 1 ? s * 0.25 : 0), z, s: s * (k === 1 ? 1.15 : 0.85), sy: s * 0.45, ry: r() * 3 });
-  }
-  scatter(g, new IcosahedronGeometry(1, 0), new MeshLambertMaterial({ color, flatShading: true, fog: false, emissive: new Color(color), emissiveIntensity: 0.55 }), items, false);
-}
-
-function hills(g: Group, r: () => number, color: string, z: number, n: number, h: number) {
-  const items = Array.from({ length: n }, (_, i) => ({ x: -60 + (i + r() * 0.6) * (120 / n), y: -1, z: z - r() * 6, s: 9 + r() * 8, sy: h * (0.6 + r() * 0.6), ry: r() * 3 }));
-  scatter(g, new ConeGeometry(1, 1, 5).translate(0, 0.5, 0), far(color), items, false);
-}
-
-function sailboat(g: Group, x: number, z: number, s: number, sail: string) {
-  const b = new Group();
-  const hull = new Mesh(new BoxGeometry(1.4, 0.35, 0.5).translate(0, 0.17, 0), far('#8a5a3c'));
-  const mast = new Mesh(new BoxGeometry(0.05, 1.9, 0.05).translate(0, 1.2, 0), far('#5b3a26'));
-  const tri = new Shape();
-  tri.moveTo(0.04, 0.4); tri.lineTo(0.04, 2.0); tri.lineTo(0.75, 0.4); tri.closePath();
-  const tri2 = new Shape();
-  tri2.moveTo(-0.04, 0.5); tri2.lineTo(-0.04, 1.6); tri2.lineTo(-0.55, 0.5); tri2.closePath();
-  const m1 = new Mesh(new ShapeGeometry(tri), new MeshBasicMaterial({ color: '#fffaf0', side: DoubleSide, fog: false }));
-  const m2 = new Mesh(new ShapeGeometry(tri2), new MeshBasicMaterial({ color: sail, side: DoubleSide, fog: false }));
-  b.add(hull, mast, m1, m2);
-  b.position.set(x, -0.6, z);
-  b.scale.setScalar(s);
-  g.add(b);
-}
-
-function lighthouse(g: Group, x: number, z: number, s: number) {
-  const l = new Group();
-  const rock = new Mesh(new DodecahedronGeometry(1.3, 0).scale(1.4, 0.5, 1), far('#7d7f94'));
-  rock.position.y = 0.1;
-  const bands = ['#fff8ee', '#d9483b', '#fff8ee', '#d9483b'];
-  bands.forEach((col, i) => {
-    const seg = new Mesh(new CylinderGeometry(0.42 - i * 0.04, 0.46 - i * 0.04, 0.7, 10).translate(0, 0.7 + i * 0.7, 0), far(col));
-    l.add(seg);
-  });
-  const lamp = new Mesh(new CylinderGeometry(0.3, 0.3, 0.4, 10).translate(0, 3.3, 0), far('#ffe58a'));
-  const roof = new Mesh(new ConeGeometry(0.42, 0.55, 10).translate(0, 3.78, 0), far('#c23b30'));
-  const house = new Mesh(new BoxGeometry(1.1, 0.7, 0.8).translate(0.95, 0.65, 0), far('#fff8ee'));
-  const hroof = new Mesh(new ConeGeometry(0.85, 0.45, 4).rotateY(Math.PI / 4).translate(0.95, 1.22, 0), far('#c23b30'));
-  l.add(rock, lamp, roof, house, hroof);
-  l.position.set(x, -0.6, z);
-  l.scale.setScalar(s);
-  g.add(l);
-}
-
-function buildEnv(g: Group, theme: Theme, flat: boolean) {
-  const c = THEMES[theme];
-  const r = rnd(theme === 'garden' ? 11 : theme === 'pier' ? 23 : 37);
-  const shadow = !flat;
-  if (theme === 'garden') {
-    const grass = canvasTex(64, 64, (x) => { x.fillStyle = c.floor; x.fillRect(0, 0, 64, 64); x.fillStyle = '#7abd63'; x.fillRect(0, 0, 32, 64); }, [20, 20]);
-    const floor = new Mesh(new PlaneGeometry(90, 90), new MeshLambertMaterial({ map: grass }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = shadow;
-    g.add(floor);
-    const court = new Mesh(new PlaneGeometry(4.6, 7.4), new MeshLambertMaterial({ color: '#e3cfa2' }));
-    court.rotation.x = -Math.PI / 2; court.position.y = 0.002; court.receiveShadow = shadow;
-    g.add(court);
-    const trees: { x: number; y: number; z: number; s: number }[] = [];
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * Math.PI * 2 + r() * 0.3;
-      const d = 5.5 + r() * 7;
-      const x = Math.cos(a) * d * 1.25, z = Math.sin(a) * d - 2.5;
-      if (z > 3.2 && Math.abs(x) < 4) continue; // keep the camera side open
-      trees.push({ x, y: 0, z, s: 0.8 + r() * 0.7 });
-    }
-    scatter(g, new CylinderGeometry(0.12, 0.16, 1.4, 7).translate(0, 0.7, 0), new MeshLambertMaterial({ color: '#7a5230' }), trees, shadow);
-    scatter(g, new IcosahedronGeometry(0.9, 0).translate(0, 2.0, 0), new MeshLambertMaterial({ color: '#4caf50', flatShading: true }), trees, shadow);
-    const hedges = [-3, -1, 1, 3].map((x) => ({ x, y: 0, z: -4.8, s: 1 }));
-    scatter(g, new BoxGeometry(1.8, 0.7, 0.6).translate(0, 0.35, 0), new MeshLambertMaterial({ color: '#2f8a3e', flatShading: true }), hedges, shadow);
-    const flowers = Array.from({ length: 40 }, () => ({ x: (r() - 0.5) * 9, y: 0.05, z: -5.3 + r() * 0.4, s: 1 }));
-    scatter(g, new SphereGeometry(0.07, 6, 5), new MeshLambertMaterial({ color: '#ff8fab' }), flowers, false);
-    hills(g, r, '#8cc79a', -42, 9, 7);
-    clouds(g, r, 9, '#ffffff', 5.5, -32);
-  } else if (theme === 'pier') {
-    const planks = canvasTex(128, 128, (x) => {
-      x.fillStyle = c.floor; x.fillRect(0, 0, 128, 128);
-      x.fillStyle = '#a86f3e'; for (let i = 0; i < 128; i += 16) x.fillRect(0, i, 128, 2);
-      x.fillStyle = '#d29a62'; for (let i = 8; i < 128; i += 32) x.fillRect(0, i, 128, 6);
-    }, [5, 8]);
-    const deck = new Mesh(new BoxGeometry(7, 0.2, 14), new MeshLambertMaterial({ map: planks }));
-    deck.position.set(0, -0.1, -2);
-    deck.receiveShadow = shadow;
-    g.add(deck);
-    const water = new Mesh(new PlaneGeometry(160, 160), new MeshLambertMaterial({ color: '#46a6c6', emissive: new Color('#2f7fa0'), emissiveIntensity: 0.25 }));
-    water.rotation.x = -Math.PI / 2; water.position.y = -0.6;
-    g.add(water);
-    // Glints on the water.
-    const glints = Array.from({ length: 40 }, () => ({ x: (r() - 0.5) * 40, y: -0.58, z: -6 - r() * 30, s: 1, sy: 1, ry: 0 }));
-    scatter(g, new PlaneGeometry(1.2, 0.08).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#bfe8f2', transparent: true, opacity: 0.7 }), glints, false);
-    const posts: { x: number; y: number; z: number; s: number }[] = [];
-    for (let z = -8.5; z <= 4.5; z += 1.6) for (const x of [-3.5, 3.5]) posts.push({ x, y: -0.6, z, s: 1 });
-    scatter(g, new CylinderGeometry(0.14, 0.14, 1.6, 8).translate(0, 0.8, 0), new MeshLambertMaterial({ color: '#8a5a33' }), posts, shadow);
-    const rope = new Mesh(new BoxGeometry(0.035, 0.035, 13), new MeshLambertMaterial({ color: '#f0d9a0' }));
-    for (const x of [-3.5, 3.5]) { const m = rope.clone(); m.position.set(x, 0.85, -2); g.add(m); }
-    hills(g, r, '#9a8db8', -70, 8, 9);
-    const sunDisc = new Mesh(new CircleGeometry(4, 40), new MeshBasicMaterial({ color: '#fff1a3', fog: false }));
-    sunDisc.position.set(16, 5.5, -68);
-    g.add(sunDisc);
-    sailboat(g, -14, -34, 1.6, '#ffb27a');
-    sailboat(g, 12, -30, 1.3, '#ffd1a1');
-    lighthouse(g, 21, -48, 1.5);
-    clouds(g, r, 6, '#ffe3ec', 7, -50);
-  } else {
-    const roof = new Mesh(new BoxGeometry(9, 0.2, 13), new MeshLambertMaterial({ color: c.floor }));
-    roof.position.set(0, -0.1, -1.5);
-    roof.receiveShadow = shadow;
-    g.add(roof);
-    const tiles = canvasTex(64, 64, (x) => { x.strokeStyle = 'rgba(120,130,190,0.35)'; x.lineWidth = 2; x.strokeRect(0, 0, 64, 64); }, [9, 13]);
-    const grid = new Mesh(new PlaneGeometry(9, 13), new MeshBasicMaterial({ map: tiles, transparent: true, depthWrite: false }));
-    grid.rotation.x = -Math.PI / 2; grid.position.set(0, 0.003, -1.5);
-    g.add(grid);
-    const wall = new MeshLambertMaterial({ color: '#2a2e48' });
-    for (const [x, z, w, l] of [[-4.5, -1.5, 0.25, 13], [4.5, -1.5, 0.25, 13], [0, -8, 9, 0.25]] as const) {
-      const p = new Mesh(new BoxGeometry(w, 0.6, l), wall);
-      p.position.set(x, 0.3, z);
-      g.add(p);
-    }
-    const win = canvasTex(64, 512, (x) => {
-      x.fillStyle = '#272b4d'; x.fillRect(0, 0, 64, 512);
-      for (let yy = 4; yy < 512; yy += 10) for (let xx = 5; xx < 64; xx += 11) { const v = r(); x.fillStyle = v < 0.4 ? '#ffd56b' : v < 0.55 ? '#8f97d8' : '#353a63'; x.fillRect(xx, yy, 5, 5); }
-    });
-    const bmat = new MeshBasicMaterial({ map: win, fog: false });
-    const blds: { x: number; y: number; z: number; s: number; sy: number }[] = [];
-    for (let i = 0; i < 22; i++) {
-      const a = Math.PI * (0.06 + 0.88 * (i / 21));
-      const d = 24 + r() * 12;
-      blds.push({ x: -Math.cos(a) * d * 1.5, y: -14, z: -Math.sin(a) * d - 2, s: 3 + r() * 2.5, sy: 18 + r() * 16 });
-    }
-    scatter(g, new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), bmat, blds, false);
-    // Stars.
-    const n = 160;
-    const pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { pos[i * 3] = (r() - 0.5) * 120; pos[i * 3 + 1] = 12 + r() * 30; pos[i * 3 + 2] = -40 - r() * 20; }
-    const sg = new BufferGeometry();
-    sg.setAttribute('position', new BufferAttribute(pos, 3));
-    g.add(new Points(sg, new PointsMaterial({ color: '#dfe3ff', size: 2, sizeAttenuation: false, fog: false })));
-    // Crescent moon.
-    const moonTex = canvasTex(128, 128, (x) => {
-      x.fillStyle = '#f4f1ff'; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
-      x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(88, 50, 50, 0, Math.PI * 2); x.fill();
-    });
-    const moon = new Mesh(new PlaneGeometry(6, 6), new MeshBasicMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false }));
-    moon.position.set(12, 17, -50);
-    g.add(moon);
-    // String lights between poles, drooping across the back and down both sides.
-    const poles = [[-4.3, -7.6], [4.3, -7.6], [-4.3, 2.5], [4.3, 2.5]];
-    scatter(g, new CylinderGeometry(0.04, 0.05, 2.6, 6).translate(0, 1.3, 0), new MeshLambertMaterial({ color: '#1c1f36' }), poles.map(([x, z]) => ({ x, y: 0, z, s: 1 })), false);
-    const bulbs: { x: number; y: number; z: number; s: number }[] = [];
-    const wire = new LineBasicMaterial({ color: '#15182b' });
-    const strand = (ax: number, az: number, bx: number, bz: number, sag: number, count: number) => {
-      const pts: Vector3[] = [];
-      for (let i = 0; i <= count; i++) {
-        const t = i / count;
-        const p = new Vector3(ax + (bx - ax) * t, 2.55 - Math.sin(t * Math.PI) * sag, az + (bz - az) * t);
-        pts.push(p);
-        if (i > 0 && i < count) bulbs.push({ x: p.x, y: p.y - 0.06, z: p.z, s: 1 });
+  g.fillRect(0, 0, 256, 256);
+  g.save();
+  g.scale(2, 2);
+    g.fillStyle = def.accent || def.edge;
+    if (def.pattern === 'stripe') for (let i = -128; i < 256; i += 36) { g.save(); g.translate(i, 0); g.rotate(0.6); g.fillRect(0, -40, 12, 260); g.restore(); }
+    if (def.pattern === 'dots') for (let x = 12; x < 128; x += 26) for (let y = 12 + ((x / 26) % 2) * 13; y < 128; y += 26) { g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); }
+    if (def.pattern === 'ring') { g.lineWidth = 10; g.strokeStyle = def.accent || def.edge; g.beginPath(); g.arc(64, 64, 34, 0, Math.PI * 2); g.stroke(); }
+    if (def.pattern === 'half') { g.fillRect(0, 64, 128, 64); }
+    // The newer patterns follow scripts/bat-art.ts (disc frame: centre 50,42, radius 34 → canvas centre 64,64, radius 64).
+    const X = (v: number) => 64 + (v - 50) * (64 / 34);
+    const Y = (v: number) => 64 + (v - 42) * (64 / 34);
+    const S = 64 / 34;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.strokeStyle = def.accent || def.edge;
+    if (def.pattern === 'wave') {
+      g.lineWidth = 3.6 * S;
+      for (let y = 22; y <= 66; y += 11) {
+        g.beginPath();
+        g.moveTo(X(10), Y(y));
+        for (let x = 10; x < 90; x += 20) { g.quadraticCurveTo(X(x + 5), Y(y - 6), X(x + 10), Y(y)); g.quadraticCurveTo(X(x + 15), Y(y + 6), X(x + 20), Y(y)); }
+        g.stroke();
       }
-      g.add(new Line(new BufferGeometry().setFromPoints(pts), wire));
+    }
+    if (def.pattern === 'diag') { g.beginPath(); g.moveTo(X(90), Y(2)); g.lineTo(X(90), Y(82)); g.lineTo(X(10), Y(82)); g.closePath(); g.fill(); }
+    if (def.pattern === 'zigzag') {
+      g.lineWidth = 4 * S;
+      for (let y = 26; y <= 62; y += 18) {
+        g.beginPath();
+        for (let x = 10, k = 0; x <= 90; x += 8, k++) { const py = Y(y + (k % 2 ? -5 : 5)); if (k) g.lineTo(X(x), py); else g.moveTo(X(x), py); }
+        g.stroke();
+      }
+    }
+    if (def.pattern === 'star') {
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 8 : 19;
+        const t = -Math.PI / 2 + (i * Math.PI) / 5;
+        const px = X(50 + r * Math.cos(t)), py = Y(42 + r * Math.sin(t));
+        if (i) g.lineTo(px, py); else g.moveTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+    }
+    if (def.pattern === 'rays') {
+      for (let i = 0; i < 12; i += 2) {
+        const t0 = (i * Math.PI) / 6, t1 = ((i + 1) * Math.PI) / 6;
+        g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + 200 * Math.cos(t0), 64 + 200 * Math.sin(t0)); g.lineTo(64 + 200 * Math.cos(t1), 64 + 200 * Math.sin(t1)); g.closePath(); g.fill();
+      }
+    }
+    if (def.pattern === 'check') {
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2 === 0) g.fillRect(X(8 + i * 12), Y(j * 12), 12 * S + 0.5, 12 * S + 0.5);
+    }
+  g.restore();
+  // Gloss and a soft rim shade, like the menu art.
+  const shade = g.createRadialGradient(128, 128, 90, 128, 128, 132);
+  shade.addColorStop(0, 'rgba(0,0,0,0)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.22)');
+  g.fillStyle = shade;
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(255,255,255,0.45)';
+  g.lineWidth = 9;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(128, 128, 104, -2.45, -1.2);
+  g.stroke();
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  if (picture) {
+    const im = new Image();
+    im.onload = () => {
+      g.fillStyle = def.face;
+      g.fillRect(0, 0, 256, 256);
+      g.save();
+      g.beginPath();
+      g.arc(128, 128, 127, 0, Math.PI * 2);
+      g.clip();
+      g.drawImage(im, 128 - 64, 88 - 64, 128, 128, 0, 0, 256, 256);
+      g.restore();
+      t.needsUpdate = true;
     };
-    strand(-4.3, -7.6, 4.3, -7.6, 0.8, 18);
-    strand(-4.3, -7.6, -4.3, 2.5, 0.6, 16);
-    strand(4.3, -7.6, 4.3, 2.5, 0.6, 16);
-    scatter(g, new SphereGeometry(0.06, 8, 6), new MeshBasicMaterial({ color: '#ffe9a8' }), bulbs, false);
-    scatter(g, new SphereGeometry(0.17, 10, 8), new MeshBasicMaterial({ color: '#ffd56b', transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false }), bulbs, false);
+    im.src = picture;
   }
+  return t;
+}
+
+/** Turned-wood handle: the bat's handle colour with darker grain running along it. */
+function woodTexture(color: string): CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = 64;
+  cv.height = 128;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = color;
+  g.fillRect(0, 0, 64, 128);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.strokeStyle = 'rgba(60,30,10,0.16)';
+  for (let i = 0; i < 9; i++) {
+    const x0 = rnd() * 64;
+    g.lineWidth = 1 + rnd() * 2;
+    g.beginPath();
+    g.moveTo(x0, 0);
+    g.bezierCurveTo(x0 + (rnd() - 0.5) * 10, 40, x0 + (rnd() - 0.5) * 10, 90, x0 + (rnd() - 0.5) * 6, 128);
+    g.stroke();
+  }
+  const sh = g.createLinearGradient(0, 0, 0, 128);
+  sh.addColorStop(0, 'rgba(255,255,255,0.06)'); // canvas top = the neck end (textures are flipped: v = 1)
+  sh.addColorStop(0.7, 'rgba(0,0,0,0)');
+  sh.addColorStop(1, 'rgba(0,0,0,0.18)'); // the flared end a little darker
+  g.fillStyle = sh;
+  g.fillRect(0, 0, 64, 128);
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+/** Kept for older callers: the face pattern made in code, without the picture. */
+export function batTexture(def: BatDef): CanvasTexture {
+  return faceTexture(def);
+}
+
+/** Target challenge ring: an orange band with a pale centre, radius 1 (scaled to the ring's size). */
+function makeRing(scene: Scene): Group {
+  const g = new Group();
+  const flat = (m: Mesh) => { m.rotation.x = -Math.PI / 2; m.renderOrder = 2; g.add(m); return m; };
+  flat(new Mesh(new CircleGeometry(1, 40), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false })));
+  flat(new Mesh(new RingGeometry(0.8, 1, 48), new MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.95, depthWrite: false })));
+  flat(new Mesh(new RingGeometry(0.36, 0.5, 40), new MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.8, depthWrite: false })));
+  flat(new Mesh(new CircleGeometry(0.14, 24), new MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: 0.9, depthWrite: false })));
+  g.visible = false;
+  scene.add(g);
+  return g;
+}
+
+let bugParts: { body: SphereGeometry; head: SphereGeometry; spot: CircleGeometry; leg: BoxGeometry; red: MeshStandardMaterial; ink: MeshStandardMaterial } | null = null;
+
+/** A ladybird-like bug about 7 cm long, facing +x. */
+function makeBug(scene: Scene): Group {
+  if (!bugParts) {
+    bugParts = {
+      body: new SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      head: new SphereGeometry(0.014, 12, 8),
+      spot: new CircleGeometry(0.006, 10),
+      leg: new BoxGeometry(0.004, 0.004, 0.026),
+      red: new MeshStandardMaterial({ color: 0xe03131, roughness: 0.35 }),
+      ink: new MeshStandardMaterial({ color: 0x1d2140, roughness: 0.6 }),
+    };
+  }
+  const p = bugParts;
+  const g = new Group();
+  const body = new Mesh(p.body, p.red);
+  body.scale.set(0.034, 0.022, 0.027);
+  body.castShadow = true;
+  g.add(body);
+  const head = new Mesh(p.head, p.ink);
+  head.position.set(0.032, 0.006, 0);
+  g.add(head);
+  for (const [x, z] of [[0.012, 0.011], [0.012, -0.011], [-0.012, 0.01], [-0.012, -0.01], [0, 0]] as const) {
+    const s = new Mesh(p.spot, p.ink);
+    s.rotation.x = -Math.PI / 2;
+    // On the dome's surface: height of the scaled half-sphere at (x, z).
+    const h = 0.022 * Math.sqrt(Math.max(0, 1 - (x / 0.034) ** 2 - (z / 0.027) ** 2));
+    s.position.set(x, h + 0.0015, z);
+    g.add(s);
+  }
+  for (const x of [-0.016, 0, 0.016]) {
+    for (const side of [1, -1]) {
+      const leg = new Mesh(p.leg, p.ink);
+      leg.position.set(x, 0.004, side * 0.026);
+      leg.userData = { leg: true, base: side * 0.5 * Math.sign(x || 1) };
+      leg.rotation.y = leg.userData.base;
+      g.add(leg);
+    }
+  }
+  g.visible = false;
+  scene.add(g);
+  return g;
 }

@@ -219,7 +219,7 @@ Claude uploads in the signed-in browser, sets the Coin packages from `COIN_PACKS
 - **No fake players.** Bots are labelled as computer players; no fake rematch refusals or fake stats.
 - **Fair randomness** unless the doc says otherwise and the owner agreed.
 - **Test tools in every game** (from v1.0; model: Zigzag Pilot's `__zp`, `?autoplay`, `?speed`). The owner must be able to open and check any level, round or mode quickly, without playing through the game.
-  - URL switches. They work locally (`npm run dev`) and on the playable test link. They are ignored when the game runs on DareHop for real players, so a real save never changes.
+  - URL switches. They work locally (`npm run dev`) and on the test site. They are ignored when the game runs on DareHop for real players, so a real save never changes.
 
     | Switch | Does |
     |---|---|

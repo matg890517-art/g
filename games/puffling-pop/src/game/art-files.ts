@@ -40,3 +40,15 @@ export const ART: Record<string, string> = {
   icLock: "art/icLock.png",
   icNext: "art/icNext.png",
 };
+
+/**
+ * Code-drawn SVG art for the 1.1 additions (tools/make-svg-art.ts), rasterised by Phaser at load time
+ * at the pack's bubble size. Missing files fall back to the code art in art.ts.
+ */
+export const ART_SVG: Record<string, string> = {
+  fire: "art/fire.svg",
+  fish: "art/fish.svg",
+  b5: "art/b5.svg",
+  icAim: "art/icAim.svg",
+};
+export const ART_SVG_SIZE = 128;

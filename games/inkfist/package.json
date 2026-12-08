@@ -1,6 +1,6 @@
 {
   "name": "inkfist",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,7 +26,7 @@
   },
   "darehop": {
     "title": "Inkfist",
-    "short": "Punch, kick and throw furniture through a paper-and-ink stickman brawl, then topple the Ink Warlord.",
+    "short": "Punch, kick and throw furniture through 7 paper-and-ink stickman stages, train in the Dojo, then topple the Ink Warlord.",
     "category": "Action",
     "orientation": "both",
     "cover": "public/cover.png",

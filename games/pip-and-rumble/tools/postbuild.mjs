@@ -1,8 +1,7 @@
-// After `vite build`: make the build DareHop-safe and make the playable test build.
+// After `vite build`: make the build DareHop-safe.
 //  - dist/__darehop is removed (DareHop serves /__darehop/sdk.js itself; the copy is only for npm run dev)
 //  - Phaser fixes: window.top → window, no phaser.io URL, no `new Function`
 //  - fails if any http(s) URL to another site, document.cookie or window.parent/opener is left
-//  - dist-test/: same build without the SDK line (the game uses its local fallback) for the test link
 import { readdirSync, readFileSync, writeFileSync, rmSync, statSync, cpSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -32,10 +31,6 @@ for (const f of walk(dist)) {
 }
 if (problems.length) { console.error("Build check problems:\n" + problems.join("\n")); process.exit(1); }
 
-rmSync("dist-test", { recursive: true, force: true });
-cpSync(dist, "dist-test", { recursive: true });
-const html = join("dist-test", "index.html");
-writeFileSync(html, readFileSync(html, "utf8").replace(/\s*<script src="\/__darehop\/sdk\.js"><\/script>/, ""));
 const files = walk(dist);
 const bytes = files.reduce((a, f) => a + statSync(f).size, 0);
-console.log(`postbuild ok: ${files.length} files, ${(bytes / 1048576).toFixed(2)} MB; dist-test/ made without the SDK line`);
+console.log(`postbuild ok: ${files.length} files, ${(bytes / 1048576).toFixed(2)} MB`);

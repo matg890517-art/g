@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { LEVELS } from "../levels/levels";
-import { LevelRun, ShotOutcome, HELP } from "../logic/game";
-import { Cell } from "../logic/board";
+import { chapterOf } from "../levels/chapters";
+import { LevelRun, ShotOutcome, HELP, BOOSTS } from "../logic/game";
+import { Cell, FISH_SHOTS, RAINBOW } from "../logic/board";
+import type { LevelDef } from "../logic/level";
 import { cellX, cellY, BASE_LAUNCH_Y, FIELD_W, LAUNCH_X } from "../logic/hex";
 import { angleTo, launchPoint, MIN_ANGLE, MAX_ANGLE, Point, ShotPath } from "../logic/shot";
 import { bestMove } from "../logic/bot";
@@ -63,11 +65,19 @@ export class PlayScene extends Phaser.Scene {
   private autoTimer?: Phaser.Time.TimerEvent;
   private roundOpen = false;
   private ended = false;
+  /** A level from the ?edit editor: no save, no Coins, no DareHop round; ends back in the editor. */
+  private testDef: LevelDef | null = null;
+  /** Fish shots already in run.shotsLeft but not shown until the fish is caught on screen. */
+  private pendingBonus = 0;
+  private rainbowB!: Phaser.GameObjects.Container;
+  private aimB!: Phaser.GameObjects.Container;
 
   constructor() { super("play"); }
 
-  init(data: { level?: number }): void {
-    this.levelId = Math.max(1, Math.min(LEVELS.length, data.level ?? 1));
+  init(data: { level?: number; def?: LevelDef }): void {
+    this.testDef = data.def ?? null;
+    this.levelId = this.testDef ? 0 : Math.max(1, Math.min(LEVELS.length, data.level ?? 1));
+    this.pendingBonus = 0;
     this.sprites = new Map();
     this.dots = [];
     this.popup = null;
@@ -79,7 +89,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
-    const def = LEVELS[this.levelId - 1];
+    const def = this.testDef ?? LEVELS[this.levelId - 1];
     this.seed = switches.seed ?? randomSeed();
     this.run = new LevelRun(def, this.seed);
     this.tweens.timeScale = switches.speed;
@@ -89,7 +99,7 @@ export class PlayScene extends Phaser.Scene {
     this.fieldBg = this.add.graphics();
     this.field.add(this.fieldBg);
     for (const { r, c, cell } of this.run.board.cells()) this.addBubble(r, c, cell);
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 90; i++) {
       const d = this.add.image(0, 0, "dot").setScale(0.32).setVisible(false);
       this.dots.push(d);
       this.field.add(d);
@@ -118,16 +128,22 @@ export class PlayScene extends Phaser.Scene {
       platform.gameplayStop();
     });
 
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onDown(p));
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.onMove(p));
+    // A press on a HUD button (pause, hint, boosts) never starts an aim.
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => { if (!over.length) this.onDown(p); });
+    this.input.on("pointermove", (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.length && !this.aiming) { if (!p.wasTouch && !this.hintPath) this.hideAim(); return; }
+      this.onMove(p);
+    });
     this.input.on("pointerup", (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.keyboard?.on("keydown-SPACE", () => this.trySwap());
 
     this.startRound();
-    platform.event("level_start", { level: this.levelId });
+    if (!this.testDef) platform.event("level_start", { level: this.levelId });
 
     const tip = def.tip;
-    if (tip && (!store.p.tips.includes(def.id) || switches.autoplay)) {
+    if (tip && this.testDef) {
+      this.showTip(tip);
+    } else if (tip && (!store.p.tips.includes(def.id) || switches.autoplay)) {
       store.p.tips.push(def.id);
       store.save();
       this.showTip(tip);
@@ -149,7 +165,7 @@ export class PlayScene extends Phaser.Scene {
     if (reopen) this.reopen(reopen);
   }
 
-  private popupKind: "pause" | "win" | "lose" | "tip" | null = null;
+  private popupKind: "pause" | "win" | "lose" | "tip" | "test" | null = null;
   private tipText = "";
   private winInfo: { stars: number; earned: number } | null = null;
 
@@ -158,6 +174,7 @@ export class PlayScene extends Phaser.Scene {
     else if (kind === "win" && this.winInfo) this.openWin(this.winInfo.stars, this.winInfo.earned);
     else if (kind === "lose") this.openLose();
     else if (kind === "tip") this.showTip(this.tipText);
+    else if (kind === "test") this.openTestEnd();
   }
 
   private layout(): void {
@@ -260,7 +277,7 @@ export class PlayScene extends Phaser.Scene {
     this.hud.add(this.hudBg);
     this.pauseB = new Button(this, 0, 0, u * 1.25, u * 1.25, "", () => this.openPause(), { round: true, icon: "pause" });
     this.levelSign = this.add.container(0, 0);
-    this.levelT = text(this, 0, -u * 0.04, `Level ${this.levelId}`, u * 0.56, "#ffffff", 800).setStroke("#4a2a12", u * 0.1);
+    this.levelT = text(this, 0, -u * 0.04, this.testDef ? "Test level" : `Level ${this.levelId}`, u * 0.56, "#ffffff", 800).setStroke("#4a2a12", u * 0.1);
     this.puffPill = this.add.container(0, 0);
     const puffIcon = this.add.image(0, 0, "puffling").setName("puffIcon");
     const puffLbl = text(this, 0, 0, "Pufflings", u * 0.3, "#24324a", 800).setName("puffLbl");
@@ -279,8 +296,41 @@ export class PlayScene extends Phaser.Scene {
     hintZone.on("pointerup", () => { sfx.unlock(); sfx.play("click"); this.useHint(); });
     this.hintBox.add([this.add.graphics().setName("bg"), text(this, 0, 0, "Hint", u * 0.5, "#1f3f7a", 800).setName("lbl"), this.hintT, hintZone]);
     this.levelSign.add([this.add.graphics().setName("bg"), this.levelT]);
-    this.hud.add([this.levelSign, this.puffPill, this.scoreT, this.starBar, ...this.starIcons, this.pauseB, this.shotsBadge, this.hintBox]);
+    // Free boosts (rainbow, long aim): round buttons with a count badge.
+    this.rainbowB = this.boostButton("b5", u, () => this.useRainbow());
+    this.aimB = this.boostButton("icAim", u, () => this.useLongAim());
+    this.hud.add([this.levelSign, this.puffPill, this.scoreT, this.starBar, ...this.starIcons, this.pauseB, this.shotsBadge, this.hintBox, this.rainbowB, this.aimB]);
     this.refreshHud();
+  }
+
+  private boostButton(icon: string, u: number, onClick: () => void): Phaser.GameObjects.Container {
+    const c = this.add.container(0, 0);
+    const d = u * 1.3;
+    const face = this.add.image(0, 0, "roundBlue").setName("face");
+    face.setScale(d / Math.max(face.width, face.height));
+    const ic = this.add.image(0, -d * 0.03, icon).setName("icon");
+    ic.setScale((d * (icon === "b5" ? 0.62 : 0.58)) / ic.height);
+    const badge = this.add.graphics().setName("badge");
+    badge.fillStyle(0x1f3f7a, 1).fillCircle(d * 0.36, d * 0.34, d * 0.21);
+    badge.fillStyle(0xffffff, 1).fillCircle(d * 0.36, d * 0.34, d * 0.17);
+    const n = text(this, d * 0.36, d * 0.33, "", d * 0.26, "#1f3f7a", 800).setName("count");
+    c.add([face, ic, badge, n]);
+    c.setSize(d, d).setInteractive(new Phaser.Geom.Rectangle(0, 0, d, d), Phaser.Geom.Rectangle.Contains);
+    c.on("pointerdown", () => c.setScale(0.92));
+    c.on("pointerout", () => c.setScale(1));
+    c.on("pointerup", () => { c.setScale(1); sfx.unlock(); onClick(); });
+    return c;
+  }
+
+  private refreshBoost(c: Phaser.GameObjects.Container, open: boolean, left: number, active: boolean): void {
+    c.setVisible(open);
+    const face = c.getByName("face") as Phaser.GameObjects.Image;
+    const icon = c.getByName("icon") as Phaser.GameObjects.Image;
+    const usable = left > 0 && this.run.state === "play";
+    face.setTexture(active ? "roundGrey" : "roundBlue");
+    if (active) face.setTint(UI.gold); else if (!usable) face.setTint(0xb8bec8); else face.clearTint();
+    icon.setAlpha(usable || active ? 1 : 0.45);
+    (c.getByName("count") as Phaser.GameObjects.Text).setText(String(Math.max(0, left)));
   }
 
   private levelSign!: Phaser.GameObjects.Container;
@@ -360,6 +410,9 @@ export class PlayScene extends Phaser.Scene {
     (this.hintBox.getByName("lbl") as Phaser.GameObjects.Text).setFontSize(u * 0.46).setPosition(hw * 0.13, -hh * 0.2);
     this.hintT.setFontSize(u * 0.3).setPosition(hw * 0.13, hh * 0.21);
     (this.hintBox.getByName("zone") as Phaser.GameObjects.Zone).setSize(hw, hh);
+    // Boosts sit side by side just above the hint pill (both orientations).
+    this.rainbowB.setPosition(this.hintBox.x - u * 0.82, this.hintBox.y - hh / 2 - u * 0.95);
+    this.aimB.setPosition(this.hintBox.x + u * 0.82, this.hintBox.y - hh / 2 - u * 0.95);
     this.refreshHud();
   }
 
@@ -398,10 +451,14 @@ export class PlayScene extends Phaser.Scene {
     const run = this.run;
     this.puffT.setText(`${run.creaturesStart - run.creaturesLeft} / ${run.creaturesStart}`);
     this.scoreT.setText(run.score.toLocaleString());
-    this.shotsT.setText(String(Math.max(0, run.shotsLeft)));
-    this.shotsT.setColor(run.shotsLeft <= 3 ? "#ff8a80" : "#ffffff");
+    const shots = Math.max(0, run.shotsLeft - this.pendingBonus);
+    this.shotsT.setText(String(shots));
+    this.shotsT.setColor(shots <= 3 ? "#ff8a80" : "#ffffff");
     const price = run.hintPrice;
     this.hintT.setText(price === 0 ? "1 free" : `${price} coins`);
+    this.refreshBoost(this.rainbowB, run.boostOpen("rainbow"), run.boostLeft("rainbow"), run.current === RAINBOW);
+    const aimOn = run.aimShots > 0;
+    this.refreshBoost(this.aimB, run.boostOpen("aim"), aimOn ? run.aimShots : run.boostLeft("aim"), aimOn);
     this.drawStarBar();
   }
 
@@ -411,7 +468,15 @@ export class PlayScene extends Phaser.Scene {
   private addBubble(r: number, c: number, cell: Cell): Sprite {
     const s = this.add.container(cellX(r, c) * UNIT, cellY(r) * UNIT);
     if (cell.k === "s") s.add(this.add.image(0, 0, "stone").setScale(BUBBLE_SCALE));
-    else if (cell.creature) s.add(this.add.image(0, 0, "trapped").setScale(BUBBLE_SCALE).setName("puff"));
+    else if (cell.k === "f") {
+      const img = this.add.image(0, 0, "fire").setScale(BUBBLE_SCALE);
+      s.add(img);
+      this.tweens.add({ targets: img, scale: BUBBLE_SCALE * 1.05, duration: 420 + ((r * 5 + c * 3) % 4) * 60, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    } else if (cell.k === "m") {
+      const img = this.add.image(0, 0, "fish").setScale(BUBBLE_SCALE);
+      s.add(img);
+      this.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 700 + ((r * 7 + c * 11) % 5) * 80, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    } else if (cell.creature) s.add(this.add.image(0, 0, "trapped").setScale(BUBBLE_SCALE).setName("puff"));
     else {
       // An iced bubble hides its colour until the ice cracks.
       s.add(this.add.image(0, 0, `b${cell.color}`).setScale(BUBBLE_SCALE).setName("col").setVisible(!cell.ice));
@@ -480,6 +545,11 @@ export class PlayScene extends Phaser.Scene {
   private trySwap(): void {
     if (!this.canAim() && !(switches.autoplay && !this.busy)) return;
     if (this.run.state !== "play" || this.busy) return;
+    if (this.run.current === RAINBOW) {
+      // The rainbow stays in the shell until it is shot.
+      this.tweens.add({ targets: this.currentS, x: this.currentS.x + 6, duration: 50, yoyo: true, repeat: 2 });
+      return;
+    }
     this.run.swap();
     sfx.play("swap");
     this.tweens.add({ targets: this.currentS, scale: BUBBLE_SCALE * 0.6, duration: 80, yoyo: true, onYoyo: () => this.updateQueue() });
@@ -493,9 +563,10 @@ export class PlayScene extends Phaser.Scene {
     this.drawAim(this.run.aim(this.aimAngle), false);
   }
 
+  /** `full` = the hint's gold path; the long-aim boost shows the whole path in white. */
   private drawAim(path: ShotPath, full: boolean): void {
     const pts = path.points;
-    const maxLen = full ? 999 : 26;
+    const maxLen = full || this.run.aimShots > 0 ? 999 : 26;
     const spacing = 1.25;
     let i = 0;
     let travelled = 0;
@@ -506,7 +577,7 @@ export class PlayScene extends Phaser.Scene {
       for (; t < len && i < this.dots.length && travelled + t < maxLen; t += spacing) {
         const d = this.dots[i++];
         d.setPosition((a.x + ((b.x - a.x) * t) / len) * UNIT, (a.y + ((b.y - a.y) * t) / len) * UNIT).setVisible(true);
-        d.setTint(full ? UI.gold : 0xffffff).setAlpha(1 - (travelled + t) / (maxLen * 1.15));
+        d.setTint(full ? UI.gold : 0xffffff).setAlpha(maxLen > 100 ? 0.95 : 1 - (travelled + t) / (maxLen * 1.15));
       }
       travelled += len;
     }
@@ -527,8 +598,9 @@ export class PlayScene extends Phaser.Scene {
     if (this.busy || this.run.state !== "play") return;
     this.busy = true;
     this.hideAim();
-    sfx.play("shoot");
+    sfx.play(this.run.current === RAINBOW ? "rainbow" : "shoot");
     const out = this.run.shoot(Math.min(MAX_ANGLE, Math.max(MIN_ANGLE, angle)));
+    this.pendingBonus = out.result.bonusShots; // shown when the fish is caught on screen
     this.refreshHud();
     const ball = this.add.image(this.currentS.x, this.currentS.y, `b${out.color}`).setScale(BUBBLE_SCALE);
     this.field.add(ball);
@@ -578,10 +650,12 @@ export class PlayScene extends Phaser.Scene {
       if (!s) return;
       const creature = p.cell.k === "c" && p.cell.creature;
       this.time.delayedCall(i * 40, () => {
-        sfx.play("pop", i);
-        this.burst(s.x, s.y, p.cell.k === "c" ? p.cell.color : -1);
+        if (p.cell.k === "f") this.blast(s.x, s.y);
+        else sfx.play("pop", i);
+        this.burst(s.x, s.y, p.cell.k === "c" ? p.cell.color : p.cell.k === "f" ? 6 : -1);
         this.popScore(s.x, s.y, creature ? 110 : 10);
         if (creature) this.freePuff(s.x, s.y);
+        if (p.cell.k === "m") this.catchFish(s.x, s.y);
         this.tweens.add({ targets: s, scale: 1.35, alpha: 0, duration: 140, onComplete: () => s.destroy() });
       });
     });
@@ -615,6 +689,11 @@ export class PlayScene extends Phaser.Scene {
           this.time.delayedCall(i * 15, () => { this.burst(s.x, s.y, -1); this.freePuff(s.x, s.y); this.popScore(s.x, s.y, 120); s.destroy(); });
           return;
         }
+        if (f.cell.k === "m") {
+          // A falling fish is caught too.
+          this.time.delayedCall(i * 15, () => { this.burst(s.x, s.y, -1); this.catchFish(s.x, s.y); this.popScore(s.x, s.y, 20); s.destroy(); });
+          return;
+        }
         this.popScore(s.x, s.y, 20);
         this.tweens.add({
           targets: s, y: s.y + (12 + (i % 4)) * UNIT, x: s.x + ((i % 5) - 2) * 6, alpha: 0, angle: (i % 2 ? 1 : -1) * 40,
@@ -626,6 +705,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private afterResolve(out: ShotOutcome, delay: number): void {
+    // Safety net: fish shots show even if a catch animation was skipped.
+    this.time.delayedCall(delay + 700, () => { if (this.pendingBonus) { this.pendingBonus = 0; this.refreshHud(); } });
     this.time.delayedCall(delay, () => {
       this.syncSprites();
       this.applyScroll(true);
@@ -659,8 +740,46 @@ export class PlayScene extends Phaser.Scene {
     for (const [k, s] of this.sprites) if (!want.has(k)) { s.destroy(); this.sprites.delete(k); }
   }
 
+  /** Fire going off: an orange ring, embers and a small shake. */
+  private blast(x: number, y: number): void {
+    sfx.play("boom");
+    const ring = this.add.circle(x, y, UNIT * 0.9, 0xff8a1f, 0.55).setStrokeStyle(UNIT * 0.25, 0xffd84a, 0.9);
+    this.field.add(ring);
+    this.tweens.add({ targets: ring, scale: 3.4, alpha: 0, duration: 380, ease: "Quad.Out", onComplete: () => ring.destroy() });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const e = this.add.image(x, y, "spark").setScale(0.5).setTint(i % 2 ? 0xffd84a : 0xff6a1f);
+      this.field.add(e);
+      this.tweens.add({ targets: e, x: x + Math.cos(a) * UNIT * 3, y: y + Math.sin(a) * UNIT * 3, scale: 0.05, duration: 420, ease: "Quad.Out", onComplete: () => e.destroy() });
+    }
+    this.cameras.main.shake(140, 0.004);
+  }
+
+  /** A caught fish swims to the shots badge, then the shots count goes up. */
+  private catchFish(x: number, y: number): void {
+    const k = this.s / UNIT;
+    const sx = this.field.x + x * k, sy = this.field.y + y * k;
+    const fish = this.add.image(sx, sy, "fish").setDepth(20);
+    fish.setScale((2 * this.s) / fish.height);
+    const plus = this.add.text(sx, sy - this.s, `+${FISH_SHOTS} shots`, { fontFamily: FONT, fontSize: `${Math.round(this.s * 0.9)}px`, color: "#ffffff", fontStyle: "800" })
+      .setOrigin(0.5).setStroke("#2e8a26", Math.max(3, this.s * 0.18)).setDepth(21);
+    this.tweens.add({ targets: plus, y: sy - this.s * 3, alpha: 0, duration: 900, onComplete: () => plus.destroy() });
+    // The HUD container sits at (0, 0), so the badge's position is its screen position.
+    this.tweens.add({
+      targets: fish, x: this.shotsBadge.x, y: this.shotsBadge.y, scale: fish.scale * 0.6, duration: 520, delay: 120, ease: "Sine.In",
+      onComplete: () => {
+        fish.destroy();
+        sfx.play("catch");
+        this.pendingBonus = Math.max(0, this.pendingBonus - FISH_SHOTS);
+        this.refreshHud();
+        this.tweens.add({ targets: this.shotsBadge, scale: 1.18, duration: 110, yoyo: true });
+      },
+    });
+  }
+
   private burst(x: number, y: number, color: number): void {
-    const tint = color >= 0 ? [0xe8453c, 0x43b649, 0x3a8ee6, 0xf5c330, 0x9b59d0][color] : 0xffffff;
+    // 0–4 bubble colours, 5 rainbow (white), 6 fire.
+    const tint = color >= 0 ? [0xe8453c, 0x43b649, 0x3a8ee6, 0xf5c330, 0x9b59d0, 0xffffff, 0xff8a1f][color] : 0xffffff;
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const sp = this.add.image(x, y, "spark").setScale(0.4).setTint(tint);
@@ -686,6 +805,7 @@ export class PlayScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- rounds, win, lose
   private startRound(): void {
+    if (this.testDef) return; // editor test: not a DareHop round
     this.roundOpen = true;
     void platform.roundStart();
     platform.gameplayStart();
@@ -704,6 +824,11 @@ export class PlayScene extends Phaser.Scene {
     this.setMama("mamaHappy");
     sfx.play("win");
     const stars = this.run.stars();
+    if (this.testDef) {
+      for (const [, s] of this.sprites) this.tweens.add({ targets: s, y: s.y + 16 * UNIT, alpha: 0, duration: 800, ease: "Quad.In" });
+      this.time.delayedCall(900, () => this.openTestEnd());
+      return;
+    }
     const earned = store.win(this.levelId, stars, this.run.score);
     platform.event("level_win", { level: this.levelId, stars, score: this.run.score, shotsLeft: this.run.shotsLeft });
     if (bonus) this.popScore(LAUNCH_X * UNIT, (launchPoint(this.run.board).y - 3) * UNIT, bonus);
@@ -715,9 +840,37 @@ export class PlayScene extends Phaser.Scene {
   private onLose(): void {
     this.setMama("mamaSad");
     sfx.play("lose");
+    if (this.testDef) { this.time.delayedCall(500, () => this.openTestEnd()); return; }
     platform.gameplayStop();
     platform.event("level_lose", { level: this.levelId, score: this.run.score });
     this.time.delayedCall(500, () => this.openLose());
+  }
+
+  /** End of an editor test try: result, shots used, back to the editor or again. */
+  private openTestEnd(): void {
+    this.popup?.root.destroy();
+    this.popupKind = "test";
+    const u = popupUnit(this);
+    const won = this.run.state === "won";
+    const p = (this.popup = openPopup(this, won ? "Test: won" : "Test: out of shots", 8.4, 8.6));
+    const lines = [
+      `Score ${this.run.score.toLocaleString()}  ·  stars ${this.run.stars()}`,
+      `Shots used ${this.run.shotsTaken} (fish gave ${this.run.bonusTaken})`,
+      won ? "" : `${this.run.creaturesLeft} puffling${this.run.creaturesLeft === 1 ? "" : "s"} still trapped`,
+    ].filter(Boolean);
+    p.body.add(text(this, 0, -p.ph / 2 + u * 2.4, lines.join("\n"), u * 0.42, "#24324a", 700).setLineSpacing(u * 0.1));
+    const edit = new Button(this, 0, u * 0.9, u * 5, u * 1.25, "Back to editor", () => this.scene.start("edit"), { color: UI.green, textSize: u * 0.46 });
+    const again = new Button(this, 0, u * 2.5, u * 5, u * 1.1, "Play again", () => this.scene.restart({ def: this.testDef! }), { color: UI.blue, icon: "restart", textSize: u * 0.44 });
+    p.body.add([edit, again]);
+    if (!won) {
+      const more = new Button(this, 0, -u * 0.5, u * 5, u * 1.0, `+${HELP.reviveShots} shots`, () => {
+        this.run.revive();
+        this.closePopup();
+        this.setMama("mama");
+        this.refreshHud();
+      }, { color: UI.orange, icon: "plus", textSize: u * 0.42 });
+      p.body.add(more);
+    }
   }
 
   private openWin(stars: number, earned: number): void {
@@ -735,11 +888,12 @@ export class PlayScene extends Phaser.Scene {
     const coin = this.add.image(-u * 0.9, u * 0.9, "coin").setDisplaySize(u * 0.8, u * 0.8);
     p.body.add([coin, text(this, u * 0.4, u * 0.9, `+${earned}`, u * 0.7, "#c98a12", 800)]);
     const last = this.levelId >= LEVELS.length;
+    const chapter = chapterOf(this.levelId).id;
     const next = new Button(this, 0, p.ph / 2 - u * 2.5, u * 5, u * 1.3, last ? "Levels" : "Next", () => {
-      if (last) this.scene.start("levels"); else this.scene.restart({ level: this.levelId + 1 });
+      if (last) this.scene.start("levels", { chapter }); else this.scene.restart({ level: this.levelId + 1 });
     }, { color: UI.green, icon: last ? "list" : "next" });
     const replay = new Button(this, -u * 1.3, p.ph / 2 - u * 1.0, u * 2.2, u * 1.0, "", () => this.scene.restart({ level: this.levelId }), { color: UI.blue, icon: "restart" });
-    const levels = new Button(this, u * 1.3, p.ph / 2 - u * 1.0, u * 2.2, u * 1.0, "", () => this.scene.start("levels"), { color: UI.blue, icon: "list" });
+    const levels = new Button(this, u * 1.3, p.ph / 2 - u * 1.0, u * 2.2, u * 1.0, "", () => this.scene.start("levels", { chapter }), { color: UI.blue, icon: "list" });
     p.body.add([next, replay, levels]);
     if (switches.autoplay) this.time.delayedCall(1400, () => { if (!last) this.scene.restart({ level: this.levelId + 1 }); });
   }
@@ -807,11 +961,14 @@ export class PlayScene extends Phaser.Scene {
     const p = (this.popup = openPopup(this, "Paused", 7.4, 9, () => undefined));
     const resume = new Button(this, 0, -p.ph / 2 + u * 2.4, u * 5, u * 1.4, "Resume", () => this.resumeFromPause(), { color: UI.green, icon: "play" });
     const restart = new Button(this, 0, -p.ph / 2 + u * 4.1, u * 5, u * 1.15, "Restart", () => {
+      if (this.testDef) { this.scene.restart({ def: this.testDef }); return; }
       store.fail(this.levelId);
       this.endRound();
       this.scene.restart({ level: this.levelId });
     }, { color: UI.blue, icon: "restart", textSize: u * 0.48 });
-    const levels = new Button(this, 0, -p.ph / 2 + u * 5.6, u * 5, u * 1.15, "Levels", () => { this.endRound(); this.scene.start("levels"); }, { color: UI.blue, icon: "list", textSize: u * 0.48 });
+    const levels = this.testDef
+      ? new Button(this, 0, -p.ph / 2 + u * 5.6, u * 5, u * 1.15, "Editor", () => this.scene.start("edit"), { color: UI.blue, icon: "list", textSize: u * 0.48 })
+      : new Button(this, 0, -p.ph / 2 + u * 5.6, u * 5, u * 1.15, "Levels", () => { this.endRound(); this.scene.start("levels", { chapter: chapterOf(this.levelId).id }); }, { color: UI.blue, icon: "list", textSize: u * 0.48 });
     const snd = new Button(this, 0, -p.ph / 2 + u * 7.1, u * 5, u * 1.15, store.p.sound ? "Sound on" : "Sound off", () => {
       store.p.sound = !store.p.sound;
       sfx.enabled = store.p.sound;
@@ -862,6 +1019,28 @@ export class PlayScene extends Phaser.Scene {
     this.hintPath = this.run.aim(m.angle);
     this.aimAngle = m.angle;
     this.drawAim(this.hintPath, true);
+    this.refreshHud();
+  }
+
+  /** Rainbow boost: load the rainbow into the shell (the bubble there comes back after). */
+  private useRainbow(): void {
+    if (this.busy || this.popup || this.run.state !== "play") return;
+    if (!this.run.useRainbow()) { sfx.play("click"); return; }
+    sfx.play("rainbow");
+    if (!this.testDef) platform.event("boost", { level: this.levelId, kind: "rainbow" });
+    if (this.hintPath) this.hideAim();
+    this.currentS.setScale(0);
+    this.updateQueue();
+    this.tweens.add({ targets: this.currentS, scale: BUBBLE_SCALE, duration: 220, ease: "Back.Out" });
+    this.refreshHud();
+  }
+
+  /** Long-aim boost: the aim line shows the whole path for the next few shots. */
+  private useLongAim(): void {
+    if (this.busy || this.popup || this.run.state !== "play") return;
+    if (!this.run.useLongAim()) { sfx.play("click"); return; }
+    sfx.play("aim");
+    if (!this.testDef) platform.event("boost", { level: this.levelId, kind: "aim", shots: BOOSTS.aim.shots });
     this.refreshHud();
   }
 

@@ -116,6 +116,25 @@ export function makeTextures(scene: Phaser.Scene): void {
   drawMama(g, 2);
   tex("mamaSad", 200, 280);
 
+  // Fallbacks for the SVG art (tools/make-svg-art.ts): fire, fish, rainbow, long-aim icon.
+  g.fillStyle(0x1c1022, 1).fillCircle(C, C, R);
+  g.fillStyle(0x3a2340, 1).fillCircle(C, C, R - 6);
+  g.fillStyle(0xff8a1f, 1).fillTriangle(C - 22, C + 28, C + 22, C + 28, C + 4, C - 34);
+  g.fillStyle(0xffd84a, 1).fillTriangle(C - 11, C + 28, C + 11, C + 28, C + 2, C - 6);
+  g.lineStyle(4, 0xe2431c, 1).strokeCircle(C, C, R - 2);
+  tex("fire", S, S);
+  g.fillStyle(0xcfe9ff, 0.7).fillCircle(C, C, R);
+  g.lineStyle(4, 0x7fb4e6, 1).strokeCircle(C, C, R - 2);
+  g.fillStyle(0xff9a3c, 1).fillEllipse(C - 4, C, 62, 40).fillTriangle(C + 24, C, C + 44, C - 18, C + 44, C + 18);
+  g.fillStyle(0x46c43a, 1).fillCircle(C + 34, C + 32, 18);
+  tex("fish", S, S);
+  BUBBLE_HEX.forEach((hex, i) => g.fillStyle(hex, 1).slice(C, C, R, (i / 5) * Math.PI * 2, ((i + 1) / 5) * Math.PI * 2, false).fillPath());
+  g.fillStyle(0xffffff, 0.8).fillCircle(C, C, 20);
+  tex("b5", S, S);
+  g.fillStyle(0xffffff, 1);
+  for (let i = 0; i < 6; i++) g.fillCircle(34 + i * 11, 110 - i * 8, 6).fillCircle(96 - i * 10, 64 - i * 8, 5);
+  tex("icAim", S, S);
+
   // Panel and button pieces (stretched with nine-slice-like drawing in ui.ts, so only a dimmer here).
   g.fillStyle(0x000000, 1).fillRect(0, 0, 8, 8);
   tex("px", 8, 8);

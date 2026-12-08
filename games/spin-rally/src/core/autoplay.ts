@@ -1,11 +1,12 @@
-import { predict } from './ball';
+import { aimShot, predict, Vec3 } from './ball';
 import * as C from './constants';
 import { BatInput, Match } from './match';
 import { Rng } from './rng';
 
 /**
  * Plays your side. Perfect mode (default, for ?autoplay and npm test) puts the bat where the ball will be.
- * Human mode limits bat speed and adds a reaction delay, to estimate how hard a level feels.
+ * Human mode limits bat speed, adds a reaction delay and aim errors, to estimate how hard a level feels.
+ * In the drills it aims: at the ring where it will be when the ball lands, or at a bug.
  */
 export class Autoplay {
   private rng: Rng;
@@ -13,7 +14,7 @@ export class Autoplay {
   private x = 0;
   private z = C.HALF_L + 0.5;
   private plan: { x: number; z: number; vx: number; vz: number } | null = null;
-  private planFor = -1; // match.hits value the plan was made for
+  private planFor = -1; // match.shots value the plan was made for
   private react = 0;
   private serveWait = 0;
 
@@ -36,9 +37,9 @@ export class Autoplay {
       return this.moveTo(0, C.HALF_L + 0.5, 0, 0, dt);
     }
     // Ball coming to you: plan once per CPU shot.
-    const coming = m.ball.v.z > 0 && m.hits !== this.planFor && !this.isYourShot(m);
+    const coming = m.ball.v.z > 0 && m.shots !== this.planFor && !this.isYourShot(m);
     if (coming) {
-      this.planFor = m.hits;
+      this.planFor = m.shots;
       this.react = this.human ? 0.2 + this.rng.range(0, 0.1) : 0;
       this.plan = null;
     }
@@ -46,11 +47,10 @@ export class Autoplay {
       this.react -= dt;
       if (this.react > 0) return this.moveTo(this.x, this.z, 0, 0, dt);
     }
-    if (!this.plan && m.hits === this.planFor && !this.isYourShot(m)) this.plan = this.makePlan(m);
+    if (!this.plan && m.shots === this.planFor && !this.isYourShot(m)) this.plan = this.makePlan(m);
     if (this.plan) {
       const p = this.plan;
-      const r = this.moveTo(p.x, p.z, p.vx, p.vz, dt);
-      return r;
+      return this.moveTo(p.x, p.z, p.vx, p.vz, dt);
     }
     return this.moveTo(this.x * 0.6, C.HALF_L + 0.5, 0, 0, dt);
   }
@@ -70,12 +70,46 @@ export class Autoplay {
       return false;
     }, C.STEP);
     if (!r.hit || !bounced) return null; // going out: let it go
+    const at = r.ball.p;
+    const aim = m.rules.kind === 'target' || m.rules.kind === 'bugs' ? this.drillAim(m, at, r.t) : this.rallyAim();
+    let { tx, power } = aim;
+    if (this.human && m.isDrill) {
+      tx += this.rng.range(-0.15, 0.15);
+      power = Math.max(0, Math.min(1, power + this.rng.range(-0.1, 0.1)));
+    }
+    const vx = (tx - at.x * C.SIDE_FROM_BALL) / C.SIDE_FROM_SWING;
+    return { x: at.x, z: at.z + 0.04, vx, vz: -power * C.SWING_FULL_SPEED };
+  }
+
+  /** A rally return: somewhere safe inside the table (human mode sometimes too wide). */
+  private rallyAim() {
     const power = this.rng.range(0.35, 1);
-    // Aim inside the table: pick a landing x, then the sideways speed that gives it.
-    let aimX = this.rng.range(-0.55, 0.55);
-    if (this.human && this.rng.chance(0.06)) aimX = (this.rng.chance(0.5) ? 1 : -1) * this.rng.range(0.8, 0.95);
-    const vx = (aimX - r.ball.p.x * C.SIDE_FROM_BALL) / C.SIDE_FROM_SWING;
-    return { x: r.ball.p.x, z: r.ball.p.z + 0.04, vx, vz: -power * C.SWING_FULL_SPEED };
+    let tx = this.rng.range(-0.55, 0.55);
+    if (this.human && this.rng.chance(0.06)) tx = (this.rng.chance(0.5) ? 1 : -1) * this.rng.range(0.8, 0.95);
+    return { tx, power };
+  }
+
+  /** Drill: the landing spot that meets the ring (or a bug) when the ball gets there. */
+  private drillAim(m: Match, at: Vec3, tHit: number) {
+    const speedFor = (power: number) => (C.SHOT_SPEED_MIN + (C.SHOT_SPEED_MAX - C.SHOT_SPEED_MIN) * power) * m.rallyMul;
+    const powerFor = (tz: number) => Math.max(0, Math.min(1, (-tz - C.SHOT_DEPTH_MIN) / (C.SHOT_DEPTH_MAX - C.SHOT_DEPTH_MIN)));
+    const target = (t: number): { x: number; z: number } => {
+      if (m.rules.kind === 'target') return m.ringAt(t);
+      const alive = m.bugs.filter((b) => b.alive);
+      if (!alive.length) return { x: 0, z: -0.8 };
+      const b = alive.reduce((best, x) => (Math.abs(x.x) + Math.abs(x.z + 0.8) < Math.abs(best.x) + Math.abs(best.z + 0.8) ? x : best));
+      const dt = t - m.time;
+      return { x: b.x + Math.cos(b.dir) * m.bugSpeed * dt * 0.6, z: b.z + Math.sin(b.dir) * m.bugSpeed * dt * 0.6 };
+    };
+    let flight = 0.5;
+    let p = target(m.time + tHit + flight);
+    for (let i = 0; i < 4; i++) {
+      const power = powerFor(p.z);
+      const v = aimShot(at, p.x, p.z, speedFor(power));
+      flight = Math.abs((p.z - at.z) / v.z);
+      p = target(m.time + tHit + flight);
+    }
+    return { tx: Math.max(-C.SIDE_LIMIT, Math.min(C.SIDE_LIMIT, p.x)), power: powerFor(p.z) };
   }
 
   private moveTo(x: number, z: number, vx: number, vz: number, dt: number): BatInput {

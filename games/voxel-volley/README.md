@@ -1,10 +1,10 @@
-# Voxel Volley — v0.15.0
+# Voxel Volley — v0.20.0
 
 Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for DareHop, built from the Tank Fury study: 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells, a daily chest.
 
 - Stack: Three.js + TypeScript + Vite. Menus and HUD are HTML over the 3D canvas.
 - All 3D models are boxes built in code, all sounds are Web Audio.
-- Menus, HUD and popups use the owner's **v3 asset set** (`art/assets-v3/`, rounded arcade UI): blank 9-slice buttons with normal / pressed / disabled art, panels, meters, badges and icons, all with live text (Baloo 2 ExtraBold, dark outline). Screens are laid out from the owner's design images (`art/store/4-home`, `5-hud-option-b-use-this`, `6-hangar`, `6-victory`). The world is all 3D voxels (owner rule: only the UI is 2D): blasts, muzzle flashes, smoke and the aim line are 3D cubes (`src/render/effects.ts`); the 3D canyon and meadow colours follow the v3 world art. `python3 tools/import-ui-v3.py` copies the SVG masters and scales the PNGs into `src/assets/ui`.
+- Menus, HUD and popups use the owner's **v3 asset set** (`art/assets-v3/`, rounded arcade UI; the owner's `voxel-volley-0.15.0-asset-pack`, back as the UI in 0.17.0): shipped as PNG sprites only (no SVG in the game): blank 9-slice buttons with normal and disabled art (pressed = CSS), panels, meters, badges and icons, all with live text (Baloo 2 ExtraBold, dark outline). Screens are laid out from the owner's design images (`art/store/4-home`, `5-hud-option-a`, `6-hangar`, `6-victory`). The world is all 3D voxels (owner rule: only the UI is 2D): blasts, muzzle flashes, smoke and the aim line are 3D cubes (`src/render/effects.ts`); the 3D canyon and meadow colours follow the v3 world art. `node tools/import-ui-png.mjs` renders the PNGs the game uses (3× buttons and panels, 192 px icons, colour variants such as the blue Wind pill and the navy Hangar frame) and the cropped tank pictures into `src/assets/ui`. The pack's extras are kept for later, not used by the game: `art/hires-png/` (4× PNGs of the SVGs), `art/3d/` (57 GLB models exported from the game's own voxel code: tanks in every skin, props, effects, each world's ground, walls and scenery), `art/previews/` and `art/asset-pack/` (the pack's README, UI recipes and manifest).
 - DareHop SDK 1.0 with a local fallback (runs without DareHop).
 - Coins: see [COIN_PACKS.md](COIN_PACKS.md). Choices Claude made: [CHOICES.md](CHOICES.md).
 
@@ -43,7 +43,7 @@ Voxel Volley is a turn-based tank duel in a bright 3D voxel world. You and a com
 
 Special shells: the Rocket hits hard, the Cluster splits into 4 bomblets at the top of its arc. Wind starts at mission 6.
 
-Earn Coins by winning and from a free daily chest that grows every day in a row, and spend them in the Hangar on Armor, Firepower and Fuel upgrades and 5 tank skins. Stuck? Every battle has a free hint (shows the whole shot, wind included) and a free repair. Lose a mission 5 times in a row and you may skip it for free.
+Earn Coins by winning and from a free daily chest that grows every day in a row, and spend them in the Hangar on Armor, Firepower and Fuel upgrades and 5 tank skins. Stuck? Every battle has a free Perfect Shot (shows the whole shot, wind included) and a free repair. Lose a mission 5 times in a row and you may skip it for free.
 
 All enemies are computer tanks. No ads.
 ```
@@ -52,7 +52,7 @@ Controls (paste as is):
 
 ```
 Touch / mouse: drag on the battlefield to aim (up/down = angle, left/right = turn) and let go to fire, or tap FIRE. ◀ ▶ drive back and forward (uses fuel). Rocket and Cluster buttons arm a special shell. 🎯 shows the whole shot path.
-Keyboard: arrow keys aim, W/S drive, Space or Enter fire, 1/2/3 pick shell, H hint, P or Esc pause.
+Keyboard: arrow keys aim, W/S drive, Space or Enter fire, 1/2/3 pick shell, H Perfect Shot, P or Esc pause.
 ```
 
 ### Card 2: How it plays
@@ -76,17 +76,17 @@ Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) 
 
 ## Upload steps
 
-1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.15.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
+1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.20.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
 2. Developer console → **New game** → fill the form above → **Save and upload a build** → upload the zip.
 3. Wait for the 6 automatic checks → open the **preview** and play one mission (check pause and mute from DareHop's bar).
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).
 5. Submit for review.
 
-The playable test link is `release/voxel-volley-0.15.0-test-link.zip`: the same build without the SDK line. Unzip it on any static host (or `pnpm exec vite preview --outDir dist-test` after `pnpm build`).
+To playtest, use the test site: https://matg890517-art.github.io/g/play.html?g=voxel-volley
 
 ## Testing levels and rounds
 
-Run `pnpm dev` and open the addresses below (replace `localhost:5173` with the test link's address to use them there). Switches work locally and on the test link; on DareHop for real players they are all ignored, so a real save never changes.
+Run `pnpm dev` and open the addresses below (on the test site, add them to `…/play.html?g=voxel-volley`). Switches work locally and on the test site; on DareHop for real players they are all ignored, so a real save never changes.
 
 | Switch | What it does | Example |
 |---|---|---|
@@ -100,7 +100,7 @@ Run `pnpm dev` and open the addresses below (replace `localhost:5173` with the t
 
 Combine them: http://localhost:5173/?unlock&level=9&autoplay&speed=4&seed=3 · Watch the whole game: http://localhost:5173/?level=1&autoplay&speed=8
 
-**Hash form** (for the Claude artifact test link, which only passes `#name`): the same switches joined by hyphens, a number after its switch — `#unlock`, `#level-7`, `#level-10-boss`, `#level-1-autoplay-speed-8`, `#unlock-level-9-autoplay-speed-4-seed-3`, `#bg-flat`. Add it to the end of the test link's address and reload.
+**Hash form** (for pages that pass only `#name`): the same switches joined by hyphens, a number after its switch — `#unlock`, `#level-7`, `#level-10-boss`, `#level-1-autoplay-speed-8`, `#unlock-level-9-autoplay-speed-4-seed-3`, `#bg-flat`. Add it to the end of the address and reload.
 
 Console helper (browser dev tools → Console):
 
@@ -138,9 +138,9 @@ src/render      engine, camera rig, battle and menu scenes, tanks, effects, pale
 src/platform    DareHop SDK wrapper, save store (expectedRevision + coinsDelta), sounds
 src/ui          styles and DOM helpers;  src/app.ts = screens, HUD, popups, round flow
 src/test-tools  URL switches
-tests/          vitest: rules, every mission, progress and daily chest, balance
+tests/          vitest: rules, every mission, progress and daily chest, balance, UI art files
 scripts/        postbuild scan, zips, DareHop checks, balance runner;  tools/checks = DareHop's checks.ts
-tools/          make-chest-icon.mjs draws the chest icon (art/svg → src/assets/ui/icons); import-ui-v3.py copies the v3 set
+tools/          make-chest-icon.mjs draws the chest icon (art/svg, art/assets-v3); import-ui-png.mjs renders the v3 art the game uses to PNG
 ```
 
 ## Not checked yet

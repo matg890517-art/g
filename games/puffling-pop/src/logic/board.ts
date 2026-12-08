@@ -3,17 +3,29 @@ import { RC, neighbours, rowLen, valid, cellY, R } from "./hex";
 /** Colours 0..4: red, green, blue, yellow, purple. */
 export const COLOR_NAMES = ["red", "green", "blue", "yellow", "purple"] as const;
 export const COLOR_LETTERS = ["r", "g", "b", "y", "p"] as const;
+/** Shot "colour" of the rainbow boost: it matches every colour it touches. Never on the board. */
+export const RAINBOW = 5;
+/** Shots a fish bubble gives when it is caught (a pop next to it, or it falls). */
+export const FISH_SHOTS = 3;
 
 /**
- * A colour bubble (`color` 0..4, maybe iced), a puffling bubble (`creature`, no colour: `color` = -1)
- * or a stone. Pufflings never match; a pop next to one frees it, and so does falling.
+ * A colour bubble (`color` 0..4, maybe iced), a puffling bubble (`creature`, no colour: `color` = -1),
+ * a stone (`s`), a fire bubble (`f`) or a fish bubble (`m`, +shots).
+ * Pufflings, fire and fish never match. A pop next to a puffling frees it, next to a fish catches it
+ * (+3 shots), next to fire sets it off; falling frees pufflings and catches fish too.
  */
 export type Cell =
   | { k: "c"; color: number; creature: boolean; ice: boolean }
-  | { k: "s" };
+  | { k: "s" }
+  | { k: "f" }
+  | { k: "m" };
 
 export function isColour(cell: Cell | null | undefined): cell is Cell & { k: "c" } {
   return !!cell && cell.k === "c" && !cell.creature && !cell.ice;
+}
+
+export function isCreature(cell: Cell | null | undefined): boolean {
+  return !!cell && cell.k === "c" && cell.creature;
 }
 
 export interface ResolveResult {
@@ -21,6 +33,12 @@ export interface ResolveResult {
   fallen: (RC & { cell: Cell })[];
   iceBroken: RC[];
   freed: RC[]; // creatures freed (popped or fallen)
+  /** Fire bubbles that went off, in order (each pops everything around it). */
+  blasts: RC[];
+  /** Fish bubbles caught (popped next to a pop, blown up or fallen). */
+  caught: RC[];
+  /** Shots won from fish. */
+  bonusShots: number;
   score: number;
 }
 
@@ -94,47 +112,87 @@ export class Board {
     return [...pick].sort((a, b) => a - b);
   }
 
-  /** Places a bubble of `color` at (r, c), then pops, breaks ice and drops. */
+  /**
+   * Places a bubble of `color` at (r, c) (or the rainbow, `RAINBOW`), then pops, frees, catches,
+   * sets off fire, breaks ice and drops.
+   */
   placeAndResolve(at: RC, color: number): ResolveResult {
     this.set(at.r, at.c, { k: "c", color, creature: false, ice: false });
-    const res: ResolveResult = { popped: [], fallen: [], iceBroken: [], freed: [], score: 0 };
+    const res: ResolveResult = { popped: [], fallen: [], iceBroken: [], freed: [], blasts: [], caught: [], bonusShots: 0, score: 0 };
 
-    // 1. Matching group (same colour, not frozen, not stone, not a puffling).
-    const group = this.flood(at, (cell) => isColour(cell) && cell.color === color);
-    if (group.length < 3) return res;
+    // 1. The group that pops: 3+ of the shot's colour (not frozen, stone, fire, fish or puffling).
+    //    The rainbow always pops, with every whole colour group it touches.
+    let group: RC[];
+    if (color === RAINBOW) {
+      group = [at];
+      const seen = new Set<number>([at.r * 16 + at.c]);
+      for (const n of neighbours(at.r, at.c)) {
+        const cell = this.get(n.r, n.c);
+        if (!isColour(cell) || seen.has(n.r * 16 + n.c)) continue;
+        for (const p of this.flood(n, (x) => isColour(x) && x.color === cell.color)) {
+          const key = p.r * 16 + p.c;
+          if (!seen.has(key)) { seen.add(key); group.push(p); }
+        }
+      }
+    } else {
+      group = this.flood(at, (cell) => isColour(cell) && cell.color === color);
+      if (group.length < 3) return res;
+    }
 
     for (const p of group) res.popped.push({ ...p, cell: this.get(p.r, p.c)! });
     for (const p of group) this.rows[p.r][p.c] = null;
 
-    // 2. Pufflings next to a popped bubble are freed (their bubble pops too).
+    // 2. Next to a popped bubble: pufflings are freed, fish are caught, fire is set off, ice cracks.
+    const fires: RC[] = [];
     for (const p of group) {
       for (const n of neighbours(p.r, p.c)) {
         const cell = this.get(n.r, n.c);
-        if (cell && cell.k === "c" && cell.creature) {
-          res.popped.push({ ...n, cell });
-          res.freed.push(n);
-          this.rows[n.r][n.c] = null;
-        }
-      }
-    }
-
-    // 3. Ice next to a popped bubble breaks (the bubble stays, now matchable).
-    for (const p of group) {
-      for (const n of neighbours(p.r, p.c)) {
-        const cell = this.get(n.r, n.c);
-        if (cell && cell.k === "c" && cell.ice) {
+        if (!cell) continue;
+        if (cell.k === "f") fires.push(n);
+        else if (cell.k === "m" || isCreature(cell)) this.take(n, res);
+        else if (cell.k === "c" && cell.ice) {
           cell.ice = false;
           res.iceBroken.push(n);
         }
       }
     }
 
+    // 3. Fire goes off: it pops everything around it (stone and ice too); fire next to fire goes off as well.
+    for (let i = 0; i < fires.length; i++) {
+      const f = fires[i];
+      const cell = this.get(f.r, f.c);
+      if (!cell || cell.k !== "f") continue; // already gone
+      res.blasts.push(f);
+      res.popped.push({ ...f, cell });
+      this.rows[f.r][f.c] = null;
+      for (const n of neighbours(f.r, f.c)) {
+        const nc = this.get(n.r, n.c);
+        if (!nc) continue;
+        if (nc.k === "f") fires.push(n);
+        else this.take(n, res);
+      }
+    }
+    res.iceBroken = res.iceBroken.filter((p) => this.get(p.r, p.c));
+
     // 4. Everything no longer hanging from the top row falls.
     res.fallen = this.dropLoose();
-    for (const f of res.fallen) if (f.cell.k === "c" && f.cell.creature) res.freed.push(f);
+    for (const f of res.fallen) {
+      if (isCreature(f.cell)) res.freed.push(f);
+      if (f.cell.k === "m") { res.caught.push(f); res.bonusShots += FISH_SHOTS; }
+    }
 
     res.score = res.popped.length * SCORE.pop + res.fallen.length * SCORE.fall + res.freed.length * SCORE.free;
     return res;
+  }
+
+  /** Pops the bubble at `p` (not fire), counting pufflings freed and fish caught. */
+  private take(p: RC, res: ResolveResult): void {
+    const cell = this.get(p.r, p.c);
+    if (!cell) return;
+    res.popped.push({ ...p, cell });
+    if (isCreature(cell)) res.freed.push(p);
+    if (cell.k === "m") { res.caught.push(p); res.bonusShots += FISH_SHOTS; }
+    this.rows[p.r][p.c] = null;
   }
 
   /** Removes and returns every bubble not connected to row 0. */

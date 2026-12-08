@@ -1,0 +1,47 @@
+name: Tests
+
+# Every pull request and every push to main: the repo scripts' tests, then the tests of each game the change
+# touched (scripts/changed-games.mjs decides which; a root package or lockfile change tests every game).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Repo scripts
+        run: pnpm test:scripts
+      - name: Find the games this change touches
+        id: games
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/changed-games.mjs "$BASE" >> "$GITHUB_OUTPUT"
+      - name: Test those games
+        if: steps.games.outputs.list != ''
+        env:
+          GAMES: ${{ steps.games.outputs.list }}
+        # By package name (= folder name, checked by scripts/games.test.mjs), not by path.
+        run: |
+          for GAME in $GAMES; do
+            echo "::group::$GAME"
+            pnpm --filter "$GAME" run test
+            echo "::endgroup::"
+          done

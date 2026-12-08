@@ -14,7 +14,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 |---|---|---|
 | Puffling Pop | `games/puffling-pop` | 1.0.0 |
 | Stretchbug | `games/stretchbug` | 1.3.10 |
-| Voxel Volley | `games/voxel-volley` | 0.15.0 |
+| Voxel Volley | `games/voxel-volley` | 0.20.0 |
 | Spin Rally | `games/spin-rally` | 0.10.0 |
 | Pip & Rumble | `games/pip-and-rumble` | 0.3.0 |
 | Tumble Tanks | `games/tumble-tanks` | 0.3.0 |
@@ -43,7 +43,11 @@ pnpm install
 | `pnpm site` | Build all games + the portal and open it at http://localhost:8080 (phones: the printed Wi-Fi address) |
 | `pnpm site:build` | Only build `site/` |
 | `pnpm test` | Run every game's tests (each game plays all its levels) |
-| `pnpm release stretchbug` | Tests → DareHop build → `games/stretchbug/release/stretchbug-<ver>-darehop.zip` → DareHop's 6 checks |
+| `pnpm test:scripts` | Test the repo's own scripts (source zip, which games a change touches, every game's `package.json`) |
+| `pnpm release stretchbug` | Tests → DareHop build → `games/stretchbug/release/stretchbug-<ver>-darehop.zip` → DareHop's 6 checks → `stretchbug-<ver>-source.zip` next to it |
+| `pnpm source-zip stretchbug` | Only the source zip: `games/stretchbug/` as committed in git (no `node_modules`, builds or `release/`) |
+
+The source zip holds the **last commit**, not files you haven't committed: commit first. If the game folder has uncommitted changes, both commands list them. Prebuilt games (below) have no source, so they get no source zip.
 
 `pnpm site` rebuilds only games whose files changed; the rest come from `.site-cache/`. Pass slugs to force them: `node scripts/build-site.mjs stretchbug`.
 
@@ -58,11 +62,15 @@ pnpm install
 
 Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**. Every push to `main` then rebuilds the site (workflow "Test site"). Pages sites are public, even from a private repo, and Pages on a private repo needs a paid GitHub plan.
 
+## Tests on GitHub
+
+The "Tests" workflow runs on every pull request and every push to `main`: first `pnpm test:scripts`, then the tests of each game the change touches (`scripts/changed-games.mjs`). A change to the root `package.json`, `pnpm-lock.yaml` or `pnpm-workspace.yaml` tests every game; a change only to the portal, docs or scripts tests no game. A pull request shows the result as a check before it's merged.
+
 ## Release a version
 
 1. Bump `version` in `games/<slug>/package.json`, commit, push.
 2. Tag and push the tag: `git tag stretchbug@1.3.10 && git push origin stretchbug@1.3.10`, or on github.com: **Releases → Draft a new release → Choose a tag → type `stretchbug@1.3.10` → Create new tag → Publish**.
-3. The "Game release" workflow runs the tests, builds the DareHop zip, runs DareHop's 6 checks and attaches the zip to a GitHub Release named after the tag. If anything fails, there is no release.
+3. The "Game release" workflow runs `pnpm release <slug>`: tests, DareHop zip, DareHop's 6 checks, source zip. It attaches both zips to a GitHub Release named after the tag. If anything fails, there is no release.
 4. Claude uploads it to DareHop and sets its Coin packs from the game's `COIN_PACKS.md`.
 
 ## Add a game
@@ -92,7 +100,7 @@ A prebuilt game **can't be edited**. To change it, get its source code back firs
 ```
 games/<slug>/            one folder per game (own package.json, src, tests, README, COIN_PACKS.md)
 portal/                  index.html, play.html, style.css — copied into site/
-scripts/                 build-site.mjs, serve.mjs, dev.mjs, release.mjs
-.github/workflows/       pages.yml (test site), release.yml (DareHop zip per tag)
+scripts/                 build-site.mjs, serve.mjs, dev.mjs, release.mjs, source-zip.mjs, changed-games.mjs (+ *.test.mjs)
+.github/workflows/       pages.yml (test site), release.yml (DareHop + source zip per tag), test.yml (tests per PR and push)
 CLAUDE.md                short rules Claude reads in this repo
 ```

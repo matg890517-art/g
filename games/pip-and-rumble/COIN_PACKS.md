@@ -17,7 +17,7 @@ Each fits inside one Credit pack (Handful 99, Pouch 549, Chest 1,199), so nobody
 **Earn (normal play)**
 - First clear of a level: **+20 Coins**.
 - Each star the first time it is collected: **+5 Coins** (3 per level).
-- Whole v1.0 (8 levels, all 24 stars): **280 Coins**.
+- Whole v1.0 (12 levels + bonus, all 39 stars): **455 Coins**.
 
 **Spend (help, all optional)**
 - Text hint: free, every level.
@@ -41,6 +41,6 @@ Each fits inside one Credit pack (Handful 99, Pouch 549, Chest 1,199), so nobody
 ```
 
 ## 4. Open questions for the owner
-1. **Three packages, not four.** With 8 levels in v1.0, a Vault-size package (1,999 Credits → about 3,400 Coins) is more than anyone could spend. Add it when v1.1 brings 12 levels and the bonus level, if you want the full set.
+1. **Three packages, not four.** Even with 13 levels in v1.0 (455 Coins earnable), a Vault-size package (1,999 Credits → about 3,400 Coins) is more than anyone could spend. The packages did not change in 1.0.0.
 2. Prices of help (40 / 30, doubling) are Claude's first guess; change them after the owner playtest. If they change, the package sizes above should follow (smallest = 3 × the most common purchase).
 3. The game needs the ops grants `economy.balance.read` and `economy.exchange` to use DareHop Coins. Without them (and for guests) Coins are kept in the game save and the popup says "earn Coins by clearing levels".

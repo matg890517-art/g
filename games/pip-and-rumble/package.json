@@ -1,6 +1,6 @@
 {
   "name": "pip-and-rumble",
-  "version": "0.3.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,8 +13,7 @@
     "checks": "tsx tools/darehop-checks.ts",
     "release": "pnpm test && pnpm typecheck && pnpm build && pnpm package && pnpm checks",
     "levels": "tsx tools/make-levels.ts",
-    "rig": "python3 tools/rig/build_rig.py",
-    "testlink": "vite build -c vite.testlink.config.ts && rm -rf dist-link/__darehop && cp tools/testlink-index.html dist-link/index.html"
+    "rig": "python3 tools/rig/build_rig.py"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",

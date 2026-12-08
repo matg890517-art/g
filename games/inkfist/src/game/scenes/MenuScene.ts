@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { STAGES } from "../../core/data";
+import { STAGES, TALENTS, talentCost } from "../../core/data";
 import { POSE, idlePose, joints, type Pose } from "../../core/pose";
 import { COL } from "../draw";
 import { button, coinIcon, dimmer, isTouch, panel, txt, type Button } from "../ui";
@@ -76,35 +76,47 @@ export class MenuScene extends Phaser.Scene {
     this.hero = this.add.graphics();
     this.t0 = 0;
 
-    // stage cards
+    // stage cards: portrait = one list fitted above the ground; landscape = rows of 4
     const n = STAGES.length;
-    const cw = portrait ? Math.min(W - 60, 380) : Math.min(210 * sc, (W - 80) / n - 16);
-    const ch = portrait ? 66 * sc : 130 * sc;
+    const perRow = portrait ? 1 : Math.min(n, 4);
+    const rows = Math.ceil(n / perRow);
+    const gap = 12 * sc;
+    const top = portrait ? H * 0.24 : H * 0.36 - 46 * sc;
+    const cw = portrait ? Math.min(W - 60, 380) : Math.min(200 * sc, (W - 80) / perRow - 16);
+    const ch = portrait ? Math.min(66 * sc, (GY - 24 * sc - top) / n - gap) : rows > 1 ? 92 * sc : 130 * sc;
     STAGES.forEach((st, i) => {
       const num = i + 1;
       const open = stageUnlocked(num);
       const cleared = platform.save.cleared.includes(num);
-      const x = portrait ? W / 2 : W / 2 + (i - (n - 1) / 2) * (cw + 16);
-      const y = portrait ? H * 0.3 + i * (ch + 12) : H * 0.41;
+      const row = Math.floor(i / perRow), col = i % perRow;
+      const inRow = Math.min(perRow, n - row * perRow);
+      const x = portrait ? W / 2 : W / 2 + (col - (inRow - 1) / 2) * (cw + 16);
+      const y = top + ch / 2 + row * (ch + gap);
       const label = portrait ? `${num}. ${st.name}${st.boss ? "  ☠" : ""}` : `${num}\n${st.name}${st.boss ? "\n☠ boss" : ""}`;
-      const b = button(this, x, y, cw, ch, label, () => this.startStage(i), { size: (portrait ? 24 : 22) * sc, fill: cleared ? 0xdfeccf : open ? COL.paper : 0xcfc6b2 });
+      const size = (portrait ? Math.min(24, ch * 0.42 / sc) : rows > 1 ? 19 : 22) * sc;
+      const b = button(this, x, y, cw, ch, label, () => this.startStage(i), { size, fill: cleared ? 0xdfeccf : open ? COL.paper : 0xcfc6b2 });
       if (!open) b.setEnabled(false);
-      if (cleared) b.add(txt(this, cw / 2 - 14, -ch / 2 + 14, "✓", 22 * sc, "#3c7a46", "800").setOrigin(1, 0));
-      else if (platform.save.skipped.includes(num)) b.add(txt(this, cw / 2 - 14, -ch / 2 + 12, "skipped", 13 * sc, "#8a8a8a", "700").setOrigin(1, 0));
+      if (cleared) b.add(txt(this, cw / 2 - 12, -ch / 2 + 8, "✓", 20 * sc, "#3c7a46", "800").setOrigin(1, 0));
+      else if (platform.save.skipped.includes(num)) b.add(txt(this, cw / 2 - 12, -ch / 2 + 8, "skipped", 12 * sc, "#8a8a8a", "700").setOrigin(1, 0));
     });
+    const listBottom = top + rows * (ch + gap) - gap;
 
-    // bottom bar: coins, coin shop, sound
+    // bottom bar: coins, coin shop, Dojo (talents), sound
     const by = H - 44 * sc;
     if (art.pickups) this.add.image(30 * sc, by, "coin").setDisplaySize(30 * sc, 30 * sc);
     else coinIcon(this, 30 * sc, by, 13 * sc);
     txt(this, 50 * sc, by, String(platform.coins()), 26 * sc, "#efe6d2", "800").setOrigin(0, 0.5);
     if (platform.economy) button(this, 200 * sc, by, 150 * sc, 50 * sc, "Get Coins", () => this.openShop(), { size: 20 * sc });
     this.muteBtn = button(this, W - 40 * sc, by, 56 * sc, 50 * sc, "♪", () => { platform.save.muted = !platform.save.muted; platform.persist(); this.applyMute(); }, { size: 24 * sc });
+    const dw = 130 * sc;
+    const canTrain = TALENTS.some((t) => { const c = talentCost(t.id, platform.save.talents[t.id] ?? 0); return c !== null && c <= platform.coins(); });
+    button(this, W - 40 * sc - 28 * sc - 16 * sc - dw / 2, by, dw, 50 * sc, canTrain ? "Dojo ●" : "Dojo", () => this.openDojo(), { size: 21 * sc, fill: canTrain ? 0xfde7a8 : COL.paper });
     this.applyMute();
     const help = isTouch()
       ? "Stick: move · ⤒ jump · ✊ attack · ✋ lift / throw"
       : "A D move · W jump · click or J attack · S + attack sweep · E lift / throw";
-    if (!portrait || H > 640) txt(this, W / 2, portrait ? H * 0.3 + n * (ch + 12) + 20 * sc : H * 0.41 + ch / 2 + 34 * sc, help, 17 * sc, "#1d1b22", "600").setOrigin(0.5).setWordWrapWidth(W - 40);
+    const helpY = listBottom + 26 * sc;
+    if (helpY < GY - 12 * sc) txt(this, W / 2, helpY, help, 17 * sc, "#1d1b22", "600").setOrigin(0.5).setWordWrapWidth(W - 40);
     if (!platform.live) {
       const on = [SW.unlock && "unlock", SW.autoplay && "autoplay", SW.god && "god", SW.speed > 1 && `×${SW.speed}`, SW.seed !== null && `seed ${SW.seed}`, SW.flat && "flat"].filter(Boolean).join(" · ");
       button(this, 58 * sc, 34 * sc, 96 * sc, 44 * sc, "Test", () => this.openTest(), { size: 18 * sc, fill: 0xf6d6cf });
@@ -130,6 +142,54 @@ export class MenuScene extends Phaser.Scene {
     c.add(info);
     c.add(button(this, W / 2, H / 2 + ph / 2 - 44 * sc, 200 * sc, 50 * sc, "Back", () => this.rebuild()));
     fillShop(this, c, info, W / 2, H / 2 - ph / 2 + 140 * sc, pw, sc, () => {});
+  }
+
+  /** The Dojo: Coins buy permanent talents (health, power, kit healing, block); they apply from the next run. */
+  private openDojo() {
+    const W = this.scale.width, H = this.scale.height;
+    const sc = Math.max(0.7, Math.min(1.3, Math.min(W, H) / 560));
+    const c = this.add.container(0, 0).setDepth(100);
+    this.popup = c;
+    c.add(dimmer(this, W, H));
+    const pw = Math.min(W - 24, 560 * sc), ph = Math.min(H - 20, 480 * sc);
+    const L = W / 2 - pw / 2, T = H / 2 - ph / 2;
+    c.add(panel(this, W / 2, H / 2, pw, ph));
+    c.add(txt(this, W / 2, T + 34 * sc, "Dojo", 34 * sc, "#1d1b22", "800").setOrigin(0.5));
+    const coins = platform.coins();
+    const sub = SW.unlock ? "?unlock is on: every talent counts as maxed in runs (save unchanged)" : `You have ${coins} Coins · talents last forever and apply from your next run`;
+    c.add(txt(this, W / 2, T + 68 * sc, sub, 15 * sc, SW.unlock ? "#d6402f" : "#4a4550", "600").setOrigin(0.5).setWordWrapWidth(pw - 40));
+    const rowTop = T + 96 * sc, rowH = (ph - 96 * sc - 76 * sc) / TALENTS.length;
+    TALENTS.forEach((t, i) => {
+      const lv = platform.save.talents[t.id] ?? 0;
+      const max = t.costs.length;
+      const cost = talentCost(t.id, lv);
+      const y = rowTop + rowH * (i + 0.5);
+      const ix = L + 40 * sc, is = Math.min(50 * sc, rowH * 0.8);
+      if (this.textures.exists(t.icon)) c.add(this.add.image(ix, y, t.icon).setDisplaySize(is, is));
+      else { const g = this.add.graphics(); g.fillStyle(COL.red, 1); g.fillCircle(ix, y, is / 2); c.add(g); }
+      const tx = ix + is / 2 + 14 * sc;
+      c.add(txt(this, tx, y - 11 * sc, `${t.name}`, 21 * sc, "#1d1b22", "800").setOrigin(0, 0.5));
+      const now = Math.round(lv * t.value * 1000) / 10;
+      const bx = L + pw - 72 * sc, bw = 110 * sc, bh = Math.min(46 * sc, rowH * 0.62);
+      const info = txt(this, tx, y + 13 * sc, `${t.text} a level · now +${now}%`, 14 * sc, "#4a4550", "600").setOrigin(0, 0.5);
+      info.setWordWrapWidth(bx - bw / 2 - 10 * sc - tx).setAlign("left");
+      c.add(info);
+      // level pips above the buy button
+      const pip = 9 * sc, step = pip + 3 * sc;
+      const pg = this.add.graphics();
+      for (let k = 0; k < max; k++) {
+        pg.fillStyle(k < lv ? COL.red : 0xd8cfbb, 1);
+        pg.fillRoundedRect(bx - (max * step - 3 * sc) / 2 + k * step, y - bh / 2 - pip - 4 * sc, pip, pip, 2);
+      }
+      c.add(pg);
+      const label = cost === null ? "Max" : `${cost} Coins`;
+      const b = button(this, bx, y + 4 * sc, bw, bh, label, () => {
+        if (platform.buyTalent(t.id)) { sfx.coin(); this.rebuild(); this.openDojo(); }
+      }, { size: 19 * sc, fill: cost !== null && cost <= coins ? 0xfde7a8 : COL.paper });
+      if (cost === null || cost > coins) b.setEnabled(false);
+      c.add(b);
+    });
+    c.add(button(this, W / 2, T + ph - 40 * sc, 180 * sc, 48 * sc, "Back", () => this.rebuild(), { size: 20 * sc }));
   }
 
   /** Test tools for the playable test link (same as the URL switches; hidden for real DareHop players). */

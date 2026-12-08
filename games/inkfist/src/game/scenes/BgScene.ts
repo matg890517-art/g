@@ -18,14 +18,25 @@ export class BgScene extends Phaser.Scene {
     super("bg");
   }
 
-  init(data: { theme: string; camera: Phaser.Cameras.Scene2D.Camera; groundFrac: () => number }) {
+  private tint: number[] | null = null;
+
+  init(data: { theme: string; camera: Phaser.Cameras.Scene2D.Camera; groundFrac: () => number; tint?: number[] }) {
     this.cam = data.camera;
     this.groundFrac = data.groundFrac;
     this.keys = THEME_LAYERS[data.theme];
+    this.tint = data.tint ?? null;
   }
 
   create() {
-    this.layers = this.keys.map((k) => ({ imgs: [0, 1, 2].map(() => this.add.image(0, 0, k).setOrigin(0, 0)), w: 1 }));
+    // a stage can reuse a theme's paintings at another time of day or weather: one tint per layer (far, mid, near)
+    this.layers = this.keys.map((k, i) => ({
+      imgs: [0, 1, 2].map(() => {
+        const img = this.add.image(0, 0, k).setOrigin(0, 0);
+        if (this.tint) img.setTint(this.tint[i] ?? this.tint[0]);
+        return img;
+      }),
+      w: 1,
+    }));
     this.scale.on("resize", this.layout, this);
     this.events.once("shutdown", () => this.scale.off("resize", this.layout, this));
     this.layout();

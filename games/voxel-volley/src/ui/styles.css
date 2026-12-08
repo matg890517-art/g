@@ -1,5 +1,5 @@
-/* Voxel Volley UI — laid out from the owner's design images (art/store/4-home, 5-hud-option-b,
-   6-hangar, 6-victory) on the v3 asset set. 9-slice rules with asset URLs are injected by kit.ts.
+/* Voxel Volley UI — laid out from the owner's design images (art/store/4-home, 5-hud-option-a,
+   6-hangar, 6-victory) on the v3 art as PNG sprites. 9-slice rules with asset URLs are injected by kit.ts.
    Units:
    --s  1% of the width of a 16:9 (landscape) or 9:16 (portrait) frame that fits the screen.
         HUD and Home sizes are the design's pixel sizes divided by 1% of the design's width.
@@ -171,6 +171,10 @@ button {
   margin-top: calc(var(--bh) * -0.06);
   pointer-events: none;
 }
+/* Pressed: the art darkens and the content sinks (no separate pressed sprites). */
+.b:active:not(.dis) {
+  filter: brightness(0.9);
+}
 .b:active:not(.dis) .in {
   transform: translateY(calc(var(--bh) * 0.045));
 }
@@ -307,7 +311,7 @@ button {
   width: calc(var(--s) * 48);
 }
 .home .logo {
-  width: calc(var(--s) * 40);
+  width: calc(var(--s) * 46);
   height: auto;
   margin-bottom: calc(var(--s) * 0.4);
   filter: drop-shadow(0 calc(var(--s) * 0.5) 0 rgba(0, 0, 0, 0.15));
@@ -336,7 +340,8 @@ button {
   background: #2e8c1c;
   box-shadow: inset 0 0.12em 0 rgba(0, 0, 0, 0.18);
   border-radius: 999px;
-  padding: 0.16em 1.1em 0.12em;
+  padding: 0.16em 0.9em 0.12em;
+  min-width: 72%;
 }
 .home .row {
   display: flex;
@@ -348,7 +353,7 @@ button {
   flex: 1;
   min-width: 0;
   padding: 0;
-  font-size: calc(var(--s) * 3.6);
+  font-size: calc(var(--s) * 3.9);
 }
 .home .row .b .ico {
   height: 1em;
@@ -562,13 +567,21 @@ button {
   --bh: calc(var(--u) * 12.4);
   font-size: calc(var(--u) * 5.6);
 }
-.hangar .p-up-panel {
+.hangar .hframe {
   flex: 0 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   --pw: calc(var(--u) * 7);
-  padding: calc(var(--u) * 2);
+  padding: calc(var(--u) * 2.6);
+}
+.hangar .p-up-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  --pw: calc(var(--u) * 6);
+  padding: calc(var(--u) * 1.2);
 }
 .hangar .list {
   flex: 1;
@@ -658,8 +671,51 @@ button {
   font-size: calc(var(--u) * 4.8);
   min-width: 80%;
 }
+/* Portrait Hangar (6-hangar.png): big tiles, text, level bars and price buttons. */
+@media (orientation: portrait) {
+  .hangar .panelwrap {
+    max-height: 58%;
+    left: calc(var(--u) * 1 + var(--safe-l));
+    right: calc(var(--u) * 1 + var(--safe-r));
+  }
+  .hangar .hframe {
+    padding: calc(var(--u) * 2.2);
+  }
+  .hangar .list {
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 1);
+  }
+  .uprow {
+    gap: calc(var(--u) * 2.4);
+  }
+  .tabs .b {
+    --bh: calc(var(--u) * 15.5);
+    font-size: calc(var(--u) * 7);
+  }
+  .tabs .b.c-blue {
+    --bh: calc(var(--u) * 13.6);
+    font-size: calc(var(--u) * 6.4);
+  }
+  .uprow {
+    padding: calc(var(--u) * 3.2) calc(var(--u) * 0.5);
+  }
+  .tile {
+    --bh: calc(var(--u) * 19);
+  }
+  .uprow .t {
+    font-size: calc(var(--u) * 5.5);
+  }
+  .ltrack {
+    max-width: calc(var(--u) * 42);
+  }
+  .uprow .price {
+    --bh: calc(var(--u) * 14.5);
+    min-width: calc(var(--u) * 26);
+    font-size: calc(var(--u) * 6.6);
+  }
+}
 
-/* ---------- HUD (5-hud-option-b-use-this.png) ---------- */
+/* ---------- HUD (5-hud-option-a.png) ----------
+   Sizes are the design's pixels / 1% of its frame width (landscape frame 1152 px, portrait 490 px). */
 .hud {
   position: absolute;
   inset: 0;
@@ -667,54 +723,58 @@ button {
 }
 .hud-top {
   position: absolute;
-  top: calc(var(--s) * 1.6 + var(--safe-t));
-  left: calc(var(--s) * 2.2 + var(--safe-l));
-  right: calc(var(--s) * 1.2 + var(--safe-r));
+  top: calc(var(--s) * 1.5 + var(--safe-t));
+  left: calc(var(--s) * 1.9 + var(--safe-l));
+  right: calc(var(--s) * 0.9 + var(--safe-r));
   display: flex;
   align-items: flex-start;
   gap: calc(var(--s) * 1.6);
 }
+/* Health card: the glossy green (you) / red (bot) card art, tank portrait, name, green health bar. */
 .hcard {
+  --ch: calc(var(--s) * 8.7);
+  --bh: var(--ch);
   position: relative;
-  width: calc(var(--s) * 25.7);
   flex: none;
+  width: calc(var(--s) * 28.2);
+  height: var(--ch);
 }
-.hcard .bg {
-  width: 100%;
-  height: auto;
+.hcard.enemy {
+  width: calc(var(--s) * 25.4);
 }
 .hcard .portrait {
   position: absolute;
-  left: 1%;
-  top: 0%;
-  width: 33%;
-  height: auto;
-  filter: drop-shadow(0 calc(var(--s) * 0.2) 0 rgba(0, 0, 0, 0.35));
+  left: calc(var(--ch) * 0.1);
+  top: calc(var(--ch) * 0.04);
+  height: calc(var(--ch) * 0.86);
+  width: auto;
+  filter: drop-shadow(0 calc(var(--ch) * 0.03) 0 rgba(0, 0, 0, 0.3));
 }
 .hcard .who {
   position: absolute;
-  left: 37%;
-  right: 6%;
-  top: 7%;
-  height: 38%;
+  left: calc(var(--ch) * 1.16);
+  right: calc(var(--ch) * 0.16);
+  top: calc(var(--ch) * 0.06);
+  height: calc(var(--ch) * 0.42);
   display: flex;
   align-items: center;
-  font-size: calc(var(--s) * 2.7);
+  font-size: calc(var(--ch) * 0.31);
   white-space: nowrap;
-  overflow: visible;
   text-shadow: var(--txt-out);
 }
 .hcard.enemy .who {
-  font-size: calc(var(--s) * 2.35);
+  font-size: calc(var(--ch) * 0.28);
 }
 .hcard .hmeter {
+  --bh: calc(var(--ch) * 0.37);
   position: absolute;
-  left: 35%;
-  width: 59.6%;
-  top: 44.8%;
-  height: 33.3%;
+  left: calc(var(--ch) * 1.1);
+  right: calc(var(--ch) * 0.17);
+  top: calc(var(--ch) * 0.48);
+  height: var(--bh);
 }
 .meter {
+  --mh: var(--bh);
   position: relative;
 }
 .meter .fill {
@@ -725,7 +785,7 @@ button {
   max-width: 97.6%;
   border-style: solid;
   border-color: transparent;
-  --bh: calc(var(--s) * 3.3);
+  --bh: calc(var(--mh) * 0.8);
 }
 .meter .pct {
   position: absolute;
@@ -733,8 +793,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(var(--s) * 2.5);
-  padding-top: calc(var(--s) * 0.1);
+  font-size: calc(var(--mh) * 0.8);
+  padding-top: calc(var(--mh) * 0.02);
   text-shadow: var(--txt-out);
 }
 .hud-mid {
@@ -742,7 +802,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--s) * 0.6);
+  gap: calc(var(--s) * 0.4);
 }
 .pill {
   --bh: calc(var(--s) * 4.2);
@@ -762,112 +822,132 @@ button {
   gap: 0.25em;
 }
 .mission-pill {
-  --bh: calc(var(--s) * 4.4);
+  --bh: calc(var(--s) * 4.7);
   font-size: calc(var(--s) * 2.6);
-  min-width: calc(var(--s) * 33);
+  min-width: calc(var(--s) * 33.5);
 }
 .wind-pill {
-  --bh: calc(var(--s) * 3.9);
-  font-size: calc(var(--s) * 2.45);
-  min-width: calc(var(--s) * 17);
-}
-.wind-pill .wl {
-  color: var(--sky);
+  --bh: calc(var(--s) * 4.3);
+  font-size: calc(var(--s) * 2.35);
+  min-width: calc(var(--s) * 17.2);
 }
 .wind-pill .ico {
-  height: 1em;
+  height: 1.05em;
   width: auto;
   transition: transform 0.3s;
 }
 .hud .pause {
-  --bh: calc(var(--s) * 6.4);
+  --bh: calc(var(--s) * 6.1);
 }
+
+/* Landscape bottom: fuel over the drive buttons (left), angle (middle), Hint / Rocket / Cluster
+   over a wide FIRE (right). */
 .hud-bottom {
   position: absolute;
-  left: calc(var(--s) * 1.8 + var(--safe-l));
-  right: calc(var(--s) * 1.2 + var(--safe-r));
-  bottom: calc(var(--s) * 1.6 + var(--safe-b));
-  display: flex;
-  align-items: flex-end;
-  gap: calc(var(--s) * 1);
-}
-.drive {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--s) * 0.8);
+  left: calc(var(--s) * 1.9 + var(--safe-l));
+  right: calc(var(--s) * 1.6 + var(--safe-r));
+  bottom: calc(var(--s) * 1.1 + var(--safe-b));
+  display: grid;
+  grid-template-columns: auto auto 1fr auto 1fr auto auto auto;
+  grid-template-rows: auto auto;
+  gap: calc(var(--s) * 1.2) calc(var(--s) * 1.1);
+  align-items: end;
 }
 .fuel-pill {
-  --bh: calc(var(--s) * 4);
-  width: calc(var(--s) * 27);
-  font-size: calc(var(--s) * 2.3);
+  grid-area: 1 / 1 / 2 / 3;
+  justify-self: start;
+  --bh: calc(var(--s) * 4.5);
+  width: calc(var(--s) * 25.4);
+  font-size: calc(var(--s) * 2.1);
   justify-content: flex-start;
-  gap: calc(var(--s) * 1);
-  padding: 0 calc(var(--bh) * 0.3) 0 calc(var(--bh) * 0.42);
+  gap: calc(var(--bh) * 0.16);
+  padding: 0 calc(var(--bh) * 0.3) 0 calc(var(--bh) * 0.25);
+  margin-bottom: calc(var(--s) * 0.2);
 }
-/* Fuel: a dark track of segments (filled green / empty), as in the design. */
+.fuel-pill .can {
+  height: calc(var(--bh) * 0.86);
+  width: auto;
+  margin-top: calc(var(--bh) * -0.08);
+  flex: none;
+}
+.fuel-pill .txt {
+  flex: none;
+}
+/* Fuel: the dark meter track with the Hangar's level segments (green full, grey empty). */
 .fuelbar {
+  --bh: calc(var(--s) * 2.5);
   flex: 1;
-  height: calc(var(--s) * 2.3);
-  margin-top: calc(var(--s) * -0.15);
-  background: linear-gradient(#0c1324, #253149);
-  border: calc(var(--s) * 0.28) solid var(--ink);
-  border-radius: 999px;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: calc(var(--s) * 0.22);
-  padding: calc(var(--s) * 0.22);
-  overflow: hidden;
+  height: var(--bh);
+  margin-top: calc(var(--bh) * -0.08);
+  display: flex;
+  gap: 2%;
+  padding: calc(var(--bh) * 0.12) calc(var(--bh) * 0.2);
 }
 .fuelbar i {
-  border-radius: calc(var(--s) * 0.5);
-  background: linear-gradient(#b4f25f, #58c51f 60%, #3c9d16);
-  box-shadow: inset 0 calc(var(--s) * 0.18) 0 rgba(255, 255, 255, 0.45);
+  flex: 1;
+  background-size: 100% 100%;
 }
-.fuelbar i:first-child {
-  border-radius: 999px calc(var(--s) * 0.5) calc(var(--s) * 0.5) 999px;
+.hud .drive {
+  --bh: calc(var(--s) * 8.5);
+  width: calc(var(--s) * 11.8);
+  grid-row: 2;
+  padding: 0;
 }
-.fuelbar i:last-child {
-  border-radius: calc(var(--s) * 0.5) 999px 999px calc(var(--s) * 0.5);
+.hud .dl {
+  grid-column: 1;
 }
-.fuelbar i.off {
-  background: #36415a;
-  box-shadow: none;
+.hud .dr {
+  grid-column: 2;
 }
-.drive .btns {
-  display: flex;
-  gap: calc(var(--s) * 1.3);
-}
-.drive .btns .b {
-  --bh: calc(var(--s) * 7.8);
-  width: calc(var(--s) * 12.5);
-}
-.drive .btns .ico {
-  height: calc(var(--s) * 4.4);
+.hud .drive .ico {
+  height: calc(var(--bh) * 0.52);
 }
 .angle-pill {
-  --bh: calc(var(--s) * 4.1);
-  font-size: calc(var(--s) * 2.3);
-  min-width: calc(var(--s) * 22.6);
-  margin: 0 0 calc(var(--s) * 1) calc(var(--s) * 0.2);
+  grid-area: 2 / 4;
+  align-self: center;
+  --bh: calc(var(--s) * 4.9);
+  font-size: calc(var(--s) * 2.5);
+  min-width: calc(var(--s) * 28.5);
 }
 .angle-pill .sep {
   opacity: 0.9;
 }
-.weapons {
-  margin-left: auto;
-  display: flex;
-  gap: calc(var(--s) * 0.9);
-  align-items: flex-end;
+.hintbtn {
+  grid-area: 1 / 6;
+  --bh: calc(var(--s) * 6.1);
+  width: calc(var(--s) * 12.4);
+  font-size: calc(var(--s) * 2.6);
+  padding: 0;
+  margin-bottom: calc(var(--s) * 0.3);
+}
+.hintbtn .ico {
+  height: 1.3em;
+}
+.hint-label {
+  font-size: 0.74em;
+  margin-right: 0.2em;
+  line-height: 0.95;
+  text-align: left;
+}
+/* FREE / price tag sits above the button so it never covers "Hint". */
+.hintbtn .hb.tag {
+  top: -1.35em;
+  right: -0.5em;
 }
 .wbtn {
-  --bh: calc(var(--s) * 9.6);
-  width: calc(var(--s) * 9);
-  font-size: calc(var(--s) * 2.45);
+  --bh: calc(var(--s) * 8.4);
+  width: calc(var(--s) * 11.5);
+  font-size: calc(var(--s) * 2.3);
   padding: 0;
-  margin-bottom: calc(var(--s) * 0.2);
+}
+.w-rocket {
+  grid-area: 1 / 7;
+}
+.w-cluster {
+  grid-area: 1 / 8;
 }
 .wbtn .ico {
-  height: calc(var(--s) * 4.9);
+  height: calc(var(--s) * 4.1);
 }
 .wbtn.armed {
   transform: translateY(calc(var(--s) * -0.8));
@@ -877,138 +957,134 @@ button {
   opacity: 0.55;
 }
 .firebtn {
-  --bh: calc(var(--s) * 13);
-  width: calc(var(--s) * 16.8);
-  font-size: calc(var(--s) * 5.4);
-  margin-left: calc(var(--s) * 0.4);
+  grid-area: 2 / 6 / 3 / 9;
+  justify-self: end;
+  --bh: calc(var(--s) * 7.9);
+  width: calc(var(--s) * 30);
+  font-size: calc(var(--s) * 5.2);
 }
 .firebtn .ico {
-  height: 0.95em;
+  height: 1em;
 }
-.hud.locked .lockable .b {
+.firebtn .in {
+  gap: 0.35em;
+}
+.hud.locked .lockable {
   filter: saturate(0.35) brightness(0.82);
 }
 
+/* Portrait (right half of 5-hud-option-a.png): pause on top, the two cards, mission and wind;
+   at the bottom fuel + Hint, drive + Rocket + Cluster, angle, a wide FIRE. */
 @media (orientation: portrait) {
   .hud-top {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: calc(var(--s) * 1.8) calc(var(--s) * 2);
-    top: calc(var(--s) * 3 + var(--safe-t));
-    left: calc(var(--s) * 2.5 + var(--safe-l));
-    right: calc(var(--s) * 2.5 + var(--safe-r));
-  }
-  .hcard {
-    width: calc(50% - var(--s) * 1);
-  }
-  .hcard .who {
-    font-size: calc(var(--s) * 4.9);
-  }
-  .hcard.enemy .who {
-    font-size: calc(var(--s) * 4.1);
-  }
-  .meter .pct {
-    font-size: calc(var(--s) * 4.4);
-  }
-  .meter .fill {
-    --bh: calc(var(--s) * 6);
-  }
-  .hud-mid {
-    order: 3;
-    flex: none;
-    width: calc(var(--s) * 70);
-    gap: calc(var(--s) * 1.4);
-  }
-  .hud .pause {
-    order: 4;
-    --bh: calc(var(--s) * 12);
-    margin-left: calc(var(--s) * -1);
-  }
-  .mission-pill {
-    --bh: calc(var(--s) * 9);
-    font-size: calc(var(--s) * 5.1);
-    min-width: calc(var(--s) * 67);
-  }
-  .wind-pill {
-    --bh: calc(var(--s) * 8.6);
-    font-size: calc(var(--s) * 4.8);
-    min-width: calc(var(--s) * 38);
-  }
-  .hud-bottom {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: calc(var(--s) * 2.6) calc(var(--s) * 2.6);
-    bottom: calc(var(--s) * 4 + var(--safe-b));
+    grid-template-columns: 1fr 1fr;
+    gap: calc(var(--s) * 1.4) calc(var(--s) * 1.6);
+    top: calc(var(--s) * 2 + var(--safe-t));
     left: calc(var(--s) * 3 + var(--safe-l));
     right: calc(var(--s) * 3 + var(--safe-r));
-    align-items: stretch;
   }
-  .drive,
-  .drive .btns,
-  .weapons {
-    display: contents;
+  .hud .pause {
+    grid-area: 1 / 2;
+    justify-self: end;
+    --bh: calc(var(--s) * 12.2);
+  }
+  .hcard,
+  .hcard.enemy {
+    --ch: calc(var(--s) * 16);
+    width: auto;
+  }
+  .hcard.player {
+    grid-area: 2 / 1;
+  }
+  .hcard.enemy {
+    grid-area: 2 / 2;
+  }
+  .hcard .portrait {
+    left: calc(var(--ch) * 0.06);
+  }
+  .hcard .who {
+    left: calc(var(--ch) * 1.02);
+    font-size: calc(var(--ch) * 0.3);
+  }
+  .hcard.enemy .who {
+    font-size: calc(var(--ch) * 0.25);
+  }
+  .hcard .hmeter {
+    left: calc(var(--ch) * 0.98);
+    right: calc(var(--ch) * 0.14);
+  }
+  .hud-mid {
+    grid-area: 3 / 1 / 4 / 3;
+    margin-top: calc(var(--s) * 2);
+    gap: calc(var(--s) * 0.4);
+  }
+  .mission-pill {
+    --bh: calc(var(--s) * 10.6);
+    font-size: calc(var(--s) * 5.3);
+    min-width: calc(var(--s) * 69);
+  }
+  .wind-pill {
+    --bh: calc(var(--s) * 9.4);
+    font-size: calc(var(--s) * 4.9);
+    min-width: calc(var(--s) * 35.7);
+  }
+  .hud-bottom {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto;
+    gap: calc(var(--s) * 1.8) calc(var(--s) * 2.2);
+    left: calc(var(--s) * 3 + var(--safe-l));
+    right: calc(var(--s) * 3 + var(--safe-r));
+    bottom: calc(var(--s) * 2 + var(--safe-b));
   }
   .fuel-pill {
-    grid-column: 1 / 3;
-    width: auto;
-    margin-right: calc(var(--s) * -8);
-    --bh: calc(var(--s) * 8.4);
-    font-size: calc(var(--s) * 4.6);
+    grid-area: 1 / 1 / 2 / 4;
+    --bh: calc(var(--s) * 10.6);
+    width: calc(var(--s) * 55);
+    font-size: calc(var(--s) * 4.8);
+    margin: 0;
   }
   .fuelbar {
-    height: calc(var(--s) * 4.6);
-    border-width: calc(var(--s) * 0.55);
-    gap: calc(var(--s) * 0.4);
-    padding: calc(var(--s) * 0.4);
+    --bh: calc(var(--s) * 5.6);
   }
-  .drive .btns .b {
-    grid-row: 2;
+  .hintbtn {
+    grid-area: 1 / 3 / 2 / 5;
+    justify-self: end;
+    --bh: calc(var(--s) * 11.8);
+    width: calc(var(--s) * 25.7);
+    font-size: calc(var(--s) * 5.4);
+    margin: 0;
+  }
+  .hud .drive,
+  .wbtn {
+    --bh: calc(var(--s) * 17.3);
     width: auto;
-    --bh: calc(var(--s) * 15);
   }
-  .drive .btns .ico {
-    height: calc(var(--s) * 8.5);
+  .w-rocket {
+    grid-area: 2 / 3;
   }
-  .angle-pill {
-    grid-row: 2;
-    grid-column: 3;
-    --bh: calc(var(--s) * 8);
-    height: calc(var(--s) * 15);
-    min-width: 0;
-    margin: 0;
-    font-size: calc(var(--s) * 4.6);
-    padding: 0;
-  }
-  .angle-pill .txt {
-    flex-direction: column;
-    gap: 0;
-    line-height: 1.12;
-    margin: 0;
-  }
-  .angle-pill .sep {
-    display: none;
+  .w-cluster {
+    grid-area: 2 / 4;
   }
   .wbtn {
-    grid-row: 3;
-    width: auto;
-    margin: 0;
-    --bh: calc(var(--s) * 18.5);
-    font-size: calc(var(--s) * 5.1);
+    font-size: calc(var(--s) * 4.6);
   }
   .wbtn .ico {
-    height: calc(var(--s) * 8.6);
+    height: calc(var(--s) * 8);
+  }
+  .angle-pill {
+    grid-area: 3 / 1 / 4 / 5;
+    justify-self: center;
+    --bh: calc(var(--s) * 9.6);
+    min-width: calc(var(--s) * 55);
+    font-size: calc(var(--s) * 4.8);
   }
   .firebtn {
-    grid-row: 4;
-    grid-column: 1 / -1;
-    width: auto;
-    margin: 0;
-    --bh: calc(var(--s) * 18);
-    font-size: calc(var(--s) * 9.4);
-  }
-  .b.firebtn .in {
-    flex-direction: row;
-    gap: 0.3em;
+    grid-area: 4 / 1 / 5 / 5;
+    justify-self: center;
+    --bh: calc(var(--s) * 17.3);
+    width: calc(var(--s) * 80);
+    font-size: calc(var(--s) * 9.6);
   }
 }
 
@@ -1071,13 +1147,16 @@ button {
   15% { opacity: 1; }
   100% { opacity: 0; margin-top: -60px; }
 }
+/* Mission tip: low in the middle, over the ground between the controls, never over the shot
+   path or the target (those are in the top half). */
 .tip {
   --bh: calc(var(--s) * 5);
   position: absolute;
   left: 50%;
-  top: 22%;
+  bottom: calc(var(--s) * 18.5 + var(--safe-b));
   transform: translateX(-50%);
-  max-width: 88vw;
+  max-width: calc(var(--s) * 52);
+  animation: tip-in 0.35s ease-out;
   white-space: normal;
   text-align: center;
   font-size: calc(var(--s) * 2.4);
@@ -1087,11 +1166,24 @@ button {
   pointer-events: none;
   transition: opacity 0.5s;
 }
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    margin-bottom: calc(var(--s) * -2);
+  }
+}
 @media (orientation: portrait) {
+  /* Portrait: the shot goes straight up the middle, so the tip sits mid-screen on the right,
+     above the tank and below the target. */
   .tip {
     --bh: calc(var(--s) * 10);
-    top: 31%;
-    font-size: calc(var(--s) * 4.6);
+    left: auto;
+    right: calc(var(--s) * 3 + var(--safe-r));
+    transform: none;
+    bottom: calc(var(--s) * 104 + var(--safe-b));
+    max-width: 42vw;
+    font-size: calc(var(--s) * 3.7);
+    padding: calc(var(--s) * 1.2) calc(var(--s) * 3);
   }
 }
 
@@ -1125,6 +1217,19 @@ button {
 }
 .popup.has-hero {
   margin-top: calc(var(--pu) * 44);
+  width: calc(var(--pu) * 89);
+}
+/* Result buttons (6-victory.png): a big first button, the next ones a little smaller. */
+.popup.has-hero .btns .b:nth-child(1) {
+  --bh: calc(var(--pu) * 18);
+  font-size: calc(var(--pu) * 8);
+}
+.popup.has-hero .btns .b:nth-child(2) {
+  margin: 0 3%;
+}
+.popup.has-hero .btns .b:nth-child(n + 3) {
+  --bh: calc(var(--pu) * 14.6);
+  margin: 0 4%;
 }
 /* Landscape: the 3D scene already shows the tank; the popup drops the hero to fit the height. */
 @media (orientation: landscape) {
