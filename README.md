@@ -81,7 +81,11 @@ pnpm add-prebuilt "C:/path/to/ludo-1.0.3-darehop.zip" ludo "Ludo" Strategy
 
 It unpacks the build into `games/<slug>/build/` and writes a `package.json` whose scripts copy that build: `build:pages` puts it on the test site with the fake DareHop (SDK at `./__darehop/sdk.js`), `release` zips it unchanged for DareHop. Fill in `short` (and `switches` if the build has test switches) in its `darehop` block, then `pnpm install` and push.
 
-A prebuilt game **can't be edited**. To change it, put its source code in the folder (normal "Add a game") and delete `build/`. Builds made with absolute paths (`/assets/…`) may not load under `/g/games/<slug>/`; the script warns about it. Old builds may also use save keys without the slug prefix.
+A prebuilt game **can't be edited**. To change it, get its source code back first, then add it to the folder the normal way ("Add a game") and delete `build/`:
+
+1. **Find the source zip.** Every build we made also delivered a `<game>-<version>-source.zip`. Look in the chat or Claude session that built that version, or in your Downloads.
+2. **Rebuild from the requirements doc.** The game's requirements doc and status doc are in the claude.ai project "Game EcoSystem". A new session can rebuild the game from them as the next version, using the prebuilt build to compare against.
+3. **Last resort: read the build back.** The built JavaScript can be turned into readable code with rea (github.com/morluto/rea), as we do for reference games. The result runs, but it is plain JavaScript without the original TypeScript, names and comments, so it is harder to maintain. Use it only when 1 and 2 are impossible. Builds made with absolute paths (`/assets/…`) may not load under `/g/games/<slug>/`; the script warns about it. Old builds may also use save keys without the slug prefix.
 
 ## Layout
 

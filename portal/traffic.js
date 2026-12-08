@@ -20,7 +20,8 @@
       return v;
     } catch { return 'v_unknown'; }
   })();
-  function flush() {
+  let lastReport = '';
+  function flush(final) {
     const f = form();
     if (!f) return;
     for (const [game, p] of Object.entries(pending)) {
@@ -30,14 +31,19 @@
       body.set(f.fields.bytes, String(p.bytes));
       body.set(f.fields.load, String(p.load));
       body.set(f.fields.visitor, visitor);
-      try { navigator.sendBeacon(f.action, body); } catch { /* */ }
+      body.set('fvv', '1'); body.set('pageHistory', '0');
       delete pending[game];
+      if (final === true) { try { navigator.sendBeacon(f.action, body); } catch { /* */ } continue; }
+      // no-cors: the answer can't be read, but a blocked request (ad blocker, offline) still shows as an error.
+      fetch(f.action, { method: 'POST', mode: 'no-cors', body, keepalive: true })
+        .then(() => { lastReport = `sent ${new Date().toLocaleTimeString()} (${game}, ${(p.bytes / 1048576).toFixed(1)} MB)`; })
+        .catch((e) => { lastReport = `FAILED ${new Date().toLocaleTimeString()}: ${e.message} (blocked by an ad blocker or network?)`; });
     }
   }
   setInterval(flush, 60000);
   setTimeout(flush, 15000);
-  addEventListener('pagehide', flush);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  addEventListener('pagehide', () => flush(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(true); });
 
   function parseCsv(text) {
     const rows = []; let row = [], cell = '', q = false;
@@ -142,5 +148,5 @@
     return { month: month(), today: t.days[day()] ?? 0, ...(t.months[month()] ?? { total: 0, loads: 0, games: {} }) };
   }
 
-  window.PortalTraffic = { tracker, summary, site, reset() { try { localStorage.removeItem(KEY); } catch { /* */ } } };
+  window.PortalTraffic = { tracker, summary, site, get lastReport() { return lastReport; }, reset() { try { localStorage.removeItem(KEY); } catch { /* */ } } };
 })();

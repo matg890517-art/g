@@ -255,11 +255,14 @@
       // #host= puts the game's SDK in host mode: every SDK call comes to this page (host.js).
       frame.src = `${path}#host=${encodeURIComponent(location.origin)}`;
 
+      let shownReport = '';
       const traffic = PortalTraffic.tracker(game.slug);
       traffic.countLoad();
       const showTraffic = () => {
         traffic.tally(window, frame.contentWindow);
         $('traffic').textContent = `this load ${mb(traffic.thisLoad)} · this month ${mb(PortalTraffic.summary().total)}`;
+        $('traffic').title = PortalTraffic.lastReport ? 'Sheet report: ' + PortalTraffic.lastReport : 'Sheet report: not sent yet (first one after 15 s)';
+        if (PortalTraffic.lastReport && PortalTraffic.lastReport !== shownReport) { shownReport = PortalTraffic.lastReport; log('sheet', 'traffic report', PortalTraffic.lastReport); }
       };
       frame.addEventListener('load', () => {
         try { frame.contentWindow.performance.setResourceTimingBufferSize(5000); } catch { /* */ }
