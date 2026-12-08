@@ -41,7 +41,7 @@
             <div class="short">${esc(g.short)}</div>
             <div class="actions">
               <a class="btn primary" href="play.html?g=${encodeURIComponent(g.slug)}">Play</a>
-              <a class="btn" href="games/${encodeURIComponent(g.slug)}/" target="_blank" rel="noopener">Full screen</a>
+              <a class="btn" href="games/${encodeURIComponent(g.slug)}/?v=${encodeURIComponent(g.version)}" target="_blank" rel="noopener">Full screen</a>
             </div>
           </div>
         </article>`).join('');

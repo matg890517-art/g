@@ -22,6 +22,7 @@ import {
   ENEMY_AIM_RATE,
   ENEMY_DAMAGE,
   ENEMY_MIN_THINK,
+  enemyDamageBonus,
   FUEL_MAX,
   FUEL_PER_LEVEL,
   FUEL_PER_SEC,
@@ -536,8 +537,8 @@ export class Battle {
       p: m,
       v,
       t: 0,
-      // Enemy shells hit a little harder in later missions (+0.4 per mission).
-      damage: enemyShot ? (t.boss ? BOSS_DAMAGE : ENEMY_DAMAGE) + 0.4 * (this.mission.n - 1) : spec.damage,
+      // Enemy shells hit a little harder in later missions (same numbers as before up to mission 10).
+      damage: enemyShot ? (t.boss ? BOSS_DAMAGE : ENEMY_DAMAGE) + enemyDamageBonus(this.mission.n) : spec.damage,
       crater: enemyShot ? (t.boss ? 2.8 : 2.3) : spec.crater,
       splits: kind === "cluster",
       alive: true,

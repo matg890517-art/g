@@ -15,7 +15,7 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - Balance check (`npm run balance`): a simulated player with an 11° first-shot error wins 80–100% of missions; mission 10 (boss) is the hardest.
 
 ## Week-1 cut details
-- 10 missions, bosses at 5 and 10 (guard first). 2 special shells: **Rocket** (opens at mission 2, every 2nd turn) and **Cluster** (opens at mission 4, every 3rd turn). Mega bomb, missions 11–25 and the seeded endless mode come in v1.1.
+- 10 missions, bosses at 5 and 10 (guard first). 2 special shells: **Rocket** (opens at mission 2, every 2nd turn) and **Cluster** (opens at mission 4, every 3rd turn). Missions 11–25 came in 0.15.0 (below); the Mega bomb and the seeded endless mode are still to come.
 - Special shells open by reaching missions; they are not sold.
 - Wind from mission 6, rolled each player turn, ±4 units/s² along the road, shown as an arrow.
 - Walls are 2.5 tall so the enemy's turret peeks over; a red arrow floats over the enemy so it can always be found.
@@ -28,7 +28,7 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - **Skip**: free after 5 losses in a row on a mission, never sold.
 - Stars by health left: 3 ★ ≥ 70%, 2 ★ ≥ 40%, 1 ★ any win.
 - Upgrades Armor −6%/level, Firepower +8%/level, Fuel +15%/level, max 10, cost 100 + 80 × level. 5 skins.
-- No daily chest in v1.0.
+- Daily chest: added in 0.15.0 (below).
 
 ## Controls and camera
 - Drag on the battlefield: up/down = angle, left/right = turn; letting go fires only if you dragged at least 10 px (a tap never fires). A FIRE button does the same.
@@ -83,3 +83,13 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - One InstancedMesh per colour per moving part (body, turret, barrel); cubes hidden on all six sides are skipped. All tanks share one chamfered-cube geometry.
 - Colours still come from the skins (Olive default; the orange in the reference is close to the Sunset skin). The barrel ends at the core's muzzle point, so aim and hits are unchanged.
 
+
+## Missions 11–25 and the daily chest (0.15.0, owner: "add missions, daily chest")
+- Three new worlds of five missions, each ending in a boss: **Autumn Woods** (11–15, Timber Tyrant), **Misty Marsh** (16–20, Bog Juggernaut), **Crystal Peaks** (21–25, Prism Overlord). Own names, layouts and colours; the scenery reuses the existing trees / stumps / pillars builders (crystal pillars glow, no cacti outside the Canyon). Missions list shows each world's name above its cards; world button colours red, yellow and white.
+- New layout ideas, no new rules: enemies on high ledges (12, 19, 21), two walls in a row (14, 24), staggered walls (17), crate rows that chain (19, 23), and walls in front of the *player* that catch low enemy shells (18, 20, 23, 25).
+- Enemy health 82 → 105 on normal missions; bosses 150 / 160 / 175 (guards 40–45). Enemy aim difficulty 0.42 → 0.51.
+- Enemy shell damage keeps +0.4 per mission up to 10, then +0.2 per mission (mission 25: +6.6 instead of +9.6), so late missions stay winnable for a player with a few upgrades.
+- Balance target (`pnpm run balance`, aim error 11°): from mission 11 the simulated player has Armor and Firepower 1 / 2 / 3 (a careful guess of what a typical player has bought). Normal missions 80–100%, bosses 75–95%, final boss 65%.
+- Saves: a player who beat mission 10 in 0.14 (the old last mission) opens mission 11 on the next load; older saves get 25 slots. Same save version (v: 1).
+- **Daily chest**: 30 · 40 · 50 · 60 · 80 · 100 · 200 Coins for days 1–7 in a row (560 a week, about 6 wins), then the row starts again; a missed day starts over at day 1. Days follow the player's local calendar; a clock set back never opens a second chest. Coins go through the save like win Coins (`coinsDelta` on DareHop). It pops up once per visit on the home screen when ready, and the chest button (top right, next to sound) shows a "!" until opened. Analytics event `daily_chest`.
+- Chest icon drawn in code in the v3 icon style (`tools/make-chest-icon.mjs`); not part of the owner's asset set, so the owner may want a matching one from the art pass.

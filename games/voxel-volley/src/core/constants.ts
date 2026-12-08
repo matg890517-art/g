@@ -74,6 +74,15 @@ export const BARREL_BLAST = { radius: 10, damage: 30, chain: 8, crater: 3.2 };
 // ---- Enemy ----
 export const ENEMY_DAMAGE = 12; // base damage of an enemy shell to the player, + 0..3
 export const BOSS_DAMAGE = 15;
+/** Enemy shells hit harder in later missions: +0.4 per mission up to mission 10, then +0.2 per mission. */
+export const ENEMY_DAMAGE_STEP = 0.4;
+export const ENEMY_DAMAGE_STEP_LATE = 0.2;
+export const ENEMY_DAMAGE_LATE_FROM = 10;
+export function enemyDamageBonus(mission: number) {
+  const early = Math.min(mission, ENEMY_DAMAGE_LATE_FROM) - 1;
+  const late = Math.max(0, mission - ENEMY_DAMAGE_LATE_FROM);
+  return ENEMY_DAMAGE_STEP * early + ENEMY_DAMAGE_STEP_LATE * late;
+}
 export const ENEMY_AIM_RATE = 30; // degrees per second while it lines up
 export const ENEMY_MIN_THINK = 1.2; // seconds before it may fire
 

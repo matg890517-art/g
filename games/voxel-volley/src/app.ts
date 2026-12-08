@@ -4,8 +4,13 @@
 import { Battle, type BattleEvent } from "./core/battle";
 import { SHELLS, UPGRADE_MAX, type ShellKind } from "./core/constants";
 import {
+  CHEST_REWARDS,
+  chestState,
+  claimChest,
+  dayNumber,
   doubling,
   HINT_PRICE,
+  lastChestWeekDay,
   LOSS_COINS,
   REVIVE_PRICE,
   SKIP_AFTER_FAILS,
@@ -16,7 +21,7 @@ import {
   type GameSave,
   type UpgradeId,
 } from "./core/economy";
-import { MISSIONS, MISSION_COUNT } from "./core/missions";
+import { MISSIONS, MISSION_COUNT, WORLDS } from "./core/missions";
 import { Platform } from "./platform/darehop";
 import type { SaveStore } from "./platform/saveStore";
 import { Sfx } from "./platform/sfx";
@@ -36,7 +41,7 @@ const FUEL_SEGS = 8;
 const SHELL_ICON: Record<ShellKind, string> = { shell: "crosshair", rocket: "rocket", cluster: "cluster" };
 const SHELL_COLOR: Record<ShellKind, BtnColor> = { shell: "orange", rocket: "purple", cluster: "blue" };
 const UPGRADE_ICON: Record<UpgradeId, string> = { armor: "armor", damage: "firepower", fuel: "fuel" };
-const THEME_COLOR: Record<string, BtnColor> = { meadow: "green", canyon: "orange", snow: "blue", ember: "purple" };
+const THEME_COLOR: Record<string, BtnColor> = { meadow: "green", canyon: "orange", snow: "blue", ember: "purple", autumn: "red", marsh: "yellow", crystal: "white" };
 /** Skin previews: the painted green tank re-tinted with CSS filters (the 3D Hangar tank shows the real colours). */
 const SKIN_FILTER: Record<string, string> = {
   olive: "none",
@@ -69,6 +74,8 @@ export class App {
   private resultShown = false;
   private autoNextTimer = 0;
   private missionIndex = 0;
+  /** The daily chest pops up by itself once per session (on the home screen). */
+  private chestOffered = false;
 
   constructor(
     private engine: Engine,
@@ -193,7 +200,9 @@ export class App {
     this.clear();
     const s = el("div", "screen home");
     const top = el("div", "topbar");
-    top.append(this.coinChip(), this.soundButton());
+    const right = el("div", "tb-right");
+    right.append(this.chestButton(), this.soundButton());
+    top.append(this.coinChip(), right);
     const menu = el("div", "menu");
     const next = Math.min(this.reached(), MISSION_COUNT);
     const m = MISSIONS[next - 1];
@@ -204,6 +213,67 @@ export class App {
     menu.append(row);
     s.append(top, menu);
     this.layer.append(s);
+    if (!this.chestOffered && !this.sw.autoplay && chestState(this.save.data, dayNumber()).ready) {
+      this.chestOffered = true;
+      this.showChest();
+    }
+  }
+
+  // ---------------- Daily chest ----------------
+
+  private chestButton(): HTMLButtonElement {
+    const ready = chestState(this.save.data, dayNumber()).ready;
+    const b = iconBtn("chest", "orange", () => this.showChest(), "chest");
+    b.title = "Daily chest";
+    if (ready) b.insertAdjacentHTML("beforeend", badge("!", "chest-dot"));
+    return b;
+  }
+
+  /** The daily chest: a week row of rewards, today's chest to open, or when the next one comes. */
+  showChest() {
+    this.popupLayer.querySelectorAll(".chest-pop").forEach((n) => n.remove());
+    const d = this.save.data;
+    const st = chestState(d, dayNumber());
+    const wrap = this.popup((box) => {
+      box.classList.add("has-ribbon", "chest-box");
+      box.append(this.ribbon("DAILY CHEST"));
+      box.append(iconBtn("close", "red", () => wrap.remove(), "close"));
+      // Days already opened in this week's row, today's chest, the days to come.
+      const opened = st.ready ? st.weekDay - 1 : lastChestWeekDay(d);
+      const row = el("div", "chest-week");
+      CHEST_REWARDS.forEach((coins, i) => {
+        const day = i + 1;
+        const cls = day <= opened ? "got" : st.ready && day === st.weekDay ? "today" : "";
+        row.append(el("div", `cday p-up-row ${cls}`, `<div class="dn">Day ${day}</div>${icon(day === CHEST_REWARDS.length ? "chest" : "coin", "ci")}<div class="cv">${coins}</div>`));
+      });
+      box.append(row);
+      const btns = el("div", "btns");
+      if (st.ready) {
+        box.append(el("p", "", st.weekDay > 1 ? `Day ${st.weekDay} in a row! Come back every day for bigger chests.` : "A free chest every day, and a bigger one each day in a row."));
+        btns.append(btn(`${icon("chest")}Open · ${coinIcon()}${st.coins}`, "green", "wide", () => this.openChest(wrap), "open-chest"));
+      } else {
+        box.append(el("p", "", `Come back tomorrow for Day ${st.weekDay}: ${st.coins} Coins. Miss a day and the row starts over.`));
+        btns.append(btn("Close", "white", "wide", () => wrap.remove()));
+      }
+      box.append(btns);
+    }, () => wrap.remove());
+    wrap.classList.add("chest-pop");
+  }
+
+  private openChest(wrap: HTMLElement) {
+    const d = this.save.data;
+    const today = dayNumber();
+    const st = chestState(d, today);
+    const coins = claimChest(d, today);
+    if (!coins) return;
+    this.save.addCoins(coins);
+    void this.save.save();
+    this.sfx.coin();
+    this.platform.event("daily_chest", { day: st.weekDay, streak: st.streak, coins });
+    wrap.remove();
+    this.layer.querySelectorAll(".chest-dot").forEach((n) => n.remove());
+    this.showChest();
+    this.toast(`+${coins} Coins`);
   }
 
   private homeButton() {
@@ -227,7 +297,12 @@ export class App {
     const scroll = el("div", "scroll");
     const box = el("div", "p-up-panel missions-panel");
     const grid = el("div", "missions-grid");
+    let world = "";
     for (const m of MISSIONS) {
+      if (m.theme !== world) {
+        world = m.theme;
+        grid.append(el("div", "world-head", WORLDS[m.theme]));
+      }
       const locked = m.n > this.reached();
       const st = this.save.data.stars[m.n - 1] ?? 0;
       const skipped = this.save.data.skipped.includes(m.n);
@@ -772,7 +847,7 @@ export class App {
       box.classList.add("has-ribbon");
       box.append(this.ribbon(notEnough ? "NEED COINS" : "COINS"), el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt coin-val">${fmt(this.save.coins)}</span>`));
       box.append(iconBtn("close", "red", () => wrap.remove(), "close"));
-      box.append(el("p", "", "Win missions to earn Coins: 70–160 per win. Spend them on hints, repairs and the Hangar."));
+      box.append(el("p", "", "Win missions to earn Coins: 70–160 per win, plus a free daily chest. Spend them on hints, repairs and the Hangar."));
       const packs = el("div", "packs");
       packs.textContent = "";
       box.append(packs);
@@ -922,6 +997,18 @@ export class App {
   async resetSave() {
     await this.save.reset();
     this.sessionUnlock = this.sw.unlock;
+    this.chestOffered = false;
     this.showHome();
+  }
+
+  /** Test helper: pretend a day has passed since the last chest (the chest is ready again, the streak goes on). */
+  chestNextDay() {
+    const d = this.save.data;
+    if (d.chestDay >= 0) d.chestDay = dayNumber() - 1;
+    void this.save.save();
+    if (this.screen === "home") {
+      this.chestOffered = false;
+      this.showHome();
+    }
   }
 }
