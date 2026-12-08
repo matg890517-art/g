@@ -4,6 +4,9 @@ import Phaser from "phaser";
 import { ArtLayer, hasArt } from "./art";
 import { World, T, guardRect } from "../sim/world";
 import { TILE, type CharState, type GuardState } from "../sim/types";
+import { zoneOf } from "./paint";
+
+const INK = 0x2a1b38;
 
 export const COLORS = {
   bgTop: 0x141a33, bgBottom: 0x22294a, wall: 0x2e3656, wallTop: 0x4a5684, wallLine: 0x252c48,
@@ -29,6 +32,7 @@ export class WorldView {
   private texts: Phaser.GameObjects.GameObject[] = [];
   private parts: Particle[] = [];
   private linkColor = new Map<string, number>();
+  private blockColor: number = COLORS.carton;
   private t = 0;
   selected: 0 | 1 | null = null;
   showSelect = false;
@@ -59,6 +63,7 @@ export class WorldView {
     this.linkColor.clear();
     const ids = [...(lv.doors ?? []).map((d) => d.id), ...(lv.lifts ?? []).map((l) => l.id)];
     ids.forEach((id, i) => this.linkColor.set(id, LINK_COLORS[i % LINK_COLORS.length]));
+    this.blockColor = parseInt(zoneOf(lv.id, lv.bonus).block.slice(1), 16);
     this.texts.forEach((t) => t.destroy());
     this.texts = [];
 
@@ -97,19 +102,27 @@ export class WorldView {
         tg.fillStyle(0x6b4524); tg.fillRect(x, y + 6, TILE, 2); tg.fillRect(x + 12, y + 7, 4, 7);
       }
     }
-    // posters with the keys (level 1)
+    // posters with the keys (level 1): paper cards with key caps
     for (const p of lv.posters ?? []) {
       const x = p.x * TILE, y = p.y * TILE;
-      pg.fillStyle(0xf4ecd8, 0.92); pg.fillRoundedRect(x - 26, y - 22, 84, 70, 6);
-      pg.lineStyle(3, p.who ? COLORS.rumble : COLORS.pip, 1); pg.strokeRoundedRect(x - 26, y - 22, 84, 70, 6);
-      const keys = p.who === 0 ? [["W", 16, -14], ["A", -4, 10], ["D", 36, 10]] : [["↑", 16, -14], ["←", -4, 10], ["→", 36, 10], ["↓", 16, 10]];
+      const col = p.who ? COLORS.rumble : COLORS.pip;
+      pg.fillStyle(0x000000, 0.3); pg.fillRoundedRect(x - 24, y - 16, 84, 70, 8);
+      pg.fillStyle(INK, 1); pg.fillRoundedRect(x - 29, y - 25, 90, 76, 10);
+      pg.fillStyle(0xf6ecd4, 1); pg.fillRoundedRect(x - 26, y - 22, 84, 70, 8);
+      pg.fillStyle(col, 1); pg.fillRoundedRect(x - 26, y - 22, 84, 8, { tl: 8, tr: 8, bl: 0, br: 0 });
+      const keys = p.who === 0 ? [["W", 16, -10], ["A", -4, 12], ["D", 36, 12]] : [["↑", 16, -10], ["←", -6, 12], ["↓", 16, 12], ["→", 38, 12]];
       for (const [k, dx, dy] of keys as [string, number, number][]) {
-        pg.fillStyle(0x3a3f55); pg.fillRoundedRect(x + dx - 4, y + dy - 2, 20, 20, 4);
-        const t = this.scene.add.text(x + dx + 6, y + dy + 8, k, { fontFamily: "Fredoka", fontSize: "13px", color: "#ffffff", fontStyle: "600" }).setOrigin(0.5);
+        const kx = x + dx - 4, ky = y + dy - 2;
+        pg.fillStyle(INK, 1); pg.fillRoundedRect(kx - 2, ky - 2, 24, 25, 6);
+        pg.fillStyle(0x4b4578, 1); pg.fillRoundedRect(kx, ky, 20, 21, 5);
+        pg.fillStyle(0x6c64a8, 1); pg.fillRoundedRect(kx, ky, 20, 17, 5);
+        const t = this.scene.add.text(kx + 10, ky + 8, k, { fontFamily: "Fredoka", fontSize: "13px", color: "#ffffff", fontStyle: "700" }).setOrigin(0.5);
         this.root.add(t); this.texts.push(t);
       }
-      const label = this.scene.add.text(x + 16, y + 40, p.who ? "kick ↓" : "", { fontFamily: "Fredoka", fontSize: "11px", color: "#3a3f55" }).setOrigin(0.5);
-      this.root.add(label); this.texts.push(label);
+      if (p.who) {
+        const label = this.scene.add.text(x + 16, y + 39, "↓ kicks", { fontFamily: "Fredoka", fontSize: "11px", color: "#2a1b38", fontStyle: "600" }).setOrigin(0.5);
+        this.root.add(label); this.texts.push(label);
+      }
     }
   }
 
@@ -117,7 +130,7 @@ export class WorldView {
   cue(events: string[]) {
     const s = this.world.s;
     for (const e of events) {
-      if (e === "break") for (const b of s.breaks) if (b.broken && b.t <= 1) this.burst(b.x + b.w / 2, b.y + b.h / 2, COLORS.carton, 18, 220);
+      if (e === "break") for (const b of s.breaks) if (b.broken && b.t <= 1) { this.burst(b.x + b.w / 2, b.y + b.h / 2, this.blockColor, 22, 240); this.burst(b.x + b.w / 2, b.y + b.h / 2, INK, 8, 200); }
       if (e === "kick-box" || e === "kick") { const r = s.chars[1]; this.burst(r.x + (r.face > 0 ? r.w + 8 : -8), r.y + r.h - 18, 0xdddddd, 5, 80); }
       if (e === "star") for (let i = 0; i < s.stars.length; i++) { const st = this.world.lv.stars[i]; if (s.stars[i]) this.burstOnce(`star${i}`, st.x * TILE + 16, st.y * TILE + 16, COLORS.star); }
       if (e === "ko") for (const gd of s.guards) if (gd.mode === "ko" && gd.t <= 1) this.burst(gd.x, gd.feet - 40, COLORS.white, 8, 120);
@@ -178,13 +191,19 @@ export class WorldView {
     const inside = s.chars.filter((c) => c.inExit).length;
     if (inside) { f.lineStyle(3, COLORS.exit, 0.5 + 0.3 * Math.sin(this.t * 6)); f.strokeRoundedRect(ex - 3, ey - 14, ew + 6, e.h * TILE + 14, 6); }
     f.fillStyle(COLORS.white, 0.9);
-    const ax = ex + ew / 2, ay = ey - 26 + Math.sin(this.t * 5) * 3;
-    f.fillTriangle(ax - 9, ay - 6, ax + 9, ay - 6, ax, ay + 6);
+    const ax = ex + ew / 2, ay = ey - 40 + Math.sin(this.t * 5) * 3;
+    f.fillStyle(INK, 1); f.fillTriangle(ax - 12, ay - 8, ax + 12, ay - 8, ax, ay + 8);
+    f.fillStyle(COLORS.white, 1); f.fillTriangle(ax - 8, ay - 5.5, ax + 8, ay - 5.5, ax, ay + 4);
     // link lights: under each button, on top of each gate frame, on each lift
     (w.lv.buttons ?? []).forEach((b, i) => b.links.forEach((id, k) => { f.fillStyle(this.linkColor.get(id) ?? 0xffffff, s.pressed[i] ? 1 : 0.5); f.fillCircle(b.x * TILE + 10 + k * 8, (b.y + 1) * TILE + 6, 3); }));
-    for (const d of s.doors) { f.fillStyle(0x1a1f33); f.fillRect(d.x - 4, d.y - 6, d.w + 8, 6); f.fillStyle(this.linkColor.get(d.id) ?? 0xffffff); f.fillCircle(d.x + d.w / 2, d.y - 3, 3); }
-    for (const L of s.lifts) { f.fillStyle(this.linkColor.get(L.id) ?? 0xffffff); f.fillCircle(L.x + L.w / 2, L.y + 4, 3); }
-    s.breaks.forEach((b) => { if (b.broken && b.t < 40) { f.fillStyle(COLORS.carton, 1 - b.t / 40); f.fillRect(b.x - 6, b.y + b.h - 8, b.w + 12, 8); } });
+    for (const d of s.doors) {
+      f.fillStyle(INK); f.fillRoundedRect(d.x - 5, d.y - 8, d.w + 10, 10, 3);
+      f.fillStyle(0x6d7896); f.fillRoundedRect(d.x - 3, d.y - 6, d.w + 6, 6, 2);
+      f.fillStyle(INK); f.fillCircle(d.x + d.w / 2, d.y - 3, 4.5);
+      f.fillStyle(this.linkColor.get(d.id) ?? 0xffffff); f.fillCircle(d.x + d.w / 2, d.y - 3, 3);
+    }
+    for (const L of s.lifts) { f.fillStyle(INK); f.fillCircle(L.x + L.w / 2, L.y + 5, 4.5); f.fillStyle(this.linkColor.get(L.id) ?? 0xffffff); f.fillCircle(L.x + L.w / 2, L.y + 5, 3); }
+    s.breaks.forEach((b) => { if (b.broken && b.t < 40) { f.fillStyle(this.blockColor, 1 - b.t / 40); f.fillRoundedRect(b.x - 6, b.y + b.h - 8, b.w + 12, 8, 3); } });
     s.guards.forEach((gd, i) => this.drawGuardFx(f, gd, s.caught?.guard === i));
     this.art!.drawLids(f);
     if (this.showSelect && this.selected !== null) this.drawMarker(f, s.chars[this.selected]);
@@ -270,7 +289,8 @@ export class WorldView {
   private drawLiftRail(g: Phaser.GameObjects.Graphics, i: number) {
     const L = this.world.s.lifts[i];
     const top = Math.min(L.y1, L.y2), bot = Math.max(L.y1, L.y2) + L.h;
-    g.fillStyle(0x0e1226, 0.6); g.fillRect(L.x + 6, top, 4, bot - top); g.fillRect(L.x + L.w - 10, top, 4, bot - top);
+    g.fillStyle(INK, 0.75); g.fillRect(L.x + 5, top, 6, bot - top); g.fillRect(L.x + L.w - 11, top, 6, bot - top);
+    g.fillStyle(0x7d88a8, 0.8); g.fillRect(L.x + 7, top, 2, bot - top); g.fillRect(L.x + L.w - 9, top, 2, bot - top);
   }
   private drawLift(g: Phaser.GameObjects.Graphics, L: { id: string; x: number; y: number; w: number; h: number }) {
     g.fillStyle(COLORS.steel); g.fillRect(L.x, L.y, L.w, L.h);
