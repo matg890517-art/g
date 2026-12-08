@@ -4,6 +4,17 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.3.0 — 8 Dec 2026 (every other move + hit effects, step 3 of 3)
+- Session 4 (branch `inkfist/all-moves`, on top of `inkfist/anim-clips`). Every move that kept its two poses in 1.2.0 is now a full clip (`src/core/anim.ts`): sword 1-2-3, bow shot, prop swing, enemy punch, Blot Guard bash, Brush Brute smash, Warlord slash; the Quill's draw and release, the Warlord's leaping slam (crouch, leap, impact) and the grab-and-toss follow their own timers. One-off moves play over standing, walking or jumping: pick-up, throw, block (hero talent block and Blot Guard block). Bow shot, throw and block move only the upper body, so the legs keep walking.
+- New hit reactions: body (doubles over), head (snaps back, arms fly), legs (knees buckle), each snapping in, overshooting and easing off; get-up pushes off the front knee. Death stays the ragdoll, now with an ink burst.
+- Held props sit on both hands and point the way the forearms do (overhead when carried, forward in a swing).
+- Hit effects (`src/game/fx.ts`, look only): a freeze on every hit (0.045 s; 0.08 s knockdowns; 0.09 s kills, 0.16 s the boss; 0.05 s when the hero is hit; small ones skipped for 0.15 s after one ends so a flurry doesn't stutter), ink splash at the contact point thrown the way the blow went (drops land on the floor as dots), sparks on blocks, ink burst + fading stain on a death, dust from running feet, jumps, landings, the sweep, spin kick, leaping chop, Brute smash and the slam, swoosh trails behind the fist, foot or blade from mid wind-up to just after the hit. Screen shake on heavy hits as before.
+- `?anim`: row 2 weapons and one-off moves (with a crate drawn in the hands), row 3 hit reactions and enemies (`?anim=3`); the swoosh, splash and dust play there too.
+- Fixes found by the bot runs: (1) Rice Terraces' last wave triggered at x 72, just inside the wave-2 fence (to 73): if the hero reached the wall first, the wave spawned outside and its Quill shot in where nobody could reach it. A fence still up now holds back every later wave (what the code comment already said). (2) The hero's arrows started 0.45 m ahead and moved 0.33 m before their first hit check, so an enemy closer than about 0.5 m was never hit; arrows now check the whole stretch they covered each step, starting at the archer's chest (enemy arrows too).
+- 53/53 tests (anim: 10, new fx: 3); bot 70/70 at seeds 1–10 (none needed the get-up), Rice Terraces and Rain Paddies 15/15 at seeds 1–15; type check; `pnpm release inkfist` → `inkfist-1.3.0-darehop.zip`, 4.4 MB, 34 files, DareHop checks 6/6; test-site build OK. Not uploaded, not tagged.
+- Checked in the browser: `?anim` rows 2 and 3 at several moments; stage 1 with autoplay stepped frame by frame (jab and spin-kick swoosh, splash, dust, hit freeze; cleared, at most 65 effect bits, about 3.5 ms a frame on the PC); stage 2 (sword, pick-up, toss into an enemy); the Warlord's slam in portrait 375 × 812 (leap, impact pose, dust cloud); no console errors.
+- Not checked: a real phone, how the freezes and splashes feel by hand at full speed (the browser pane was hidden, so frames were stepped), sound (unchanged).
+
 ## 1.2.0 — 8 Dec 2026 (animation clips + fist moves, step 2 of 3)
 - Session 4 (branch `inkfist/anim-clips`, on top of `inkfist/paper-look`). The 2-pose smoothing is replaced by clips (`src/core/anim.ts`): key poses over time, each reached with its own easing (snap, slow-in, slow-out, overshoot, hold), and 0.04–0.12 s cross-fades between moves. Poses gained a hip shift, limb stretch and planted feet (the legs bend to keep a foot on its spot).
 - New: fight stance (knee bounce), calm idle (breathing), walk and run cycles (blended by speed; the legs turn over with the distance travelled), jump in parts (take-off, tuck, top, fall, by vertical speed) and a landing squash; jab, cross, uppercut, spin kick, sweep, air kick (wind-up, snap to the hit with the hips leading and the limb stretched, hold, recover). Faces come from the clips (shout from the hit on).
@@ -51,6 +62,7 @@ Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/pl
 - Own SDK 1.0 hookup with local fallback; test tools `?unlock ?level ?autoplay ?speed ?seed ?bg=flat ?god`, `__brawl`, Test panel; `COIN_PACKS.md` (250 / 1,400 / 3,150 / 7,050 Coins for 99 / 499 / 999 / 1,999 Credits); `CHOICES.md`.
 
 ## Open for the owner
+- Plan after the owner asked for better animation and look (8 Dec 2026): step 1 look (1.1.0, done), step 2 animation clips + fist moves (1.2.0, done), step 3 every other move + hit effects (1.3.0, done), **step 4 a story** to go past the original game (the owner's idea, 8 Dec): who writes it — the owner, Claude or ChatGPT — is still open.
 - Name "Inkfist"; age rating Everyone or Teen. (Coins now buy talents too, which answers "selling Coins when they only buy get-ups".)
 - Talent prices and Brute toughness need a hand playtest; new paintings for the 3 new stages are optional (tints stand in).
 - Not uploaded to DareHop yet (new game on the developer console).

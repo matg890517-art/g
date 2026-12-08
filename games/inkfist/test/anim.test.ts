@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATTACK_DEFS, Blender, CLIPS, attackTime, locoPose, sampleClip, type AnimFace, type Clip } from "../src/core/anim";
+import { ATTACK_DEFS, Blender, CLIPS, STRIKE_LIMB, attackTime, locoPose, sampleClip, sampleMove, type AnimFace, type Clip } from "../src/core/anim";
 import { BONE, joints, type Joints, type Pose } from "../src/core/pose";
 import { Sim, DT } from "../src/core/sim";
 import { Bot } from "../src/core/bot";
@@ -18,7 +18,7 @@ function moved(a: Pose, b: Pose): number {
 }
 const STANCE = sampleClip(CLIPS.stance, 0);
 const samples = (c: Clip, n = 60) => Array.from({ length: n + 1 }, (_, i) => (c.dur * i) / n);
-const AIRBORNE = new Set(["air", "airkick", "slam"]);
+const AIRBORNE = new Set(["air", "airkick", "slamAir"]);
 
 describe("animation clips", () => {
   it("every attack has a clip whose hit key lands exactly on the attack's hit moment", () => {
@@ -67,9 +67,10 @@ describe("animation clips", () => {
     }
   });
 
-  it("feet stay planted in the stances, the punches and the landing", () => {
-    const both = ["stance", "calm", "swordIdle", "block", "holdIdle", "jab", "land"];
-    const front = ["cross", "uppercut"];
+  it("feet stay planted in the stances, the punches, the cuts, the reactions and the landing", () => {
+    const both = ["stance", "calm", "swordIdle", "block", "holdIdle", "jab", "land", "slash1", "b_slash", "swing", "e_punch", "shot", "e_shot",
+      "bowDraw", "bowRelease", "throw", "pickup", "blockHit", "hurt"];
+    const front = ["cross", "uppercut", "slash2", "e_bash", "hurtHigh"];
     for (const id of [...both, ...front]) {
       const c = CLIPS[id];
       const j0 = J(sampleClip(c, 0, STANCE));
@@ -82,6 +83,29 @@ describe("animation clips", () => {
           expect(Math.abs(j.footB.y), `${id} back foot lifts at ${t}`).toBeLessThan(0.02);
         }
       }
+    }
+  });
+
+  it("moves made while walking (bow shot, throw, block) keep the walking legs and change only the upper body", () => {
+    const uppers = Object.values(CLIPS).filter((c) => c.upper);
+    expect(uppers.map((c) => c.id).sort()).toEqual(["blockHit", "shot", "throw"]);
+    for (const c of uppers) {
+      for (const t of samples(c, 20)) {
+        const walk = locoPose(0.3 + t, 2.6, "fight");
+        const p = sampleMove(c, t, walk);
+        expect(p.lF, c.id).toEqual(walk.lF);
+        expect(p.lB, c.id).toEqual(walk.lB);
+        expect(p.crouch, c.id).toBe(walk.crouch);
+        // the arms are the clip's, not the walk's
+        expect(p.aF, c.id).toEqual(sampleClip(c, t, walk).aF);
+      }
+    }
+  });
+
+  it("every blow has a limb that leaves the swoosh trail", () => {
+    for (const id of Object.keys(ATTACK_DEFS)) {
+      if (id === "shot" || id === "e_shot") continue; // arrows fly instead
+      expect(STRIKE_LIMB[id], id).toBeTruthy();
     }
   });
 
@@ -106,18 +130,23 @@ describe("animation clips", () => {
   });
 
   it("switching motions blends instead of popping", () => {
-    // stance → every attack, then the attack's end → stance; first blended frame moves little
-    for (const id of Object.keys(ATTACK_DEFS)) {
+    // stance → every attack and one-off move, then its end → stance; first blended frame moves little
+    for (const id of [...Object.keys(ATTACK_DEFS), "pickup", "blockHit", "toss", "bowDraw"]) {
       const b = new Blender();
       let shown = b.step("stand", STANCE, DT, 0.1, STANCE);
       const c = CLIPS[id];
       const first = b.step("attack", sampleClip(c, 0, STANCE), DT, 0.05, shown);
       expect(moved(shown, first), `into ${id}`).toBeLessThan(0.12);
-      shown = sampleClip(c, c.hit!, STANCE);
+      shown = sampleClip(c, c.hit ?? c.dur / 2, STANCE);
       b.step("attack", shown, DT, 0.05, shown);
       const back = b.step("stand", STANCE, DT, 0.12, shown);
       expect(moved(shown, back), `out of ${id}`).toBeLessThan(0.12);
     }
+    // a throw starts from carrying (arms overhead) and whips forward from there
+    const hold = sampleClip(CLIPS.holdIdle, 0);
+    const b = new Blender();
+    const shown = b.step("stand", hold, DT, 0.1, hold);
+    expect(moved(shown, b.step("act:throw", sampleMove(CLIPS.throw, 0, hold), DT, 0.04, shown)), "into throw").toBeLessThan(0.12);
   });
 
   it("in a real stage every fighter's pose stays sound and the attacker shouts on the hit frame", () => {

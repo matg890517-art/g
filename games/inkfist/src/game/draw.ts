@@ -116,10 +116,10 @@ export function drawFighter(g: Phaser.GameObjects.Graphics, f: Fighter, sim: Sim
   drawStickman(pen, J, look, WORLD);
   // weapons and held props
   if ((f.weapon === "sword" || f.def?.boss) && !art.props) drawSword(pen, WORLD, J.handF, J.elbowF, f.def?.boss ? 1.5 : 0.95, s);
-  if (f.weapon === "bow" || f.def?.ai === "ranged") drawBow(pen, WORLD, J.handF, f.facing, f.state === "draw" ? Math.min(1, f.stateT / (f.def?.draw ?? 0.7)) : 0, s, look.line);
+  if (f.weapon === "bow" || f.def?.ai === "ranged") drawBow(pen, WORLD, J.handF, f.facing, bowPull(f), s, look.line);
   if (f.held && !art.props) {
-    const mid = { x: (J.handF.x + J.handB.x) / 2, y: Math.max(J.handF.y, J.handB.y) + f.held.def.h / 2 - 0.05 };
-    drawPropShape(g, f.held.type, mid.x, mid.y, f.attack ? -f.facing * 0.3 : 0, 1);
+    const k = holdFrame(J, f.held.def.h);
+    drawPropShape(g, f.held.type, k.x, k.y, k.a - Math.PI / 2, 1);
   }
   // enemy health bar
   if (f.team === "enemy" && f.alive && f.hp < f.hpMax && !f.def?.boss) {
@@ -434,13 +434,33 @@ export function drawBackLayer(g: Phaser.GameObjects.Graphics, theme: string, dep
   }
 }
 
+/** How far the bow string is pulled (0–1): the Quill's draw, or the hero's shot up to its release. */
+export function bowPull(f: Fighter): number {
+  if (f.state === "draw") return Math.min(1, f.stateT / (f.def?.draw ?? 0.7));
+  const a = f.attack;
+  if (f.state === "attack" && a && (a.kind === "bow" || a.def.id === "e_shot")) {
+    const p = a.t / a.dur;
+    return p < a.def.hit ? Math.min(1, p / (a.def.hit * 0.75)) : 0;
+  }
+  return 0;
+}
+
+/** A held prop sits on both hands and points the way the forearms point (overhead when carried, forward in a swing). */
+export function holdFrame(J: ReturnType<typeof joints>, h: number) {
+  const dx = J.handF.x - J.elbowF.x + J.handB.x - J.elbowB.x;
+  const dy = J.handF.y - J.elbowF.y + J.handB.y - J.elbowB.y;
+  const a = Math.atan2(dy, dx);
+  const r = h / 2 - 0.05;
+  return { x: (J.handF.x + J.handB.x) / 2 + Math.cos(a) * r, y: (J.handF.y + J.handB.y) / 2 + Math.sin(a) * r, a };
+}
+
 /** Hand position and forearm angle for items drawn as images (sword, held prop). */
 export function swordGrip(f: Fighter, sim: Sim) {
   const fp = sim.feet(f);
   const J = joints(f.pose, fp.x, fp.y, f.facing, f.scale);
   const angle = Math.atan2(J.handF.y - J.elbowF.y, J.handF.x - J.elbowF.x);
-  const mid = { x: (J.handF.x + J.handB.x) / 2, y: Math.max(J.handF.y, J.handB.y) };
-  return { hand: J.handF, angle, mid };
+  const hold = f.held ? holdFrame(J, f.held.def.h) : null;
+  return { hand: J.handF, angle, hold };
 }
 
 /** Pulsing hand over an enemy the hero can toss right now. */
