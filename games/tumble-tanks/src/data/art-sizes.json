@@ -1,0 +1,542 @@
+{
+"battle/big_shell": [
+96,
+52
+],
+"battle/debris_bolt": [
+96,
+94
+],
+"battle/debris_gear": [
+93,
+95
+],
+"battle/debris_plate_01": [
+96,
+80
+],
+"battle/debris_plate_02": [
+96,
+82
+],
+"battle/debris_plate_03": [
+96,
+74
+],
+"battle/debris_plate_04": [
+96,
+94
+],
+"battle/enemy_health_bar": [
+180,
+28
+],
+"battle/enemy_health_fill": [
+162,
+10
+],
+"battle/enemy_health_fill_red": [
+162,
+10
+],
+"battle/enemy_shell": [
+96,
+52
+],
+"battle/explosion_01": [
+200,
+200
+],
+"battle/explosion_02": [
+200,
+200
+],
+"battle/explosion_03": [
+200,
+200
+],
+"battle/explosion_04": [
+200,
+200
+],
+"battle/explosion_05": [
+200,
+200
+],
+"battle/muzzle_flash": [
+96,
+68
+],
+"battle/player_shell": [
+96,
+49
+],
+"battle/repair_crate": [
+96,
+86
+],
+"battle/shield_bubble": [
+96,
+56
+],
+"battle/smoke_puff": [
+96,
+80
+],
+"branding/logo": [
+520,
+302
+],
+"icons/big_shell": [
+96,
+96
+],
+"icons/featherweight": [
+94,
+95
+],
+"icons/force_shield": [
+96,
+94
+],
+"icons/hard_hitter": [
+94,
+95
+],
+"icons/patch_up": [
+94,
+95
+],
+"icons/quick_load": [
+94,
+95
+],
+"icons/repair_kit": [
+96,
+94
+],
+"icons/thick_armor": [
+94,
+95
+],
+"icons/turbo": [
+94,
+95
+],
+"icons/twin_shot": [
+96,
+96
+],
+"tanks/bastion/barrel": [
+240,
+84
+],
+"tanks/bastion/hull": [
+269,
+111
+],
+"tanks/bastion/turret": [
+250,
+168
+],
+"tanks/bastion/wheel": [
+115,
+115
+],
+"tanks/brute/barrel": [
+240,
+65
+],
+"tanks/brute/hull": [
+253,
+106
+],
+"tanks/brute/turret": [
+240,
+128
+],
+"tanks/brute/wheel": [
+110,
+110
+],
+"tanks/dasher/barrel": [
+240,
+62
+],
+"tanks/dasher/hull": [
+240,
+68
+],
+"tanks/dasher/turret": [
+240,
+91
+],
+"tanks/dasher/wheel": [
+110,
+110
+],
+"tanks/lobber/barrel": [
+240,
+111
+],
+"tanks/lobber/hull": [
+246,
+109
+],
+"tanks/lobber/turret": [
+240,
+150
+],
+"tanks/lobber/wheel": [
+110,
+110
+],
+"tanks/magma_king/barrel": [
+240,
+82
+],
+"tanks/magma_king/hull": [
+356,
+126
+],
+"tanks/magma_king/turret": [
+240,
+162
+],
+"tanks/magma_king/wheel": [
+110,
+110
+],
+"tanks/old_tusk/barrel": [
+240,
+83
+],
+"tanks/old_tusk/hull": [
+347,
+124
+],
+"tanks/old_tusk/turret": [
+240,
+153
+],
+"tanks/old_tusk/wheel": [
+110,
+110
+],
+"tanks/rookie/barrel": [
+240,
+88
+],
+"tanks/rookie/hull": [
+329,
+128
+],
+"tanks/rookie/turret": [
+240,
+165
+],
+"tanks/rookie/wheel": [
+118,
+118
+],
+"tanks/scout/barrel": [
+240,
+81
+],
+"tanks/scout/hull": [
+240,
+94
+],
+"tanks/scout/turret": [
+240,
+150
+],
+"tanks/scout/wheel": [
+110,
+110
+],
+"tanks/shared/tread_strip": [
+209,
+60
+],
+"ui/arrow_left": [
+96,
+96
+],
+"ui/arrow_left_badge": [
+96,
+92
+],
+"ui/arrow_right": [
+96,
+96
+],
+"ui/arrow_right_badge": [
+96,
+94
+],
+"ui/back": [
+96,
+96
+],
+"ui/back_badge": [
+96,
+94
+],
+"ui/booster_button": [
+160,
+160
+],
+"ui/booster_button_ring": [
+160,
+160
+],
+"ui/booster_ring_frame": [
+160,
+160
+],
+"ui/buttons/blue_normal": [
+320,
+112
+],
+"ui/buttons/blue_pressed": [
+320,
+112
+],
+"ui/buttons/gold_normal": [
+320,
+112
+],
+"ui/buttons/gold_pressed": [
+320,
+112
+],
+"ui/buttons/green_normal": [
+320,
+112
+],
+"ui/buttons/green_pressed": [
+320,
+112
+],
+"ui/buttons/grey_disabled_normal": [
+320,
+112
+],
+"ui/buttons/grey_disabled_pressed": [
+320,
+112
+],
+"ui/buttons/orange_normal": [
+320,
+112
+],
+"ui/buttons/orange_pressed": [
+320,
+112
+],
+"ui/buttons/red_normal": [
+320,
+112
+],
+"ui/buttons/red_pressed": [
+320,
+112
+],
+"ui/card_tall": [
+300,
+457
+],
+"ui/card_wide": [
+480,
+193
+],
+"ui/close": [
+96,
+96
+],
+"ui/close_badge": [
+94,
+96
+],
+"ui/coin": [
+94,
+96
+],
+"ui/drive_left": [
+160,
+130
+],
+"ui/drive_right": [
+160,
+130
+],
+"ui/fire_button": [
+160,
+160
+],
+"ui/fire_button_ring": [
+160,
+160
+],
+"ui/fire_ring_frame": [
+160,
+160
+],
+"ui/health_bar": [
+320,
+44
+],
+"ui/health_fill": [
+302,
+26
+],
+"ui/health_fill_red": [
+302,
+26
+],
+"ui/level_badge": [
+96,
+96
+],
+"ui/map_node_boss": [
+104,
+104
+],
+"ui/map_node_cleared": [
+104,
+104
+],
+"ui/map_node_current": [
+104,
+104
+],
+"ui/map_node_locked": [
+104,
+104
+],
+"ui/padlock": [
+82,
+95
+],
+"ui/panel_title_band": [
+520,
+445
+],
+"ui/panel_title_band_gold": [
+520,
+445
+],
+"ui/panel_title_band_green": [
+520,
+445
+],
+"ui/panel_title_band_orange": [
+520,
+445
+],
+"ui/panel_title_band_red": [
+520,
+445
+],
+"ui/pause": [
+96,
+96
+],
+"ui/pause_badge": [
+94,
+96
+],
+"ui/round_icon_button": [
+96,
+96
+],
+"ui/skull_boss_badge": [
+96,
+90
+],
+"ui/sound_off": [
+96,
+96
+],
+"ui/sound_off_badge": [
+96,
+94
+],
+"ui/sound_on": [
+96,
+96
+],
+"ui/sound_on_badge": [
+96,
+96
+],
+"ui/star_empty": [
+94,
+96
+],
+"ui/star_filled": [
+96,
+94
+],
+"ui/xp_bar": [
+320,
+36
+],
+"ui/xp_fill": [
+302,
+18
+],
+"world/dirt_fill": [
+256,
+244
+],
+"world/far_hills_day": [
+1382,
+52
+],
+"world/far_hills_night": [
+1382,
+53
+],
+"world/grass_edge": [
+1366,
+71
+],
+"world/near_hills_day": [
+1382,
+76
+],
+"world/near_hills_night": [
+1382,
+78
+],
+"world/pebble_flat": [
+80,
+54
+],
+"world/pebble_large": [
+85,
+57
+],
+"world/pebble_medium": [
+80,
+54
+],
+"world/pebble_small": [
+80,
+55
+],
+"world/pebble_tiny": [
+80,
+70
+],
+"world/sky_day": [
+1280,
+720
+],
+"world/sky_night": [
+1280,
+720
+]
+}

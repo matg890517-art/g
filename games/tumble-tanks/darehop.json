@@ -1,0 +1,12 @@
+{
+  "title": "Tumble Tanks",
+  "short_description": "Drive over bumpy hills, aim with the slope and blast enemy tanks. Pick an upgrade every level-up!",
+  "category": "action",
+  "more_categories": ["arcade", "casual"],
+  "tags": ["tanks", "physics", "shooting", "hills", "upgrades", "boss", "driving", "2d"],
+  "orientation": "both",
+  "devices": ["desktop", "mobile", "tablet"],
+  "languages": ["en"],
+  "age_rating": "everyone",
+  "sdk_version": "1.0"
+}

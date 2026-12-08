@@ -1,0 +1,610 @@
+/**
+ * One level of Tumble Tanks as a pure simulation (no Phaser): physics, rules, enemies, XP and cards.
+ * The Battle scene draws it and feeds input; `npm test` runs it headless with the autoplay bot.
+ *
+ * States: pick (choosing a card, sim paused) → play → down (destroyed, revive popup) → play … → won / lost.
+ */
+import { Box, Circle, Vec2, type Body } from "planck";
+import { CAT, PhysicsWorld, STEP, type Tag } from "../shared/physics/world";
+import { createTerrain, createWall, type Terrain } from "../shared/physics/terrain";
+import { Rng } from "../shared/rng";
+import { offerCards, takeCard, xpForLevel, type CardDef, type Stacks } from "../shared/cards/offer";
+import { ABILITIES, type AbilityCtx } from "../data/abilities";
+import { BOOSTERS, ENEMIES, PLAYER_TANKS, type EnemyDef, type EnemyKind, type PlayerTankId } from "../data/tanks";
+import { groundPoints, WAKE_DIST, type LevelDef } from "../data/levels";
+import { applyAbilities } from "./stats";
+import { Tank, type Team } from "./tank";
+
+export const GRAVITY = 10;
+const BASE_Y = 20;
+const START_SHIELD = 2;
+const REVIVE_SHIELD = 2.5;
+const CRATE_CHANCE = 0.2;
+const CRATE_HEAL = 20;
+const SHELL_LIFE = 4;
+const MINE_ARM = 0.6;
+const MINE_TRIGGER = 0.5; // m from a wheel's rim
+const MINE_RADIUS = 2.6; // blast reach (m)
+const MINE_DMG = 18;
+
+export type BattleState = "pick" | "play" | "down" | "won" | "lost";
+
+export interface BattleInput {
+  /** -1 left, 0 none, 1 right. */
+  move: number;
+  /** Fire held (fires whenever the reload is full). */
+  fire: boolean;
+  /** Booster pressed (edge; the battle clears it). */
+  booster: boolean;
+}
+
+export type BattleEvent =
+  | { t: "shot"; x: number; y: number; dx: number; dy: number; team: Team; big: boolean }
+  | { t: "hit"; x: number; y: number; dmg: number; team: Team }
+  | { t: "blocked"; x: number; y: number }
+  | { t: "boom"; x: number; y: number; size: number }
+  | { t: "kill"; kind: EnemyKind; x: number; y: number; boss: boolean }
+  | { t: "levelup"; runLevel: number }
+  | { t: "pick"; id: string }
+  | { t: "crate"; x: number; y: number }
+  | { t: "booster"; id: string }
+  | { t: "flip"; team: Team }
+  | { t: "down" }
+  | { t: "revive" }
+  | { t: "summon" }
+  | { t: "mine"; x: number; y: number }
+  | { t: "won"; stars: number }
+  | { t: "lost" };
+
+export interface Shell {
+  body: Body;
+  team: Team;
+  dmg: number;
+  r: number;
+  age: number;
+  dead: boolean;
+  big: boolean;
+}
+
+export interface Enemy {
+  def: EnemyDef;
+  tank: Tank;
+  awake: boolean;
+  /** AI: seconds until the next shot decision. */
+  volleys: number;
+  wiggle: number;
+  summoned: boolean;
+}
+
+export interface Debris {
+  body: Body;
+  age: number;
+  color: number;
+  w: number;
+  h: number;
+}
+
+export interface Mine {
+  x: number;
+  y: number;
+  /** Slope angle at the mine (radians). */
+  angle: number;
+  live: boolean;
+}
+
+export interface Crate {
+  body: Body;
+  taken: boolean;
+}
+
+export interface BattleOptions {
+  level: LevelDef;
+  tank: PlayerTankId;
+  seed: number;
+  /** Player takes no damage (?god). */
+  god?: boolean;
+  /** Ability forced into the first offer (?pick=id). */
+  pick?: string | null;
+}
+
+export class Battle {
+  readonly pw = new PhysicsWorld(GRAVITY);
+  readonly rng: Rng;
+  readonly level: LevelDef;
+  readonly terrain: Terrain;
+  readonly player: Tank;
+  readonly enemies: Enemy[] = [];
+  readonly shells: Shell[] = [];
+  readonly debris: Debris[] = [];
+  readonly crates: Crate[] = [];
+  readonly mines: Mine[] = [];
+  readonly events: BattleEvent[] = [];
+  readonly input: BattleInput = { move: 0, fire: false, booster: false };
+  readonly boosterId: "repair" | "shield";
+  readonly boosterCooldown: number;
+  readonly god: boolean;
+  readonly tankId: PlayerTankId;
+
+  state: BattleState = "pick";
+  /** Abilities taken this run. */
+  stacks: Stacks = {};
+  /** Picks in the order taken (for analytics and the HUD). */
+  taken: string[] = [];
+  offer: CardDef<AbilityCtx>[] | null = null;
+  runLevel = 1;
+  xp = 0;
+  pendingPicks = 1;
+  boosterLeft = 0;
+  revivesUsed = 0;
+  kills = 0;
+  /** Seconds of play (not counting picks and popups). */
+  time = 0;
+  stars = 0;
+  private wonTimer = -1;
+  private forcePick: string | null;
+  private basePlayerSpec;
+
+  constructor(opt: BattleOptions) {
+    this.level = opt.level;
+    this.rng = new Rng(opt.seed);
+    this.god = !!opt.god;
+    this.forcePick = opt.pick ?? null;
+    const def = PLAYER_TANKS.find((t) => t.id === opt.tank) ?? PLAYER_TANKS[0];
+    this.tankId = def.id;
+    this.basePlayerSpec = def.spec;
+    this.boosterId = def.booster;
+    this.boosterCooldown = BOOSTERS[def.booster].cooldown;
+
+    this.terrain = createTerrain(this.pw, groundPoints(opt.level), { baseY: BASE_Y, smooth: 4, tag: { tag: "ground" } });
+    createWall(this.pw, -1, -40, BASE_Y + 10);
+    createWall(this.pw, opt.level.length + 1, -40, BASE_Y + 10);
+
+    const px = 6;
+    this.player = new Tank(this.pw, applyAbilities(def.spec, {}), 1, "player", px, this.terrain.yAt(px), null);
+    this.player.shield = START_SHIELD;
+
+    for (const le of opt.level.enemies) this.addEnemy(le.kind, le.x, le.hp ?? 1, le.dmg ?? 1);
+    for (const mx of opt.level.mines ?? []) this.mines.push({ x: mx, y: this.terrain.yAt(mx), angle: this.terrain.slopeAt(mx), live: true });
+
+    this.pw.onContact<Shell, Tank>("shell", "tank", (e) => this.onShellTank(e.a.ref!, e.b.ref!, e.point));
+    this.pw.onContact<Shell>("shell", "ground", (e) => this.onShellGround(e.a.ref!, e.point));
+    this.pw.onContact<Shell>("shell", "wall", (e) => this.onShellGround(e.a.ref!, e.point));
+
+    this.makeOffer();
+  }
+
+  // ───────────────────────────── setup helpers
+
+  private addEnemy(kind: EnemyKind, x: number, hpMul: number, dmgMul: number): Enemy {
+    const def = ENEMIES[kind];
+    const lv = this.level;
+    const spec = { ...def.spec, hp: Math.round(def.spec.hp * lv.hpMul * hpMul), dmg: def.spec.dmg * lv.dmgMul * dmgMul, bodyGravity: 1 };
+    const en: Enemy = { def, tank: null as unknown as Tank, awake: false, volleys: 0, wiggle: this.rng.range(0, 6), summoned: false };
+    en.tank = new Tank(this.pw, spec, -1, "enemy", x, this.terrain.yAt(x), en);
+    en.tank.reloadLeft = this.rng.range(0.7, 1.4);
+    this.enemies.push(en);
+    return en;
+  }
+
+  get boss(): Enemy | null {
+    return this.enemies.find((e) => e.def.boss && e.tank.alive) ?? null;
+  }
+  get enemiesLeft(): number {
+    return this.enemies.filter((e) => e.tank.alive).length;
+  }
+  get xpNeed(): number {
+    return xpForLevel(this.runLevel);
+  }
+  get boosterName(): string {
+    return BOOSTERS[this.boosterId].name;
+  }
+
+  // ───────────────────────────── cards
+
+  private makeOffer(): void {
+    const ctx: AbilityCtx = { hpRatio: this.player.hp / this.player.maxHp };
+    this.offer = offerCards(ABILITIES, this.stacks, this.rng, ctx, 3, this.forcePick);
+    this.forcePick = null;
+    if (!this.offer.length) {
+      this.offer = null;
+      this.pendingPicks = 0;
+      this.state = "play";
+      return;
+    }
+    this.state = "pick";
+  }
+
+  /** Takes card `i` of the current offer. */
+  choose(i: number): void {
+    if (this.state !== "pick" || !this.offer) return;
+    const card = this.offer[Math.max(0, Math.min(this.offer.length - 1, i))];
+    this.applyCard(card.id);
+    this.offer = null;
+    this.pendingPicks--;
+    if (this.pendingPicks > 0) this.makeOffer();
+    else this.state = "play";
+  }
+
+  /** Gives an ability directly (console helper pick(name)). */
+  applyCard(id: string): void {
+    takeCard(this.stacks, id);
+    this.taken.push(id);
+    if (id === "patchup") this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.5);
+    this.player.setStats(applyAbilities(this.basePlayerSpec, this.stacks));
+    this.events.push({ t: "pick", id });
+  }
+
+  // ───────────────────────────── main step
+
+  /** Runs one fixed step (1/60 s) when in play. Returns false if paused by state. */
+  step(): boolean {
+    if (this.state === "pick" || this.state === "down" || this.state === "lost") return false;
+    if (this.state === "won") {
+      // let the debris settle a moment; nothing else runs
+      this.pw.step((dt) => this.ageDebris(dt));
+      return true;
+    }
+    this.pw.step((dt) => this.tick(dt));
+    if (this.wonTimer >= 0) {
+      this.wonTimer -= STEP;
+      if (this.wonTimer < 0) this.finishWin();
+    }
+    return true;
+  }
+
+  private tick(dt: number): void {
+    this.time += dt;
+    const p = this.player;
+    // player
+    p.drive(this.input.move);
+    p.reloadLeft = Math.max(0, p.reloadLeft - dt);
+    p.shield = Math.max(0, p.shield - dt);
+    p.hitFlash = Math.max(0, p.hitFlash - dt);
+    if (this.input.fire && p.reloadLeft <= 0) this.fire(p, false);
+    this.boosterLeft = Math.max(0, this.boosterLeft - dt);
+    if (this.input.booster) {
+      this.input.booster = false;
+      this.useBooster();
+    }
+    if (p.updateFlip(dt, GRAVITY)) this.events.push({ t: "flip", team: "player" });
+
+    // enemies
+    for (const en of this.enemies) if (en.tank.alive) this.think(en, dt);
+
+    // shells
+    for (const s of this.shells) {
+      s.age += dt;
+      const pos = s.body.getPosition();
+      if (s.age > SHELL_LIFE || pos.y > BASE_Y + 30) s.dead = true;
+    }
+    this.sweepShells();
+
+    // crates
+    for (const c of this.crates) {
+      if (c.taken) continue;
+      const cp = c.body.getPosition();
+      if (Math.hypot(cp.x - p.x, cp.y - p.y) < 2.0) {
+        c.taken = true;
+        p.hp = Math.min(p.maxHp, p.hp + CRATE_HEAL);
+        this.events.push({ t: "crate", x: cp.x, y: cp.y });
+        this.pw.remove(c.body);
+      }
+    }
+    this.ageDebris(dt);
+    if (this.time > MINE_ARM) this.checkMines();
+
+    // XP picks wait until play is calm (state change happens between steps)
+    if (this.pendingPicks > 0 && this.state === "play" && this.wonTimer < 0) this.makeOffer();
+  }
+
+  // ───────────────────────────── mines
+
+  private checkMines(): void {
+    for (const m of this.mines) {
+      if (!m.live) continue;
+      const tanks = [this.player, ...this.enemies.filter((e) => e.tank.alive).map((e) => e.tank)];
+      const hit = tanks.some((t) => t.alive && t.wheels.some((w) => Math.hypot(w.getPosition().x - m.x, w.getPosition().y - m.y) < t.spec.wheelR + MINE_TRIGGER));
+      if (hit) this.blowMine(m);
+    }
+  }
+
+  /** Sets a mine off: hurts and throws every tank within MINE_RADIUS (shields stop the damage, not the push). */
+  blowMine(m: Mine): void {
+    if (!m.live) return;
+    m.live = false;
+    this.events.push({ t: "mine", x: m.x, y: m.y });
+    this.events.push({ t: "boom", x: m.x, y: m.y - 0.3, size: 0.75 });
+    const tanks = [this.player, ...this.enemies.filter((e) => e.tank.alive).map((e) => e.tank)];
+    for (const t of tanks) {
+      if (!t.alive) continue;
+      const c = t.hull.getWorldCenter();
+      const d = Math.hypot(c.x - m.x, c.y - m.y);
+      if (d > MINE_RADIUS) continue;
+      const k = 1 - d / MINE_RADIUS;
+      const side = Math.sign(c.x - m.x) || 1;
+      t.hull.applyLinearImpulse(new Vec2(side * t.mass * 2.2 * k, -t.mass * 7.5 * k), new Vec2(c.x - side * 0.6, c.y), true);
+      const blocked = t.shield > 0 || (t === this.player && this.god);
+      if (blocked) this.events.push({ t: "blocked", x: c.x, y: c.y });
+      else if (this.state === "play") this.damage(t, MINE_DMG * (0.5 + 0.5 * k), c.x, c.y);
+    }
+  }
+
+  private ageDebris(dt: number): void {
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i];
+      d.age += dt;
+      if (d.age > 2.6) {
+        this.pw.remove(d.body);
+        this.debris.splice(i, 1);
+      }
+    }
+  }
+
+  // ───────────────────────────── shooting
+
+  fire(t: Tank, big: boolean, lobSpread = false): void {
+    const s = t.spec;
+    const n = s.shots;
+    const spread = (s.spreadDeg * Math.PI) / 180;
+    const piv = t.pivot();
+    for (let k = 0; k < n; k++) {
+      const off = n === 1 ? 0 : (k - (n - 1) / 2) * spread * (lobSpread ? 1.6 : 1);
+      const d = t.barrelDir(off);
+      const mx = piv.x + d.x * t.barrelLen;
+      const my = piv.y + d.y * t.barrelLen;
+      const r = s.shellR * (big ? 1.6 : 1);
+      const body = this.pw.world.createBody({ type: "dynamic", position: new Vec2(mx, my), bullet: true, gravityScale: s.shellGravity });
+      const shell: Shell = { body, team: t.team, dmg: s.dmg * (big ? 2 : 1), r, age: 0, dead: false, big: big || r > 0.24 };
+      body.setUserData({ tag: "shell", ref: shell, color: t.team === "player" ? 0xffd34d : 0xff7a3d, line: 0x332200 } as Tag);
+      const isP = t.team === "player";
+      body.createFixture({
+        shape: new Circle(r),
+        density: 2,
+        filterCategoryBits: isP ? CAT.PLAYER_SHOT : CAT.ENEMY_SHOT,
+        filterMaskBits: CAT.GROUND | CAT.WALL | (isP ? CAT.ENEMY : CAT.PLAYER),
+      });
+      const hv = t.hull.getLinearVelocity();
+      body.setLinearVelocity(new Vec2(d.x * s.shellSpeed + hv.x * 0.3, d.y * s.shellSpeed + hv.y * 0.3));
+      this.shells.push(shell);
+    }
+    const d0 = t.barrelDir();
+    t.hull.applyLinearImpulse(new Vec2(-d0.x * s.recoil, -d0.y * s.recoil), new Vec2(piv.x, piv.y), true);
+    t.reloadLeft = s.reload;
+    this.events.push({ t: "shot", x: piv.x + d0.x * t.barrelLen, y: piv.y + d0.y * t.barrelLen, dx: d0.x, dy: d0.y, team: t.team, big });
+  }
+
+  private onShellTank(shell: Shell, tank: Tank, point: { x: number; y: number } | null): void {
+    if (shell.dead || !tank.alive || tank.team === shell.team) return;
+    shell.dead = true;
+    const pos = point ?? shell.body.getPosition();
+    if (tank.shield > 0 || (tank === this.player && this.god)) {
+      this.events.push({ t: "blocked", x: pos.x, y: pos.y });
+      return;
+    }
+    const v = shell.body.getLinearVelocity();
+    const sp = Math.hypot(v.x, v.y) || 1;
+    tank.hull.applyLinearImpulse(new Vec2((v.x / sp) * 2.5, (v.y / sp) * 2.5 - 1), new Vec2(pos.x, pos.y), true);
+    this.damage(tank, shell.dmg, pos.x, pos.y);
+  }
+
+  private onShellGround(shell: Shell, point: { x: number; y: number } | null): void {
+    if (shell.dead) return;
+    shell.dead = true;
+    const pos = point ?? shell.body.getPosition();
+    this.events.push({ t: "boom", x: pos.x, y: pos.y, size: shell.r });
+  }
+
+  private sweepShells(): void {
+    for (let i = this.shells.length - 1; i >= 0; i--) {
+      if (this.shells[i].dead) {
+        this.pw.remove(this.shells[i].body);
+        this.shells.splice(i, 1);
+      }
+    }
+  }
+
+  damage(tank: Tank, dmg: number, x: number, y: number): void {
+    if (!tank.alive) return;
+    tank.hp -= dmg;
+    tank.hitFlash = 0.12;
+    this.events.push({ t: "hit", x, y, dmg: Math.round(dmg), team: tank.team });
+    if (tank.ref) {
+      const en = tank.ref as Enemy;
+      en.awake = true;
+    }
+    if (tank.hp <= 0) {
+      tank.hp = 0;
+      if (tank === this.player) this.playerDown();
+      else this.killEnemy(tank.ref as Enemy);
+    }
+  }
+
+  // ───────────────────────────── enemies
+
+  private think(en: Enemy, dt: number): void {
+    const t = en.tank;
+    const p = this.player;
+    t.reloadLeft = Math.max(0, t.reloadLeft - dt);
+    t.hitFlash = Math.max(0, t.hitFlash - dt);
+    t.updateFlip(dt, GRAVITY);
+    const dx = p.x - t.x;
+    const dist = Math.abs(dx);
+    if (!en.awake) {
+      if (dist < WAKE_DIST) en.awake = true;
+      t.drive(0);
+      return;
+    }
+    if (this.state !== "play") {
+      t.drive(0);
+      return;
+    }
+    // keep inside the range band; the enemy faces left, so "toward the player" is usually -1
+    en.wiggle += dt;
+    let move = 0;
+    if (dist > en.def.rangeMax) move = Math.sign(dx);
+    else if (dist < en.def.rangeMin) move = -Math.sign(dx);
+    else move = Math.sin(en.wiggle * 0.9) > 0.6 ? Math.sign(dx) * 0.5 : 0;
+    if (t.x > this.level.length - 2 && move > 0) move = 0;
+    t.drive(move);
+
+    // boss: Magma King calls two Dashers once at half health
+    if (en.def.kind === "boss_magma" && !en.summoned && t.hp < t.maxHp * 0.5) {
+      en.summoned = true;
+      this.addEnemy("dasher", Math.min(this.level.length - 4, t.x + 10), 1, 1).awake = true;
+      this.addEnemy("dasher", Math.min(this.level.length - 3, t.x + 14), 1, 1).awake = true;
+      this.events.push({ t: "summon" });
+    }
+
+    // aim + fire
+    const inFront = Math.sign(dx) === t.dir;
+    if (t.reloadLeft > 0 || !inFront || dist > en.def.rangeMax + 12 || p.hp <= 0) return;
+    const lob = !!en.def.lob || (en.def.kind === "boss_magma" && en.volleys % 2 === 1);
+    const piv = t.pivot();
+    const X = Math.abs(p.x - piv.x);
+    const Y = piv.y - (p.y - 0.2); // up is positive
+    const v = t.spec.shellSpeed;
+    const g = GRAVITY * t.spec.shellGravity;
+    const disc = v ** 4 - g * (g * X * X + 2 * Y * v * v);
+    let theta: number;
+    if (disc < 0) theta = Math.PI / 4;
+    else theta = Math.atan((v * v + (lob ? 1 : -1) * Math.sqrt(disc)) / (g * X));
+    const errDeg = en.def.boss ? 2.5 : 4;
+    theta += (this.rng.range(-errDeg, errDeg) * Math.PI) / 180;
+    const base = t.hullElevation() + (t.spec.elevationDeg * Math.PI) / 180;
+    const cone = (t.spec.aimConeDeg * Math.PI) / 180;
+    t.aim = Math.max(-cone, Math.min(cone, theta - base));
+    // only fire when the clamped aim is close enough to useful
+    if (Math.abs(theta - base - t.aim) > 0.35 && !en.def.boss) {
+      t.reloadLeft = 0.4;
+      return;
+    }
+    const big = en.def.kind === "boss_tusk" && en.volleys % 3 === 2;
+    this.fire(t, big, lob);
+    en.volleys++;
+    t.reloadLeft = t.spec.reload * this.rng.range(0.9, 1.25);
+  }
+
+  private killEnemy(en: Enemy): void {
+    const t = en.tank;
+    const x = t.x;
+    const y = t.y;
+    this.kills++;
+    this.events.push({ t: "kill", kind: en.def.kind, x, y, boss: !!en.def.boss });
+    this.events.push({ t: "boom", x, y, size: en.def.boss ? 1.4 : 0.7 });
+    this.spawnDebris(t);
+    t.destroy();
+    if (!en.def.boss && this.rng.chance(CRATE_CHANCE)) this.spawnCrate(x, y - 0.5);
+    this.gainXp(en.def.xp);
+    if (this.enemiesLeft === 0) this.wonTimer = 1.2;
+  }
+
+  private gainXp(n: number): void {
+    this.xp += n;
+    while (this.xp >= this.xpNeed) {
+      this.xp -= this.xpNeed;
+      this.runLevel++;
+      this.pendingPicks++;
+      this.events.push({ t: "levelup", runLevel: this.runLevel });
+    }
+  }
+
+  private spawnDebris(t: Tank): void {
+    const s = t.spec;
+    const pieces = s.w > 4 ? 12 : 8;
+    for (let i = 0; i < pieces; i++) {
+      const w = this.rng.range(0.25, 0.7) * (s.w / 3);
+      const h = this.rng.range(0.2, 0.45) * (s.w / 3);
+      const body = this.pw.world.createBody({
+        type: "dynamic",
+        position: new Vec2(t.x + this.rng.range(-s.w / 3, s.w / 3), t.y + this.rng.range(-0.4, 0.2)),
+        angle: this.rng.range(0, 6.28),
+      });
+      const color = i % 3 === 0 ? s.trim : s.color;
+      body.setUserData({ tag: "debris", color, line: s.trim } as Tag);
+      body.createFixture({ shape: new Box(w / 2, h / 2), density: 1, friction: 0.6, filterCategoryBits: CAT.DEBRIS, filterMaskBits: CAT.GROUND });
+      body.setLinearVelocity(new Vec2(this.rng.range(-6, 6), this.rng.range(-9, -4)));
+      body.setAngularVelocity(this.rng.range(-10, 10));
+      this.debris.push({ body, age: 0, color, w, h });
+    }
+  }
+
+  private spawnCrate(x: number, y: number): void {
+    const body = this.pw.world.createBody({ type: "dynamic", position: new Vec2(x, y) });
+    body.setUserData({ tag: "crate", color: 0xe8c068, line: 0x6a4a10 } as Tag);
+    body.createFixture({ shape: new Box(0.4, 0.4), density: 1, friction: 0.8, filterCategoryBits: CAT.PICKUP, filterMaskBits: CAT.GROUND | CAT.WALL });
+    body.setLinearVelocity(new Vec2(0, -5));
+    this.crates.push({ body, taken: false });
+  }
+
+  // ───────────────────────────── player
+
+  useBooster(): boolean {
+    if (this.boosterLeft > 0 || this.state !== "play") return false;
+    const p = this.player;
+    if (this.boosterId === "repair") p.hp = Math.min(p.maxHp, p.hp + 35);
+    else p.shield = Math.max(p.shield, 4);
+    this.boosterLeft = this.boosterCooldown;
+    this.events.push({ t: "booster", id: this.boosterId });
+    return true;
+  }
+
+  private playerDown(): void {
+    this.state = "down";
+    this.input.move = 0;
+    this.input.fire = false;
+    this.events.push({ t: "down" });
+    this.events.push({ t: "boom", x: this.player.x, y: this.player.y, size: 0.8 });
+  }
+
+  /** Repairs the player and continues (the caller handles the price). */
+  revive(): void {
+    if (this.state !== "down") return;
+    const p = this.player;
+    this.revivesUsed++;
+    p.hp = Math.round(p.maxHp * 0.6);
+    p.shield = REVIVE_SHIELD;
+    const x = Math.max(3, p.x - 1);
+    p.resetAt(x, this.terrain.yAt(x));
+    // shells in the air would hit the repaired tank at once: clear them
+    for (const s of this.shells) s.dead = true;
+    this.sweepShells();
+    this.state = "play";
+    this.events.push({ t: "revive" });
+  }
+
+  giveUp(): void {
+    if (this.state !== "down" && this.state !== "play") return;
+    this.state = "lost";
+    this.events.push({ t: "lost" });
+  }
+
+  private finishWin(): void {
+    if (this.state === "won") return;
+    const p = this.player;
+    this.stars = 1 + (this.revivesUsed === 0 ? 1 : 0) + (p.hp / p.maxHp >= 0.5 ? 1 : 0);
+    this.state = "won";
+    this.offer = null;
+    this.pendingPicks = 0;
+    this.events.push({ t: "won", stars: this.stars });
+  }
+
+  // ───────────────────────────── test helpers (console, tests)
+
+  /** Destroys every enemy now (console win()). */
+  killAll(): void {
+    for (const en of this.enemies) if (en.tank.alive) this.killEnemy(en);
+  }
+  /** Player destroyed now (console lose()). */
+  killPlayer(): void {
+    if (this.state === "play") this.damage(this.player, 1e9, this.player.x, this.player.y);
+  }
+  spawn(kind: EnemyKind): void {
+    const x = Math.min(this.level.length - 4, this.player.x + 18);
+    this.addEnemy(kind, x, 1, 1).awake = true;
+  }
+
+  /** Removes everything from the physics world. */
+  dispose(): void {
+    this.pw.clear();
+  }
+}

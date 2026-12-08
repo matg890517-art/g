@@ -1,0 +1,132 @@
+# Tumble Tanks (DareHop) — v0.3.0
+
+2D side-view tank brawler on bumpy hills: drive, let the slope aim your cannon, blast enemy tanks, pick 1 of 3 upgrades at every level-up, beat a boss every 5th level.
+Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 4 + TypeScript + Vite, physics with Planck.js.
+
+- Requirements: [Hills of Steel — play study and requirements](https://claude.ai/artifact/L8pYjU2gDRiQyw9sfyV2NA), week-1 cut (10 levels, 2 tanks, 8 abilities)
+- Choices made without the doc: [CHOICES.md](CHOICES.md)
+- Coin packages for the developer console: [COIN_PACKS.md](COIN_PACKS.md)
+- Art prompts for ChatGPT: [docs/CHATGPT_PROMPTS.md](docs/CHATGPT_PROMPTS.md)
+- Status: project doc `claude/hills-of-steel-status.md`
+
+v0.3.0 adds what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
+
+## Art
+
+- Source: `tumble_tanks_production_assets` (ChatGPT kit, 7 Dec 2026). Not shipped as is: `tools/prep_assets.py <kit folder>` writes the runtime images to `public/assets/` (resized to their drawn size, 135 images; the two skies as JPEG) and the store cover to `store/cover.jpg`.
+- Fixes made by the script (from the review): Lobber barrel stray line removed; Thick Armor badge recoloured gold (the kit's was the same shield as Force Shield); popup title bands made in green / red / orange / gold from the blue one; red health fills for the boss and enemy bars.
+- Drawn in code on top of the art: the ground is baked per level from the dirt texture + grass strip + pebbles; the tank track band; reload and cooldown rings; sparks. Buttons, panels and cards are stretched from the kit images with 9-slices (works in Canvas and WebGL).
+- Tank parts come in mixed scales in the kit; each part is sized from the tank's physics in `src/art/tankRig.ts` (`TANK_ART`).
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev           # http://localhost:5173  (also on your LAN: the address Vite prints)
+pnpm test          # plays every level headless + rules and save tests
+pnpm build         # dist/ + release/tumble-tanks-<version>-darehop.zip and -test.zip
+pnpm check         # DareHop's 6 build checks on the release zip
+pnpm sim           # balance table: every level × 3 seeds (add god=0 for real damage)
+```
+
+`pnpm dev` serves DareHop's SDK from `tools/darehop/sdk.js`, so the SDK runs in its **debug mode** (saves in `localStorage` under `dh:debug:`, console lines `[DareHop debug]`). The DareHop build loads `/__darehop/sdk.js` (DareHop serves it); the Pages build (`pnpm build:pages`, test portal) ships it as `./__darehop/sdk.js`.
+
+## DareHop "New game" form
+
+**Card 1: Basics**
+
+| Field | Value |
+|---|---|
+| Title | `Tumble Tanks` |
+| Short description | `Drive over bumpy hills, aim with the slope and blast enemy tanks. Pick an upgrade every level-up!` (97 characters) |
+| Description | `Tumble Tanks is a physics tank brawler on rolling hills. Your cannon points where your tank points, so every bump and slope is your aim. Drive, shoot, dodge the land mines, and watch tanks tip, flip and bounce. Every enemy you destroy fills your XP bar; each level-up lets you pick 1 of 3 upgrades for this level: Twin Shot, Big Shell, Hard Hitter, Quick Load, Thick Armor, Patch Up, Turbo or Featherweight. World 1, Green Ridge, has 10 levels with a boss on levels 5 and 10: Old Tusk and the Magma King. Earn stars and coins, unlock the heavy Bastion tank with its Force Shield, and repair your tank once for free in every level. More worlds and tanks are coming.` |
+| Controls | `Keyboard: ← → or A D to drive, Space to fire, B for your booster, 1 2 3 to pick an upgrade, P or Esc to pause, M for sound. Touch or mouse: arrow buttons bottom-left to drive, big red button to fire, green button for the booster, tap a card to pick it.` |
+| Main category | Action |
+| Tags | `tanks, physics, shooting, hills, upgrades, boss, driving, 2d` |
+| More categories | Arcade, Casual |
+
+**Card 2: How it plays**
+
+| Field | Value |
+|---|---|
+| Orientation | Both |
+| Devices | Desktop, Mobile, Tablet *(tick only what was checked on real devices; v0.1.0 was checked in desktop Chrome at phone and desktop sizes, not on a real phone yet)* |
+| Languages in the game | en |
+
+**Card 3: Audience**
+
+| Field | Value |
+|---|---|
+| Age rating | Everyone (cartoon tanks break into pieces; no people, no blood) |
+| SDK version | 1.0 |
+
+**Cover:** upload `store/cover-square.jpg` (1024×1024, cropped from the kit's store cover). The form (checked 7 Dec 2026) takes PNG, JPEG or WebP, up to 2 MB, **square, 512 × 512 or more**. The 16:9 `cover.jpg` also sits at the zip root.
+
+The live form now offers 14 main categories (Action, Puzzle, Racing, Sports, Casual, Strategy, Arcade, 2 Player, Adventure, Shooting, Simulation, Board & Card, Word & Trivia, Clicker & Idle) and many more "More categories" chips (e.g. Physics, Shooting, Touch Friendly). The values above still fit; Physics and Shooting are good extra chips if wanted (up to 6).
+
+The same values are in `darehop.json` (used by `pnpm check`).
+
+### Upload
+
+1. Developer console → **New game** → fill the form above → **Save and upload a build**.
+2. Upload `release/tumble-tanks-<version>-darehop.zip` (index.html at the zip root, about 4.6 MB unpacked, 143 files).
+3. Wait for the 6 automatic checks (all pass locally: `pnpm check`), open the **preview**, play a level, send to review.
+4. Coins: ask ops for `economy.balance.read` + `economy.exchange`, then enter the packages from [COIN_PACKS.md](COIN_PACKS.md) in the **Coins** tab. Without the grants the game keeps coins in its own save and hides "Get Coins".
+
+## Testing levels and rounds
+
+Run locally with `pnpm install` then `pnpm dev` (or `pnpm dev tumble-tanks` from the repo root), open **http://localhost:5173**. The same switches work on the playable test link (`release/tumble-tanks-<version>-test.zip`, unzip and serve, or any static host). On DareHop for real players they are ignored.
+
+| Switch | Does | Try |
+|---|---|---|
+| `?unlock` | every level and both tanks open; the save is not changed | http://localhost:5173/?unlock |
+| `?level=N` | start straight in level N (1–10) | http://localhost:5173/?level=5 |
+| `?autoplay` | the bot plays: picks card 1, drives, aims, fires; after a win it starts the next level, after a loss it retries | http://localhost:5173/?level=1&autoplay |
+| `?speed=N` | game time N× faster (1–8) | http://localhost:5173/?level=6&autoplay&speed=4 |
+| `?seed=N` | same card offers, enemy aim and crate drops every time | http://localhost:5173/?level=3&seed=42 |
+| `?bg=flat` | sky only, no parallax hills behind (slow computers, clean screenshots) | http://localhost:5173/?level=2&bg=flat |
+| `?god` | your tank takes no damage | http://localhost:5173/?level=10&god |
+| `?pick=<id>` | that ability is the first card (`multishot bigshell hardhitter quickload thickarmor patchup turbo featherweight`) | http://localhost:5173/?level=1&pick=multishot |
+| `?debug` | draws the physics shapes on top | http://localhost:5173/?level=1&debug |
+
+Combine them: http://localhost:5173/?unlock&level=10&autoplay&god&speed=4 watches the last boss fall.
+While `?unlock`, `?level`, `?autoplay`, `?god`, `?pick` or `?seed` is on, nothing is saved and a yellow **TEST** tag shows.
+
+**Console** (browser dev tools, not on DareHop's live site):
+
+```js
+__tanks.state()            // level, state, health, XP, abilities, enemies left, seed, coins
+__tanks.goto(7)            // start level 7 (same as __tanks.level(7))
+__tanks.win()              // destroy every enemy now
+__tanks.lose()             // wreck your tank and give up
+__tanks.pick("featherweight")  // take an ability now
+__tanks.spawn("brute")     // scout | dasher | brute | lobber | boss_tusk | boss_magma
+__tanks.setCoins(500)      // or __tanks.give(100)
+__tanks.unlockAll()        // open every level in the save
+__tanks.resetSave()        // delete the save and reload (also DareHop's debug saves)
+__tanks.app, __tanks.save  // the Phaser game and the save data
+```
+
+**Reset the save:** `__tanks.resetSave()`, or delete the `tumble-tanks:progress` / `dh:debug:tumble-tanks:progress` keys in Local Storage.
+
+**What `pnpm test` checks** (59 tests): every level 1–10 is finished by the bot with `god` on 3 seeds each inside 120 s of game time, both tanks beat the last boss, and the rules from the doc's test cases — opening card pick, driving both ways, firing and reload, hits and XP, level-up cards, abilities changing the tank, auto-right in under 3 s, booster cooldown, repair → wreck → give up, win and stars, boss levels and the Magma King's call for help, god mode, mines going off and throwing a tank, Big Shell's trade-off, mines in every normal level, same seed = same game, saves surviving a reload, coins and `coinsDelta` sent once, save conflicts merged, tank buying, free skip after 5 fails, read-only test sessions.
+**What it can't check:** whether it is fun, whether a level is too hard for a person (the bot doesn't dodge), touch feel on a real phone, sound. Those need a hand playtest — `pnpm sim god=0` gives a rough difficulty table.
+
+## Code map
+
+```
+src/core/       battle.ts (the rules, no Phaser) · tank.ts · bot.ts · stats.ts · store.ts + progress.ts (save, coins) · economy.ts · headless.ts
+src/data/       levels.ts · tanks.ts (player tanks, enemies, bosses, boosters) · abilities.ts
+src/shared/     physics/ (Planck world, terrain, plain-shape drawing) · cards/ (pick 1 of 3) · rng.ts   ← shared with Stickman Archero
+src/scenes/     Boot · Map · Garage · Battle (world) · Hud (controls, cards, popups)
+src/art/        art.ts (loading, 9-slices, icon map) · tankRig.ts (tank sprites from 4 parts + track)
+src/render/     world.ts (sky, parallax hills, baked ground) · painter.ts (sprites for tanks, shells, debris, crates, shields, bars; effects)
+src/ui/         kit.ts (buttons, icon buttons, panels, stars) · cards.ts (art card faces)
+src/platform/   platform.ts (DareHop SDK 1.0 + local fallback) · sdk.d.ts
+src/debug/      switches.ts · console.ts (__tanks)
+tools/          prep_assets.py (art kit → public/assets) · postbuild.mjs (DareHop fixes, cover, zips) · check-build.mjs (the 6 checks) · sim.ts
+```
+
+## DareHop SDK use
+
+`init` → `game.loading` 0.1 … 1 → saves with `storage.get/set("progress", …, { expectedRevision, coinsDelta })` → one round per level attempt (`game.start` / `game.end` with a score) → `gameplayStart/Stop` only while driving (not during cards, popups, pause) → `pause`/`resume` stop and restore play and sound → `settings.muted` wins over the game's own sound button → `player` sign-in change keeps the save where it is → analytics: `level_start`, `ability_pick`, `level_win`, `level_lose`, `level_skip`, `revive`, `tank_buy`, `coins_bought`. No ads, no outside requests, no outbound links.

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Tumble Tanks</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #8fd0f0; touch-action: none; -webkit-user-select: none; user-select: none; }
+      #game { position: fixed; inset: 0; }
+      #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 28px sans-serif; color: #1a2240; }
+    </style>
+    <script src="/__darehop/sdk.js"></script>
+  </head>
+  <body>
+    <div id="boot">Loading…</div>
+    <div id="game"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

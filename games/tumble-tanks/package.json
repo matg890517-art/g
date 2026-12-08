@@ -1,0 +1,42 @@
+{
+  "name": "tumble-tanks",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build && node tools/postbuild.mjs",
+    "test": "vitest run",
+    "check": "node tools/check-build.mjs",
+    "sim": "tsx tools/sim.ts",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "release": "pnpm run test && pnpm run build && pnpm run check"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "phaser": "^4.2.1",
+    "planck": "^1.5.1"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "darehop": {
+    "title": "Tumble Tanks",
+    "short": "Drive over bumpy hills, aim with the slope and blast enemy tanks. Pick an upgrade every level-up!",
+    "category": "Action",
+    "orientation": "both",
+    "cover": "store/cover.jpg",
+    "switches": [
+      "unlock",
+      "level",
+      "autoplay",
+      "speed",
+      "seed",
+      "bg"
+    ]
+  }
+}

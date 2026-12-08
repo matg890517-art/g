@@ -1,0 +1,39 @@
+# Choices Claude made (not fixed by the requirements doc)
+
+Requirements: "Hills of Steel — play study and requirements (DareHop)" https://claude.ai/artifact/L8pYjU2gDRiQyw9sfyV2NA, cut to the week-1 scope in `claude/15-games-session-starters.md` (10 levels, bosses 5 and 10, 2 tanks, 8 abilities, Planck.js). Owner: change any of these and tell session 3.
+
+| # | Choice | Why / alternative |
+|---|---|---|
+| 1 | Working name **Tumble Tanks** (doc said "Hill Tanks, owner renames") | Hooks on the flip-and-bounce feel. Rename = `darehop.json`, README, title strings. |
+| 2 | World 1 = **Green Ridge**, 10 levels, level 4 and 8 at night, level 10 boss at night | v1.1 adds worlds 2–3 (desert, snow) as rows in `src/data/levels.ts`. |
+| 3 | 8 abilities: Twin Shot, Big Shell, Hard Hitter, Quick Load, Thick Armor, Patch Up, Turbo, Featherweight (our names for multishot, big bullet, more damage, fast reload, more health, heal, more speed, low gravity) | The 4 the doc's test case checks are in. Patch Up is only offered when below 80% health. |
+| 4 | 2 player tanks: **Rookie** (Repair Kit +35 HP, every 14 s) and **Bastion** (Force Shield 4 s, every 16 s; 150 Coins) | Doc listed 4 tanks; shield tank picked as the second because it plays most differently. |
+| 5 | 4 enemy types: Scout, Dasher (close-range, fast), Brute (heavy), Lobber (high-arc mortar); bosses **Old Tusk** (3-shell spread, every 3rd volley a big shell) and **Magma King** (alternates direct and lobbed volleys, calls 2 Dashers at half health) | Doc: light / fast / heavy / mortar + bosses. |
+| 6 | Player barrel is fixed to the hull (+2.5°): the slope is the aim. Enemy barrels may turn ±18° (Lobber ±80°) to aim | Keeps the core idea for the player; enemies would be harmless otherwise. |
+| 7 | Run = one level: abilities, XP and run level reset every level; pick at level start and at each XP level-up (3, 5, 7 … XP) | As in the study ("Choose your ability" at every level start). |
+| 8 | Stars: 1 for the clear, +1 no repair used, +1 finish at ≥ 50% health | Doc's rule. |
+| 9 | Coins: 10 + 5 per star, boss ×2. Repair: first free each level, then 50, 100, 200 … Skip free after 5 fails in a row | Week rule ("help instead of ads"). No hints in this game (nothing to hint). |
+| 10 | Auto-right after 1.5 s when tipped past ~60° and nearly still; plus a soft stabiliser and an arcade brake | Without them motor torque flipped tanks endlessly and reversing felt slow (found by the autoplay tests). |
+| 11 | ~~No traps in v1.0~~ → land mines from v0.3.0 (see 29) | The study pack shows traps in every normal level of the original. |
+| 12 | Opens straight into level 1 for a new player (no title screen); later launches open the map | Keep from the study. Sound + pause buttons always on screen. |
+| 13 | DareHop pause (tab hidden / dialog) opens the pause popup and stops sound; DareHop resume closes that popup again | Matches "pause stops play and sound, resume restores". |
+| 14 | Any test switch (`?unlock ?level ?autoplay ?god ?pick ?seed`) makes the session read-only (no save writes); a "TEST" tag shows | "The save is not changed." `?speed`, `?bg=flat`, `?debug` alone keep saving. |
+| 15 | `?autoplay` also continues: after a win it starts the next level; after a loss it retries | So the owner can watch the whole world. |
+| 16 | Extra switches: `?god` (no damage), `?pick=<id>` (that card first), `?debug` (physics outlines) | From the doc (`?god`, `?pick`); `?debug` added. |
+| 17 | Round score sent to DareHop: kills × 10 + stars × 100 | Not verified by DareHop; for stats only. |
+| 18 | Sounds made with WebAudio at run time (no files); no music in v1.0 | Own sounds, small build. Music brief can follow like Ludo's. |
+| 19 | Orientation **Both**; portrait shows ~17 m of the level, landscape ~26 m | Rotating keeps the game state. |
+| 20 | Bot (`?autoplay`, `npm test`) closes to point-blank when it can't find a shot | A human aims better; the bot only has to prove every level can be finished. |
+| 21 | Art (v0.2.0): the kit's tank parts are resized per tank from the physics sizes (turret ≈ half the hull width, barrel = the physics barrel length); enemies use the right-facing art mirrored | The kit normalises turrets and barrels to 480 px, so they are not to one scale. Tune in `TANK_ART`. |
+| 22 | Thick Armor badge = the kit's blue shield recoloured gold | The kit's Thick Armor and Force Shield badges were the same picture. A new badge from ChatGPT can replace it. |
+| 23 | Popup title band colours: blue (pause, info), red (wrecked, failed), green (clear, garage owned), gold (coins), orange (leave) | The kit has one blue panel; the others are recoloured copies. |
+| 24 | Track band drawn in code (rounded, with link marks) instead of the kit's straight tread strip | A straight strip showed square corners behind the end wheels. |
+| 25 | Garage background = the kit's night sky dimmed + dirt floor | No garage background in the kit. |
+| 26 | Hit flash = a short warm brighten (was solid white) | Solid white on a boss read as a glitch. |
+| 27 | Lessons from the original (study pack, 7 Dec): our own design and numbers, nothing copied | Owner asked to learn from the original project. |
+| 28 | Camera shows ~31 m across in landscape (was 26), ~20 m in portrait (was 17); ground sits in the lower third | The original shows about 10 tank lengths across, so the next enemy is on screen before it fires. |
+| 29 | Traps = **land mines**: 1 in level 1, then 2–4 per normal level, none on boss levels. A tank (player or enemy) rolling onto one sets it off: up to 18 damage within 2.6 m and a big upward push; shields stop the damage, not the push | The original has traps in every normal level (29 in its world 1). Mines give the tumble moments the game is named for. Drawn in code (the kit has no mine). |
+| 30 | On-screen drive / fire / booster buttons show on desktop too (mouse works); level 1 shows key caps (← A, → D, SPACE, B) next to them for 14 s, plus one line: "the hill is your aim" | The original shows both on desktop; it teaches keys by place, not by a text line. |
+| 31 | Big Shell is a trade-off: +50% damage, 20% slower reload per stack (was +35% damage, no cost) | The original pairs bigger shells with a slower fire rate; choices feel like choices. |
+| 32 | Kills: 3 fireballs (boss 5) and 8 debris pieces (boss 12); "Boss defeated!" banner | The original's kills are big, busy explosions. |
+| 33 | Lighter late levels: 2: 5 enemies, 3: 5, 4: 6, 7: 7, 8: 8, 9: 8 (were 6, 6, 7, 8, 9, 10); Magma King 480 HP base, 11 damage (was 560, 12) | The original's world 1 has 4–8 enemies per level. With mines added, the no-dodge bot (2 repairs) now clears levels 1–8 always, 9 about half the time, 10 every time. |
