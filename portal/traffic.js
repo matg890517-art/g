@@ -53,6 +53,15 @@
     return rows;
   }
 
+  /** "yyyy-mm" of a Sheets timestamp: 2026-12-08 …, 12/8/2026 … (US) or 8.12.2026 … (dots: day first). */
+  function monthOf(ts) {
+    const t = String(ts || '').trim();
+    let x = t.match(/^(\d{4})-(\d{1,2})/); if (x) return `${x[1]}-${x[2].padStart(2, '0')}`;
+    x = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (x) return `${x[3]}-${x[1].padStart(2, '0')}`;
+    x = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (x) return `${x[3]}-${x[2].padStart(2, '0')}`;
+    return '';
+  }
+
   /** All visitors this month from the published Summary tab, or null when not configured or unreachable.
    *  Summary layout: A–D = month, game, bytes, loads (one row per month × game); F–G = month, visitors. */
   async function site() {
@@ -62,12 +71,29 @@
       const rows = parseCsv(await (await fetch(url, { cache: 'no-store' })).text());
       const m = month();
       const out = { month: m, bytes: 0, loads: 0, visitors: 0, games: {}, limitShare: 0 };
-      for (const r of rows.slice(1)) {
-        if (r[0] === m && r[1]) {
-          const bytes = Number(r[2]) || 0, loads = Number(r[3]) || 0;
-          out.bytes += bytes; out.loads += loads; out.games[r[1]] = { bytes, loads };
+      const head = (rows[0] || []).map((h) => h.trim().toLowerCase());
+      if (head[0] === 'month') {
+        // Summary tab: A–D month, game, bytes, loads; F–G month, visitors
+        for (const r of rows.slice(1)) {
+          if (r[0] === m && r[1]) {
+            const bytes = Number(r[2]) || 0, loads = Number(r[3]) || 0;
+            out.bytes += bytes; out.loads += loads; out.games[r[1]] = { bytes, loads };
+          }
+          if (r[5] === m) out.visitors = Number(r[6]) || 0;
         }
-        if (r[5] === m) out.visitors = Number(r[6]) || 0;
+      } else {
+        // Raw responses tab: Timestamp, game, bytes, load, visitor (added up here)
+        const col = (n) => head.indexOf(n);
+        const [ct, cg, cb, cl, cv] = [0, col('game'), col('bytes'), col('load'), col('visitor')];
+        const seen = new Set();
+        for (const r of rows.slice(1)) {
+          if (!r[cg] || monthOf(r[ct]) !== m) continue;
+          const bytes = Number(r[cb]) || 0, loads = Number(r[cl]) || 0;
+          const g = (out.games[r[cg]] ??= { bytes: 0, loads: 0 });
+          g.bytes += bytes; g.loads += loads; out.bytes += bytes; out.loads += loads;
+          if (r[cv]) seen.add(r[cv]);
+        }
+        out.visitors = seen.size;
       }
       out.limitShare = out.bytes / (100 * 1024 ** 3);
       return out;
