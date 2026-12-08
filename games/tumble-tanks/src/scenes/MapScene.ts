@@ -1,26 +1,35 @@
 /**
- * Journey map: 10 level nodes on a winding road (world 1, Green Ridge), boss nodes on 5 and 10,
- * stars under cleared nodes, Play for the next level, Garage, coins and sound. Kit art throughout.
+ * Journey map: one world per page (10 level nodes on a winding road, boss nodes on 5 and 10 of each),
+ * ◀ ▶ beside the title to turn pages, stars under cleared nodes, Play for the next level, Garage,
+ * coins and sound. Kit art; worlds 2–3 use its pictures recoloured (art.ts themes).
  */
 import Phaser from "phaser";
-import { LEVELS, LEVEL_COUNT } from "../data/levels";
+import { LEVELS, LEVEL_COUNT, WORLDS, worldOf } from "../data/levels";
 import { SW } from "../debug/switches";
 import { isMuted, store, toggleMute } from "../game/app";
 import { platform } from "../platform/platform";
 import { totalStars } from "../core/progress";
 import { button, C, iconButton, starImg, text, uiScale } from "../ui/kit";
-import { size } from "../art/art";
+import { ensureTheme, size, themed, themedColor, themeHaze } from "../art/art";
 import { tankPicture } from "../art/tankRig";
 import { PLAYER_TANKS } from "../data/tanks";
 
 export class MapScene extends Phaser.Scene {
   private coinText: Phaser.GameObjects.Text | null = null;
+  /** World page shown (1–3); 0 = the world of the next level. */
+  private world = 0;
   constructor() {
     super("map");
   }
 
+  init(data: { world?: number }): void {
+    this.world = data?.world ?? 0;
+  }
+
   create(): void {
     platform.gameplayStop();
+    this.input.keyboard?.on("keydown-LEFT", () => this.page(-1));
+    this.input.keyboard?.on("keydown-RIGHT", () => this.page(1));
     this.build();
     this.scale.on("resize", this.build, this);
     this.events.once("shutdown", () => this.scale.off("resize", this.build, this));
@@ -37,6 +46,13 @@ export class MapScene extends Phaser.Scene {
     return SW.unlock ? 1 : store.data.unlocked;
   }
 
+  private page(d: number): void {
+    const w = (this.world || worldOf(this.nextLevel()).n) + d;
+    if (w < 1 || w > WORLDS.length) return;
+    this.world = w;
+    this.build();
+  }
+
   private build(): void {
     this.tweens.killAll();
     this.children.removeAll(true);
@@ -44,20 +60,28 @@ export class MapScene extends Phaser.Scene {
     const H = this.scale.height;
     const sc = uiScale(this);
     const portrait = H > W;
+    const next = this.nextLevel();
+    const world = WORLDS[(this.world || worldOf(next).n) - 1];
+    const theme = world.theme;
+    ensureTheme(this, theme);
+    const levels = LEVELS.filter((L) => L.world === world.n);
 
-    // backdrop: sky, two hill strips, meadow
+    // backdrop: sky, two hill strips, meadow (recoloured for desert and snow)
     const sk = size("world/sky_day");
     this.add.image(W / 2, H / 2, "world/sky_day").setScale(Math.max(W / sk.w, H / sk.h));
-    const strip = (key: string, y: number, k: number, fill: number) => {
+    const haze = themeHaze(theme, false);
+    if (haze) this.add.rectangle(0, 0, W, H, haze[0], haze[1]).setOrigin(0, 0);
+    const strip = (base: string, y: number, k: number, fill: number) => {
+      const key = themed(base, theme);
       const s = size(key);
-      this.add.rectangle(0, y - 1, W, H - y + 1, fill).setOrigin(0, 0);
+      this.add.rectangle(0, y - 1, W, H - y + 1, themedColor(fill, base, theme)).setOrigin(0, 0);
       for (let x = 0; x < W; x += s.w * k - 1) this.add.image(x, y + 1, key).setOrigin(0, 1).setScale(k);
     };
     strip("world/far_hills_day", H * (portrait ? 0.3 : 0.34), Math.max(1.4, H / 380), 0x17b7a7);
     strip("world/near_hills_day", H * (portrait ? 0.38 : 0.44), Math.max(1.6, H / 330), 0x4fa30f);
     const meadow = this.add.graphics();
-    meadow.fillStyle(0x6bc04a, 1).fillRect(0, H * (portrait ? 0.38 : 0.44), W, H);
-    meadow.fillStyle(0x5aae3c, 1);
+    meadow.fillStyle(themedColor(0x6bc04a, "world/near_hills_day", theme), 1).fillRect(0, H * (portrait ? 0.38 : 0.44), W, H);
+    meadow.fillStyle(themedColor(0x5aae3c, "world/near_hills_day", theme), 1);
     for (let i = 0; i < 40; i++) meadow.fillEllipse((i * 173.3) % W, H * (portrait ? 0.42 : 0.5) + ((i * 97) % (H * 0.5)), 60 * sc, 16 * sc);
 
     // header
@@ -65,7 +89,13 @@ export class MapScene extends Phaser.Scene {
     const lw = Math.min(portrait ? W * 0.56 : 300 * sc, 340);
     const logoBottom = (portrait ? 18 * sc : 12 * sc) + (lw * ls.h) / ls.w;
     this.add.image(portrait ? W / 2 : 24 * sc + lw / 2, (portrait ? 18 * sc : 12 * sc) + (lw * ls.h) / ls.w / 2, "branding/logo").setDisplaySize(lw, (lw * ls.h) / ls.w);
-    this.add.text(portrait ? W / 2 : 24 * sc + lw / 2, (portrait ? 30 * sc : 24 * sc) + (lw * ls.h) / ls.w, "World 1 · Green Ridge", { fontFamily: "'Baloo 2', sans-serif", fontSize: `${Math.round(22 * sc)}px`, fontStyle: "800", color: "#ffffff" }).setOrigin(0.5).setStroke(C.inkS, 5);
+    const tx = portrait ? W / 2 : 24 * sc + lw / 2;
+    const ty = (portrait ? 30 * sc : 24 * sc) + (lw * ls.h) / ls.w;
+    const title = this.add.text(tx, ty, `World ${world.n} · ${world.name}`, { fontFamily: "'Baloo 2', sans-serif", fontSize: `${Math.round(22 * sc)}px`, fontStyle: "800", color: "#ffffff" }).setOrigin(0.5).setStroke(C.inkS, 5);
+    // world pages
+    const ax = title.width / 2 + 26 * sc;
+    if (world.n > 1) iconButton(this, tx - ax, ty, "ui/arrow_left_badge", () => this.page(-1), 18 * sc);
+    if (world.n < WORLDS.length) iconButton(this, tx + ax, ty, "ui/arrow_right_badge", () => this.page(1), 18 * sc);
     iconButton(this, W - 44 * sc, 44 * sc, isMuted() ? "ui/sound_off_badge" : "ui/sound_on_badge", () => {
       toggleMute();
       this.build();
@@ -83,15 +113,16 @@ export class MapScene extends Phaser.Scene {
 
     // node positions
     const nodes: { x: number; y: number }[] = [];
-    for (let i = 0; i < LEVEL_COUNT; i++) {
+    const per = levels.length;
+    for (let i = 0; i < per; i++) {
       if (!portrait) {
-        const x = W * 0.08 + (W * 0.84 * i) / (LEVEL_COUNT - 1);
+        const x = W * 0.08 + (W * 0.84 * i) / (per - 1);
         const y = H * 0.63 + (i % 2 === 0 ? -1 : 1) * H * 0.09 + Math.sin(i * 1.3) * H * 0.015;
         nodes.push({ x, y });
       } else {
         const row = Math.floor(i / 2);
         const left = row % 2 === 0 ? i % 2 === 0 : i % 2 === 1;
-        nodes.push({ x: W * (left ? 0.28 : 0.72), y: H * 0.8 - (H * 0.5 * i) / (LEVEL_COUNT - 1) });
+        nodes.push({ x: W * (left ? 0.28 : 0.72), y: H * 0.8 - (H * 0.5 * i) / (per - 1) });
       }
     }
     const road = this.add.graphics();
@@ -103,11 +134,10 @@ export class MapScene extends Phaser.Scene {
       for (let k = 1; k < 4; k++) road.fillStyle(0xc9ad6c, 1).fillCircle(a.x + ((b.x - a.x) * k) / 4, a.y + ((b.y - a.y) * k) / 4, 3.5 * sc);
     }
 
-    const next = this.nextLevel();
-    LEVELS.forEach((L, i) => {
+    levels.forEach((L, i) => {
       const p = nodes[i];
       const open = this.unlocked(L.n);
-      const stars = store.data.stars[i];
+      const stars = store.data.stars[L.n - 1];
       const done = stars > 0 || store.data.skipped.includes(L.n);
       const current = L.n === next;
       const r = (L.boss ? 44 : 36) * sc;

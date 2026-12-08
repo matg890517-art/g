@@ -5,7 +5,7 @@
 import Phaser from "phaser";
 import { Battle } from "../core/battle";
 import { Bot } from "../core/bot";
-import { LEVELS } from "../data/levels";
+import { LEVELS, worldOf } from "../data/levels";
 import { PPM, STEP, MAX_STEPS } from "../shared/physics/world";
 import { drawWorld } from "../shared/physics/phaserDraw";
 import { SW } from "../debug/switches";
@@ -14,7 +14,7 @@ import { app, store } from "../game/app";
 import { sfx } from "../audio/sfx";
 import { BattleView, Fx } from "../render/painter";
 import { buildBackdrop, buildGround, type Backdrop } from "../render/world";
-import { makeAnims } from "../art/art";
+import { ensureTheme, makeAnims } from "../art/art";
 import { randomSeed } from "../shared/rng";
 import type { PlayerTankId } from "../data/tanks";
 
@@ -57,8 +57,10 @@ export class BattleScene extends Phaser.Scene {
     this.battle = new Battle({ level, tank, seed: this.seed, god: SW.god, pick: SW.pick });
     this.bot = SW.autoplay ? new Bot() : null;
     makeAnims(this);
-    this.backdrop = buildBackdrop(this, !!level.night, SW.flat);
-    buildGround(this, this.battle.terrain, !!level.night, String(level.n), level.n * 7919);
+    const theme = worldOf(level.n).theme;
+    ensureTheme(this, theme);
+    this.backdrop = buildBackdrop(this, !!level.night, SW.flat, theme);
+    buildGround(this, this.battle.terrain, !!level.night, String(level.n), level.n * 7919, theme);
     this.view = new BattleView(this, this.battle, !!level.night);
     if (SW.debug) this.dbg = this.add.graphics().setDepth(70);
     this.fx = new Fx(this);
@@ -229,6 +231,10 @@ export class BattleScene extends Phaser.Scene {
           break;
         case "summon":
           hud?.toast?.("Reinforcements!");
+          break;
+        case "wardenshield":
+          sfx.play("shield");
+          hud?.toast?.("The Warden raises a shield!");
           break;
         case "won":
           sfx.play("win");

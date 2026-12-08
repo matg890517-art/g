@@ -130,7 +130,7 @@ export const BOOSTERS: Record<BoosterId, BoosterDef> = {
   airstrike: { id: "airstrike", name: "Airstrike", text: "5 bombs on the nearest enemy", cooldown: 18, icon: "✈" },
 };
 
-export type EnemyKind = "scout" | "dasher" | "brute" | "lobber" | "boss_tusk" | "boss_magma";
+export type EnemyKind = "scout" | "dasher" | "brute" | "lobber" | "boss_tusk" | "boss_magma" | "boss_warden";
 
 export interface EnemyDef {
   kind: EnemyKind;
@@ -198,5 +198,15 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     rangeMax: 20,
     boss: true,
     spec: { ...enemyBase, w: 6.2, h: 2.1, wheelR: 0.75, wheelX: [-2.3, -0.8, 0.8, 2.3], density: 2.3, speed: 2.6, torque: 260, hp: 480, dmg: 11, reload: 2.0, shellSpeed: 23, shellR: 0.26, shots: 3, spreadDeg: 8, aimConeDeg: 26, recoil: 6, color: 0x8c2f22, trim: 0x2b0f0a },
+  },
+  /** World 2 and 3 boss: twin lobbed shells, every 3rd volley a fast flat rail shell; a shield at half health. */
+  boss_warden: {
+    kind: "boss_warden",
+    name: "Iron Warden",
+    xp: 10,
+    rangeMin: 13,
+    rangeMax: 22,
+    boss: true,
+    spec: { ...enemyBase, w: 6.0, h: 2.0, wheelR: 0.72, wheelX: [-2.2, -0.75, 0.75, 2.2], density: 2.3, speed: 2.3, torque: 240, hp: 420, dmg: 10, reload: 2.1, shellSpeed: 24, shellR: 0.24, shots: 2, spreadDeg: 6, aimConeDeg: 30, recoil: 6, color: 0x5a6a80, trim: 0x262f3e },
   },
 };

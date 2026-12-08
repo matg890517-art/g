@@ -119,9 +119,79 @@ const TANK_RECOLOURS: [string, string, string, number, number, number][] = [
   ["skyhook", "wheel", "dasher", 272, 0.85, 1.05],
 ];
 
+/** Iron Warden (boss of worlds 2–3): Old Tusk's hull and wheels, Magma King's crown turret and barrel, in steel blue. */
+const WARDEN_PARTS: [string, string][] = [
+  ["hull", "old_tusk"],
+  ["turret", "magma_king"],
+  ["barrel", "magma_king"],
+  ["wheel", "old_tusk"],
+];
+const steel: HslFn = (h, s, l) => (l > 0.1 ? [s > 0.45 && l > 0.45 ? 190 : 214, s > 0.45 && l > 0.45 ? Math.min(1, s * 0.95) : s * 0.45, l] : null);
+
 /** Builds the run-time textures (call once after loading). */
 export function makeRuntimeArt(scene: Phaser.Scene): void {
   for (const [id, part, from, hue, sk, lk] of TANK_RECOLOURS) recolourTexture(scene, `tanks/${from}/${part}`, `tanks/${id}/${part}`, toHue(hue, sk, lk));
+  for (const [part, from] of WARDEN_PARTS) recolourTexture(scene, `tanks/${from}/${part}`, `tanks/iron_warden/${part}`, steel);
+}
+
+// ───────────────────────────── world themes (desert, snow) from the kit's green world
+
+type ThemeId = "green" | "desert" | "snow";
+const keep = (f: (h: number, s: number, l: number) => [number, number, number]): HslFn => (h, s, l) => (l > 0.1 ? f(h, s, l) : null);
+const cap = (x: number, hi = 0.94) => Math.max(0, Math.min(hi, x));
+
+/** Recolour per kit world texture and theme. The skies stay the kit's, with a haze on top (themeHaze). */
+const THEME_FNS: Record<Exclude<ThemeId, "green">, Record<string, HslFn>> = {
+  desert: {
+    "world/far_hills_day": keep((_h, s, l) => [24, s * 0.7, cap(l * 1.02)]),
+    "world/near_hills_day": keep((_h, s, l) => [40, s * 0.75, cap(l * 1.12)]),
+    "world/far_hills_night": keep((_h, s, l) => [285, s * 0.55, l]),
+    "world/near_hills_night": keep((_h, s, l) => [28, s * 0.5, cap(l * 0.95)]),
+    "world/grass_edge": keep((_h, s, l) => [42, s * 0.7, cap(l * 1.25, 0.9)]),
+    "world/dirt_fill": keep((_h, s, l) => [33, s * 0.75, cap(l * 1.3, 0.9)]),
+  },
+  snow: {
+    "world/far_hills_day": keep((_h, s, l) => [205, s * 0.45, cap(0.5 + l * 0.45)]),
+    "world/near_hills_day": keep((_h, s, l) => [205, s * 0.22, cap(0.66 + l * 0.33, 0.97)]),
+    "world/far_hills_night": keep((_h, s, l) => [222, s * 0.55, cap(l * 1.05)]),
+    "world/near_hills_night": keep((_h, s, l) => [212, s * 0.35, cap(0.3 + l * 0.5)]),
+    "world/grass_edge": keep((_h, s, l) => [200, s * 0.2, cap(0.72 + l * 0.27, 0.98)]),
+    "world/dirt_fill": keep((_h, s, l) => [215, s * 0.18 + 0.05, l * 0.95]),
+  },
+};
+
+/** Texture key of a kit world picture in a theme ("world/grass_edge" → "world/grass_edge@snow"). */
+export function themed(key: string, theme: ThemeId): string {
+  return theme === "green" || !THEME_FNS[theme][key] ? key : `${key}@${theme}`;
+}
+
+/** Makes a theme's textures the first time it is needed (a few small pictures, so it is quick). */
+export function ensureTheme(scene: Phaser.Scene, theme: ThemeId): void {
+  if (theme === "green") return;
+  for (const [key, fn] of Object.entries(THEME_FNS[theme])) recolourTexture(scene, key, `${key}@${theme}`, fn);
+}
+
+/** The same colour change for a flat colour (fills that must meet the recoloured pictures). */
+export function themedColor(color: number, key: string, theme: ThemeId): number {
+  if (theme === "green") return color;
+  const fn = THEME_FNS[theme][key];
+  if (!fn) return color;
+  const c = Phaser.Display.Color.IntegerToColor(color);
+  const hsv = Phaser.Display.Color.RGBToHSV(c.red, c.green, c.blue) as { h: number; s: number; v: number };
+  // HSV → HSL for the function
+  const l = hsv.v * (1 - hsv.s / 2);
+  const s = l === 0 || l === 1 ? 0 : (hsv.v - l) / Math.min(l, 1 - l);
+  const out = fn(hsv.h * 360, s, l);
+  if (!out) return color;
+  const rgb = Phaser.Display.Color.HSLToColor(out[0] / 360, out[1], out[2]);
+  return rgb.color;
+}
+
+/** Sky haze per theme: colour and alpha over the kit sky (day, night). */
+export function themeHaze(theme: ThemeId, night: boolean): [number, number] | null {
+  if (theme === "desert") return night ? [0x6a3a5a, 0.22] : [0xf2c27a, 0.3];
+  if (theme === "snow") return night ? [0x9ab0e0, 0.14] : [0xe6f0ff, 0.38];
+  return null;
 }
 
 /** Explosion animation from the 5 kit frames. */

@@ -52,6 +52,7 @@ export const TANK_ART: Record<string, TankArt> = {
   lobber: A("lobber", { turretW: 0.5, turretUp: 0.14, barrelThick: 0.55 }),
   boss_tusk: A("old_tusk", { hullW: 1.16, turretW: 0.42, turretUp: 0.12, barrelThick: 0.32, tread: 0x3a2a1e }),
   boss_magma: A("magma_king", { hullW: 1.1, turretW: 0.42, turretUp: 0.14, barrelThick: 0.3, tread: 0x2a1512 }),
+  boss_warden: A("iron_warden", { hullW: 1.16, turretW: 0.42, turretUp: 0.12, barrelThick: 0.3, tread: 0x1e2a3a }),
 };
 
 /** Builds and updates the sprites for one tank. */

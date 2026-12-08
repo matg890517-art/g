@@ -7,7 +7,8 @@ import Phaser from "phaser";
 import { PPM } from "../shared/physics/world";
 import type { Terrain } from "../shared/physics/terrain";
 import { Rng } from "../shared/rng";
-import { size } from "../art/art";
+import { size, themed, themedColor, themeHaze } from "../art/art";
+import type { Theme } from "../data/levels";
 
 const DIRT_DEEP = 0x8a5226;
 const NIGHT_SHADE = "rgba(24, 30, 86, 0.42)";
@@ -21,11 +22,15 @@ export interface Backdrop {
 }
 
 /** Sky + far + near hills, fixed to the camera (the caller undoes camera zoom on `root`). */
-export function buildBackdrop(s: Phaser.Scene, night: boolean, flat: boolean): Backdrop {
+export function buildBackdrop(s: Phaser.Scene, night: boolean, flat: boolean, theme: Theme = "green"): Backdrop {
   const root = s.add.container(0, 0).setScrollFactor(0).setDepth(-100);
   const sky = s.add.image(0, 0, night ? "world/sky_night" : "world/sky_day").setOrigin(0.5, 0.5).setScrollFactor(0);
-  const farKey = night ? "world/far_hills_night" : "world/far_hills_day";
-  const nearKey = night ? "world/near_hills_night" : "world/near_hills_day";
+  const haze = themeHaze(theme, night);
+  const hazeRect = s.add.rectangle(0, 0, 10, 10, haze?.[0] ?? 0, haze?.[1] ?? 0).setOrigin(0, 0).setScrollFactor(0).setVisible(!!haze);
+  const farBase = night ? "world/far_hills_night" : "world/far_hills_day";
+  const nearBase = night ? "world/near_hills_night" : "world/near_hills_day";
+  const farKey = themed(farBase, theme);
+  const nearKey = themed(nearBase, theme);
   const fs = size(farKey);
   const ns = size(nearKey);
   // side-by-side copies (edge-matched strips); no texture wrap, so no seam line at the top
@@ -33,9 +38,9 @@ export function buildBackdrop(s: Phaser.Scene, night: boolean, flat: boolean): B
   const far = strip(farKey);
   const near = strip(nearKey);
   const fill = s.add.graphics().setScrollFactor(0);
-  root.add([sky, fill, ...far, ...near]);
-  const farFill = night ? 0x1a4c84 : 0x17b7a7;
-  const nearFill = night ? 0x065c5c : 0x4fa30f;
+  root.add([sky, hazeRect, fill, ...far, ...near]);
+  const farFill = themedColor(night ? 0x1a4c84 : 0x17b7a7, farBase, theme);
+  const nearFill = themedColor(night ? 0x065c5c : 0x4fa30f, nearBase, theme);
   let fsc = 1;
   let nsc = 1;
   let farY = 0;
@@ -47,6 +52,7 @@ export function buildBackdrop(s: Phaser.Scene, night: boolean, flat: boolean): B
     const sk = size(night ? "world/sky_night" : "world/sky_day");
     const k = Math.max(W / sk.w, H / sk.h);
     sky.setPosition(W / 2, H / 2).setScale(k);
+    hazeRect.setSize(W, H);
     fsc = Math.max(1.4, H / 380);
     nsc = Math.max(1.6, H / 330);
     farY = H * 0.56;
@@ -81,7 +87,8 @@ export function buildBackdrop(s: Phaser.Scene, night: boolean, flat: boolean): B
 }
 
 /** Bakes the ground of a level into images. Returns the objects (depth 0..2). */
-export function buildGround(s: Phaser.Scene, t: Terrain, night: boolean, levelKey: string, seed: number): Phaser.GameObjects.GameObject[] {
+export function buildGround(s: Phaser.Scene, t: Terrain, night: boolean, levelKey: string, seed: number, theme: Theme = "green"): Phaser.GameObjects.GameObject[] {
+  const deepCol = themedColor(night ? 0x4a3550 : DIRT_DEEP, "world/dirt_fill", theme);
   const out: Phaser.GameObjects.GameObject[] = [];
   const pts = t.points.map((p) => ({ x: p.x * PPM, y: p.y * PPM }));
   const BAND = 7 * PPM; // textured depth under the surface
@@ -91,11 +98,11 @@ export function buildGround(s: Phaser.Scene, t: Terrain, night: boolean, levelKe
   // flat deep dirt (behind the chunks)
   const deep = s.add.graphics().setDepth(0);
   const deepPts = [{ x: pts[0].x, y: deepBottom }, ...pts.map((p) => ({ x: p.x, y: p.y + BAND - 4 })), { x: pts[pts.length - 1].x, y: deepBottom }];
-  deep.fillStyle(night ? 0x4a3550 : DIRT_DEEP, 1).fillPoints(deepPts, true);
+  deep.fillStyle(deepCol, 1).fillPoints(deepPts, true);
   out.push(deep);
 
-  const dirt = s.textures.get("world/dirt_fill").getSourceImage() as HTMLImageElement;
-  const grass = s.textures.get("world/grass_edge").getSourceImage() as HTMLImageElement;
+  const dirt = s.textures.get(themed("world/dirt_fill", theme)).getSourceImage() as HTMLImageElement;
+  const grass = s.textures.get(themed("world/grass_edge", theme)).getSourceImage() as HTMLImageElement;
   const pebbleKeys = ["world/pebble_flat", "world/pebble_medium", "world/pebble_small", "world/pebble_tiny"];
   const pebbles = pebbleKeys.map((k) => s.textures.get(k).getSourceImage() as HTMLImageElement);
   const rocky = s.textures.get("world/pebble_large").getSourceImage() as HTMLImageElement;
@@ -165,7 +172,7 @@ export function buildGround(s: Phaser.Scene, t: Terrain, night: boolean, levelKe
     // fade the band into the deep colour
     const gy0 = maxY + BAND * 0.45;
     const grad = ctx.createLinearGradient(0, gy0, 0, maxY + BAND);
-    const deepCss = night ? "rgba(74,53,80," : "rgba(138,82,38,";
+    const deepCss = `rgba(${(deepCol >> 16) & 255},${(deepCol >> 8) & 255},${deepCol & 255},`;
     grad.addColorStop(0, deepCss + "0)");
     grad.addColorStop(1, deepCss + "1)");
     ctx.fillStyle = grad;

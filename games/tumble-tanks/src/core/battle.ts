@@ -11,7 +11,7 @@ import { Rng } from "../shared/rng";
 import { offerCards, takeCard, xpForLevel, type CardDef, type Stacks } from "../shared/cards/offer";
 import { ABILITIES, type AbilityCtx } from "../data/abilities";
 import { BOOSTERS, ENEMIES, PLAYER_TANKS, type BoosterId, type EnemyDef, type EnemyKind, type PlayerTankId } from "../data/tanks";
-import { groundPoints, WAKE_DIST, type LevelDef } from "../data/levels";
+import { groundPoints, LEVEL_COUNT, WAKE_DIST, type LevelDef } from "../data/levels";
 import { applyAbilities } from "./stats";
 import { Tank, type Team } from "./tank";
 
@@ -48,6 +48,11 @@ const STRIKE_HEIGHT = 16; // m above the ground
 const BOMB_DMG = 1.2; // × the tank's shell damage, direct hit
 const BOMB_SPLASH = 2.4; // m
 const BOMB_SPLASH_DMG = 0.8; // × shell damage at the centre
+// Iron Warden
+const RAIL_SPEED = 36;
+const RAIL_GRAVITY = 0.12;
+const RAIL_DMG = 2.2; // × its shell damage
+const WARDEN_SHIELD = 3;
 
 export type BattleState = "pick" | "play" | "down" | "won" | "lost";
 
@@ -79,6 +84,7 @@ export type BattleEvent =
   | { t: "rebound"; x: number; y: number }
   | { t: "heal"; x: number; y: number; n: number }
   | { t: "secondwind" }
+  | { t: "wardenshield" }
   | { t: "won"; stars: number }
   | { t: "lost" };
 
@@ -704,16 +710,30 @@ export class Battle {
       this.addEnemy("dasher", Math.min(this.level.length - 3, t.x + 14), 1, 1).awake = true;
       this.events.push({ t: "summon" });
     }
+    // boss: Iron Warden raises a shield once at half health; in the last level it also calls two Dashers
+    if (en.def.kind === "boss_warden" && !en.summoned && t.hp < t.maxHp * 0.5) {
+      en.summoned = true;
+      t.shield = WARDEN_SHIELD;
+      this.events.push({ t: "wardenshield" });
+      if (this.level.n === LEVEL_COUNT) {
+        this.addEnemy("dasher", Math.min(this.level.length - 4, t.x + 10), 1, 1).awake = true;
+        this.addEnemy("dasher", Math.min(this.level.length - 3, t.x + 14), 1, 1).awake = true;
+        this.events.push({ t: "summon" });
+      }
+    }
+    t.shield = Math.max(0, t.shield - dt);
 
     // aim + fire
     const inFront = Math.sign(dx) === t.dir;
     if (t.reloadLeft > 0 || !inFront || dist > en.def.rangeMax + 12 || p.hp <= 0) return;
-    const lob = !!en.def.lob || (en.def.kind === "boss_magma" && en.volleys % 2 === 1);
+    const warden = en.def.kind === "boss_warden";
+    const rail = warden && en.volleys % 3 === 2;
+    const lob = !!en.def.lob || (en.def.kind === "boss_magma" && en.volleys % 2 === 1) || (warden && !rail);
     const piv = t.pivot();
     const X = Math.abs(p.x - piv.x);
     const Y = piv.y - (p.y - 0.2); // up is positive
-    const v = t.spec.shellSpeed;
-    const g = GRAVITY * t.spec.shellGravity;
+    const v = rail ? RAIL_SPEED : t.spec.shellSpeed;
+    const g = GRAVITY * (rail ? RAIL_GRAVITY : t.spec.shellGravity);
     const disc = v ** 4 - g * (g * X * X + 2 * Y * v * v);
     let theta: number;
     if (disc < 0) theta = Math.PI / 4;
@@ -729,9 +749,22 @@ export class Battle {
       return;
     }
     const big = en.def.kind === "boss_tusk" && en.volleys % 3 === 2;
-    this.fire(t, big, lob);
+    if (rail) this.railShot(t);
+    else this.fire(t, big, lob);
     en.volleys++;
     t.reloadLeft = t.spec.reload * this.rng.range(0.9, 1.25);
+  }
+
+  /** Iron Warden's rail shell: one fast, nearly flat, heavy shell along the barrel. */
+  private railShot(t: Tank): void {
+    const piv = t.pivot();
+    const d = t.barrelDir();
+    const mx = piv.x + d.x * t.barrelLen;
+    const my = piv.y + d.y * t.barrelLen;
+    this.makeShell(t.team, mx, my, d.x * RAIL_SPEED, d.y * RAIL_SPEED, { dmg: t.spec.dmg * RAIL_DMG, r: 0.2, big: true, gravity: RAIL_GRAVITY });
+    t.hull.applyLinearImpulse(new Vec2(-d.x * t.spec.recoil * 1.5, -d.y * t.spec.recoil * 1.5), new Vec2(piv.x, piv.y), true);
+    t.reloadLeft = t.spec.reload;
+    this.events.push({ t: "shot", x: mx, y: my, dx: d.x, dy: d.y, team: t.team, big: true });
   }
 
   private killEnemy(en: Enemy): void {

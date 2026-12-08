@@ -58,6 +58,8 @@ export function normalize(raw: unknown): SaveData {
   d.stars = d.stars.map((_, i) => Math.max(0, Math.min(3, Math.floor(num(r.stars?.[i], 0)))));
   d.fails = d.fails.map((_, i) => Math.max(0, Math.floor(num(r.fails?.[i], 0))));
   d.skipped = Array.isArray(r.skipped) ? r.skipped.filter((n) => typeof n === "number") : [];
+  // A cleared or skipped level opens the next one (saves from the 10-level build stopped at 10).
+  for (let i = 0; i < LEVEL_COUNT - 1; i++) if (d.stars[i] > 0 || d.skipped.includes(i + 1)) d.unlocked = Math.max(d.unlocked, i + 2);
   d.coins = Math.max(0, Math.floor(num(r.coins, 0)));
   d.tanks = Array.isArray(r.tanks) && r.tanks.length ? Array.from(new Set(["rookie", ...r.tanks.filter((t) => typeof t === "string")])) : ["rookie"];
   d.tank = typeof r.tank === "string" && d.tanks.includes(r.tank) ? r.tank : "rookie";

@@ -86,3 +86,34 @@ Then sheets (items spaced apart on a grid, names listed under each sheet):
 ```
 
 Before handing the PNGs to session 3: run each through the transparency check (`tools/prep_asset.py` from the Clockwork Workshop repo); tank parts and icons must be one item per file.
+
+---
+
+## Prompt 4 — v1 content (same chat, after prompt 3)
+
+Until these exist the game uses code-drawn badges and kit parts recoloured at load time (0.4.0–0.6.0). Session 3 swaps the new PNGs in.
+
+```
+Same style as before. More assets for the full game, as separate images.
+Rules: real transparent PNG background (no drawn checkerboard, no white box); no text; each item at
+least 2× its on-screen size; side view; every tank faces RIGHT.
+
+One image per item for the tank parts (hull only, turret dome, barrel pointing right with its pivot
+at the left end, one road wheel):
+A. Player tank "Sapper" (olive green, heavy, a rack of mines on the back, star on the turret).
+B. Player tank "Skyhook" (violet, light and fast, 2 big wheels, a small radar dish on the turret,
+   star on the turret).
+C. Boss "Iron Warden" (huge steel-blue fortress tank, riveted plates, a long rail cannon).
+
+Then sheets (items spaced apart on a grid, names listed under each sheet):
+1. World 2 "Dust Flats" (desert): sandy crust edge strip (tiles left-right), sand-and-rock fill
+   (tiles in all directions), far-hills and near-hills strips (each tiles left-right, day and night),
+   desert day sky, desert night sky.
+2. World 3 "Frost Peaks" (snow): snow edge strip, frozen rock fill, far-hills and near-hills strips
+   (day and night), snowy day sky, snowy night sky.
+3. Battle bits: our own mine (olive, small green light), a falling bomb, a small flame for burning tanks.
+4. Icons (round badges like the others, 8 abilities + 2 boosters): Needle Shell, Drill Shell, Rebound,
+   Skip Shell, Seeker, Hot Shell, Scrap Repair, Second Wind; Mine Toss, Airstrike.
+```
+
+Same transparency check as prompt 3 before handing them over.

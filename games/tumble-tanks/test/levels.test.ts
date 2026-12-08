@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { playLevel } from "../src/core/headless";
 import { Battle } from "../src/core/battle";
-import { LEVELS } from "../src/data/levels";
+import { dmgMulFor, hpMulFor, LEVELS, WORLDS, worldOf } from "../src/data/levels";
 import { ABILITIES } from "../src/data/abilities";
 import { PLAYER_TANKS } from "../src/data/tanks";
 import { Vec2 } from "planck";
@@ -449,5 +449,71 @@ describe("tanks added in 0.5.0", () => {
   it("a tank costs coins in the garage", () => {
     expect(PLAYER_TANKS.find((t) => t.id === "sapper")!.price).toBeGreaterThan(PLAYER_TANKS.find((t) => t.id === "bastion")!.price);
     expect(PLAYER_TANKS.find((t) => t.id === "skyhook")!.price).toBeGreaterThan(PLAYER_TANKS.find((t) => t.id === "sapper")!.price);
+  });
+});
+
+describe("worlds 2–3 (0.6.0)", () => {
+  it("30 levels in 3 worlds of 10; bosses on 5, 10, 15, 20, 25, 30", () => {
+    expect(LEVELS.length).toBe(30);
+    expect(LEVELS.map((l) => l.n)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.n)).toEqual([5, 10, 15, 20, 25, 30]);
+    for (const L of LEVELS) expect(L.world).toBe(Math.ceil(L.n / 10));
+    expect(WORLDS.map((w) => w.theme)).toEqual(["green", "desert", "snow"]);
+    expect(worldOf(30).name).toBe("Frost Peaks");
+    // 3 boss designs, each met twice
+    expect(LEVELS.filter((l) => l.boss).map((l) => l.enemies[0].kind)).toEqual(["boss_tusk", "boss_magma", "boss_tusk", "boss_warden", "boss_magma", "boss_warden"]);
+  });
+
+  it("enemies get tougher within a world and from one world's start to the next (a short breather after each boss)", () => {
+    for (let n = 2; n <= 30; n++) {
+      if (n % 10 === 1) continue; // a new world may start a little easier than the last boss
+      expect(hpMulFor(n)).toBeGreaterThan(hpMulFor(n - 1));
+      expect(dmgMulFor(n)).toBeGreaterThan(dmgMulFor(n - 1));
+    }
+    for (const n of [11, 21]) {
+      expect(hpMulFor(n)).toBeGreaterThan(hpMulFor(n - 10));
+      expect(dmgMulFor(n)).toBeGreaterThan(dmgMulFor(n - 10));
+    }
+    expect(hpMulFor(30)).toBeLessThan(2);
+  });
+
+  it("Iron Warden: every 3rd volley is a fast flat rail shell; a shield once at half health", () => {
+    const b = battle(20);
+    b.choose(0);
+    const boss = b.boss!;
+    expect(boss.def.kind).toBe("boss_warden");
+    boss.awake = true;
+    b.player.hull.setTransform(new Vec2(boss.tank.x - 15, b.player.y), 0);
+    const speeds: number[] = [];
+    for (let i = 0; i < 60 * 12 && speeds.length < 3; i++) {
+      const n = b.shells.length;
+      b.step();
+      if (b.state === "pick") b.choose(0);
+      const fresh = b.shells.slice(n).filter((s) => s.team === "enemy");
+      if (fresh.length) speeds.push(Math.max(...fresh.map((s) => Math.hypot(s.body.getLinearVelocity().x, s.body.getLinearVelocity().y))));
+    }
+    expect(speeds.length).toBe(3);
+    expect(speeds[2]).toBeGreaterThan(30); // the rail shell
+    expect(speeds[0]).toBeLessThan(30);
+    b.damage(boss.tank, boss.tank.maxHp * 0.55, 0, 0);
+    run(b, 0.1, () => b.state === "pick" && b.choose(0));
+    expect(boss.tank.shield).toBeGreaterThan(2);
+    expect(b.enemies.length).toBe(1); // level 20: no reinforcements
+  });
+
+  it("the last boss (level 30) also calls two Dashers at half health", () => {
+    const b = battle(30);
+    b.choose(0);
+    const boss = b.boss!;
+    boss.awake = true;
+    b.player.hull.setTransform(new Vec2(boss.tank.x - 15, b.player.y), 0);
+    b.damage(boss.tank, boss.tank.maxHp * 0.55, 0, 0);
+    run(b, 0.1, () => b.state === "pick" && b.choose(0));
+    expect(b.enemies.length).toBe(3);
+  });
+
+  it("TC13: ?level=30&god reaches the last boss and wins", () => {
+    const r = playLevel(30, { seed: 2, god: true });
+    expect(r.won).toBe(true);
   });
 });

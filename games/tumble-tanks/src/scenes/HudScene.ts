@@ -8,7 +8,7 @@ import type { BattleEvent } from "../core/battle";
 import { CardPicker } from "../shared/cards/CardPicker";
 import { ABILITIES } from "../data/abilities";
 import { BOOSTERS } from "../data/tanks";
-import { LEVELS, LEVEL_COUNT } from "../data/levels";
+import { isWorldEnd, LEVELS, LEVEL_COUNT, WORLDS, worldOf } from "../data/levels";
 import { revivePrice } from "../core/economy";
 import { SW } from "../debug/switches";
 import { platform } from "../platform/platform";
@@ -552,7 +552,8 @@ export class HudScene extends Phaser.Scene {
       case "win": {
         const info = this.winInfo ?? { coins: 0, stars: b.stars };
         const last = n >= LEVEL_COUNT;
-        root = panel(this, pw, 440, last ? "Green Ridge cleared!" : "Level clear!", C.green);
+        const worldEnd = isWorldEnd(n);
+        root = panel(this, pw, 440, last ? "All worlds cleared!" : worldEnd ? `${worldOf(n).name} cleared!` : "Level clear!", C.green);
         for (let i = 0; i < 3; i++) root.add(starImg(this, (i - 1) * 96, -86 + (i === 1 ? -14 : 0), i === 1 ? 46 : 40, false));
         for (let i = 0; i < info.stars; i++) {
           const st = starImg(this, (i - 1) * 96, -86 + (i === 1 ? -14 : 0), i === 1 ? 46 : 40, true);
@@ -563,7 +564,9 @@ export class HudScene extends Phaser.Scene {
         }
         root.add(this.add.image(-74, -8, "ui/coin").setDisplaySize(38, 39));
         root.add(text(this, 14, -10, `+${info.coins}`, { size: 36, color: "#ffc93a" }));
-        root.add(text(this, 0, 28, last ? "More worlds are coming soon." : `Level ${n} · ${LEVELS[n - 1].name}`, { size: 22, color: C.inkS, stroke: 0 }));
+        const nextWorld = WORLDS[worldOf(n).n] ?? null;
+        const line = last ? "You beat Tumble Tanks! Replay levels for 3 stars." : worldEnd && nextWorld ? `Next: World ${nextWorld.n} · ${nextWorld.name}` : `Level ${n} · ${LEVELS[n - 1].name}`;
+        root.add(text(this, 0, 32, line, { size: 22, color: C.inkS, stroke: 0, wrap: pw - 60 }));
         if (last) {
           root.add(button(this, 0, 120, { w: 260, label: "Map", icon: "⌂", color: C.blue, dark: C.blueD }, () => this.bs.toMap()));
         } else {
