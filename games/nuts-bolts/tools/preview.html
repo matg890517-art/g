@@ -1,0 +1,18 @@
+<!doctype html><html><body style="margin:0;background:#7a4219;font:12px sans-serif;color:#fff">
+<div id="g" style="display:flex;flex-wrap:wrap;gap:6px;padding:6px"></div>
+<script src="../vendor/matter.min.js"></script>
+<script type="module">
+import { Board } from '../src/board.js';
+import { LEVELS } from '../src/levels.js';
+import { loadImages, drawPreview } from '../src/render.js';
+await loadImages('../assets/ui/');
+const q = new URLSearchParams(location.search); const from = +(q.get('from') || 1), n = +(q.get('n') || 30);
+for (let i = from - 1; i < Math.min(LEVELS.length, from - 1 + n); i++) {
+  const d = document.createElement('div'); d.style.cssText = 'background:#f7b55a;border-radius:10px;position:relative';
+  const c = document.createElement('canvas'); c.style.cssText = 'width:200px;height:240px;display:block'; d.append(c);
+  const l = document.createElement('b'); l.textContent = i + 1; l.style.cssText = 'position:absolute;left:4px;top:2px;color:#5a2e0e'; d.append(l);
+  document.getElementById('g').append(d);
+  drawPreview(c, new Board(Matter, LEVELS[i]));
+}
+document.title = 'done';
+</script></body></html>

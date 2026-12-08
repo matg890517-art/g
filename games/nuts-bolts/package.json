@@ -1,0 +1,33 @@
+{
+  "name": "nuts-bolts",
+  "version": "1.0.9",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:pages": "vite build --mode pages",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:levels": "node tools/checklevels.mjs",
+    "package": "node tools/package.mjs",
+    "checks": "tsx tools/darehop-checks.ts",
+    "release": "pnpm run test && pnpm run build && pnpm run package && pnpm run checks"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "vite": "^7.3.8"
+  },
+  "darehop": {
+    "title": "Nuts & Bolts",
+    "short": "Unscrew the bolts and drop every plank. 100 cartoon screw puzzles against the clock.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "cover.png",
+    "switches": [
+      "unlock",
+      "level"
+    ]
+  }
+}

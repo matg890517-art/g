@@ -1,0 +1,26 @@
+{
+ "menu": {
+  "loop": 68.571429,
+  "start": 0.5,
+  "bpm": 112,
+  "source": "01_SunnyJump.mid"
+ },
+ "play_a": {
+  "loop": 57.6,
+  "start": 0.5,
+  "bpm": 100,
+  "source": "03_CloudHop.mid"
+ },
+ "play_b": {
+  "loop": 57.6,
+  "start": 0.5,
+  "bpm": 100,
+  "source": "08_SkySlide.mid"
+ },
+ "hurry": {
+  "loop": 41.142857,
+  "start": 0.5,
+  "bpm": 140,
+  "source": "06_CandyRun.mid"
+ }
+}

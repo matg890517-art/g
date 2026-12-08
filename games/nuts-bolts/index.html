@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Nuts &amp; Bolts</title>
+<link rel="stylesheet" href="style.css" vite-ignore>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="stage" class="portrait">
+
+  <!-- loading (REQ-PROG-1) -->
+  <section id="scr-loading" class="screen show">
+    <div class="logo big"><div class="rope l"></div><div class="rope r"></div><div class="sign"><span class="l1">NUTS &amp;</span><span class="l2">BOLTS</span></div><img class="logo-hammer" src="assets/ui/ico_hammer.png" alt=""></div>
+    <div class="loadbar"><div class="fill" id="load-fill"></div></div>
+    <div class="loadtxt" data-i18n="loading">Loading…</div>
+  </section>
+
+  <!-- home -->
+  <section id="scr-home" class="screen">
+    <div class="topbar">
+      <button class="ib" id="btn-settings"><img src="assets/ui/ib_gear.png" alt="Settings"></button>
+      <div class="spacer"></div>
+      <button class="pill-dia" data-shop><span class="dia-n">50</span></button>
+    </div>
+    <div class="home-body">
+      <div class="home-logo"><div class="logo"><div class="rope l"></div><div class="rope r"></div><div class="sign"><span class="l1">NUTS &amp;</span><span class="l2">BOLTS</span></div><img class="logo-hammer" src="assets/ui/ico_hammer.png" alt=""></div></div>
+      <div class="home-preview"><div class="mini-board"><canvas id="home-cv"></canvas></div></div>
+      <div class="home-buttons">
+        <button class="btn green xl" id="btn-play"><img src="assets/ui/ib_play.png" class="bi" alt=""><span data-i18n="play">Play</span></button>
+        <button class="btn orange lg" id="btn-levels"><span class="list-ico"><i></i><i></i><i></i></span><span data-i18n="levels">Levels</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- level select (REQ-PROG-4) -->
+  <section id="scr-levels" class="screen">
+    <div class="lv-head">
+      <button class="ib" id="btn-levels-back"><img src="assets/ui/ib_home.png" alt="Back"></button>
+      <div class="plate title-plate"><i class="nail"></i><span data-i18n="levelSelect">Level Select</span><i class="nail"></i></div>
+      <button class="pill-dia" data-shop><span class="dia-n">50</span></button>
+    </div>
+    <div class="lv-panel panel-wood"><div class="lv-scroll" id="lv-scroll"><div class="lv-grid" id="lv-grid"></div></div></div>
+    <div class="dev-bar hidden" id="dev-bar"><span>DEV</span><button class="btn yellow sm" data-dev="unlock">Unlock all</button><button class="btn green sm" data-dev="dia">+100 💎</button></div>
+  </section>
+
+  <!-- game -->
+  <section id="scr-game" class="screen">
+    <div class="hud">
+      <div class="pill lvl"><span id="hud-level">Lv. 1</span></div>
+      <div class="pill timer"><img src="assets/ui/stopwatch.png" alt=""><span id="hud-timer">2:59</span></div>
+      <button class="pill-dia" data-shop><span class="dia-n">50</span></button>
+      <div class="hud-btns"><button class="ib pause" id="btn-pause"><img src="assets/ui/ib_pause.png" alt="Pause"></button>
+      <button class="ib help" id="btn-help" aria-label="How to play"><img src="assets/ui/ib_blank.png" alt=""><span>?</span></button></div>
+    </div>
+    <div class="board-slot" id="board-slot"></div>
+    <div class="boosters" id="boosters">
+      <button class="bst" data-b="undo"><img src="assets/ui/bst_undo.png" alt="Undo"><b class="badge"></b></button>
+      <button class="bst" data-b="unscrew"><img src="assets/ui/bst_unscrew.png" alt="Unscrew"><b class="badge"></b></button>
+      <button class="bst" data-b="hammer"><img src="assets/ui/bst_hammer.png" alt="Hammer"><b class="badge"></b></button>
+      <button class="bst" data-b="hole"><img src="assets/ui/bst_drill.png" alt="+1 Hole"><b class="badge"></b></button>
+    </div>
+    <div class="banner hidden" id="mode-banner"><span id="mode-text"></span><button class="ib tiny" id="btn-mode-cancel"><img src="assets/ui/ib_close.png" alt="Cancel"></button></div>
+    <div class="tip hidden" id="tut-tip"></div>
+  </section>
+
+  <!-- after the last level (REQ-END-2) -->
+  <section id="scr-end" class="screen">
+    <div class="end-card pop">
+      <img src="assets/ui/trophy.png" class="trophy" alt="">
+      <h2 data-i18n="allDone">You cleared every level!</h2>
+      <p data-i18n="moreLevels">More levels coming soon!</p>
+      <button class="btn blue lg" id="btn-end-home"><img src="assets/ui/ib_home.png" class="bi" alt=""><span data-i18n="home">Home</span></button>
+    </div>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="dim"></div><div class="pop-wrap" id="pop-wrap"></div></div>
+  <div id="confetti"></div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<!-- DareHop SDK, served by DareHop on every game origin (pnpm dev serves tools/darehop/sdk.js; the pages
+     build ships it as ./__darehop/sdk.js). The game's own files are copied as they are (vite-ignore). -->
+<script src="/__darehop/sdk.js" vite-ignore></script>
+<!-- Matter.js 0.20.0, vendored (vendor/matter-LICENSE): DareHop games may not load anything from other hosts. -->
+<script src="vendor/matter.min.js" vite-ignore></script>
+<script type="module" src="src/main.js" vite-ignore></script>
+</body>
+</html>

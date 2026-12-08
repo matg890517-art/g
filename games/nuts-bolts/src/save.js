@@ -1,0 +1,31 @@
+// The progress save: its fields and defaults, and the browser copy used when the game runs without
+// DareHop (page opened on its own, not on localhost). On DareHop, src/platform.js keeps the save.
+export const SAVE_KEY = 'nuts-bolts:progress'; // DareHop storage key (slug prefix: the test site shares one origin)
+const LOCAL_KEY = 'nuts-bolts:save';           // localStorage key when there is no DareHop
+
+export const DEFAULTS = {
+  level: 1,          // level to play next (REQ-PROG: boots into maxLevel)
+  maxLevel: 1,       // furthest unlocked level
+  coins: 50,         // the game's own diamonds: used only when the player has no DareHop Coins
+  welcomed: false,   // the 50-diamond welcome gift was given (DareHop Coins players get it once)
+  stars: {},         // level -> best stars (1-3)
+  boosters: { undo: 3, unscrew: 3, hammer: 3, hole: 3 },   // free booster counters, used before diamonds
+  sound: true,
+  music: true,
+  tutorialSeen: false,
+};
+
+export function defaults() { return structuredClone(DEFAULTS); }
+
+export function loadLocal(storage) {
+  const base = defaults();
+  try {
+    const raw = storage && storage.getItem(LOCAL_KEY);
+    if (raw) { const v = JSON.parse(raw); return { ...base, ...v, boosters: { ...base.boosters, ...(v.boosters || {}) } }; }
+  } catch (_) { /* storage blocked: play without saving */ }
+  return base;
+}
+
+export function writeLocal(storage, s) {
+  try { if (storage) storage.setItem(LOCAL_KEY, JSON.stringify(s)); } catch (_) { /* ignore */ }
+}
