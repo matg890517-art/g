@@ -73,6 +73,16 @@ Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 4. Prefix every localStorage key with the slug.
 5. `pnpm install`, then `pnpm site` and check the new card.
 
+## Add a game that has only a built zip (no source code)
+
+```
+pnpm add-prebuilt "C:/path/to/ludo-1.0.3-darehop.zip" ludo "Ludo" Strategy
+```
+
+It unpacks the build into `games/<slug>/build/` and writes a `package.json` whose scripts copy that build: `build:pages` puts it on the test site with the fake DareHop (SDK at `./__darehop/sdk.js`), `release` zips it unchanged for DareHop. Fill in `short` (and `switches` if the build has test switches) in its `darehop` block, then `pnpm install` and push.
+
+A prebuilt game **can't be edited**. To change it, put its source code in the folder (normal "Add a game") and delete `build/`. Builds made with absolute paths (`/assets/…`) may not load under `/g/games/<slug>/`; the script warns about it. Old builds may also use save keys without the slug prefix.
+
 ## Layout
 
 ```

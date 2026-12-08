@@ -31,5 +31,8 @@ Web games for DareHop (our Poki-style site). One folder per game in `games/<slug
 - Release = tag `<slug>@<x.y.z>` and push the tag; the Release workflow builds the DareHop zip, runs the checks and attaches it to a GitHub Release.
 - Upload to DareHop and Coin packs: done from the claude.ai project (Claude in Chrome), not from here.
 
+## Prebuilt games (built zip only, no source)
+`pnpm add-prebuilt <zip> <slug> "Title" Category` → `games/<slug>/build/` + scripts that copy it (`scripts/prebuilt.mjs`). Never edit files in `build/`; to change such a game, its source must be added first.
+
 ## Adding a game
 Copy its source to `games/<slug>/` (no `node_modules`, no `package-lock.json`), apply "Every game must" above, add the `darehop` block, run `pnpm install` at the root, `pnpm site` to check it appears.
