@@ -1,7 +1,7 @@
 /**
- * UI kit on the owner's production asset set (art/production → tools/import-ui-production.mjs →
- * src/assets/ui). Every control is blank art + live text: buttons and panels are 9-slice SVGs (corners
- * never stretch) with normal / hover / pressed / disabled art; meters fill by width; badges are layers.
+ * UI kit on the owner's v3 asset set (art/assets-v3 → tools/import-ui-v3.py → src/assets/ui).
+ * Every control is blank art + live text: buttons and panels are 9-slice SVGs (corners never
+ * stretch) with normal / pressed / disabled art; meters fill by width; badges are separate layers.
  */
 import { el } from "./dom";
 
@@ -18,10 +18,9 @@ export function img(path: string, cls = ""): string {
   return `<img class="ui-img ${cls}" src="${asset(path)}" alt="" draggable="false">`;
 }
 
-/** Icon from icons/: SVG, or PNG for the painted ones (coin, stars). */
+/** Icon from icons/ (SVG). */
 export function icon(name: string, cls = ""): string {
-  const file = FILES[`../assets/ui/icons/${name}.svg`] ? `icons/${name}.svg` : `icons/${name}.png`;
-  return img(file, "ico " + cls);
+  return img(`icons/${name}.svg`, "ico " + cls);
 }
 
 export const coinIcon = (cls = "") => icon("coin", "coin " + cls);
@@ -31,36 +30,29 @@ export const coinIcon = (cls = "") => icon("coin", "coin " + cls);
 export type BtnColor = "blue" | "green" | "navy" | "orange" | "purple" | "red" | "white" | "yellow";
 export type BtnShape = "square" | "wide" | "compact" | "cta" | "price" | "tab";
 
-/**
- * Per game shape: the art it uses, the slice (SVG units; covers the corners and the bottom lip) and
- * the art's height, and kb = the share of the height kept as padding (the v3 layout, unchanged).
- * rounded 544×176 and wide 760×202 are pills (slice = half the height); square is 256×256.
- */
-const SHAPES: Record<BtnShape, { art: string; slice: number; h: number; kb: number }> = {
-  square: { art: "square", slice: 76, h: 256, kb: 0.339 },
-  wide: { art: "wide", slice: 101, h: 202, kb: 0.383 },
-  compact: { art: "rounded", slice: 88, h: 176, kb: 0.415 },
-  cta: { art: "rounded", slice: 88, h: 176, kb: 0.365 },
-  price: { art: "rounded", slice: 88, h: 176, kb: 0.405 },
-  tab: { art: "tab", slice: 72, h: 144, kb: 0.395 },
+/** Slice (in SVG units) and its share of the art's height, per shape. */
+const SHAPES: Record<BtnShape, { slice: number; h: number }> = {
+  square: { slice: 38, h: 112 },
+  wide: { slice: 36, h: 94 },
+  compact: { slice: 34, h: 82 },
+  cta: { slice: 46, h: 126 },
+  price: { slice: 30, h: 74 },
+  tab: { slice: 30, h: 76 },
 };
 const COLORS: BtnColor[] = ["blue", "green", "navy", "orange", "purple", "red", "white", "yellow"];
 
 /** Panels: [file, slice "top right bottom left" in SVG units, height of the art]. */
-/** Height 0 = border width from --pw. The pills are slice = half their height. */
 const PANELS: Record<string, [string, string, number]> = {
-  "pill-short": ["panels/reward_pill.svg", "63 63 63 63", 126],
-  "pill-mission": ["panels/mission_pill.svg", "52 52 52 52", 104],
-  "pill-wind": ["panels/wind_pill.svg", "52 52 52 52", 104],
-  "pill-angle": ["panels/angle_pill.svg", "52 52 52 52", 104],
-  "pill-fuel": ["panels/fuel_frame.svg", "62.5 62.5 62.5 62.5", 125],
-  "coin-pill": ["panels/coin_counter.svg", "66 66 66 66", 132],
+  "pill-wide": ["panels/pill_wide.svg", "18 30 18 30", 50],
+  "pill-short": ["panels/pill_short.svg", "18 28 18 28", 48],
+  "coin-pill": ["panels/coin_counter.svg", "20 30 20 30", 56],
   popup: ["panels/popup_cream.svg", "46 46 46 46", 0],
-  "up-panel": ["panels/upgrade_panel.svg", "76 76 76 76", 0],
-  "up-row": ["panels/upgrade_row.svg", "64 64 64 64", 0],
-  track: ["health/track.svg", "36 36 36 36", 72],
-  "fill-green": ["health/fill_green.svg", "27 27 27 27", 54],
-  "fill-red": ["health/fill_red.svg", "27 27 27 27", 54],
+  "up-panel": ["panels/upgrade_panel.svg", "44 44 44 44", 0],
+  "up-row": ["panels/upgrade_row.svg", "30 30 30 30", 0],
+  track: ["meters/meter_track.svg", "12 14 12 14", 30],
+  "fill-green": ["meters/health_green_fill.svg", "10 12 10 12", 24],
+  "fill-red": ["meters/health_red_fill.svg", "10 12 10 12", 24],
+  "fill-fuel": ["meters/fuel_green_fill.svg", "10 12 10 12", 24],
 };
 
 let injected = false;
@@ -70,28 +62,28 @@ export function installKitCss() {
   if (injected) return;
   injected = true;
   let css = "";
-  let hover = "";
-  for (const [shape, { art, slice, h, kb }] of Object.entries(SHAPES)) {
-    css += `.b.s-${shape}{border-image-slice:${slice} fill;--k:${(slice / h).toFixed(3)};--kb:${kb}}\n`;
-    if (art === "tab") continue;
+  for (const [shape, { slice, h }] of Object.entries(SHAPES)) {
+    css += `.b.s-${shape}{border-image-slice:${slice} fill;--k:${(slice / h).toFixed(3)}}\n`;
     for (const c of COLORS) {
-      const base = `buttons/${art}_${c}`;
-      css += `.b.s-${shape}.c-${c}{border-image-source:url("${asset(base + "_normal.svg")}")}\n`;
-      css += `.b.s-${shape}.c-${c}:active:not(.dis){border-image-source:url("${asset(base + "_pressed.svg")}")}\n`;
-      hover += `.b.s-${shape}.c-${c}:hover:not(.dis):not(:active){border-image-source:url("${asset(base + "_hover.svg")}")}\n`;
+      const base = shape === "tab" ? null : `buttons/button_${c}_${shape}`;
+      if (!base) continue;
+      const n = FILES[`../assets/ui/${base}_normal.svg`];
+      const p = FILES[`../assets/ui/${base}_pressed.svg`];
+      if (!n) continue;
+      css += `.b.s-${shape}.c-${c}{border-image-source:url("${n}")}\n`;
+      if (p) css += `.b.s-${shape}.c-${c}:active:not(.dis){border-image-source:url("${p}")}\n`;
     }
-    css += `.b.s-${shape}.dis{border-image-source:url("${asset(`buttons/${art}_disabled.svg`)}")}\n`;
+    const dis = FILES[`../assets/ui/buttons/button_navy_${shape}_disabled.svg`];
+    if (dis) css += `.b.s-${shape}.dis{border-image-source:url("${dis}")}\n`;
   }
-  // Hover art only where there is a mouse (on phones :hover sticks after a tap).
-  css += `@media (hover: hover) {\n${hover}}\n`;
-  css += `.b.s-tab.c-yellow{border-image-source:url("${asset("tabs/tab_yellow.svg")}")}\n`;
-  css += `.b.s-tab.c-blue{border-image-source:url("${asset("tabs/tab_blue.svg")}")}\n`;
+  css += `.b.s-tab.c-yellow{border-image-source:url("${asset("buttons/tab_yellow_selected.svg")}")}\n`;
+  css += `.b.s-tab.c-blue{border-image-source:url("${asset("buttons/tab_blue_idle.svg")}")}\n`;
   for (const [name, [file, slice, h]] of Object.entries(PANELS)) {
     const parts = slice.split(" ").map(Number);
     const width = h ? `calc(var(--bh) * ${(parts[0] / h).toFixed(3)}) calc(var(--bh) * ${(parts[1] / h).toFixed(3)})` : "";
     css += `.p-${name}{border-style:solid;border-color:transparent;border-image:url("${asset(file)}") ${slice} fill / ${width || "var(--pw, 36px)"} stretch}\n`;
   }
-  css += `.badge{background-image:url("${asset("badges/counter_blank.svg")}")}\n`;
+  css += `.badge{background-image:url("${asset("badges/counter_yellow.svg")}")}\n`;
   const style = document.createElement("style");
   style.textContent = css;
   document.head.append(style);
@@ -124,7 +116,7 @@ export function badge(html: string, cls = ""): string {
 }
 
 /** Meter: track with a fill sized by width (rounded ends kept at any value). */
-export function meter(fill: "green" | "red", cls = ""): HTMLElement {
+export function meter(fill: "green" | "red" | "fuel", cls = ""): HTMLElement {
   return el("div", `p-track meter ${cls}`, `<div class="p-fill-${fill} fill"></div><span class="pct"></span>`);
 }
 
@@ -139,7 +131,7 @@ export function setMeter(m: HTMLElement, frac: number, label?: string) {
 /** 10-step level bar: filled (green) and empty (grey) segment art side by side, as in the Hangar design. */
 export function levelTrack(filled: number, total = 10): string {
   let segs = "";
-  for (let i = 0; i < total; i++) segs += img(`meters/segment_${i < filled ? "green" : "gray"}.svg`, "seg");
+  for (let i = 0; i < total; i++) segs += img(`meters/level_segment_${i < filled ? "filled" : "empty"}.svg`, "seg");
   return `<div class="ltrack">${segs}</div>`;
 }
 
@@ -149,9 +141,13 @@ export function starsHtml(n: number, max = 3): string {
   return s;
 }
 
-/** Health card: blank card art, tank portrait, live name and a meter (track + fill) on top. */
+/** Health card: panel art, tank portrait, live name and a meter in the art's track. */
 export function healthCard(side: "player" | "enemy", name: string): HTMLElement {
-  const c = el("div", `hcard ${side}`, `${img(`health/${side}_card.svg`, "bg")}${img(`health/${side}_portrait.png`, "portrait")}<div class="who">${name}</div>`);
+  const c = el(
+    "div",
+    `hcard ${side}`,
+    `${img(`panels/health_card_${side}.svg`, "bg")}${img(`tanks/${side === "player" ? "player" : "enemy"}_tank_portrait.png`, "portrait")}<div class="who">${name}</div>`,
+  );
   c.append(meter(side === "player" ? "green" : "red", "hmeter"));
   return c;
 }

@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-b-use-this, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.17.0 — 8 Dec 2026 (UI back on the v3 set; owner: "use voxel-volley-0.15.0-asset-pack (2) to update the all asset")
+- The owner's 0.15.0 asset pack was built from the 0.15.0 source zip: its UI art, store images, fonts and source copies are byte-for-byte the repo's. Owner chose it over the production set, so `src/assets/ui`, `src/app.ts`, `src/ui/kit.ts`, `src/ui/styles.css` and `tools/import-ui-v3.py` are restored exactly as in 0.15.0; `art/production/` and `tools/import-ui-production.mjs` removed (in git history at 0.16.0).
+- Added from the pack, for later, not used by the game: `art/hires-png/` (4× PNGs), `art/3d/` (57 GLBs exported from the game's own voxel code: 8 tanks/targets in every skin, props, effects, ground/walls/scenery for all 7 worlds, model manifest, world palettes), `art/previews/`, `art/asset-pack/`. Chest icon + manifest added to `art/assets-v3`.
+- UI art test kept, now for the v3 file names. 106 tests.
+
 ## 0.16.0 — 8 Dec 2026 (UI on the production asset set; owner: "update the full project base on the zip")
 - `art/production/` = the owner's `voxel-volley-production-assets.zip` (minus 6 design images that are already in `art/store`). `tools/import-ui-production.mjs` rebuilds `src/assets/ui` from it: buttons (rounded / square / wide × 8 colours, normal / hover / pressed / disabled), tabs, pills (mission, wind, angle, fuel, coin, toast), upgrade panel and rows, health cards with portraits, track and fills, level segments, badge, icons, coin and stars (PNG), logo (PNG), tank pictures. Firepower and wind icons, the cream popup and the chest icon are not in the set and stay.
 - Health card laid out as the set's README / demo (portrait, name, track, fill inset 3% / 10%). Button padding kept as before, so screens keep their layout; the art's corners are new. Hover art only with a mouse.

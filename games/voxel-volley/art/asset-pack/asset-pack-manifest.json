@@ -1,0 +1,5443 @@
+{
+  "game": "Voxel Volley",
+  "source_version": "0.15.0",
+  "package": "Voxel Volley 0.15.0 Asset Pack",
+  "counts": {
+    "original_png_assets": 132,
+    "svg_masters": 127,
+    "hires_png_exports": 127,
+    "glb_models": 57,
+    "approved_design_screens": 8,
+    "font_files": 2,
+    "source_reference_files": 9
+  },
+  "validation": {
+    "all_original_pngs_have_transparent_outer_edges": true,
+    "glb_models_reimported_successfully": 57,
+    "svg_raster_exports": 127
+  },
+  "png_assets": [
+    {
+      "path": "art/assets-v3/badges/counter_yellow.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        30,
+        24,
+        306,
+        318
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 20185
+    },
+    {
+      "path": "art/assets-v3/branding/app_icon.png",
+      "width": 1024,
+      "height": 1024,
+      "alpha_bbox": [
+        24,
+        24,
+        1000,
+        1000
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 1068808
+    },
+    {
+      "path": "art/assets-v3/branding/logo.png",
+      "width": 1920,
+      "height": 990,
+      "alpha_bbox": [
+        82,
+        58,
+        1838,
+        935
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 231413
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11502
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9796
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15302
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13376
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13814
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11984
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11509
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9836
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_normal.png",
+      "width": 990,
+      "height": 378,
+      "alpha_bbox": [
+        9,
+        9,
+        981,
+        369
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 19752
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_pressed.png",
+      "width": 990,
+      "height": 378,
+      "alpha_bbox": [
+        9,
+        24,
+        981,
+        369
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 16895
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_normal.png",
+      "width": 468,
+      "height": 222,
+      "alpha_bbox": [
+        9,
+        9,
+        459,
+        213
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 10134
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_pressed.png",
+      "width": 468,
+      "height": 222,
+      "alpha_bbox": [
+        9,
+        24,
+        459,
+        213
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 8198
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15396
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13459
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13874
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 12074
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_disabled.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11403
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 10989
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9624
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_disabled.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15164
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 14675
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13132
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_disabled.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13712
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13193
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11795
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11299
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9627
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_normal.png",
+      "width": 990,
+      "height": 378,
+      "alpha_bbox": [
+        9,
+        9,
+        981,
+        369
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 19318
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_pressed.png",
+      "width": 990,
+      "height": 378,
+      "alpha_bbox": [
+        9,
+        24,
+        981,
+        369
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 16508
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15093
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13029
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13585
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11655
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11460
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9781
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15389
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13374
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13809
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11940
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11219
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9667
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 14988
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13263
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13435
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11837
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11036
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9131
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 14500
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 12165
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13231
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11147
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_normal.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        9,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11102
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_pressed.png",
+      "width": 516,
+      "height": 246,
+      "alpha_bbox": [
+        9,
+        24,
+        507,
+        237
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9339
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_normal.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        9,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 14964
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_pressed.png",
+      "width": 336,
+      "height": 336,
+      "alpha_bbox": [
+        9,
+        24,
+        327,
+        327
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 12818
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_normal.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        9,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13491
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_pressed.png",
+      "width": 768,
+      "height": 282,
+      "alpha_bbox": [
+        9,
+        24,
+        759,
+        273
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11549
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_blue_idle.png",
+      "width": 660,
+      "height": 228,
+      "alpha_bbox": [
+        9,
+        9,
+        651,
+        219
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 10555
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_yellow_selected.png",
+      "width": 660,
+      "height": 228,
+      "alpha_bbox": [
+        9,
+        9,
+        651,
+        219
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 10287
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_01.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        202,
+        165,
+        592,
+        535
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 38710
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_02.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        160,
+        133,
+        650,
+        586
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 50374
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_03.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        101,
+        94,
+        704,
+        642
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 60198
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_04.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        46,
+        52,
+        750,
+        728
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 70882
+    },
+    {
+      "path": "art/assets-v3/effects/muzzle_flash.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        44,
+        44,
+        468,
+        468
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 37980
+    },
+    {
+      "path": "art/assets-v3/effects/trajectory_dot.png",
+      "width": 160,
+      "height": 160,
+      "alpha_bbox": [
+        22,
+        22,
+        138,
+        138
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 1981
+    },
+    {
+      "path": "art/assets-v3/icons/armor.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        61,
+        33,
+        451,
+        475
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 35485
+    },
+    {
+      "path": "art/assets-v3/icons/chest.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        49,
+        81,
+        463,
+        467
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 17824
+    },
+    {
+      "path": "art/assets-v3/icons/close.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        56,
+        56,
+        456,
+        456
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 14916
+    },
+    {
+      "path": "art/assets-v3/icons/cluster.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        51,
+        42,
+        474,
+        479
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 53524
+    },
+    {
+      "path": "art/assets-v3/icons/cluster_bomblets.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        24,
+        48,
+        488,
+        472
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 35114
+    },
+    {
+      "path": "art/assets-v3/icons/coin.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        68,
+        29,
+        444,
+        487
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 32098
+    },
+    {
+      "path": "art/assets-v3/icons/crosshair.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        18,
+        18,
+        494,
+        494
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 34661
+    },
+    {
+      "path": "art/assets-v3/icons/drive_left.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        89,
+        95,
+        407,
+        414
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 12743
+    },
+    {
+      "path": "art/assets-v3/icons/drive_right.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        105,
+        95,
+        423,
+        414
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 12070
+    },
+    {
+      "path": "art/assets-v3/icons/enemy_tank_portrait.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        48,
+        69,
+        465,
+        433
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 145988
+    },
+    {
+      "path": "art/assets-v3/icons/fire.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        42,
+        42,
+        470,
+        470
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 38607
+    },
+    {
+      "path": "art/assets-v3/icons/firepower.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        14,
+        17,
+        460,
+        490
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 47966
+    },
+    {
+      "path": "art/assets-v3/icons/fuel.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        61,
+        36,
+        451,
+        475
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 14639
+    },
+    {
+      "path": "art/assets-v3/icons/hint_bulb.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        10,
+        14,
+        502,
+        478
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 22860
+    },
+    {
+      "path": "art/assets-v3/icons/home.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        45,
+        45,
+        467,
+        455
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 16139
+    },
+    {
+      "path": "art/assets-v3/icons/lock.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        88,
+        41,
+        424,
+        468
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15984
+    },
+    {
+      "path": "art/assets-v3/icons/missions.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        58,
+        78,
+        446,
+        434
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 18072
+    },
+    {
+      "path": "art/assets-v3/icons/paintbrush.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        21,
+        36,
+        497,
+        469
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 23137
+    },
+    {
+      "path": "art/assets-v3/icons/pause.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        105,
+        73,
+        407,
+        439
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 6386
+    },
+    {
+      "path": "art/assets-v3/icons/play.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        125,
+        83,
+        437,
+        425
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 13604
+    },
+    {
+      "path": "art/assets-v3/icons/player_tank_portrait.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        48,
+        69,
+        465,
+        433
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 151845
+    },
+    {
+      "path": "art/assets-v3/icons/plus.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        65,
+        65,
+        447,
+        447
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 5126
+    },
+    {
+      "path": "art/assets-v3/icons/rocket.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        66,
+        38,
+        437,
+        474
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 33170
+    },
+    {
+      "path": "art/assets-v3/icons/sound.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        61,
+        80,
+        491,
+        430
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 27328
+    },
+    {
+      "path": "art/assets-v3/icons/sound_off.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        61,
+        80,
+        477,
+        430
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 20025
+    },
+    {
+      "path": "art/assets-v3/icons/star_empty.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        47,
+        37,
+        465,
+        436
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 23748
+    },
+    {
+      "path": "art/assets-v3/icons/star_gold.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        47,
+        40,
+        465,
+        456
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 26407
+    },
+    {
+      "path": "art/assets-v3/icons/wind.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        81,
+        33,
+        431,
+        463
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 12897
+    },
+    {
+      "path": "art/assets-v3/icons/wrench.png",
+      "width": 512,
+      "height": 512,
+      "alpha_bbox": [
+        37,
+        34,
+        480,
+        490
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 21449
+    },
+    {
+      "path": "art/assets-v3/meters/fuel_green_fill.png",
+      "width": 480,
+      "height": 72,
+      "alpha_bbox": [
+        5,
+        5,
+        475,
+        67
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 2804
+    },
+    {
+      "path": "art/assets-v3/meters/health_green_fill.png",
+      "width": 480,
+      "height": 72,
+      "alpha_bbox": [
+        5,
+        5,
+        475,
+        67
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 2804
+    },
+    {
+      "path": "art/assets-v3/meters/health_red_fill.png",
+      "width": 480,
+      "height": 72,
+      "alpha_bbox": [
+        5,
+        5,
+        475,
+        67
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 2792
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_empty.png",
+      "width": 120,
+      "height": 144,
+      "alpha_bbox": [
+        7,
+        7,
+        113,
+        137
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 2838
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_filled.png",
+      "width": 120,
+      "height": 144,
+      "alpha_bbox": [
+        7,
+        7,
+        113,
+        137
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 2813
+    },
+    {
+      "path": "art/assets-v3/meters/level_track_10.png",
+      "width": 960,
+      "height": 132,
+      "alpha_bbox": [
+        5,
+        5,
+        955,
+        127
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 8889
+    },
+    {
+      "path": "art/assets-v3/meters/meter_track.png",
+      "width": 540,
+      "height": 90,
+      "alpha_bbox": [
+        5,
+        5,
+        535,
+        85
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 3530
+    },
+    {
+      "path": "art/assets-v3/panels/coin_counter.png",
+      "width": 660,
+      "height": 168,
+      "alpha_bbox": [
+        9,
+        6,
+        651,
+        159
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 11062
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_enemy.png",
+      "width": 840,
+      "height": 288,
+      "alpha_bbox": [
+        7,
+        7,
+        833,
+        278
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15375
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_player.png",
+      "width": 840,
+      "height": 288,
+      "alpha_bbox": [
+        7,
+        7,
+        833,
+        278
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 15712
+    },
+    {
+      "path": "art/assets-v3/panels/pill_short.png",
+      "width": 450,
+      "height": 144,
+      "alpha_bbox": [
+        9,
+        6,
+        441,
+        135
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 9367
+    },
+    {
+      "path": "art/assets-v3/panels/pill_wide.png",
+      "width": 870,
+      "height": 150,
+      "alpha_bbox": [
+        9,
+        6,
+        861,
+        141
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 10258
+    },
+    {
+      "path": "art/assets-v3/panels/popup_cream.png",
+      "width": 1020,
+      "height": 1230,
+      "alpha_bbox": [
+        7,
+        7,
+        1013,
+        1220
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 25681
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_panel.png",
+      "width": 1260,
+      "height": 810,
+      "alpha_bbox": [
+        7,
+        7,
+        1253,
+        800
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 22741
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_row.png",
+      "width": 1080,
+      "height": 276,
+      "alpha_bbox": [
+        12,
+        15,
+        1068,
+        258
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 6381
+    },
+    {
+      "path": "art/assets-v3/panels/victory_banner.png",
+      "width": 1080,
+      "height": 282,
+      "alpha_bbox": [
+        10,
+        9,
+        1070,
+        267
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 34201
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_chassis.png",
+      "width": 1260,
+      "height": 900,
+      "alpha_bbox": [
+        91,
+        76,
+        1169,
+        824
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 140628
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_front.png",
+      "width": 1536,
+      "height": 1536,
+      "alpha_bbox": [
+        132,
+        180,
+        1403,
+        1356
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 918142
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_rear.png",
+      "width": 1260,
+      "height": 1080,
+      "alpha_bbox": [
+        153,
+        76,
+        1107,
+        1004
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 199295
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_turret.png",
+      "width": 1020,
+      "height": 750,
+      "alpha_bbox": [
+        76,
+        112,
+        944,
+        638
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 93033
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_chassis.png",
+      "width": 1260,
+      "height": 900,
+      "alpha_bbox": [
+        91,
+        76,
+        1169,
+        824
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 140936
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_front.png",
+      "width": 1536,
+      "height": 1536,
+      "alpha_bbox": [
+        132,
+        180,
+        1403,
+        1356
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 977440
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_rear.png",
+      "width": 1260,
+      "height": 1080,
+      "alpha_bbox": [
+        153,
+        76,
+        1107,
+        1004
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 198738
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_turret.png",
+      "width": 1020,
+      "height": 750,
+      "alpha_bbox": [
+        76,
+        112,
+        944,
+        638
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 93696
+    },
+    {
+      "path": "art/assets-v3/world/cactus.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        180,
+        49,
+        588,
+        719
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 36313
+    },
+    {
+      "path": "art/assets-v3/world/crate.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        83,
+        49,
+        685,
+        719
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 49645
+    },
+    {
+      "path": "art/assets-v3/world/debris_cube.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        85,
+        49,
+        683,
+        719
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 33369
+    },
+    {
+      "path": "art/assets-v3/world/grass_tile.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        49,
+        125,
+        719,
+        643
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 44820
+    },
+    {
+      "path": "art/assets-v3/world/red_rock_pillar.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        203,
+        49,
+        565,
+        719
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 47024
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_dark.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        49,
+        189,
+        719,
+        579
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 32286
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_light.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        49,
+        189,
+        719,
+        579
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 33482
+    },
+    {
+      "path": "art/assets-v3/world/rock.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        60,
+        49,
+        708,
+        719
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 49675
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_block.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        49,
+        76,
+        719,
+        692
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 36312
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_wall.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        49,
+        103,
+        719,
+        665
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 88523
+    },
+    {
+      "path": "art/assets-v3/world/shell.png",
+      "width": 768,
+      "height": 768,
+      "alpha_bbox": [
+        49,
+        146,
+        719,
+        622
+      ],
+      "transparent_outer_edge": true,
+      "bytes": 42902
+    }
+  ],
+  "svg_masters": [
+    {
+      "path": "art/assets-v3/badges/counter_yellow.svg",
+      "bytes": 931
+    },
+    {
+      "path": "art/assets-v3/branding/logo.svg",
+      "bytes": 49693
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_normal.svg",
+      "bytes": 1566
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_pressed.svg",
+      "bytes": 1567
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_disabled.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_disabled.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_disabled.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_normal.svg",
+      "bytes": 1566
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_pressed.svg",
+      "bytes": 1567
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_normal.svg",
+      "bytes": 1556
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_pressed.svg",
+      "bytes": 1557
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_normal.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_pressed.svg",
+      "bytes": 1560
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_blue_idle.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_yellow_selected.svg",
+      "bytes": 1559
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_01.svg",
+      "bytes": 3396
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_02.svg",
+      "bytes": 3777
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_03.svg",
+      "bytes": 4158
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_04.svg",
+      "bytes": 4544
+    },
+    {
+      "path": "art/assets-v3/effects/muzzle_flash.svg",
+      "bytes": 1585
+    },
+    {
+      "path": "art/assets-v3/effects/trajectory_dot.svg",
+      "bytes": 413
+    },
+    {
+      "path": "art/assets-v3/icons/armor.svg",
+      "bytes": 1676
+    },
+    {
+      "path": "art/assets-v3/icons/chest.svg",
+      "bytes": 2165
+    },
+    {
+      "path": "art/assets-v3/icons/close.svg",
+      "bytes": 368
+    },
+    {
+      "path": "art/assets-v3/icons/cluster.svg",
+      "bytes": 4384
+    },
+    {
+      "path": "art/assets-v3/icons/cluster_bomblets.svg",
+      "bytes": 1978
+    },
+    {
+      "path": "art/assets-v3/icons/coin.svg",
+      "bytes": 2628
+    },
+    {
+      "path": "art/assets-v3/icons/crosshair.svg",
+      "bytes": 957
+    },
+    {
+      "path": "art/assets-v3/icons/drive_left.svg",
+      "bytes": 537
+    },
+    {
+      "path": "art/assets-v3/icons/drive_right.svg",
+      "bytes": 489
+    },
+    {
+      "path": "art/assets-v3/icons/fire.svg",
+      "bytes": 1610
+    },
+    {
+      "path": "art/assets-v3/icons/firepower.svg",
+      "bytes": 3512
+    },
+    {
+      "path": "art/assets-v3/icons/fuel.svg",
+      "bytes": 1480
+    },
+    {
+      "path": "art/assets-v3/icons/hint_bulb.svg",
+      "bytes": 1702
+    },
+    {
+      "path": "art/assets-v3/icons/home.svg",
+      "bytes": 504
+    },
+    {
+      "path": "art/assets-v3/icons/lock.svg",
+      "bytes": 1204
+    },
+    {
+      "path": "art/assets-v3/icons/missions.svg",
+      "bytes": 1193
+    },
+    {
+      "path": "art/assets-v3/icons/paintbrush.svg",
+      "bytes": 1205
+    },
+    {
+      "path": "art/assets-v3/icons/pause.svg",
+      "bytes": 625
+    },
+    {
+      "path": "art/assets-v3/icons/play.svg",
+      "bytes": 492
+    },
+    {
+      "path": "art/assets-v3/icons/plus.svg",
+      "bytes": 483
+    },
+    {
+      "path": "art/assets-v3/icons/rocket.svg",
+      "bytes": 2169
+    },
+    {
+      "path": "art/assets-v3/icons/sound.svg",
+      "bytes": 786
+    },
+    {
+      "path": "art/assets-v3/icons/sound_off.svg",
+      "bytes": 762
+    },
+    {
+      "path": "art/assets-v3/icons/star_empty.svg",
+      "bytes": 882
+    },
+    {
+      "path": "art/assets-v3/icons/star_gold.svg",
+      "bytes": 2228
+    },
+    {
+      "path": "art/assets-v3/icons/wind.svg",
+      "bytes": 466
+    },
+    {
+      "path": "art/assets-v3/icons/wrench.svg",
+      "bytes": 548
+    },
+    {
+      "path": "art/assets-v3/meters/fuel_green_fill.svg",
+      "bytes": 553
+    },
+    {
+      "path": "art/assets-v3/meters/health_green_fill.svg",
+      "bytes": 553
+    },
+    {
+      "path": "art/assets-v3/meters/health_red_fill.svg",
+      "bytes": 553
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_empty.svg",
+      "bytes": 542
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_filled.svg",
+      "bytes": 542
+    },
+    {
+      "path": "art/assets-v3/meters/level_track_10.svg",
+      "bytes": 1631
+    },
+    {
+      "path": "art/assets-v3/meters/meter_track.svg",
+      "bytes": 554
+    },
+    {
+      "path": "art/assets-v3/panels/coin_counter.svg",
+      "bytes": 941
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_enemy.svg",
+      "bytes": 1112
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_player.svg",
+      "bytes": 1112
+    },
+    {
+      "path": "art/assets-v3/panels/pill_short.svg",
+      "bytes": 941
+    },
+    {
+      "path": "art/assets-v3/panels/pill_wide.svg",
+      "bytes": 941
+    },
+    {
+      "path": "art/assets-v3/panels/popup_cream.svg",
+      "bytes": 1146
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_panel.svg",
+      "bytes": 1146
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_row.svg",
+      "bytes": 931
+    },
+    {
+      "path": "art/assets-v3/panels/victory_banner.svg",
+      "bytes": 1480
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_chassis.svg",
+      "bytes": 27731
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_rear.svg",
+      "bytes": 36538
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_turret.svg",
+      "bytes": 10198
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_chassis.svg",
+      "bytes": 27731
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_rear.svg",
+      "bytes": 36538
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_turret.svg",
+      "bytes": 10198
+    },
+    {
+      "path": "art/assets-v3/world/cactus.svg",
+      "bytes": 3165
+    },
+    {
+      "path": "art/assets-v3/world/crate.svg",
+      "bytes": 2314
+    },
+    {
+      "path": "art/assets-v3/world/debris_cube.svg",
+      "bytes": 1211
+    },
+    {
+      "path": "art/assets-v3/world/grass_tile.svg",
+      "bytes": 2320
+    },
+    {
+      "path": "art/assets-v3/world/red_rock_pillar.svg",
+      "bytes": 4528
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_dark.svg",
+      "bytes": 1215
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_light.svg",
+      "bytes": 1215
+    },
+    {
+      "path": "art/assets-v3/world/rock.svg",
+      "bytes": 2314
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_block.svg",
+      "bytes": 1208
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_wall.svg",
+      "bytes": 10537
+    },
+    {
+      "path": "art/assets-v3/world/shell.svg",
+      "bytes": 2795
+    }
+  ],
+  "hires_png_exports": [
+    {
+      "path": "art/hires-png/badges/counter_yellow.png",
+      "width": 224,
+      "height": 224,
+      "bytes": 13234
+    },
+    {
+      "path": "art/hires-png/branding/logo.png",
+      "width": 2560,
+      "height": 1320,
+      "bytes": 321371
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15641
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 13262
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 20942
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 18102
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 19050
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 16569
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15611
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 13335
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_cta_normal.png",
+      "width": 1320,
+      "height": 504,
+      "bytes": 27155
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_cta_pressed.png",
+      "width": 1320,
+      "height": 504,
+      "bytes": 23371
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_price_normal.png",
+      "width": 624,
+      "height": 296,
+      "bytes": 13923
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_price_pressed.png",
+      "width": 624,
+      "height": 296,
+      "bytes": 11184
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 21060
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 18339
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 19100
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 16614
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_compact_disabled.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15484
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 14825
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 12950
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_square_disabled.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 20689
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 20063
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 17725
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_wide_disabled.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 18918
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 18137
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 16201
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15343
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 12975
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_cta_normal.png",
+      "width": 1320,
+      "height": 504,
+      "bytes": 26644
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_cta_pressed.png",
+      "width": 1320,
+      "height": 504,
+      "bytes": 22774
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 20584
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 17708
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 18795
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 16184
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15684
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 13193
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 21013
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 18132
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 19082
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 16494
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15157
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 13026
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 20434
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 17854
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 18530
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 16337
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 14865
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 12258
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 19794
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 16551
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 18173
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 15272
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_compact_normal.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 15172
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_compact_pressed.png",
+      "width": 688,
+      "height": 328,
+      "bytes": 12612
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_square_normal.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 20312
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_square_pressed.png",
+      "width": 448,
+      "height": 448,
+      "bytes": 17139
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_wide_normal.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 18456
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_wide_pressed.png",
+      "width": 1024,
+      "height": 376,
+      "bytes": 15718
+    },
+    {
+      "path": "art/hires-png/buttons/tab_blue_idle.png",
+      "width": 880,
+      "height": 304,
+      "bytes": 14515
+    },
+    {
+      "path": "art/hires-png/buttons/tab_yellow_selected.png",
+      "width": 880,
+      "height": 304,
+      "bytes": 14101
+    },
+    {
+      "path": "art/hires-png/effects/explosion_01.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 53013
+    },
+    {
+      "path": "art/hires-png/effects/explosion_02.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 68109
+    },
+    {
+      "path": "art/hires-png/effects/explosion_03.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 82936
+    },
+    {
+      "path": "art/hires-png/effects/explosion_04.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 97943
+    },
+    {
+      "path": "art/hires-png/effects/muzzle_flash.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 37980
+    },
+    {
+      "path": "art/hires-png/effects/trajectory_dot.png",
+      "width": 160,
+      "height": 160,
+      "bytes": 1981
+    },
+    {
+      "path": "art/hires-png/icons/armor.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 35485
+    },
+    {
+      "path": "art/hires-png/icons/chest.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 17824
+    },
+    {
+      "path": "art/hires-png/icons/close.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 14916
+    },
+    {
+      "path": "art/hires-png/icons/cluster.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 53524
+    },
+    {
+      "path": "art/hires-png/icons/cluster_bomblets.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 35114
+    },
+    {
+      "path": "art/hires-png/icons/coin.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 32098
+    },
+    {
+      "path": "art/hires-png/icons/crosshair.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 34661
+    },
+    {
+      "path": "art/hires-png/icons/drive_left.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 12743
+    },
+    {
+      "path": "art/hires-png/icons/drive_right.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 12070
+    },
+    {
+      "path": "art/hires-png/icons/fire.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 38607
+    },
+    {
+      "path": "art/hires-png/icons/firepower.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 47966
+    },
+    {
+      "path": "art/hires-png/icons/fuel.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 14639
+    },
+    {
+      "path": "art/hires-png/icons/hint_bulb.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 22860
+    },
+    {
+      "path": "art/hires-png/icons/home.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 16139
+    },
+    {
+      "path": "art/hires-png/icons/lock.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 15984
+    },
+    {
+      "path": "art/hires-png/icons/missions.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 18072
+    },
+    {
+      "path": "art/hires-png/icons/paintbrush.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 23137
+    },
+    {
+      "path": "art/hires-png/icons/pause.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 6386
+    },
+    {
+      "path": "art/hires-png/icons/play.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 13604
+    },
+    {
+      "path": "art/hires-png/icons/plus.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 5126
+    },
+    {
+      "path": "art/hires-png/icons/rocket.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 33170
+    },
+    {
+      "path": "art/hires-png/icons/sound.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 27328
+    },
+    {
+      "path": "art/hires-png/icons/sound_off.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 20025
+    },
+    {
+      "path": "art/hires-png/icons/star_empty.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 23748
+    },
+    {
+      "path": "art/hires-png/icons/star_gold.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 26407
+    },
+    {
+      "path": "art/hires-png/icons/wind.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 12897
+    },
+    {
+      "path": "art/hires-png/icons/wrench.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 21449
+    },
+    {
+      "path": "art/hires-png/meters/fuel_green_fill.png",
+      "width": 640,
+      "height": 96,
+      "bytes": 3701
+    },
+    {
+      "path": "art/hires-png/meters/health_green_fill.png",
+      "width": 640,
+      "height": 96,
+      "bytes": 3701
+    },
+    {
+      "path": "art/hires-png/meters/health_red_fill.png",
+      "width": 640,
+      "height": 96,
+      "bytes": 3760
+    },
+    {
+      "path": "art/hires-png/meters/level_segment_empty.png",
+      "width": 120,
+      "height": 144,
+      "bytes": 2838
+    },
+    {
+      "path": "art/hires-png/meters/level_segment_filled.png",
+      "width": 120,
+      "height": 144,
+      "bytes": 2813
+    },
+    {
+      "path": "art/hires-png/meters/level_track_10.png",
+      "width": 1280,
+      "height": 176,
+      "bytes": 11676
+    },
+    {
+      "path": "art/hires-png/meters/meter_track.png",
+      "width": 720,
+      "height": 120,
+      "bytes": 4727
+    },
+    {
+      "path": "art/hires-png/panels/coin_counter.png",
+      "width": 880,
+      "height": 224,
+      "bytes": 15448
+    },
+    {
+      "path": "art/hires-png/panels/health_card_enemy.png",
+      "width": 1120,
+      "height": 384,
+      "bytes": 20808
+    },
+    {
+      "path": "art/hires-png/panels/health_card_player.png",
+      "width": 1120,
+      "height": 384,
+      "bytes": 21116
+    },
+    {
+      "path": "art/hires-png/panels/pill_short.png",
+      "width": 600,
+      "height": 192,
+      "bytes": 12773
+    },
+    {
+      "path": "art/hires-png/panels/pill_wide.png",
+      "width": 1160,
+      "height": 200,
+      "bytes": 14303
+    },
+    {
+      "path": "art/hires-png/panels/popup_cream.png",
+      "width": 1360,
+      "height": 1640,
+      "bytes": 34120
+    },
+    {
+      "path": "art/hires-png/panels/upgrade_panel.png",
+      "width": 1680,
+      "height": 1080,
+      "bytes": 29843
+    },
+    {
+      "path": "art/hires-png/panels/upgrade_row.png",
+      "width": 1440,
+      "height": 368,
+      "bytes": 8978
+    },
+    {
+      "path": "art/hires-png/panels/victory_banner.png",
+      "width": 1440,
+      "height": 376,
+      "bytes": 45876
+    },
+    {
+      "path": "art/hires-png/tanks/enemy_red_chassis.png",
+      "width": 1680,
+      "height": 1200,
+      "bytes": 188321
+    },
+    {
+      "path": "art/hires-png/tanks/enemy_red_rear.png",
+      "width": 1680,
+      "height": 1440,
+      "bytes": 270563
+    },
+    {
+      "path": "art/hires-png/tanks/enemy_red_turret.png",
+      "width": 1360,
+      "height": 1000,
+      "bytes": 125834
+    },
+    {
+      "path": "art/hires-png/tanks/player_green_chassis.png",
+      "width": 1680,
+      "height": 1200,
+      "bytes": 189096
+    },
+    {
+      "path": "art/hires-png/tanks/player_green_rear.png",
+      "width": 1680,
+      "height": 1440,
+      "bytes": 271328
+    },
+    {
+      "path": "art/hires-png/tanks/player_green_turret.png",
+      "width": 1360,
+      "height": 1000,
+      "bytes": 126095
+    },
+    {
+      "path": "art/hires-png/world/cactus.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 50208
+    },
+    {
+      "path": "art/hires-png/world/crate.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 68526
+    },
+    {
+      "path": "art/hires-png/world/debris_cube.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 45581
+    },
+    {
+      "path": "art/hires-png/world/grass_tile.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 61489
+    },
+    {
+      "path": "art/hires-png/world/red_rock_pillar.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 65175
+    },
+    {
+      "path": "art/hires-png/world/road_tile_dark.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 44740
+    },
+    {
+      "path": "art/hires-png/world/road_tile_light.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 45979
+    },
+    {
+      "path": "art/hires-png/world/rock.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 68398
+    },
+    {
+      "path": "art/hires-png/world/sandstone_block.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 49579
+    },
+    {
+      "path": "art/hires-png/world/sandstone_wall.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 122330
+    },
+    {
+      "path": "art/hires-png/world/shell.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 58717
+    }
+  ],
+  "files": [
+    {
+      "path": "3d/SOURCE-NOTES.md",
+      "bytes": 1166,
+      "sha256": "79d35615f876d95cab461b2e84b4d532ae0f16c815a1b979e6b87481691240fc"
+    },
+    {
+      "path": "3d/model-manifest.json",
+      "bytes": 20487,
+      "sha256": "0510cb841d70c15e5342779ce4e430d28359576f1c351ad02a69db8386f3e4fd"
+    },
+    {
+      "path": "3d/models/props/cactus.glb",
+      "bytes": 4976,
+      "sha256": "67613b2f1b6f9e3d97e291b74b0ef99fee006eab1277a6108e2b236a97890f3f"
+    },
+    {
+      "path": "3d/models/props/debris_cube.glb",
+      "bytes": 1940,
+      "sha256": "c1bc8ae971290d7c6ad06e1c218b348005ad68273ea297245dce2b9112eb381a"
+    },
+    {
+      "path": "3d/models/props/explosive_crate.glb",
+      "bytes": 3632,
+      "sha256": "c6dff296a6fe03c2c0e6ec054330487a318c73201f44f90cc4475265aeef50ab"
+    },
+    {
+      "path": "3d/models/props/flag_marker.glb",
+      "bytes": 5420,
+      "sha256": "108c57afa5190ee78ca1dd2b9578eab3d41a293acfc6b823556e1b6e71a13c5b"
+    },
+    {
+      "path": "3d/models/props/floating_grass_island.glb",
+      "bytes": 6760,
+      "sha256": "5d15b2d0dd8ea42c6bc57759d85d785e24afbe8eb0b9cf3aae5d8a379bf5e922"
+    },
+    {
+      "path": "3d/models/props/fuel_barrel.glb",
+      "bytes": 4616,
+      "sha256": "48bb82472815cc7b49eeb787067a720443a4384a6eb7d8fab5ab0c7c42e4cd13"
+    },
+    {
+      "path": "3d/models/props/grass_tile.glb",
+      "bytes": 4788,
+      "sha256": "cd7ac1d735ce3dd126e04c65fda48036d10493bbcf57594c6b4fbec37f7664b8"
+    },
+    {
+      "path": "3d/models/props/rock_cluster.glb",
+      "bytes": 5480,
+      "sha256": "08804d555831f35dc8195cb61a893f9a16bb7cb1ac9a605ab2187d7cfae6c70d"
+    },
+    {
+      "path": "3d/models/props/rocket_shell.glb",
+      "bytes": 3924,
+      "sha256": "556c7f90978f76fb69019cdcef9edc0b2945e684403f8240a9e7fd85635cd66f"
+    },
+    {
+      "path": "3d/models/props/sandstone_brick.glb",
+      "bytes": 1856,
+      "sha256": "7fbbb1fca5bfcbb27f965c44a80a3fd3bcd6fdd63981d1e201a1ef0770b5aca9"
+    },
+    {
+      "path": "3d/models/props/shell_basic.glb",
+      "bytes": 1924,
+      "sha256": "e9dc30391cc50dee3f346ba85ef9728f7c77e88372229d710e14ad9c11e89863"
+    },
+    {
+      "path": "3d/models/tanks/practice_target.glb",
+      "bytes": 316300,
+      "sha256": "df1b4b93151c892231d1ad671b6a3778473dd65a9bcd1500f07c0075aa1a725c"
+    },
+    {
+      "path": "3d/models/tanks/tank_boss.glb",
+      "bytes": 472612,
+      "sha256": "ded7af6facba368a38a8915eb0b2176d1755dba3ce5706038b9dcede7c30657c"
+    },
+    {
+      "path": "3d/models/tanks/tank_enemy_red.glb",
+      "bytes": 419892,
+      "sha256": "2dd9b3721edbb15235751701641ab55d79d0dd2ac52328ae6cdb7d364b142bc3"
+    },
+    {
+      "path": "3d/models/tanks/tank_gold.glb",
+      "bytes": 419904,
+      "sha256": "30a48c9d289938684ee1a1e4c25c2bda4f424d8cc3156a36d1ef493982c29daa"
+    },
+    {
+      "path": "3d/models/tanks/tank_night.glb",
+      "bytes": 419884,
+      "sha256": "a37c7a6c395d778c9251555e043851b20c2a6ce2ccea63da6136e2b2502d6800"
+    },
+    {
+      "path": "3d/models/tanks/tank_olive.glb",
+      "bytes": 419904,
+      "sha256": "7721fe7943505bb0dfec5bfc9f5b9a6f97b6e38344d53d4d9164beddbf8ae81e"
+    },
+    {
+      "path": "3d/models/tanks/tank_sky.glb",
+      "bytes": 419904,
+      "sha256": "ad4d2761fd141650a4121ff136cbeb96fa77275f5547d51e356a33ebe5d036bf"
+    },
+    {
+      "path": "3d/models/tanks/tank_sunset.glb",
+      "bytes": 419904,
+      "sha256": "6a139964fd7abbd0e3fd62db59e3c9c1152d61f57e3b60b4fa206d6d05cd3264"
+    },
+    {
+      "path": "3d/models/vfx/muzzle_flash.glb",
+      "bytes": 5340,
+      "sha256": "725ad983b52ab3b12c650d0cd2644463138ec27dd221d207b2bafc2a753d7599"
+    },
+    {
+      "path": "3d/models/vfx/smoke_cluster.glb",
+      "bytes": 5896,
+      "sha256": "293c42cbffe436891a9044a20772388c0ba91bd54a980763a08ed6d355c4ef98"
+    },
+    {
+      "path": "3d/models/vfx/voxel_explosion.glb",
+      "bytes": 9864,
+      "sha256": "45af0f766256a56abaf8fecce96f41150cc96065fe5f76c09a05d83691f7ed29"
+    },
+    {
+      "path": "3d/models/worlds/autumn/road_tile.glb",
+      "bytes": 1232,
+      "sha256": "5f8d66f513956a91d58d630c44016ad23c639dbe8c27ed90a010e85237ecf269"
+    },
+    {
+      "path": "3d/models/worlds/autumn/scenery.glb",
+      "bytes": 3836,
+      "sha256": "faf36febe4056f0b3a14e9075106c2e4a206beeff16b98de4541ce9036cb24fd"
+    },
+    {
+      "path": "3d/models/worlds/autumn/terrain_cell.glb",
+      "bytes": 1220,
+      "sha256": "7ddbd88ff32db8c6b8fc7d13ab01430898e69b37a02df28b6921f22f0a7759d0"
+    },
+    {
+      "path": "3d/models/worlds/autumn/terrain_cell_alt.glb",
+      "bytes": 1220,
+      "sha256": "48bee4e5e13676c3de1631a41e4281600f4da8df7b82506c7f554286c78f6b08"
+    },
+    {
+      "path": "3d/models/worlds/autumn/wall_segment.glb",
+      "bytes": 16396,
+      "sha256": "e6c0e47253b6ab2a44907996af1382078890093ddc4815aa8b9004433d2aa9d6"
+    },
+    {
+      "path": "3d/models/worlds/canyon/road_tile.glb",
+      "bytes": 1232,
+      "sha256": "8aa0a4c32ad95afc1296be110f86d431fe03c34d9f8a18b2e0451fd0f1334d52"
+    },
+    {
+      "path": "3d/models/worlds/canyon/scenery.glb",
+      "bytes": 3852,
+      "sha256": "ae51337bb6a73b4d4987abf8243eb3510b257c398405243ebe6911991b428246"
+    },
+    {
+      "path": "3d/models/worlds/canyon/terrain_cell.glb",
+      "bytes": 1220,
+      "sha256": "9c458ba5c006d3b8c6e14560167d0f8002024aabb96072206c93c3d90957772e"
+    },
+    {
+      "path": "3d/models/worlds/canyon/terrain_cell_alt.glb",
+      "bytes": 1220,
+      "sha256": "856d0653781f6da0d5beb8b3830dd061f682dac039b6380440ef656550e99f19"
+    },
+    {
+      "path": "3d/models/worlds/canyon/wall_segment.glb",
+      "bytes": 16400,
+      "sha256": "e3074ffa8e0665d8068c29d098300c13619ba0633f28e729cb3f078d39695df2"
+    },
+    {
+      "path": "3d/models/worlds/crystal/road_tile.glb",
+      "bytes": 1232,
+      "sha256": "891c0bb690b18f290b783e40c84fd0588cbf0a38d563a26068f941e64aad304d"
+    },
+    {
+      "path": "3d/models/worlds/crystal/scenery.glb",
+      "bytes": 3888,
+      "sha256": "be9cebcaece16eefabed7251e3a12da0361966be51711e5ece4ccd945920bdf3"
+    },
+    {
+      "path": "3d/models/worlds/crystal/terrain_cell.glb",
+      "bytes": 1220,
+      "sha256": "147fe33dabf38c97907b906aaa1022b800f14178eb8f051720f1e6c29381acf4"
+    },
+    {
+      "path": "3d/models/worlds/crystal/terrain_cell_alt.glb",
+      "bytes": 1220,
+      "sha256": "bc8ff1ab8a901e27888bf94c9838099db338a7cadaa9143d8978f2b493445675"
+    },
+    {
+      "path": "3d/models/worlds/crystal/wall_segment.glb",
+      "bytes": 16400,
+      "sha256": "d1c1c648b3448fff28c7f78bf27632aaa94eed9d50396651307496602ccf3181"
+    },
+    {
+      "path": "3d/models/worlds/ember/road_tile.glb",
+      "bytes": 1228,
+      "sha256": "28b9ba9c3b5f9a6b1d248764e7a17d8f3e7dc65299556734835e5d6478b8fcd7"
+    },
+    {
+      "path": "3d/models/worlds/ember/scenery.glb",
+      "bytes": 4556,
+      "sha256": "56cfb29ba37d68be2846bede07ee68674a0235ce4b889439604960563ee3e413"
+    },
+    {
+      "path": "3d/models/worlds/ember/terrain_cell.glb",
+      "bytes": 1216,
+      "sha256": "e76e556aa9e4a1067cbc7e7adb0ea91dcd6c5127460740976c5ff75cadf4165a"
+    },
+    {
+      "path": "3d/models/worlds/ember/terrain_cell_alt.glb",
+      "bytes": 1216,
+      "sha256": "c2c650a3d0443718ea43cfed450e76f17d78775557f37aa2a6bd98c25d3d057a"
+    },
+    {
+      "path": "3d/models/worlds/ember/wall_segment.glb",
+      "bytes": 16388,
+      "sha256": "98619a9bb543d2d79e4479c7830fcc1cc68c1d765fb44b8f077ecace54873a1c"
+    },
+    {
+      "path": "3d/models/worlds/marsh/road_tile.glb",
+      "bytes": 1228,
+      "sha256": "7753b99cbc7b78634c4e6daae20b5c54da28bdd5b6f600763652271670db644c"
+    },
+    {
+      "path": "3d/models/worlds/marsh/scenery.glb",
+      "bytes": 4552,
+      "sha256": "c97e8a4adf105b4c24c18b7999812433d6ad450594f918c290c3576bd389d40c"
+    },
+    {
+      "path": "3d/models/worlds/marsh/terrain_cell.glb",
+      "bytes": 1220,
+      "sha256": "7763d96213fed840b183db2d3276675ca743fa5c2cef9c6aeeb6a325fbe596bf"
+    },
+    {
+      "path": "3d/models/worlds/marsh/terrain_cell_alt.glb",
+      "bytes": 1216,
+      "sha256": "d0bcbb130f8ce70f07c215f991b19228d290955ea8c176ff5a0fd8233baead8e"
+    },
+    {
+      "path": "3d/models/worlds/marsh/wall_segment.glb",
+      "bytes": 16396,
+      "sha256": "0998d6181129f91306b972228615c3a7825fea4f75a295b339deaa1af238905e"
+    },
+    {
+      "path": "3d/models/worlds/meadow/road_tile.glb",
+      "bytes": 1232,
+      "sha256": "0a6b80ca3e9b79cd6611192ccb5bd2ded7859792906c77d117cb81f6eb38e293"
+    },
+    {
+      "path": "3d/models/worlds/meadow/scenery.glb",
+      "bytes": 3836,
+      "sha256": "a0f1c9af956f3b0ce685b03c370e7ba17dfb2aca157df289c7f6759ad69d7664"
+    },
+    {
+      "path": "3d/models/worlds/meadow/terrain_cell.glb",
+      "bytes": 1220,
+      "sha256": "141e956a8db729ef43ddd9b7a382bda90202f3640b3b004e7f8d7f2f68a685be"
+    },
+    {
+      "path": "3d/models/worlds/meadow/terrain_cell_alt.glb",
+      "bytes": 1220,
+      "sha256": "6514d023ea80d2d1f7c11bc5029e19f910486d8f701ddafd7340d5f4071705c2"
+    },
+    {
+      "path": "3d/models/worlds/meadow/wall_segment.glb",
+      "bytes": 16396,
+      "sha256": "a2a1c6d251bf418f0f4b2173f401e544012a0ce03a5c45271142ec8151e7805f"
+    },
+    {
+      "path": "3d/models/worlds/snow/road_tile.glb",
+      "bytes": 1236,
+      "sha256": "0acdc481816e9f9394c3931d6e5352db88a3a3d9dd9aa994090ef8d1930f4344"
+    },
+    {
+      "path": "3d/models/worlds/snow/scenery.glb",
+      "bytes": 4564,
+      "sha256": "ef8b0b1cf38eab133160f1871ea161c15af3a4943befff688509534d9c0055f8"
+    },
+    {
+      "path": "3d/models/worlds/snow/terrain_cell.glb",
+      "bytes": 1224,
+      "sha256": "ca50a6f5b4335437b365277341924e58bc317484f86ba0def84382020ed1e94d"
+    },
+    {
+      "path": "3d/models/worlds/snow/terrain_cell_alt.glb",
+      "bytes": 1224,
+      "sha256": "f34f4029e4d3eaca54e504207cd412cb91ba4cead810dd4aada39483635b9e9e"
+    },
+    {
+      "path": "3d/models/worlds/snow/wall_segment.glb",
+      "bytes": 16400,
+      "sha256": "19fe5fddfafdc12332d56d1c08a77243eb58658240c8f6b03461c3302c0859ca"
+    },
+    {
+      "path": "3d/source/src__core__terrain.ts",
+      "bytes": 9707,
+      "sha256": "e351ad978b567f6e104ccb1c2049d325bd425f70ec63dd9def898ac2aeee6e78"
+    },
+    {
+      "path": "3d/source/src__render__battleView.ts",
+      "bytes": 26062,
+      "sha256": "476dd9e0332bf56114e7bd36dffaacac5a80aa11cf08c6820b0cd604feb001b3"
+    },
+    {
+      "path": "3d/source/src__render__effects.ts",
+      "bytes": 12287,
+      "sha256": "5d2e76032af2de90bf30a1d5544a99612566228440bbfa15a2903a6e9e11fa8d"
+    },
+    {
+      "path": "3d/source/src__render__palette.ts",
+      "bytes": 5372,
+      "sha256": "58a204491487011ddb17e015b68b502b988c9291f410a641a505b117b0431ff8"
+    },
+    {
+      "path": "3d/source/src__render__tankModel.ts",
+      "bytes": 8797,
+      "sha256": "6518ead9531e5511ad5b885731751d5b9b9658affe0e8d850427a73904274775"
+    },
+    {
+      "path": "3d/source/src__ui__kit.ts",
+      "bytes": 6997,
+      "sha256": "b6a5de6f19028c68541458e6e0fde96f6a6aba48599c0eeec0996709b276b414"
+    },
+    {
+      "path": "3d/source/src__ui__styles.css",
+      "bytes": 31871,
+      "sha256": "7ce35c18408b8fc4cc453f5e47a15cafecb467f5a52595ec58371a6e640c8b85"
+    },
+    {
+      "path": "3d/source/tools__import-ui-v3.py",
+      "bytes": 2012,
+      "sha256": "1b494e1a8aeec6b426c1310335e12ccea3555b071192f65782bc19e04f97581d"
+    },
+    {
+      "path": "3d/source/tools__make-chest-icon.mjs",
+      "bytes": 4026,
+      "sha256": "2e8e5a12bb6edf6a4f4364b4e9e0cb83b80a040f47e934250a9cf92d43584ed9"
+    },
+    {
+      "path": "3d/world-palettes.json",
+      "bytes": 2028,
+      "sha256": "46fc1d9e7deac92f7a075912f2582e948b78ab9abc0bd0176c282a874ff8c24b"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3455,
+      "sha256": "563995f72db63169a6c6ac2041115c94c4218684bac9df8205deb8263963978d"
+    },
+    {
+      "path": "UI-LAYER-RECIPES.md",
+      "bytes": 2144,
+      "sha256": "30ffa26a200ebf8cfaa173826b4612b71fb19ed4bb1a9fa7533e0782b25873cc"
+    },
+    {
+      "path": "art/LICENSES.md",
+      "bytes": 876,
+      "sha256": "6106ed7ed4afbc1a3174a2107d2aa79f0eac19d1a4e628bcb416c71e9f2be188"
+    },
+    {
+      "path": "art/assets-v3/README.md",
+      "bytes": 3599,
+      "sha256": "7605bee07e962c75bdb0d432f74cc8673d14ae914f7fbc81d704b80b7f884883"
+    },
+    {
+      "path": "art/assets-v3/all-assets.png",
+      "bytes": 1424657,
+      "sha256": "d967e61f12ff66a1499e7990b06817d97cd8acd39bd0d9519107e4127c58d525"
+    },
+    {
+      "path": "art/assets-v3/badges/counter_yellow.png",
+      "bytes": 20185,
+      "sha256": "5f870cc7ff2dbb9884f3db30dad35369df217bdcfa19a1565daa947b57979f00"
+    },
+    {
+      "path": "art/assets-v3/badges/counter_yellow.svg",
+      "bytes": 931,
+      "sha256": "8b00323597b9a24a5788592fe810ed4eddcbd4b36c25973d7623b17601b20a57"
+    },
+    {
+      "path": "art/assets-v3/branding/app_icon.png",
+      "bytes": 1068808,
+      "sha256": "7112879af2cfb1d981e4f27582c92a4dcfdd2cfebde2ab415976a4f9d18e57de"
+    },
+    {
+      "path": "art/assets-v3/branding/logo.png",
+      "bytes": 231413,
+      "sha256": "1bc5ef4b8958a8062ec81e9a13c042ba67f08a4f6d0078fc595508b9205bf729"
+    },
+    {
+      "path": "art/assets-v3/branding/logo.svg",
+      "bytes": 49693,
+      "sha256": "9d54e9605a727faa15395f0170c73a9d1f3254d989a333da282492384d81af97"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_normal.png",
+      "bytes": 11502,
+      "sha256": "51f6ff9a6f2dd68b6e3e3afd302f3e4bed3a6a6cfdc34d2a6f5194a91ed893e7"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "37609288b506b7e716d3e503ebfe2752890ef3eb9f78e7f4cbacff610916534e"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_pressed.png",
+      "bytes": 9796,
+      "sha256": "b410b412d53ea1d574d12c2012edad88888db71b6002720e512e864c1e594eae"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "1d1bac2e46dbe0d05e58d950a0da3cd5c4285457d6c5356b719cff27cf365aa2"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_normal.png",
+      "bytes": 15302,
+      "sha256": "a3e3f3f5d47089b372319b1fd67954cd34d8673b1c87ad8840f6b394bbdfd61f"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "b9b6ffc3eee1b9d8bbac360c44beb3ad0ea5293101cf14df5c42d88f33005b20"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_pressed.png",
+      "bytes": 13376,
+      "sha256": "5c81c9dc97ce29809d68630f7647ce6bf9d396ab5e9363df46346ead6954e3e8"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "1c6bd168751116e706d9c52f97b96681c072300920dccd2848ca9dd5e11d57ae"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_normal.png",
+      "bytes": 13814,
+      "sha256": "70bc60d69c69a574232f6302d0f1824850feb4eea8ff9120ffb80b7ad1760731"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "e86f9804fb075515703d503bab0f5c88399b3a71c662f1e1688d9ccbeb89ac21"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_pressed.png",
+      "bytes": 11984,
+      "sha256": "7782a6af26005e987c7b71b395ddbc7f75ce2d09d6784c92a73d943a49c9af8a"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_blue_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "ec735c73874b4cf30c991102554ad213aeb1bf29f9819820c45f4221e200f1aa"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_normal.png",
+      "bytes": 11509,
+      "sha256": "4f16e49f7876ed36c18752823f48b5996a0cd1c59c4914889934eeca8ad712f7"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "929d6f7bef8fc70df6366d965572d531148e817b9900bf076af57b7552c255b9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_pressed.png",
+      "bytes": 9836,
+      "sha256": "ba4423f3ef2f9b5e07a5f5b92ba0f1cc4e5a8a471f6d4fde6ae854f1b67e37d9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "f519c40c9d28a5f5295f3888fc2de71f6b94d58e95f60291397cfacaec535af0"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_normal.png",
+      "bytes": 19752,
+      "sha256": "bbc21dfc88849ddd3a923a167c7189ff026386e745362e049a3590fdf2b85ef0"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_normal.svg",
+      "bytes": 1566,
+      "sha256": "ac5f953b8d141a41c5b8e05c22e458c0a5f83995af262dc2848b21a029274ed1"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_pressed.png",
+      "bytes": 16895,
+      "sha256": "5cb0fae790f8bbac025ab56bf8c1bc55c7a56d670e9aa327d0beffb8373ee2a6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_cta_pressed.svg",
+      "bytes": 1567,
+      "sha256": "1677b1d3b8dfb5d6e429a0942b6db01bd2898619b24f20ed20353a4d65fbad40"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_normal.png",
+      "bytes": 10134,
+      "sha256": "4a12b086cc69b0c77f65d8a8258ab4c1dbc85f8e1f4f91eef3c23228f6a6a4d5"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_normal.svg",
+      "bytes": 1559,
+      "sha256": "c5a6edb628051a49cdfd4bbf59809bf421afbdc3d4e22eee75192df3f4149dd1"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_pressed.png",
+      "bytes": 8198,
+      "sha256": "7f4812a6d561528e2d1484d082bf69b88f33d27a5a6b80535e7f4597c2bb7013"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_price_pressed.svg",
+      "bytes": 1560,
+      "sha256": "ca018b7720cfa2e15b4d3bb3da960d857a1370cfe4b1ade925865b33cbcc31f9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_normal.png",
+      "bytes": 15396,
+      "sha256": "1675fb2e96655e40be23ce1bd1ee25fedf7ea1c1e414c380eb0562d951c7143e"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "a29feb76adbd8200edca55ad445d2c507bc5c198abe3e0e0f85fa77ecc39ba80"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_pressed.png",
+      "bytes": 13459,
+      "sha256": "2f09119e33d7aedeb26619b2c83f984275818226c4ee70d3249c14aa0c12db3a"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "2671bbf8bfda5dbee8f9772f0a205fbe7fd94096a5ffefc45ba25231b3ef5588"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_normal.png",
+      "bytes": 13874,
+      "sha256": "1628f226c91506a3904b7e1731ac362fd517bffc18c8470e8d1434579ac19aad"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "953b4b12a520ea5e9d2a75dbb66bd818aece21b7631040f7382f133ed96fde70"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_pressed.png",
+      "bytes": 12074,
+      "sha256": "4e8d60b21701f9934c74d25534e890820ac8fd9b1bcbd3781ec6fc386662f95b"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_green_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "3c2f3f3a55ea9910c5377c85420cbe6099cee2cf645715ee73d1587239e77185"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_disabled.png",
+      "bytes": 11403,
+      "sha256": "7359461cfbbc5d3b906e5a9030eb2b80b802a65a0fcb8f98344bd36521332908"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_disabled.svg",
+      "bytes": 1559,
+      "sha256": "41f9183c864a43d643cd351d27362168e26c4091af462161b6b384643e6822a6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_normal.png",
+      "bytes": 10989,
+      "sha256": "ae49c54d3cbad445880caf0ae6340deb9325e2aefa85de4ab4864ab759a83633"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "2e7d41b649edd10eab6a146052ad6e8e04ab21788dc848942de583ad12c3fb67"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_pressed.png",
+      "bytes": 9624,
+      "sha256": "639cb1bf6676adbf5fd2f56913ee464b00e2f317877dc3ed7e7fa7c2d3308c55"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "517bbf458f47ee629d3465455ba90c6b3fbfcd481ddd6e14db32769d048e76e8"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_disabled.png",
+      "bytes": 15164,
+      "sha256": "43f1943fa5696bc444f740aae57e6dc00c7c2068996ba34e55ce7089d213edb1"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_disabled.svg",
+      "bytes": 1556,
+      "sha256": "80bf89d03fa0e08090cd10667b24d515be3ec270fcad47d662ff534e3c493e4f"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_normal.png",
+      "bytes": 14675,
+      "sha256": "ef7662bcaa7caf40b19f3184c1b236a4adbfdcf5c5cc3b5f561116c641764e48"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "92d07f2461fe280046212725aafdb5f2bd6cd837270727264424034318c81da9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_pressed.png",
+      "bytes": 13132,
+      "sha256": "711d694c29e016e457cad9b23e8b60ddd5b29f78b6fbb35153001ee213979fc9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "6f2e475436d842b2bbcf0315876c48695971b5a86c37ceb96066f45d9cf58ced"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_disabled.png",
+      "bytes": 13712,
+      "sha256": "21f117a3e79a757ccc344fdb92b36d603dd248ad78a419c86670f87396a5006c"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_disabled.svg",
+      "bytes": 1559,
+      "sha256": "1d801cdee4b378238b09b1362b5bffbd3049a7fa47a1512332151cde11c3446e"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_normal.png",
+      "bytes": 13193,
+      "sha256": "6f41e3fae0234bc49b8de303f12a163196030f724caaefde8e80e1386d785790"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "ca54bbc1418941c0e96a0eede86b8394ebbb49dac9ed7aa9b669a8640f2a32ea"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_pressed.png",
+      "bytes": 11795,
+      "sha256": "a65f9917ff939f343a81ae35f8250b0341d5eaa41987874fa497444ae4f13a9f"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_navy_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "d8c64eac5f677cd915ab830907a206132533c308a88b205d33e6370ccc40e961"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_normal.png",
+      "bytes": 11299,
+      "sha256": "5ed6ae046f03f5455a8b15538873b55cdb0c27d2b980c7628cfacf14ba072137"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "02bf86f95e9ba9295f0544a56e68fc17734c848ef5ab53b22fab888833b71dd6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_pressed.png",
+      "bytes": 9627,
+      "sha256": "5d846015c63b28a9a68a80015c435ebc0cb284791aef6ffec7481509f725152d"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "6f4507ac33f6e4e63e71386009509cc4cc9ebe66dfcfedf1e24ac4f716b45c4a"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_normal.png",
+      "bytes": 19318,
+      "sha256": "8a70109c6d22eb83d2a4294bfc8d5b8b8ca9dc5e0d7619ff619b9a2a1889c8ab"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_normal.svg",
+      "bytes": 1566,
+      "sha256": "41eac3acec883f4071ce3dae6afbb0b5115b4680cfcdb14c05b2897552b30703"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_pressed.png",
+      "bytes": 16508,
+      "sha256": "c0cad7037b292b4be99df65b45bbf71f9262991d3e948f1490576bf367d8d0f6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_cta_pressed.svg",
+      "bytes": 1567,
+      "sha256": "f7eafa65a0d60e46b90647b0fb9a21c3f7a6d98564d842e45d4de6cd72087b36"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_normal.png",
+      "bytes": 15093,
+      "sha256": "3d15103c4f42e1ccd4be0744c8491e3934e729053e7dd50a18a03e1a56154fa2"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "0c764bcda161c2cece0d078cf3f90a963dab3cc48a08896129af8d3185a092a6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_pressed.png",
+      "bytes": 13029,
+      "sha256": "921ca1f00cff9f9fcbcd5a311c11e38f56117c6461a797af915b0e1175091c54"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "73a7fb28aa6be99d812ae89733222a677538868b31d462dd7bba83a116fb2c1e"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_normal.png",
+      "bytes": 13585,
+      "sha256": "89fd6427a928bff4c98caf695a69ad209179db2b7902f19f7aab9265ebe916c9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "a132bb091d17147c8153c99e633ff6fd89dc1a3ea704977c1b5ea65330e691a3"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_pressed.png",
+      "bytes": 11655,
+      "sha256": "15d0b465ac3b02ce226bad61a3dd29819348a8597eb59737512bc630cd1d6e79"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_orange_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "2622a5222a8c2e39880272e4e2ce1c914cd041d68996ae1f2bb838b992d7671a"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_normal.png",
+      "bytes": 11460,
+      "sha256": "d36202b4b2e69d64885b469adf0baaf125767dbf670616f22c132c985f00000a"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "1ab3979ba8573905a4bc6febfa9d997cd8e47cf708a345cbafcf67873d5227a8"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_pressed.png",
+      "bytes": 9781,
+      "sha256": "d1cee0cc829439c81fecb8a75a8ec79b2d13f58b750fa58595dd9496dc10cfcd"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "0b0a06811c9e439ae66d1a0f508d5c5b5b41f4f0bcbb452d37949671ad03b2bd"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_normal.png",
+      "bytes": 15389,
+      "sha256": "88e6d8045a8e9a580707615e4096ac5b3c04341b7d70eeec5aa4c3c07d8aba59"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "73b56c79abc98956f1c9d2c87a968fe012741b261986c1580b9b9228106e88a1"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_pressed.png",
+      "bytes": 13374,
+      "sha256": "909f3192e07441ebf2b6b1fada4ca393fb349a916aa8c89ec630ded820f775ea"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "7a2c20fff04c68d8401de9885c53acef5348e7dd0a9364063cf50f0a8e412bc2"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_normal.png",
+      "bytes": 13809,
+      "sha256": "e07a877dca629422826cf79f8dfbd72fca6952cf12895c34b85b962b65eb916a"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "e0d2b70ed4765cd9dcb0b601953513479430cace698139221a3e3e1639477270"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_pressed.png",
+      "bytes": 11940,
+      "sha256": "2d283cf3f202be6ad1df4080dc8150cbfb3bc4fd2e63925d498f21a82e025af6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_purple_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "f3cf660e75ae70b132c09ee562efbf9b1586c57261946ab6f8c3271829cb440e"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_normal.png",
+      "bytes": 11219,
+      "sha256": "d7804ca9f0fb4760d982b237b1084d9891df2eb40fc225d39ce3da5a4f7daff0"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "dab95f3824c475e054333083e00a5c63782c0e8ba4470df31aaf5b50b3f9cb01"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_pressed.png",
+      "bytes": 9667,
+      "sha256": "5362af97f01e852960d02eec3a4f9529241f7ff6db517fbe8843606432bc0473"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "d425f881a8fcd0a4926283060df57ee04fe13503f1cdff2ade290a0e08b0ef1c"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_normal.png",
+      "bytes": 14988,
+      "sha256": "17d93b3645e095bba241c7da2a350da4875e383b6a7d6715e333d5329bbe4ea9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "d0b80ad9266e777443f2e94b3c1594ed1682341949d67a887f88c0fa469ac3b0"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_pressed.png",
+      "bytes": 13263,
+      "sha256": "b856184d451f0ca1b71d74889efee25768611cd6c355aa7cc250e95d62747314"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "9ae77b4c08187c5c75c3a033bbadcd6ba549149abf53365be8394c0b671fb913"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_normal.png",
+      "bytes": 13435,
+      "sha256": "638e4ceb00356a77038912e2e8ff4f020ff3e219fb12e9e86fbd6697052f28d2"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "0dac25c7d511f6d26bac6f8142cf03b2cb4d68eb23ba0d73496b12bb002d175d"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_pressed.png",
+      "bytes": 11837,
+      "sha256": "ce863d74bee3c3bd15e97e56189aa8a5d12a3f155675828fcaeaf9d003d53a59"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_red_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "f5c7fd3372c7f86456acc059a796045bd11eedec0ae039c287dae6ec4509fa57"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_normal.png",
+      "bytes": 11036,
+      "sha256": "0b78174efcf9966bf1c2dc03f44d9cdabd84b71c918444fb455d47bbcabcdabf"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "66a186a8fc540992edd7babdb5befc19dd1f7f8001d435ee814fb8e05dd88e3c"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_pressed.png",
+      "bytes": 9131,
+      "sha256": "aea2bfc69603be9d5dcff35ea6a38a48a96b5c91caf1c886b68a224aa221c4a7"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "89888f411605958ad446fec7209d5f0331c9ab1f5276eb30097e14d83737b993"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_normal.png",
+      "bytes": 14500,
+      "sha256": "bfce96bff8f343daefbd330fd0d6477e06053fcdedbc864d78c24216c66ecb25"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "621884398ad713603a1e0ef037b266b8090061152365326fb38f644371d80dfd"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_pressed.png",
+      "bytes": 12165,
+      "sha256": "1b5a7ba0e003198eac718f506a645813ec647f171b372a8ae8d635123e8cdb42"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "7ac68cb8d000e76daa36e31c9e5b565082f5662dd7598a3eeea0e770876b0302"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_normal.png",
+      "bytes": 13231,
+      "sha256": "884fc369730b2d12c4cf155ae82bfd0aad56932e482a61c6adb3e5a59030088b"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "a1f89f0d3e120541646c5b05766ad119fa986995b1d232ad8adf6eab6047e044"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_pressed.png",
+      "bytes": 11147,
+      "sha256": "b80dcb1f6311b1bb35def2f039fdcd1d4aba623daca8519292b921eee67b6134"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_white_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "74550553c92eebacc147355cb1c3cfa68a1113aaef09704335992e508a3398c1"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_normal.png",
+      "bytes": 11102,
+      "sha256": "6080b276654d682aaf118946ea41e7f2b98b5bf5db4c2c320439c7b3d045ff65"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_normal.svg",
+      "bytes": 1559,
+      "sha256": "cd91711ad46447f75ecdda0e9e0895c83be37172d4719f533327303ce03b23a9"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_pressed.png",
+      "bytes": 9339,
+      "sha256": "70a40571e62420b58253aea30aa8afc62608324994301f3ba6f686b265ba8bd6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_compact_pressed.svg",
+      "bytes": 1560,
+      "sha256": "5ba638c0bae305ab18351ff15dd03a87d862fd68c1cb02357e1da493d8200f06"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_normal.png",
+      "bytes": 14964,
+      "sha256": "bb20d00e712b7b5be8c3ab04492f201e0f2df75f8d02f1f53ed08884eaaf0166"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_normal.svg",
+      "bytes": 1556,
+      "sha256": "6fb032aaf433e5c54a2aedf167d6706ccf57951c19eb073d980606365d8f7195"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_pressed.png",
+      "bytes": 12818,
+      "sha256": "233885e374c5233d473e9c259b1d53e22798c029f6557462f903e0fb01fe6ac7"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_square_pressed.svg",
+      "bytes": 1557,
+      "sha256": "03ea1a68c19ecdfa3e84af587a07417475ce67877a103d418bca281adc408e19"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_normal.png",
+      "bytes": 13491,
+      "sha256": "5d4d2c30ea4ea76dc94cf17ccfeb0ca4a2afafe7682a048fd21e3cc9ff248c3d"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_normal.svg",
+      "bytes": 1559,
+      "sha256": "b9275ec84c15386a60c34407605ec15165e013b9ab5cc97f8ff863385eff60f6"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_pressed.png",
+      "bytes": 11549,
+      "sha256": "1ea18fa3f13c0077bb8a702a8260199faa7c446db405d556b0089371508657c8"
+    },
+    {
+      "path": "art/assets-v3/buttons/button_yellow_wide_pressed.svg",
+      "bytes": 1560,
+      "sha256": "5c3e8121ae88d480c8f7274b3260ac9fb8b2f2a9bb5258cd0d996db1de0eea87"
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_blue_idle.png",
+      "bytes": 10555,
+      "sha256": "531ed4868cec55d4104d4ae6b29b1f0276399639090a6ca4bebfe238b56a58b1"
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_blue_idle.svg",
+      "bytes": 1559,
+      "sha256": "482ea404be73ec2129ec8a0cb830b8d942edc089822dd4a2d66d5d4aafba4d79"
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_yellow_selected.png",
+      "bytes": 10287,
+      "sha256": "c75d3eea0fd7215d716a682995b9a08ac18912d7d36c1492149c7acc412eaf82"
+    },
+    {
+      "path": "art/assets-v3/buttons/tab_yellow_selected.svg",
+      "bytes": 1559,
+      "sha256": "b098637f3f2e981b34758276f0cb769f8881bb41a725a6cb35c17d5267b5b51c"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_01.png",
+      "bytes": 38710,
+      "sha256": "94b18424c64a37c519dd0ef1aad569cf51468ad8098e69b2994b11700f643224"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_01.svg",
+      "bytes": 3396,
+      "sha256": "54cc2960ec20795022ccdf1234c8a0db006a14d072d96ada8abec17856ed7300"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_02.png",
+      "bytes": 50374,
+      "sha256": "7776c071dde432bed53c6631d6d04030b0e772de50c562dcc9a9ac1c00ef747d"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_02.svg",
+      "bytes": 3777,
+      "sha256": "e9c1322d453e9a379066490372ce16ade12fc2289799568ad0c9c99af2a18005"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_03.png",
+      "bytes": 60198,
+      "sha256": "f0dd04b2813af7127a7037204e14a29c53398581a2c42d823cb2ecf9d3282be7"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_03.svg",
+      "bytes": 4158,
+      "sha256": "7c46888817a0b603cbf13be0018d69bcebf0208e59e412301930697bf8eaeb8b"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_04.png",
+      "bytes": 70882,
+      "sha256": "5ea622e90c2f3d1d4a72ead312aee4f811e4db9920139f6b48e13ec60dc6ba38"
+    },
+    {
+      "path": "art/assets-v3/effects/explosion_04.svg",
+      "bytes": 4544,
+      "sha256": "5da5b3fb53595e206d868d27a1ecc31269a3826a3a388c454ff1c97277b3a1ac"
+    },
+    {
+      "path": "art/assets-v3/effects/muzzle_flash.png",
+      "bytes": 37980,
+      "sha256": "896701c7a2b907d9fef6c2f4817d1b49250c690026e0e5ebeb4dcc6d5f1c7c52"
+    },
+    {
+      "path": "art/assets-v3/effects/muzzle_flash.svg",
+      "bytes": 1585,
+      "sha256": "7a79d7741c0c5703e0385ed098d7d141fee577828ea450b68abfd7a23ff89711"
+    },
+    {
+      "path": "art/assets-v3/effects/trajectory_dot.png",
+      "bytes": 1981,
+      "sha256": "40204d6dace9251c047ba586a526a29f78d936a223a8307c60f6458dbec623bb"
+    },
+    {
+      "path": "art/assets-v3/effects/trajectory_dot.svg",
+      "bytes": 413,
+      "sha256": "424939dbd97b99fc53813dda1ad187b142db9689a17d7a388267a274bd9fbf1d"
+    },
+    {
+      "path": "art/assets-v3/icons/armor.png",
+      "bytes": 35485,
+      "sha256": "fb299b78694f4f188f44e039866a9df11ce7b84206eaa841e902ed71c197ea01"
+    },
+    {
+      "path": "art/assets-v3/icons/armor.svg",
+      "bytes": 1676,
+      "sha256": "b283299640c9148d79ef1e8bd649839e6086cbaba3ffbc8de15ffb6ea373cfda"
+    },
+    {
+      "path": "art/assets-v3/icons/chest.png",
+      "bytes": 17824,
+      "sha256": "e07245cd0af64be54818e2bf7f525e43bf2b5d4edf09e8948b1ffcf7e25ddeae"
+    },
+    {
+      "path": "art/assets-v3/icons/chest.svg",
+      "bytes": 2165,
+      "sha256": "851fca5454bfd17b8ed9323a761469d0afee4e55d61c677ef5ca570de5d43f7d"
+    },
+    {
+      "path": "art/assets-v3/icons/close.png",
+      "bytes": 14916,
+      "sha256": "b02aa5f13cc9aabfa05fded9926c545d1fba1b8c78d147a2410a4d0c7a7b3717"
+    },
+    {
+      "path": "art/assets-v3/icons/close.svg",
+      "bytes": 368,
+      "sha256": "3179db9ce9e06c8df72df7402c612195870ebaa1e4b69f603925ff383f02ff9e"
+    },
+    {
+      "path": "art/assets-v3/icons/cluster.png",
+      "bytes": 53524,
+      "sha256": "515899b6d4212b27c967e7a96f2edefe809dc05337772b0e4503604d9d9b26fc"
+    },
+    {
+      "path": "art/assets-v3/icons/cluster.svg",
+      "bytes": 4384,
+      "sha256": "4187accb0d9270622ef45d3ac5d79c94931490c102f7284e769dc47e130dc744"
+    },
+    {
+      "path": "art/assets-v3/icons/cluster_bomblets.png",
+      "bytes": 35114,
+      "sha256": "735faa85da838339d0161afe6ccf5f6f3725e965d8009879359698b0c38c0ee6"
+    },
+    {
+      "path": "art/assets-v3/icons/cluster_bomblets.svg",
+      "bytes": 1978,
+      "sha256": "c85bc96787370bbd8fbe238d1c625c93f9b0c5bb13bf494b1e1ed1861cfa26f8"
+    },
+    {
+      "path": "art/assets-v3/icons/coin.png",
+      "bytes": 32098,
+      "sha256": "e83aa3c87430f5e53ae0e756aa216cc04e5537b8dca88bc4b071a7a71ab0155b"
+    },
+    {
+      "path": "art/assets-v3/icons/coin.svg",
+      "bytes": 2628,
+      "sha256": "da269368199c3c5ace6c9d9fa972b9cfdd072e758b0982bed7d6a16c7b9fb0c8"
+    },
+    {
+      "path": "art/assets-v3/icons/crosshair.png",
+      "bytes": 34661,
+      "sha256": "ee4e930a2e7d8c3564b7e317effb7eb7d09d05ef6a4a4dfbbb00ead4e52fa60d"
+    },
+    {
+      "path": "art/assets-v3/icons/crosshair.svg",
+      "bytes": 957,
+      "sha256": "1c51ccc36ddc44625ca0405c4847709a1264d4ea708c56ec8cdce920e252610f"
+    },
+    {
+      "path": "art/assets-v3/icons/drive_left.png",
+      "bytes": 12743,
+      "sha256": "092257b59c3252d84cd7abe003105c20417a5e34948d95d3a7a1491b9716760a"
+    },
+    {
+      "path": "art/assets-v3/icons/drive_left.svg",
+      "bytes": 537,
+      "sha256": "b9cf9a165292edf0c902c2d2619c454b2f1599ec1f161942fbc4b9849e59a40d"
+    },
+    {
+      "path": "art/assets-v3/icons/drive_right.png",
+      "bytes": 12070,
+      "sha256": "77052dbff370ab6051fd898f49b435399b37e3d80aeabac61e1d9fc01dc8775d"
+    },
+    {
+      "path": "art/assets-v3/icons/drive_right.svg",
+      "bytes": 489,
+      "sha256": "38ff4c8fe80b0e8c56adff092157ff3964db313fb5d0e4724b034436110140da"
+    },
+    {
+      "path": "art/assets-v3/icons/enemy_tank_portrait.png",
+      "bytes": 145988,
+      "sha256": "55141f7488e4d3d55e89ad91f4d6ba2c91a545d3a9b15aa2336169928b290ce3"
+    },
+    {
+      "path": "art/assets-v3/icons/fire.png",
+      "bytes": 38607,
+      "sha256": "769f2f88d8352186ce78611ebeecbb9ce541f39207374ce2dcb0974b5a3cd205"
+    },
+    {
+      "path": "art/assets-v3/icons/fire.svg",
+      "bytes": 1610,
+      "sha256": "bcb6eaa6ba2e6019b2ee213468150b2d9fd43b6d985807861610ddeda8a7c3ca"
+    },
+    {
+      "path": "art/assets-v3/icons/firepower.png",
+      "bytes": 47966,
+      "sha256": "2c39b623ccfbe38aa94bf043097210c544e44d1992708799cb88cc6b2b84e364"
+    },
+    {
+      "path": "art/assets-v3/icons/firepower.svg",
+      "bytes": 3512,
+      "sha256": "fc01ee113101446c7ecc27256343adcd91b4e6231aa72ba92ba5f49ca71258a9"
+    },
+    {
+      "path": "art/assets-v3/icons/fuel.png",
+      "bytes": 14639,
+      "sha256": "ec51ac0b0b08bfe3b08ad7b97ddfcfb225c21d30849418b338efbe66057b15c8"
+    },
+    {
+      "path": "art/assets-v3/icons/fuel.svg",
+      "bytes": 1480,
+      "sha256": "48258bd3ed254c3f34cf964ebcdb5fdbc5707af1a3eeba049c2cd0dd999520d0"
+    },
+    {
+      "path": "art/assets-v3/icons/hint_bulb.png",
+      "bytes": 22860,
+      "sha256": "5e46ac2079110868cafb8b74ac5baf85dcd3850201c12260c9c13c9bd50e46fd"
+    },
+    {
+      "path": "art/assets-v3/icons/hint_bulb.svg",
+      "bytes": 1702,
+      "sha256": "a6d18f4363469adc753f82177613e84cfd7ad19dc13c05e2d0c6e747bc08f568"
+    },
+    {
+      "path": "art/assets-v3/icons/home.png",
+      "bytes": 16139,
+      "sha256": "920e31a908134052becb210e5eee8497ce6b7e09a96d535d0fcab10efbae459b"
+    },
+    {
+      "path": "art/assets-v3/icons/home.svg",
+      "bytes": 504,
+      "sha256": "648d805c3361dca6d90cbe6f3a44f1d74479e9f749920d1b6673bc1e372f8b99"
+    },
+    {
+      "path": "art/assets-v3/icons/lock.png",
+      "bytes": 15984,
+      "sha256": "d2c04b1b3c6077f8dd151af7725e00190d03c162bc54a5d0f60a08b9e4083b6f"
+    },
+    {
+      "path": "art/assets-v3/icons/lock.svg",
+      "bytes": 1204,
+      "sha256": "eca834dff8d749b7bb0e2c1de7fc6224342a150200992fcdfac5626544e9da9b"
+    },
+    {
+      "path": "art/assets-v3/icons/missions.png",
+      "bytes": 18072,
+      "sha256": "912c94c6c27be4d248115510e92da9452ed62071b1fc2de05c2f4a03e7d8d9da"
+    },
+    {
+      "path": "art/assets-v3/icons/missions.svg",
+      "bytes": 1193,
+      "sha256": "8af6bb44e8cd5c8b888c6a9630df8a960faf003e1c7c70b594bea7d7aa3312d9"
+    },
+    {
+      "path": "art/assets-v3/icons/paintbrush.png",
+      "bytes": 23137,
+      "sha256": "518b709c5c588f9e03e912cb7741ca2d942b72476d2a28d22105c4476f7433bf"
+    },
+    {
+      "path": "art/assets-v3/icons/paintbrush.svg",
+      "bytes": 1205,
+      "sha256": "1d22d30458d63eadeb28937fba41ce9579ec9991bc2e2cbafe5669e2f703183a"
+    },
+    {
+      "path": "art/assets-v3/icons/pause.png",
+      "bytes": 6386,
+      "sha256": "f41f38598d25037b885c5e8abe48900a86901faad946a1c70e0908f68890e71d"
+    },
+    {
+      "path": "art/assets-v3/icons/pause.svg",
+      "bytes": 625,
+      "sha256": "1a06db073b75335af3af3573931a89ea534b0e6ab6f8ac8a507fd3d7539921e6"
+    },
+    {
+      "path": "art/assets-v3/icons/play.png",
+      "bytes": 13604,
+      "sha256": "e26af24a17d90fc190254be235275645ba5f1f779955dec5b897ce14531ff4bc"
+    },
+    {
+      "path": "art/assets-v3/icons/play.svg",
+      "bytes": 492,
+      "sha256": "cf574055f1763ee7154ba0ddfbeaf62911677386aadb91d5cda0312e51189029"
+    },
+    {
+      "path": "art/assets-v3/icons/player_tank_portrait.png",
+      "bytes": 151845,
+      "sha256": "fe3f780dca97f21e631ca9332c1ed8e9859c119d3370a0341b9312f1a477967d"
+    },
+    {
+      "path": "art/assets-v3/icons/plus.png",
+      "bytes": 5126,
+      "sha256": "38f12c6ef9c6132d25562ac9ac1e373531c6573e9249a9a8997d17424ac4d954"
+    },
+    {
+      "path": "art/assets-v3/icons/plus.svg",
+      "bytes": 483,
+      "sha256": "bdac110f128393039b5fd4c24bd2234c1f31119aa27953be306b726f0d2611ea"
+    },
+    {
+      "path": "art/assets-v3/icons/rocket.png",
+      "bytes": 33170,
+      "sha256": "20286414cbc6dbc6c1c0afb7eac58a06716a048f0b5fd7bb80367ed7951b7aa7"
+    },
+    {
+      "path": "art/assets-v3/icons/rocket.svg",
+      "bytes": 2169,
+      "sha256": "14c6be631d999627f971f65fb62b95377ad57af6b4180f6a4a843775dbf6520e"
+    },
+    {
+      "path": "art/assets-v3/icons/sound.png",
+      "bytes": 27328,
+      "sha256": "cfd9d5d3da69eae23f3381cbdbf6e5816e3755366cce31687fe7420bbbac97e2"
+    },
+    {
+      "path": "art/assets-v3/icons/sound.svg",
+      "bytes": 786,
+      "sha256": "8e0cbf3a5432fd7b36f1110af971126b015d0e9884e4ab0f148f26b4b9ba50a1"
+    },
+    {
+      "path": "art/assets-v3/icons/sound_off.png",
+      "bytes": 20025,
+      "sha256": "67d0d9a19353ac3c522043f96d1d44a51a78d2be78bcd5723e7d4768f274df6d"
+    },
+    {
+      "path": "art/assets-v3/icons/sound_off.svg",
+      "bytes": 762,
+      "sha256": "1005784f98698c1be86ed2a9c4d5577e17b4e8fff8aed12dd083786a9a68d1f3"
+    },
+    {
+      "path": "art/assets-v3/icons/star_empty.png",
+      "bytes": 23748,
+      "sha256": "476cadba4249e724b0fb8a3a35df5de7a921be147c3a095a9e5007b44b01a49a"
+    },
+    {
+      "path": "art/assets-v3/icons/star_empty.svg",
+      "bytes": 882,
+      "sha256": "c3ea8ed0612ce31c02324ea9d2ae7acc841772c4286120fc85246f5c2e63b8c0"
+    },
+    {
+      "path": "art/assets-v3/icons/star_gold.png",
+      "bytes": 26407,
+      "sha256": "719fc1db41931233cf9635c72206257763322c42ca553861011bfa83cbbbb6f8"
+    },
+    {
+      "path": "art/assets-v3/icons/star_gold.svg",
+      "bytes": 2228,
+      "sha256": "0bbe9a1bb8c90fe4747386bb8696e82fec67d02d236c97cc6c3f1cf4d97d5e36"
+    },
+    {
+      "path": "art/assets-v3/icons/wind.png",
+      "bytes": 12897,
+      "sha256": "08ad2c2dcd7cdc39476a972f8474c80d85af17b512c510010f290d8c3a6c1c12"
+    },
+    {
+      "path": "art/assets-v3/icons/wind.svg",
+      "bytes": 466,
+      "sha256": "d4c859f09c20d731ed736e596bfe795df3e1c40f6ce01ee8b59fd8827cb9ecb2"
+    },
+    {
+      "path": "art/assets-v3/icons/wrench.png",
+      "bytes": 21449,
+      "sha256": "2b883510f677eaec0d6d9ec95bade09597c34f0ad826e85cc68a0e5577151472"
+    },
+    {
+      "path": "art/assets-v3/icons/wrench.svg",
+      "bytes": 548,
+      "sha256": "0c3cb67f778af8a6beb0614c3fc10867502752626c1108f11d50bb4159cf63d8"
+    },
+    {
+      "path": "art/assets-v3/manifest-source.json",
+      "bytes": 58101,
+      "sha256": "6f866e71ec4b8a17ec702c7985311b74617a0f5091b36d9861672af515d0e997"
+    },
+    {
+      "path": "art/assets-v3/manifest.json",
+      "bytes": 55852,
+      "sha256": "75eee2950de87c9a6c7229fead8f592a03d231872e514409b95e4c0813342429"
+    },
+    {
+      "path": "art/assets-v3/meters/fuel_green_fill.png",
+      "bytes": 2804,
+      "sha256": "bbeb12298aedd86c7b85fba47bdbe43f30912aaed7237c6080092e6a9b831bfc"
+    },
+    {
+      "path": "art/assets-v3/meters/fuel_green_fill.svg",
+      "bytes": 553,
+      "sha256": "48e72140859bebc6dcdf9a6e261910925a66c3dae82ff9ea0fc8ece3b241e8a1"
+    },
+    {
+      "path": "art/assets-v3/meters/health_green_fill.png",
+      "bytes": 2804,
+      "sha256": "bbeb12298aedd86c7b85fba47bdbe43f30912aaed7237c6080092e6a9b831bfc"
+    },
+    {
+      "path": "art/assets-v3/meters/health_green_fill.svg",
+      "bytes": 553,
+      "sha256": "48e72140859bebc6dcdf9a6e261910925a66c3dae82ff9ea0fc8ece3b241e8a1"
+    },
+    {
+      "path": "art/assets-v3/meters/health_red_fill.png",
+      "bytes": 2792,
+      "sha256": "5a167614cbb3a16aac3ac4a4841803b8c0efd6a41de3f7ceffccac8ef0207eed"
+    },
+    {
+      "path": "art/assets-v3/meters/health_red_fill.svg",
+      "bytes": 553,
+      "sha256": "3bfd58e548c05701b96b1c3b680670caf3621086e498db6e6f21d36d173996f9"
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_empty.png",
+      "bytes": 2838,
+      "sha256": "492e7e6b11b5f967a4f7d7acd2e02f815744eda2c70afc9216fc580393645e28"
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_empty.svg",
+      "bytes": 542,
+      "sha256": "ec0acf58b7c08f6a6acaa8bcf2d7959edab439c0c5a1a2a38f41780bc0cd798d"
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_filled.png",
+      "bytes": 2813,
+      "sha256": "1f6770128764726942498195ca65b95ecf803c1d8d32e93576181270edb2c845"
+    },
+    {
+      "path": "art/assets-v3/meters/level_segment_filled.svg",
+      "bytes": 542,
+      "sha256": "6452d2f5f94a2ab1925e034d69f5644fc53c5072e9b3df59b014546531313f61"
+    },
+    {
+      "path": "art/assets-v3/meters/level_track_10.png",
+      "bytes": 8889,
+      "sha256": "b6a5d29e47ef1cb29ff4a297dbe365bf62fd3e08855fc1d3eb75d4c56074f5ca"
+    },
+    {
+      "path": "art/assets-v3/meters/level_track_10.svg",
+      "bytes": 1631,
+      "sha256": "f598498d4d8d7ee3707c9e0c208ce442bd94863f90ea420a2a18335966a24332"
+    },
+    {
+      "path": "art/assets-v3/meters/meter_track.png",
+      "bytes": 3530,
+      "sha256": "3f8284a5c6e399dd565a6f42dfb4bc467d96541de6793c8df733fa480ef65ea4"
+    },
+    {
+      "path": "art/assets-v3/meters/meter_track.svg",
+      "bytes": 554,
+      "sha256": "a1318d77539b8d3d9a9ad1520920cc7b5bd4cde73a3add0ab20280449f3e9c44"
+    },
+    {
+      "path": "art/assets-v3/panels/coin_counter.png",
+      "bytes": 11062,
+      "sha256": "ad0745122f8b0dd319b39e023be20f5cf93dd6411633f3022ae73356d6288de2"
+    },
+    {
+      "path": "art/assets-v3/panels/coin_counter.svg",
+      "bytes": 941,
+      "sha256": "7bb9daf98f6be07728b8d9389d4b9d53229b967ad24b40d07d86843ad367f673"
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_enemy.png",
+      "bytes": 15375,
+      "sha256": "16489825100bda4c449bd91a618aa2c1f7ca9446bb7b5aca4cc875c41f4f3777"
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_enemy.svg",
+      "bytes": 1112,
+      "sha256": "1e181a7bef3c008aa6985a3e2b4bfc47f541ec2984b3dbee47198f4028adcbbd"
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_player.png",
+      "bytes": 15712,
+      "sha256": "c09314513d12eeac4f0db03ef335de6a5372ee9f55d87a560806f7ac27f1b1be"
+    },
+    {
+      "path": "art/assets-v3/panels/health_card_player.svg",
+      "bytes": 1112,
+      "sha256": "233ffbd4bd8fea234a04a166f4c30756028c03b6ae10f74cbd7dd5ff1737a668"
+    },
+    {
+      "path": "art/assets-v3/panels/pill_short.png",
+      "bytes": 9367,
+      "sha256": "fb4199c56da57a21b75b8e3f200bcf57184006f7a45fddbb5a109a43a6ea4de4"
+    },
+    {
+      "path": "art/assets-v3/panels/pill_short.svg",
+      "bytes": 941,
+      "sha256": "b5f8a91199cfbf605f8ecdf17325ec351eb3231553bd204b2ac505679a06d501"
+    },
+    {
+      "path": "art/assets-v3/panels/pill_wide.png",
+      "bytes": 10258,
+      "sha256": "212659f5b5fc1b83f7faba393e3f6cb7ca3614316f44b4b05e76a392a47ac21d"
+    },
+    {
+      "path": "art/assets-v3/panels/pill_wide.svg",
+      "bytes": 941,
+      "sha256": "2b80fd3285393de81d7c73cc70bd28d74989dc1ac636dd126383c8f61991d70d"
+    },
+    {
+      "path": "art/assets-v3/panels/popup_cream.png",
+      "bytes": 25681,
+      "sha256": "cab2332e570e23e50e38a608b5d56adb4e04a527d55faa880e3824624f6a3863"
+    },
+    {
+      "path": "art/assets-v3/panels/popup_cream.svg",
+      "bytes": 1146,
+      "sha256": "6dc8902aad59783b706a5005b8679571e5df2fe0e41795c0cb5cd8c672dc41af"
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_panel.png",
+      "bytes": 22741,
+      "sha256": "b2dc1756a4c064dfb7544d8fe73569cb0c7260053edbd88465849c1d7d62826d"
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_panel.svg",
+      "bytes": 1146,
+      "sha256": "8b7e11d401badeb5efc9936b70406bcf75ad1cc6916cbf58786be878c68027f7"
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_row.png",
+      "bytes": 6381,
+      "sha256": "662eb6e26c0373863b82f9a3d36af48db9e7d183183abc87056cf42f7dc53e9d"
+    },
+    {
+      "path": "art/assets-v3/panels/upgrade_row.svg",
+      "bytes": 931,
+      "sha256": "b35465e5a6a784e04d78750384bad1e4df35da44117429f5060924745cf68d41"
+    },
+    {
+      "path": "art/assets-v3/panels/victory_banner.png",
+      "bytes": 34201,
+      "sha256": "25d1911612ec0b38c2e5ce461f80c2d8b3dccff544898ccda812b7e57754aa00"
+    },
+    {
+      "path": "art/assets-v3/panels/victory_banner.svg",
+      "bytes": 1480,
+      "sha256": "ae66d2fc8a99015ea28d0426076763b5f3d7caff5e7d98b3f32b18228b9f3449"
+    },
+    {
+      "path": "art/assets-v3/preview.png",
+      "bytes": 488695,
+      "sha256": "b064cd3bba390748753f042945d5c2e892603930f181c32117e170148a392f83"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_chassis.png",
+      "bytes": 140628,
+      "sha256": "dd0d3085deee9268d8c94a6bfb0981e28e2c447dc72b4c05501a6644a879f7c4"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_chassis.svg",
+      "bytes": 27731,
+      "sha256": "d11052b7ff968987c71dcb73301fd301d266dc81ef9f1cb69377e5170882b959"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_front.png",
+      "bytes": 918142,
+      "sha256": "e99f669908925945f229a1c81dc5ee76f4cded3755de0af9305ab0083dba6019"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_rear.png",
+      "bytes": 199295,
+      "sha256": "285fd9a8012f111075baacf1a310e7cfa24a22dba70efd97d6bf16b0bca81979"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_rear.svg",
+      "bytes": 36538,
+      "sha256": "d8215c2947f4c51bab91982eba744853422c1e2542055e2bcbb1b756a6885df0"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_turret.png",
+      "bytes": 93033,
+      "sha256": "f85f332d250ea17f8bfc78216c519c480f9b7bc1e8d2c6419dc46f3efcb17c7c"
+    },
+    {
+      "path": "art/assets-v3/tanks/enemy_red_turret.svg",
+      "bytes": 10198,
+      "sha256": "9105ba86e1c2b6768cf02fce70e725693654060ba237cf72870c0e208314896a"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_chassis.png",
+      "bytes": 140936,
+      "sha256": "39b6ede4247320062793ed5524d90c55eeb6956763cc3019d39be6f053d15db4"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_chassis.svg",
+      "bytes": 27731,
+      "sha256": "88283bf993bcce6c40f16af0c805c773309a632bbc346ce93311ffa5cf0a6796"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_front.png",
+      "bytes": 977440,
+      "sha256": "60f9032fc39db793bac6e87a4f791a0c99c0706887520fc26e1c438b87539f70"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_rear.png",
+      "bytes": 198738,
+      "sha256": "2fb4c4300c60dc430dcbca29d11bdc742b4c643447dd0896096f2d9f5d513b7b"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_rear.svg",
+      "bytes": 36538,
+      "sha256": "23905d3a3fb612add276318012861e55f051cbe18ae85abfd1475b2a34f35f83"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_turret.png",
+      "bytes": 93696,
+      "sha256": "cd0b60b49e2bcc4bed2505d6fea71d7b139ecc181bd2b4bb5fd781f2cc121172"
+    },
+    {
+      "path": "art/assets-v3/tanks/player_green_turret.svg",
+      "bytes": 10198,
+      "sha256": "d12505c8f010dc05681daffde82d3a96fe344f551fc1ad80d96270789352469a"
+    },
+    {
+      "path": "art/assets-v3/world/cactus.png",
+      "bytes": 36313,
+      "sha256": "26fe3761986c4e65da642d8293bb3acfb5e50748d757586145f8fcc059c52dd7"
+    },
+    {
+      "path": "art/assets-v3/world/cactus.svg",
+      "bytes": 3165,
+      "sha256": "1eb10c9be0ab8f792deaf81b619352710088df6dfb3a221fedf6060a363b54b5"
+    },
+    {
+      "path": "art/assets-v3/world/crate.png",
+      "bytes": 49645,
+      "sha256": "e9648e78eed51c11dacc97d90b590da95b27b37a98ed9b298064ab29a600eb32"
+    },
+    {
+      "path": "art/assets-v3/world/crate.svg",
+      "bytes": 2314,
+      "sha256": "990bc90842eeceae22509f6bbe91e8746cc0f0e8105bfd6d0601159347295a29"
+    },
+    {
+      "path": "art/assets-v3/world/debris_cube.png",
+      "bytes": 33369,
+      "sha256": "05166a53eb83baf8b09513cf13429da9d84f4b977da49d655c19e1638bed17d7"
+    },
+    {
+      "path": "art/assets-v3/world/debris_cube.svg",
+      "bytes": 1211,
+      "sha256": "7257d81e8fd3aadbe7b2750952e2c5e7f6708accdbe5e5090ce4947759d1ac65"
+    },
+    {
+      "path": "art/assets-v3/world/grass_tile.png",
+      "bytes": 44820,
+      "sha256": "cad9cb4ca6abe92ef50955c8360a2e10889a079ee9942d717768a8ba96bd1984"
+    },
+    {
+      "path": "art/assets-v3/world/grass_tile.svg",
+      "bytes": 2320,
+      "sha256": "3702db4a273800fc0cfa28347ad80d1103085c180a127a2b815a254a9c2bb90c"
+    },
+    {
+      "path": "art/assets-v3/world/red_rock_pillar.png",
+      "bytes": 47024,
+      "sha256": "296800ae77920c762f34dcdf52c8645afc70418cceae21415f4d957778120abc"
+    },
+    {
+      "path": "art/assets-v3/world/red_rock_pillar.svg",
+      "bytes": 4528,
+      "sha256": "95527fbbc5ea7246793e7acc471458de1ed77562277856e018211cdf9a194d10"
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_dark.png",
+      "bytes": 32286,
+      "sha256": "bd385926f6c82c2f0b4877cdd5fd9643b7b7131f8e5695cbdae724fa7f47728f"
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_dark.svg",
+      "bytes": 1215,
+      "sha256": "820349010998e26f6cced20ac48fccdf3d0d171442c613dc3f6d1a947086a642"
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_light.png",
+      "bytes": 33482,
+      "sha256": "db948922dd5ac18b2ce62e1259346d668aac181a9505c0c5294a5cfa4d5bcea4"
+    },
+    {
+      "path": "art/assets-v3/world/road_tile_light.svg",
+      "bytes": 1215,
+      "sha256": "cf0ffdf9d156c7a0151f7fc015ab90b523eb0545da39c567535468066e394c6a"
+    },
+    {
+      "path": "art/assets-v3/world/rock.png",
+      "bytes": 49675,
+      "sha256": "0955da06b9b2baee396a104017adb00f3c6b3ae74d3161200dafb52b52df7e54"
+    },
+    {
+      "path": "art/assets-v3/world/rock.svg",
+      "bytes": 2314,
+      "sha256": "ce778275dfbc84906e550da1c8ec3808b11da2f2ee1c339ef3643b7125b16801"
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_block.png",
+      "bytes": 36312,
+      "sha256": "8f007db7fd7f46aab25720578e01d016df377bba4b85263753070ae568967fd5"
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_block.svg",
+      "bytes": 1208,
+      "sha256": "1fdd0c18aee9a5cddd8724c1188dd14ef243df863d0b87c8fb420213f786e665"
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_wall.png",
+      "bytes": 88523,
+      "sha256": "a2d20517f48c8858243bd565d77a3d42c91aa826da7586342f741927330c24be"
+    },
+    {
+      "path": "art/assets-v3/world/sandstone_wall.svg",
+      "bytes": 10537,
+      "sha256": "ae85bbf7cad264699c5217ba296c9d457173c52dca23e23007254313c0f82b6a"
+    },
+    {
+      "path": "art/assets-v3/world/shell.png",
+      "bytes": 42902,
+      "sha256": "b5c1be27ba302961706acb3f3d69a912965bc488575c139bb7ea1b5e174f523f"
+    },
+    {
+      "path": "art/assets-v3/world/shell.svg",
+      "bytes": 2795,
+      "sha256": "e624a49c0307d7b468b68dae31767e6be33b787dcbad078ea17273ece5bb8e4c"
+    },
+    {
+      "path": "art/hires-png/badges/counter_yellow.png",
+      "bytes": 13234,
+      "sha256": "fb0ec5d3026f1e7d7cbea3490969c59b6e31ff2081eaa46ce2a3f7b2a160fab0"
+    },
+    {
+      "path": "art/hires-png/branding/logo.png",
+      "bytes": 321371,
+      "sha256": "b616d4d72a18b6059adc283bbc4a8f76f86bb3af2c98bc04bc071f05fc2e669c"
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_compact_normal.png",
+      "bytes": 15641,
+      "sha256": "05b70e83f777343e08b724216826f5f8b9a6ca8a92fd9b34cf24a8f8454f7914"
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_compact_pressed.png",
+      "bytes": 13262,
+      "sha256": "614ad61c1863cbd543ed9d18af350aee30051f19ee07a08463f7e5c44371c28a"
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_square_normal.png",
+      "bytes": 20942,
+      "sha256": "1c4202507d611250086e3a9d7c7fe4879803bfa3adede798392aa7a333f612c0"
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_square_pressed.png",
+      "bytes": 18102,
+      "sha256": "36b8ba21321cb443a084997eb4174ae9591f3a6ca83cead163718d65fc639e70"
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_wide_normal.png",
+      "bytes": 19050,
+      "sha256": "071178e7acfdade0e58a6f8c5996cc033365c5ccc47a7ed64a64bfbae2cd8b16"
+    },
+    {
+      "path": "art/hires-png/buttons/button_blue_wide_pressed.png",
+      "bytes": 16569,
+      "sha256": "6184c79331f921b18b32a6100a708e9fd5f66c8a09fc86c1053d545723ac1dbb"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_compact_normal.png",
+      "bytes": 15611,
+      "sha256": "5e00fef9f220224d4b386b2db510c24de52746fea7e4ce0c262c96ad189a3afd"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_compact_pressed.png",
+      "bytes": 13335,
+      "sha256": "23b3e9349c895e1074a4fffb142458bfcac64506cbeb20e4a5bfc9e31ec69cc9"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_cta_normal.png",
+      "bytes": 27155,
+      "sha256": "0400efab71c8d8658e0c49e53205873a30d8909359f0ecf355dc3c79ab11b45e"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_cta_pressed.png",
+      "bytes": 23371,
+      "sha256": "b2f0be93e8851d68f74021024d7d523ab49f0e1f712659a77002973f0dd927c6"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_price_normal.png",
+      "bytes": 13923,
+      "sha256": "4a31ed4b53a12ebbf2a59173a37be0b2b5b4aae00976450e8a3cc064e642f939"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_price_pressed.png",
+      "bytes": 11184,
+      "sha256": "2c96304ae9a2ebd19a82a4394cf70a310cbaeab5b67527989232588ccd44a59f"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_square_normal.png",
+      "bytes": 21060,
+      "sha256": "47244ab2ff369bf9513eec6f45f4f10e873dcfcce3fb64e585bf787d3898e4c7"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_square_pressed.png",
+      "bytes": 18339,
+      "sha256": "6ba2ae824d6865ff9d05169dd95300c5a38e3c6952e89dafd9157845611453f1"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_wide_normal.png",
+      "bytes": 19100,
+      "sha256": "51af229bbf1a9eb0666b0ad73d7b93d0d9c5bdb8adcd24820b345bc4a802acd5"
+    },
+    {
+      "path": "art/hires-png/buttons/button_green_wide_pressed.png",
+      "bytes": 16614,
+      "sha256": "18b5a9444792778db5b4d7d17780c1e9ef04a6953f3d36b05e1d4095bb74f41e"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_compact_disabled.png",
+      "bytes": 15484,
+      "sha256": "5a89b56b39a6dcdd64101c3deb729e4358663fc6c0dfccd47506ed030e3cc320"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_compact_normal.png",
+      "bytes": 14825,
+      "sha256": "c0876331603a67c9e75944269b38ba6407717d2d70a1e0215de21aeea2e264d8"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_compact_pressed.png",
+      "bytes": 12950,
+      "sha256": "f0dd26f81bc991cf910b204ded84dc6fc790d9357b45ceec3236f02bb7fb6999"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_square_disabled.png",
+      "bytes": 20689,
+      "sha256": "5a69b3652853cc5d4e973666f546bbfaab977c6703fefa1088613edc150a6fe9"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_square_normal.png",
+      "bytes": 20063,
+      "sha256": "95565f176b7e8ce0660e6afef697aed8fd35b078f2a522afd247a8af9f5ea2f6"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_square_pressed.png",
+      "bytes": 17725,
+      "sha256": "8cd3e9fc462413b181538709b69a69c7305ac24188fa33535cb703ef4c13464e"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_wide_disabled.png",
+      "bytes": 18918,
+      "sha256": "73d8b30427215e6cbaf5f59bf0342b13c734654571575d7b463ae168d162945d"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_wide_normal.png",
+      "bytes": 18137,
+      "sha256": "7f69c3bdd37376625f88fe56af75fcf13bb68028983c9b6b64a7d7eb55bf5725"
+    },
+    {
+      "path": "art/hires-png/buttons/button_navy_wide_pressed.png",
+      "bytes": 16201,
+      "sha256": "7a5e09f5c6f3c9602d6b538b8784dffe468d15540be76dff2c4631be35b52998"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_compact_normal.png",
+      "bytes": 15343,
+      "sha256": "d4fbd8f555912e5c4c42c822127067a972c9f002c69b2802f094643250be3394"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_compact_pressed.png",
+      "bytes": 12975,
+      "sha256": "ebe6f9e99ba40b908a06c852014e093e4814d5d4b6669e81cbc116381e2b7c18"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_cta_normal.png",
+      "bytes": 26644,
+      "sha256": "a34527f304a616a85762aed1f7bdb75cc71249a4a921c74d4fc89d7eb9831406"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_cta_pressed.png",
+      "bytes": 22774,
+      "sha256": "7520962b2c6c8e72acbef45090a3f966c6192a13fdb7eb196f7fc5b0836930a2"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_square_normal.png",
+      "bytes": 20584,
+      "sha256": "f25bb8f3eb41ae81469c70de758e7740543c137115b9e0ac4acc0e7159e5c1c9"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_square_pressed.png",
+      "bytes": 17708,
+      "sha256": "7383506d05ac01e1e968e8afdfa2016eccd476ebbd35d31f08ea3c1440da22fc"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_wide_normal.png",
+      "bytes": 18795,
+      "sha256": "b2c377976dd64a4960b9829abcc8efe416b62f3a9b947b3b1e304885fe35a14c"
+    },
+    {
+      "path": "art/hires-png/buttons/button_orange_wide_pressed.png",
+      "bytes": 16184,
+      "sha256": "fe5c30c58dfde843cd7a8754adce08971080cab084af3e5bd7dd3182783a22c6"
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_compact_normal.png",
+      "bytes": 15684,
+      "sha256": "63800b105c2c71070ad99f36cf17faadd861a38f5a1b1ed4445532b3f4e30e18"
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_compact_pressed.png",
+      "bytes": 13193,
+      "sha256": "31bacec2c4bcb8caa530af492d226943abe4a6a45637be88ae7d75eccff2b258"
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_square_normal.png",
+      "bytes": 21013,
+      "sha256": "cdc7c3acda9ed3c07149a249c560e9725d792ff997b0ed799b22080465930528"
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_square_pressed.png",
+      "bytes": 18132,
+      "sha256": "55079d2451e02975866896d896a6e55d168ab9d093b4edaac42200dc82ca5cdb"
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_wide_normal.png",
+      "bytes": 19082,
+      "sha256": "09237936f8276216afa77486c54fbfde1cabb9d1d908001fbed79d212c4a7fa7"
+    },
+    {
+      "path": "art/hires-png/buttons/button_purple_wide_pressed.png",
+      "bytes": 16494,
+      "sha256": "e4250afac6bf4ce426ed630fb77e8df00edc1a035d475e0a7b7cb5adcbe360a4"
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_compact_normal.png",
+      "bytes": 15157,
+      "sha256": "8e3f93f92fe5114865ea9edb2217991827a1b68d9b5294b6c05abdfddfebd686"
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_compact_pressed.png",
+      "bytes": 13026,
+      "sha256": "a6eb41a4c7482335d8d7d16ce160bd8c80d242d157213decf61376f9944d6066"
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_square_normal.png",
+      "bytes": 20434,
+      "sha256": "71020059393b1eb9dc9de87f205a3799d95f475998b5f277a8f8b8bc405ab07e"
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_square_pressed.png",
+      "bytes": 17854,
+      "sha256": "496ca5fead965f8be2888f1fc12e76888bb3fc0ff59e5062a7aa2d05c84076b0"
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_wide_normal.png",
+      "bytes": 18530,
+      "sha256": "984ba8efdaebf080f03d043d0378f8ace60d86a67dd174b3257a3fb84d43822f"
+    },
+    {
+      "path": "art/hires-png/buttons/button_red_wide_pressed.png",
+      "bytes": 16337,
+      "sha256": "c9a1c0886a37745994f754889f52747f9e13d8230cc49dfd3aa1b6b0471598f2"
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_compact_normal.png",
+      "bytes": 14865,
+      "sha256": "7153f2619e453187357e19b109488e3d031b25b55354d456f124693866845988"
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_compact_pressed.png",
+      "bytes": 12258,
+      "sha256": "c02dd4040bed0a4df990a91c3b57119dce296d021c72690b46a226346f031c8f"
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_square_normal.png",
+      "bytes": 19794,
+      "sha256": "0252ed3fb5c6a22f925f7db1456b3fca4424d2367125b7e56328b47347a2de93"
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_square_pressed.png",
+      "bytes": 16551,
+      "sha256": "e9d73915b21958ac5c806b7df39881b908d8d981a218094c3144fd8b3479b01e"
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_wide_normal.png",
+      "bytes": 18173,
+      "sha256": "9ca6b47495b9241caa668a17590d10f239c2420eeac3d0662eefc9949a1dd207"
+    },
+    {
+      "path": "art/hires-png/buttons/button_white_wide_pressed.png",
+      "bytes": 15272,
+      "sha256": "279d47ace95311008295027e58d52dca7a76eed101373d37d2b9a6ace1a26d32"
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_compact_normal.png",
+      "bytes": 15172,
+      "sha256": "ac5e390fc35938b7a1adda31df315692a75de89f4d147366ac3a0ee2be1cc7bf"
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_compact_pressed.png",
+      "bytes": 12612,
+      "sha256": "826df145e18ce814d3d765c0c4e72784979eee70414490f4aaacec779c2ce8f2"
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_square_normal.png",
+      "bytes": 20312,
+      "sha256": "b3331873c05dbfd87117434b25fe99146ea8b54bd45fe304deae3b0ad088c6a0"
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_square_pressed.png",
+      "bytes": 17139,
+      "sha256": "0e8dee4d3daa9c36d8186f5ce1cd8936325d6873bdcd09213fc576b5eac2c4a5"
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_wide_normal.png",
+      "bytes": 18456,
+      "sha256": "a88adcbaca1e429fdb3d77c57930b049fa19d353b33f6420c751c2e39ed5c83b"
+    },
+    {
+      "path": "art/hires-png/buttons/button_yellow_wide_pressed.png",
+      "bytes": 15718,
+      "sha256": "f476767cfbb2380cae82266cae08350767b5c7875f7e31cec40e584b678f6ba5"
+    },
+    {
+      "path": "art/hires-png/buttons/tab_blue_idle.png",
+      "bytes": 14515,
+      "sha256": "45f14bb0f058c1d4d340750b47dc2afff7d61c2e368d1bb20a85a35448531ec8"
+    },
+    {
+      "path": "art/hires-png/buttons/tab_yellow_selected.png",
+      "bytes": 14101,
+      "sha256": "02106df1a276341cddebe379132d94cba29f4da08470df67cd7acd7b679ae65f"
+    },
+    {
+      "path": "art/hires-png/effects/explosion_01.png",
+      "bytes": 53013,
+      "sha256": "e8bfb88419717adef7e4689ce1a231492bcd1cbc61e116f10578edc860c00910"
+    },
+    {
+      "path": "art/hires-png/effects/explosion_02.png",
+      "bytes": 68109,
+      "sha256": "930240d0b26fa2f888fa9b66b7126104f32a31f65d6ef88e19324d2f8936feec"
+    },
+    {
+      "path": "art/hires-png/effects/explosion_03.png",
+      "bytes": 82936,
+      "sha256": "1020c4f054f8197127e599618210a8df2b33b19046a23c30bc6356a702dcea0f"
+    },
+    {
+      "path": "art/hires-png/effects/explosion_04.png",
+      "bytes": 97943,
+      "sha256": "8625fe667863ef681915a13bb7a9cd5b1e998079644829b942a9ab95668fa598"
+    },
+    {
+      "path": "art/hires-png/effects/muzzle_flash.png",
+      "bytes": 37980,
+      "sha256": "896701c7a2b907d9fef6c2f4817d1b49250c690026e0e5ebeb4dcc6d5f1c7c52"
+    },
+    {
+      "path": "art/hires-png/effects/trajectory_dot.png",
+      "bytes": 1981,
+      "sha256": "40204d6dace9251c047ba586a526a29f78d936a223a8307c60f6458dbec623bb"
+    },
+    {
+      "path": "art/hires-png/icons/armor.png",
+      "bytes": 35485,
+      "sha256": "fb299b78694f4f188f44e039866a9df11ce7b84206eaa841e902ed71c197ea01"
+    },
+    {
+      "path": "art/hires-png/icons/chest.png",
+      "bytes": 17824,
+      "sha256": "e07245cd0af64be54818e2bf7f525e43bf2b5d4edf09e8948b1ffcf7e25ddeae"
+    },
+    {
+      "path": "art/hires-png/icons/close.png",
+      "bytes": 14916,
+      "sha256": "b02aa5f13cc9aabfa05fded9926c545d1fba1b8c78d147a2410a4d0c7a7b3717"
+    },
+    {
+      "path": "art/hires-png/icons/cluster.png",
+      "bytes": 53524,
+      "sha256": "515899b6d4212b27c967e7a96f2edefe809dc05337772b0e4503604d9d9b26fc"
+    },
+    {
+      "path": "art/hires-png/icons/cluster_bomblets.png",
+      "bytes": 35114,
+      "sha256": "735faa85da838339d0161afe6ccf5f6f3725e965d8009879359698b0c38c0ee6"
+    },
+    {
+      "path": "art/hires-png/icons/coin.png",
+      "bytes": 32098,
+      "sha256": "e83aa3c87430f5e53ae0e756aa216cc04e5537b8dca88bc4b071a7a71ab0155b"
+    },
+    {
+      "path": "art/hires-png/icons/crosshair.png",
+      "bytes": 34661,
+      "sha256": "ee4e930a2e7d8c3564b7e317effb7eb7d09d05ef6a4a4dfbbb00ead4e52fa60d"
+    },
+    {
+      "path": "art/hires-png/icons/drive_left.png",
+      "bytes": 12743,
+      "sha256": "092257b59c3252d84cd7abe003105c20417a5e34948d95d3a7a1491b9716760a"
+    },
+    {
+      "path": "art/hires-png/icons/drive_right.png",
+      "bytes": 12070,
+      "sha256": "77052dbff370ab6051fd898f49b435399b37e3d80aeabac61e1d9fc01dc8775d"
+    },
+    {
+      "path": "art/hires-png/icons/fire.png",
+      "bytes": 38607,
+      "sha256": "769f2f88d8352186ce78611ebeecbb9ce541f39207374ce2dcb0974b5a3cd205"
+    },
+    {
+      "path": "art/hires-png/icons/firepower.png",
+      "bytes": 47966,
+      "sha256": "2c39b623ccfbe38aa94bf043097210c544e44d1992708799cb88cc6b2b84e364"
+    },
+    {
+      "path": "art/hires-png/icons/fuel.png",
+      "bytes": 14639,
+      "sha256": "ec51ac0b0b08bfe3b08ad7b97ddfcfb225c21d30849418b338efbe66057b15c8"
+    },
+    {
+      "path": "art/hires-png/icons/hint_bulb.png",
+      "bytes": 22860,
+      "sha256": "5e46ac2079110868cafb8b74ac5baf85dcd3850201c12260c9c13c9bd50e46fd"
+    },
+    {
+      "path": "art/hires-png/icons/home.png",
+      "bytes": 16139,
+      "sha256": "920e31a908134052becb210e5eee8497ce6b7e09a96d535d0fcab10efbae459b"
+    },
+    {
+      "path": "art/hires-png/icons/lock.png",
+      "bytes": 15984,
+      "sha256": "d2c04b1b3c6077f8dd151af7725e00190d03c162bc54a5d0f60a08b9e4083b6f"
+    },
+    {
+      "path": "art/hires-png/icons/missions.png",
+      "bytes": 18072,
+      "sha256": "912c94c6c27be4d248115510e92da9452ed62071b1fc2de05c2f4a03e7d8d9da"
+    },
+    {
+      "path": "art/hires-png/icons/paintbrush.png",
+      "bytes": 23137,
+      "sha256": "518b709c5c588f9e03e912cb7741ca2d942b72476d2a28d22105c4476f7433bf"
+    },
+    {
+      "path": "art/hires-png/icons/pause.png",
+      "bytes": 6386,
+      "sha256": "f41f38598d25037b885c5e8abe48900a86901faad946a1c70e0908f68890e71d"
+    },
+    {
+      "path": "art/hires-png/icons/play.png",
+      "bytes": 13604,
+      "sha256": "e26af24a17d90fc190254be235275645ba5f1f779955dec5b897ce14531ff4bc"
+    },
+    {
+      "path": "art/hires-png/icons/plus.png",
+      "bytes": 5126,
+      "sha256": "38f12c6ef9c6132d25562ac9ac1e373531c6573e9249a9a8997d17424ac4d954"
+    },
+    {
+      "path": "art/hires-png/icons/rocket.png",
+      "bytes": 33170,
+      "sha256": "20286414cbc6dbc6c1c0afb7eac58a06716a048f0b5fd7bb80367ed7951b7aa7"
+    },
+    {
+      "path": "art/hires-png/icons/sound.png",
+      "bytes": 27328,
+      "sha256": "cfd9d5d3da69eae23f3381cbdbf6e5816e3755366cce31687fe7420bbbac97e2"
+    },
+    {
+      "path": "art/hires-png/icons/sound_off.png",
+      "bytes": 20025,
+      "sha256": "67d0d9a19353ac3c522043f96d1d44a51a78d2be78bcd5723e7d4768f274df6d"
+    },
+    {
+      "path": "art/hires-png/icons/star_empty.png",
+      "bytes": 23748,
+      "sha256": "476cadba4249e724b0fb8a3a35df5de7a921be147c3a095a9e5007b44b01a49a"
+    },
+    {
+      "path": "art/hires-png/icons/star_gold.png",
+      "bytes": 26407,
+      "sha256": "719fc1db41931233cf9635c72206257763322c42ca553861011bfa83cbbbb6f8"
+    },
+    {
+      "path": "art/hires-png/icons/wind.png",
+      "bytes": 12897,
+      "sha256": "08ad2c2dcd7cdc39476a972f8474c80d85af17b512c510010f290d8c3a6c1c12"
+    },
+    {
+      "path": "art/hires-png/icons/wrench.png",
+      "bytes": 21449,
+      "sha256": "2b883510f677eaec0d6d9ec95bade09597c34f0ad826e85cc68a0e5577151472"
+    },
+    {
+      "path": "art/hires-png/meters/fuel_green_fill.png",
+      "bytes": 3701,
+      "sha256": "fef2c95d0e23e978f6daf4df8d8988ed3308a6da83597f3c1a0f618019cc35ab"
+    },
+    {
+      "path": "art/hires-png/meters/health_green_fill.png",
+      "bytes": 3701,
+      "sha256": "fef2c95d0e23e978f6daf4df8d8988ed3308a6da83597f3c1a0f618019cc35ab"
+    },
+    {
+      "path": "art/hires-png/meters/health_red_fill.png",
+      "bytes": 3760,
+      "sha256": "d88f5c3f0933339d48c883194b8b41bc0f80fbab5ddba615adc3554ada80a85b"
+    },
+    {
+      "path": "art/hires-png/meters/level_segment_empty.png",
+      "bytes": 2838,
+      "sha256": "492e7e6b11b5f967a4f7d7acd2e02f815744eda2c70afc9216fc580393645e28"
+    },
+    {
+      "path": "art/hires-png/meters/level_segment_filled.png",
+      "bytes": 2813,
+      "sha256": "1f6770128764726942498195ca65b95ecf803c1d8d32e93576181270edb2c845"
+    },
+    {
+      "path": "art/hires-png/meters/level_track_10.png",
+      "bytes": 11676,
+      "sha256": "ffa133d1c27ead563503f356d33ee5584711453b40c4cf790399a52ba0e33c7c"
+    },
+    {
+      "path": "art/hires-png/meters/meter_track.png",
+      "bytes": 4727,
+      "sha256": "e70127ff9fd7e45335be5316fe13d710d43329142e122fc2e30a3c1e2ffb1e4c"
+    },
+    {
+      "path": "art/hires-png/panels/coin_counter.png",
+      "bytes": 15448,
+      "sha256": "f40e088fb981e067868fbecd9e1348e9409463aff94a0b0988bb4b8b766ccaf0"
+    },
+    {
+      "path": "art/hires-png/panels/health_card_enemy.png",
+      "bytes": 20808,
+      "sha256": "da30b94cc3fd943b617e50a337d182788f1e23b1d50154d2a2b96fd86d86ad76"
+    },
+    {
+      "path": "art/hires-png/panels/health_card_player.png",
+      "bytes": 21116,
+      "sha256": "f5aeb132d997a906397a83db8ffb7b700eb2bbe3f4a776eb7215bc400bc212eb"
+    },
+    {
+      "path": "art/hires-png/panels/pill_short.png",
+      "bytes": 12773,
+      "sha256": "226da8441e617542f1538d7fecfb6d3e1eac00f1601ab60d54ee3885489e78b9"
+    },
+    {
+      "path": "art/hires-png/panels/pill_wide.png",
+      "bytes": 14303,
+      "sha256": "7ee33d487cd278b3903fec71c04803f745214f21682d4a1a11a6c237b0a54dfa"
+    },
+    {
+      "path": "art/hires-png/panels/popup_cream.png",
+      "bytes": 34120,
+      "sha256": "5532924b1a188f20e0f34858fe77177527bdf0a700d283e6cc02cf07058ee680"
+    },
+    {
+      "path": "art/hires-png/panels/upgrade_panel.png",
+      "bytes": 29843,
+      "sha256": "cef76f9cf73cea2e19b5935d5c8f95444dc2b2b72f97e8aec909af0e7e2246ff"
+    },
+    {
+      "path": "art/hires-png/panels/upgrade_row.png",
+      "bytes": 8978,
+      "sha256": "f8fefe739d2388fe8819593e3eca9ac3a264b98c7e12aec9cb57f080366eddf4"
+    },
+    {
+      "path": "art/hires-png/panels/victory_banner.png",
+      "bytes": 45876,
+      "sha256": "f9f3045aac4d8e23ea4d64cd8961ac1fbdc7152bc2a5ed31ad856843139db41d"
+    },
+    {
+      "path": "art/hires-png/tanks/enemy_red_chassis.png",
+      "bytes": 188321,
+      "sha256": "63e5699719251503b2b9d86d37c39e441c8c9db7233659644632262739825175"
+    },
+    {
+      "path": "art/hires-png/tanks/enemy_red_rear.png",
+      "bytes": 270563,
+      "sha256": "7c3a9236edb44ac175ab5e4e59b2d2f73eadb87b6c6a780091aeef15bc6f03a2"
+    },
+    {
+      "path": "art/hires-png/tanks/enemy_red_turret.png",
+      "bytes": 125834,
+      "sha256": "08a755987d1613ef12edb281b9ede2269b288c454cf848e82ea37335c5f39531"
+    },
+    {
+      "path": "art/hires-png/tanks/player_green_chassis.png",
+      "bytes": 189096,
+      "sha256": "a11879b8682ae52032884c1ac8798c2e8e20040f1b1a3a22642bca4716129f6b"
+    },
+    {
+      "path": "art/hires-png/tanks/player_green_rear.png",
+      "bytes": 271328,
+      "sha256": "3df7fae43a7ada455c70cc3cd7d805d6a28fe11c1731b8c5ae660bb64b63e3af"
+    },
+    {
+      "path": "art/hires-png/tanks/player_green_turret.png",
+      "bytes": 126095,
+      "sha256": "2beaa3fde7fbc5ee055fab73b87ff9f0874c28b61aa0a1c6ed57097d3e412a20"
+    },
+    {
+      "path": "art/hires-png/world/cactus.png",
+      "bytes": 50208,
+      "sha256": "ba3253a3c67a93a5c9c99c2583c8b4b812ac8d74afb0383aeaba01a7cddeaeea"
+    },
+    {
+      "path": "art/hires-png/world/crate.png",
+      "bytes": 68526,
+      "sha256": "2d6adf727e9a332f0d7101f983049977385548aedf35cf194117210b13c6f0dc"
+    },
+    {
+      "path": "art/hires-png/world/debris_cube.png",
+      "bytes": 45581,
+      "sha256": "e83d22fb3e20cc9974bf3a88c41bf2b6ce3928c38d3f53d9762a8b3539413da1"
+    },
+    {
+      "path": "art/hires-png/world/grass_tile.png",
+      "bytes": 61489,
+      "sha256": "d6cf6bef8733bc653eaadaf8320c096f01c3c4fd1302778150fd129d02c67e11"
+    },
+    {
+      "path": "art/hires-png/world/red_rock_pillar.png",
+      "bytes": 65175,
+      "sha256": "9918b3a859b7f67d2dcf5c7059884f702b287a1788dc6a80aa7af7f13d565ea4"
+    },
+    {
+      "path": "art/hires-png/world/road_tile_dark.png",
+      "bytes": 44740,
+      "sha256": "0d4628e23f4a36ae428326ff76da0e9024d2519a3cc02e74dda240856f6c40a8"
+    },
+    {
+      "path": "art/hires-png/world/road_tile_light.png",
+      "bytes": 45979,
+      "sha256": "4fda0467388cde98b975f2020854f0d36e0e83ff37a2b12bbb6a48e2debdf119"
+    },
+    {
+      "path": "art/hires-png/world/rock.png",
+      "bytes": 68398,
+      "sha256": "b9c818dcd80d4523d904727493cf36ae8509eed507e42910b032a258023071a5"
+    },
+    {
+      "path": "art/hires-png/world/sandstone_block.png",
+      "bytes": 49579,
+      "sha256": "c7eddf55ed56864a052af132161e88aa2a5a7d537d7551d39e62f1cb4dc14530"
+    },
+    {
+      "path": "art/hires-png/world/sandstone_wall.png",
+      "bytes": 122330,
+      "sha256": "85a4e0ccc40992b1c1edf7501c7ed30f84030672489550ad8799d86bbf7f82ab"
+    },
+    {
+      "path": "art/hires-png/world/shell.png",
+      "bytes": 58717,
+      "sha256": "9fe62b4f7ac637c7c6d588efabaccff80479685d001e84868aa6848bc9ffcc2e"
+    },
+    {
+      "path": "art/store/1-cover-landscape.png",
+      "bytes": 2019221,
+      "sha256": "81784140301753e065db3e77b8f3929dfa7d780b6d436c1a6a56f5b4d9dc1aca"
+    },
+    {
+      "path": "art/store/2-cover-portrait.png",
+      "bytes": 2104219,
+      "sha256": "eb5cc2fc67995c6d33e0d20b6ba05ce41aa7ecbc3739d8ef808337022a99382c"
+    },
+    {
+      "path": "art/store/3-icon.png",
+      "bytes": 1712749,
+      "sha256": "f4a29a7ac9d81864c903ff34446d6ff5f759aee09776fb4ed51f2b1b16926a49"
+    },
+    {
+      "path": "art/store/4-home.png",
+      "bytes": 1831532,
+      "sha256": "7dfa519f893ffee475f9075893e8c75241b5d61a80ab5e0cff169c1a8737f474"
+    },
+    {
+      "path": "art/store/5-hud-option-a.png",
+      "bytes": 1889543,
+      "sha256": "be83d53737b83a6bd381211438841be9341b175fdd043d8cdb7c7dbdd0f213b7"
+    },
+    {
+      "path": "art/store/5-hud-option-b-use-this.png",
+      "bytes": 1815866,
+      "sha256": "595a643e228bb201d6bc82dc18f15e834c06711cdcdbb11dd4b3fbe32381b56a"
+    },
+    {
+      "path": "art/store/6-hangar.png",
+      "bytes": 1789444,
+      "sha256": "c20bcdb58116111d26f4853f9d64a996eca07dfb497a401f1be41fe69e04e09c"
+    },
+    {
+      "path": "art/store/6-victory.png",
+      "bytes": 1808492,
+      "sha256": "38522775cd50631447d7b520af665b4f2bd2deed90db55e894befe2ca1f25e00"
+    },
+    {
+      "path": "fonts/baloo-2-latin-600-normal.woff2",
+      "bytes": 19496,
+      "sha256": "ffc22b431dcb01372be1986bc472bd400bbcb56b712a863c3abec7f8302e1bdd"
+    },
+    {
+      "path": "fonts/baloo-2-latin-800-normal.woff2",
+      "bytes": 18632,
+      "sha256": "3e36c57e37bda5b5f28cf10636d6d3aed4de5250df923f1b203b64ad857c79a7"
+    },
+    {
+      "path": "previews/3d-models-preview.png",
+      "bytes": 106522,
+      "sha256": "311fa2ca27c29443702543e7919e9e572c92868a95bc0aa34df741f103877dcb"
+    },
+    {
+      "path": "previews/all-assets-contact-sheet.png",
+      "bytes": 1424657,
+      "sha256": "d967e61f12ff66a1499e7990b06817d97cd8acd39bd0d9519107e4127c58d525"
+    },
+    {
+      "path": "previews/approved-screen-designs.png",
+      "bytes": 548144,
+      "sha256": "146f1299b27fe0019a7924dd95ad41420ae412ed23143c914401c0dcba9ac80a"
+    },
+    {
+      "path": "previews/ui-and-sprites-preview.png",
+      "bytes": 488695,
+      "sha256": "b064cd3bba390748753f042945d5c2e892603930f181c32117e170148a392f83"
+    },
+    {
+      "path": "source-reference/src__core__terrain.ts",
+      "bytes": 9707,
+      "sha256": "e351ad978b567f6e104ccb1c2049d325bd425f70ec63dd9def898ac2aeee6e78"
+    },
+    {
+      "path": "source-reference/src__render__battleView.ts",
+      "bytes": 26062,
+      "sha256": "476dd9e0332bf56114e7bd36dffaacac5a80aa11cf08c6820b0cd604feb001b3"
+    },
+    {
+      "path": "source-reference/src__render__effects.ts",
+      "bytes": 12287,
+      "sha256": "5d2e76032af2de90bf30a1d5544a99612566228440bbfa15a2903a6e9e11fa8d"
+    },
+    {
+      "path": "source-reference/src__render__palette.ts",
+      "bytes": 5372,
+      "sha256": "58a204491487011ddb17e015b68b502b988c9291f410a641a505b117b0431ff8"
+    },
+    {
+      "path": "source-reference/src__render__tankModel.ts",
+      "bytes": 8797,
+      "sha256": "6518ead9531e5511ad5b885731751d5b9b9658affe0e8d850427a73904274775"
+    },
+    {
+      "path": "source-reference/src__ui__kit.ts",
+      "bytes": 6997,
+      "sha256": "b6a5de6f19028c68541458e6e0fde96f6a6aba48599c0eeec0996709b276b414"
+    },
+    {
+      "path": "source-reference/src__ui__styles.css",
+      "bytes": 31871,
+      "sha256": "7ce35c18408b8fc4cc453f5e47a15cafecb467f5a52595ec58371a6e640c8b85"
+    },
+    {
+      "path": "source-reference/tools__import-ui-v3.py",
+      "bytes": 2012,
+      "sha256": "1b494e1a8aeec6b426c1310335e12ccea3555b071192f65782bc19e04f97581d"
+    },
+    {
+      "path": "source-reference/tools__make-chest-icon.mjs",
+      "bytes": 4026,
+      "sha256": "2e8e5a12bb6edf6a4f4364b4e9e0cb83b80a040f47e934250a9cf92d43584ed9"
+    }
+  ]
+}
