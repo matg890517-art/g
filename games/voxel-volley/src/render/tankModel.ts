@@ -8,6 +8,9 @@
  * Moving parts: a continuous track of separate shoes that runs around the wheels as the tank
  * drives, road wheels and sprockets that turn, a sprung hull that pitches and bobs when the tank
  * starts, stops or fires, a barrel that recoils, and an antenna that sways.
+ *
+ * Damage: a hit blackens the blocks around where it landed and knocks a few off (they fly as
+ * debris); a destroyed tank flies apart into its blocks.
  */
 import {
   Color,
@@ -20,7 +23,8 @@ import {
   Object3D,
   Shape,
   Vector3,
-  type BufferGeometry,
+  BufferGeometry,
+  Matrix4,
 } from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { blockTexture, hash3, meshVoxels } from "./voxelMesh";
@@ -49,6 +53,7 @@ for (let i = 0; i < 10; i++) {
 }
 const starGeo = new ExtrudeGeometry(starShape, { depth: 0.03, bevelEnabled: false });
 
+const SOOT = new Color();
 const TRACK = 0x51437a;
 const TREAD = 0x3b3160;
 const WHEEL = 0xb8b4c9;
@@ -80,6 +85,15 @@ export interface TankView {
   animate(dt: number, speed: number): void;
   /** Firing kick: the hull rocks back, the antenna whips. */
   kick(strength?: number): void;
+  /** A hit at a world point (power 0…1): scorches the blocks around it and knocks some off.
+   *  Returns the blocks knocked off, for debris. */
+  damage(at: Vector3, power: number): TankBlock[];
+  /** Destroyed: hides the tank and returns all its blocks, to fly apart. */
+  explode(): TankBlock[];
+  /** True once exploded. */
+  readonly wrecked: boolean;
+  /** World point of the n-th most recent hit (0 = newest), where smoke and flames come from. */
+  hitSpot(n: number, out: Vector3): boolean;
   dispose(): void;
 }
 
@@ -109,6 +123,29 @@ class Cells {
   get(x: number, y: number, z: number) {
     return this.m.get(Cells.key(x, y, z)) ?? 0;
   }
+  has(x: number, y: number, z: number) {
+    return this.m.has(Cells.key(x, y, z));
+  }
+  get size() {
+    return this.m.size;
+  }
+  /** Every cell: position and colour. */
+  each(fn: (x: number, y: number, z: number, c: number) => void) {
+    for (const [k, c] of this.m) fn(Math.floor(k / 16384) - 64, (Math.floor(k / 128) % 128) - 64, (k % 128) - 64, c);
+  }
+  /** Scorch on a cell, 0 (clean) … 1 (black). */
+  burn = new Map<number, number>();
+  scorch(x: number, y: number, z: number, k: number) {
+    const key = Cells.key(x, y, z);
+    if (k > (this.burn.get(key) ?? 0)) this.burn.set(key, Math.min(1, k));
+  }
+  /** Cell colour with its scorch: blackened, with a few dull ember-brown cells. */
+  tint(x: number, y: number, z: number, out: Color) {
+    out.setHex(this.get(x, y, z));
+    const b = this.burn.get(Cells.key(x, y, z));
+    if (b) out.lerp(SOOT.setHex(hash3(x, y, z) < 0.12 ? 0x4a2a1a : 0x1c1a19), b);
+    return out;
+  }
   /** One mesh of the visible faces; colour per cell with a tiny hand-made variation. */
   geometry(): BufferGeometry | null {
     let x0 = 99, x1 = -99, y0 = 99, y1 = -99, z0 = 99, z1 = -99;
@@ -127,13 +164,151 @@ class Cells {
     return meshVoxels(
       grid,
       { i0: x0, i1: x1, j0: y0, j1: y1, k0: z0, k1: z1 },
-      (i, j, k, _m, _f, out) => out.setHex(this.get(i, j, k)).multiplyScalar(0.97 + hash3(i, j, k) * 0.06),
+      (i, j, k, _m, _f, out) => this.tint(i, j, k, out).multiplyScalar(0.97 + hash3(i, j, k) * 0.06),
       { cell: U, ao: 0.36 },
     );
   }
 }
 
 const shade = (hex: number, k: number) => new Color(hex).multiplyScalar(k).getHex();
+
+/** A block thrown off a tank: world position, colour and size. */
+export interface TankBlock {
+  x: number;
+  y: number;
+  z: number;
+  color: number;
+  size: number;
+}
+
+interface Part {
+  cells: Cells;
+  mesh: Mesh;
+  /** Scorches but never loses blocks (the barrel). */
+  tough: boolean;
+}
+
+const TMP = new Vector3();
+const HIT = new Vector3();
+const COL = new Color();
+const M4 = new Matrix4();
+/** Most blocks one tank can lose to hits before it is destroyed. */
+const MAX_BROKEN = 260;
+
+/** Hits, scorch and the final blow-up, shared by tanks and the practice target. */
+function damageKit(root: Group, parts: Part[], loose: (out: TankBlock[]) => void) {
+  let wrecked = false;
+  let broken = 0;
+  /** Recent hits (newest first), as cells of a part, so they turn with the turret. */
+  const spots: { part: Part; x: number; y: number; z: number }[] = [];
+  const toWorld = (p: Part, x: number, y: number, z: number, out: Vector3) => p.mesh.localToWorld(out.set((x + 0.5) * U, (y + 0.5) * U, (z + 0.5) * U));
+  const exposed = (c: Cells, x: number, y: number, z: number) =>
+    !c.has(x + 1, y, z) || !c.has(x - 1, y, z) || !c.has(x, y + 1, z) || !c.has(x, y - 1, z) || !c.has(x, y, z + 1) || !c.has(x, y, z - 1);
+  const rebuild = (p: Part) => {
+    const g = p.cells.geometry();
+    p.mesh.geometry.dispose();
+    p.mesh.geometry = g ?? new BufferGeometry();
+    p.mesh.visible = !!g;
+  };
+
+  /** A hit at a world point (power 0…1): scorch around the nearest block, knock some blocks off. */
+  const damage = (at: Vector3, power: number): TankBlock[] => {
+    if (wrecked) return [];
+    root.updateMatrixWorld(true);
+    let best: Part | null = null;
+    let bx = 0, by = 0, bz = 0, bd = Infinity;
+    for (const p of parts) {
+      const l = p.mesh.worldToLocal(TMP.copy(at));
+      const cx = l.x / U - 0.5, cy = l.y / U - 0.5, cz = l.z / U - 0.5;
+      p.cells.each((x, y, z) => {
+        const d = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = p;
+          bx = x;
+          by = y;
+          bz = z;
+        }
+      });
+    }
+    if (!best) return [];
+    const hitPart: Part = best;
+    toWorld(hitPart, bx, by, bz, HIT);
+    spots.unshift({ part: hitPart, x: bx, y: by, z: bz });
+    if (spots.length > 3) spots.pop();
+    const out: TankBlock[] = [];
+    const size = U * root.scale.x;
+    const rBurn = 3 + power * 5;
+    const rBreak = 1.3 + power * 2.2;
+    let budget = broken < MAX_BROKEN ? Math.round(4 + power * 24) : 0;
+    for (const p of parts) {
+      const l = p.mesh.worldToLocal(TMP.copy(HIT));
+      const cx = l.x / U - 0.5, cy = l.y / U - 0.5, cz = l.z / U - 0.5;
+      const kill: [number, number, number, number][] = [];
+      let touched = false;
+      p.cells.each((x, y, z) => {
+        // A ragged edge: some cells count as a little nearer or further.
+        const d = Math.hypot(x - cx, y - cy, z - cz) * (0.8 + hash3(x, y, z) * 0.4);
+        if (d > rBurn) return;
+        p.cells.scorch(x, y, z, (1 - d / rBurn) * (1.1 + power));
+        touched = true;
+        if (!p.tough && d < rBreak && exposed(p.cells, x, y, z) && Math.random() < 0.8) kill.push([d, x, y, z]);
+      });
+      kill.sort((a, b) => a[0] - b[0]);
+      for (const [, x, y, z] of kill) {
+        if (budget <= 0) break;
+        const color = p.cells.tint(x, y, z, COL).getHex();
+        toWorld(p, x, y, z, TMP);
+        out.push({ x: TMP.x, y: TMP.y, z: TMP.z, color, size });
+        p.cells.del(x, y, z);
+        budget--;
+        broken++;
+      }
+      if (touched) rebuild(p);
+    }
+    return out;
+  };
+
+  /** The tank flies apart: it is hidden and its blocks (in 2×2×2 lumps) come back as debris. */
+  const explode = (): TankBlock[] => {
+    if (wrecked) return [];
+    wrecked = true;
+    root.updateMatrixWorld(true);
+    const out: TankBlock[] = [];
+    const size = 2 * U * root.scale.x;
+    for (const p of parts) {
+      if (!p.mesh.visible) continue;
+      const seen = new Set<number>();
+      p.cells.each((x, y, z) => {
+        const gx = x >> 1, gy = y >> 1, gz = z >> 1;
+        const key = ((gx + 32) * 64 + (gy + 32)) * 64 + (gz + 32);
+        if (seen.has(key)) return;
+        seen.add(key);
+        p.mesh.localToWorld(TMP.set((gx * 2 + 1) * U, (gy * 2 + 1) * U, (gz * 2 + 1) * U));
+        out.push({ x: TMP.x, y: TMP.y, z: TMP.z, color: p.cells.tint(x, y, z, COL).getHex(), size });
+      });
+    }
+    loose(out);
+    root.visible = false;
+    return out;
+  };
+
+  const hitSpot = (n: number, out: Vector3) => {
+    const sp = spots[n];
+    if (!sp || wrecked) return false;
+    toWorld(sp.part, sp.x, sp.y, sp.z, out);
+    return true;
+  };
+
+  return {
+    damage,
+    explode,
+    hitSpot,
+    get wrecked() {
+      return wrecked;
+    },
+  };
+}
 
 /** Builds a tank facing +z. Fits the game's hit box (about 2.6 wide, 3.4 long, 1.7 tall) and the
  *  core's muzzle point (2.0 forward, 1.5 up). */
@@ -149,23 +324,25 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
   const mats = [bodyMat, turretMat, gunMat, trackMat, wheelMat, starMat, antMat];
   const geos: BufferGeometry[] = [];
   const inst: InstancedMesh[] = [];
+  const parts: Part[] = [];
   const dispose = () => {
     mats.forEach((m) => m.dispose());
     geos.forEach((g) => g.dispose());
     inst.forEach((m) => m.dispose());
+    parts.forEach((p) => p.mesh.geometry.dispose());
   };
   const root = new Group();
   const body = new Group();
   const turret = new Group();
   const barrel = new Group();
   const gun = new Group();
-  const meshOf = (cells: Cells, mat: MeshLambertMaterial) => {
+  const meshOf = (cells: Cells, mat: MeshLambertMaterial, tough = false) => {
     const g = cells.geometry();
-    if (!g) return new Group();
-    geos.push(g);
-    const m = new Mesh(g, mat);
+    const m = new Mesh(g ?? new BufferGeometry(), mat);
+    m.visible = !!g;
     m.castShadow = true;
     m.receiveShadow = true;
+    parts.push({ cells, mesh: m, tough });
     return m;
   };
 
@@ -184,7 +361,25 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
     turret.add(barrel);
     body.add(turret);
     const m = [bodyMat];
-    return { root, body, turret, barrel, gun, materials: m, flashMat: m, animate: () => {}, kick: () => {}, dispose };
+    const kit = damageKit(root, parts, () => {});
+    return {
+      root,
+      body,
+      turret,
+      barrel,
+      gun,
+      materials: m,
+      flashMat: m,
+      animate: () => {},
+      kick: () => {},
+      damage: kit.damage,
+      explode: kit.explode,
+      hitSpot: kit.hitSpot,
+      get wrecked() {
+        return kit.wrecked;
+      },
+      dispose,
+    };
   }
 
   const hull = c.hull;
@@ -272,7 +467,7 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
   g.box(-2, 1, -2, 1, len + 1, len + 2, hull); // muzzle brake
   g.box(-1, 0, -1, 0, len + 2, len + 2, BORE); // dark bore at the tip
   g.pair(1, 1, -1, 0, len + 1, len + 1, DARK); // brake side ports
-  gun.add(meshOf(g, gunMat));
+  gun.add(meshOf(g, gunMat, true));
   barrel.add(gun);
   turret.add(barrel);
   body.add(turret);
@@ -420,6 +615,22 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
     antenna.rotation.x = sway;
   };
 
+  // Loose parts for the blow-up: every other track shoe and each wheel.
+  const loose = (out: TankBlock[]) => {
+    const s = root.scale.x;
+    for (let i = 0; i < N * 2; i += 2) {
+      shoes.getMatrixAt(i, M4);
+      TMP.setFromMatrixPosition(M4).applyMatrix4(root.matrixWorld);
+      out.push({ x: TMP.x, y: TMP.y, z: TMP.z, color: (i / 2) % 2 ? TREAD : TRACK, size: 0.2 * s });
+    }
+    for (let w = 0; w < nWheels; w++) {
+      plates.getMatrixAt(w * 2, M4);
+      TMP.setFromMatrixPosition(M4).applyMatrix4(root.matrixWorld);
+      out.push({ x: TMP.x, y: TMP.y, z: TMP.z, color: w % wheels.length >= 5 ? STEEL : WHEEL, size: 0.36 * s });
+    }
+  };
+  const kit = damageKit(root, parts, loose);
+
   return {
     root,
     body,
@@ -430,6 +641,12 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
     flashMat: [bodyMat, turretMat, gunMat],
     animate,
     kick,
+    damage: kit.damage,
+    explode: kit.explode,
+    hitSpot: kit.hitSpot,
+    get wrecked() {
+      return kit.wrecked;
+    },
     dispose,
   };
 }

@@ -6,7 +6,7 @@ Type these into the developer console → **Coins** tab. The game never hardcode
 
 | id | title | credits | coins | ≈ US$ | bonus vs smallest | what it buys in this game |
 |---|---|---|---|---|---|---|
-| `coins-small` | Handful of Coins | 99 | 150 | $0.99 | — | 3 repairs (50) or 5 hints (30) |
+| `coins-small` | Handful of Coins | 99 | 150 | $0.99 | — | 3 repairs (50) or 5 Perfect Shots (30) |
 | `coins-bag` | Bag of Coins | 499 | 830 | $4.99 | about +10% | Armor 0 → 3 (540) and a Sky skin (250) |
 | `coins-chest` | Chest of Coins | 999 | 1,900 | $9.99 | about +25% | Firepower 0 → 5 (1,300) and a Sunset skin (400) |
 | `coins-vault` | Vault of Coins | 1,999 | 4,250 | $19.99 | about +40% | Every skin (2,150) and Fuel tank 0 → 5 (1,300) |
@@ -25,13 +25,13 @@ Each package fits inside one Credit pack (Handful 99 · Pouch 549 · Chest 1,199
 
 | Spend | Coins |
 |---|---|
-| Hint (whole shot path with wind) | 1st per battle free, then 30 · 60 · 120 … |
+| Perfect Shot (whole shot path with wind) | 1st per battle free, then 30 · 60 · 120 … |
 | Repair (+40% health after your tank is destroyed) | 1st per battle free, then 50 · 100 · 200 … |
 | Skip a mission | free after 5 losses in a row on it, never sold |
 | Upgrade (Armor, Firepower, Fuel tank; levels 1–10) | 100 + 80 × current level (100, 180, 260 … 820); one stat to 10 = 4,600 |
 | Skins | Olive free · Sky 250 · Sunset 400 · Night 600 · Gold 900 |
 
-Normal play earns the same Coins as: small ≈ 1.5 wins · bag ≈ 8 wins · chest ≈ 19 wins · vault ≈ 40 wins. Buying saves time; every mission can be won without buying (free hint, free repair and free skip in every battle).
+Normal play earns the same Coins as: small ≈ 1.5 wins · bag ≈ 8 wins · chest ≈ 19 wins · vault ≈ 40 wins. Buying saves time; every mission can be won without buying (free Perfect Shot, free repair and free skip in every battle).
 
 ## 3. JSON for the Coins tab
 

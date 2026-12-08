@@ -31,6 +31,7 @@ import type { Engine } from "./engine";
 import { BOSS_COLORS, DUMMY_COLORS, ENEMY_COLORS, SKINS, THEMES, type Theme } from "./palette";
 import { buildTank, type TankView } from "./tankModel";
 import { World } from "./world";
+import { ShotKit, type ShotView } from "./shellModel";
 import { blockTexture, Face, hash3, meshVoxels, noise2 } from "./voxelMesh";
 
 const DOTS = 160;
@@ -54,7 +55,8 @@ export class BattleView {
   private scorch: { x: number; y: number; z: number; r: number }[] = [];
   private tankViews = new Map<number, TankView>();
   private propViews = new Map<number, Group>();
-  private shellMeshes: Mesh[] = [];
+  private shellMeshes: ShotView[] = [];
+  private shots = new ShotKit();
   private dots: InstancedMesh;
   private lastDots: InstancedMesh;
   private col = new Color();
@@ -106,16 +108,11 @@ export class BattleView {
     this.buildProps();
 
     // Shells.
-    const shellGeo = new BoxGeometry(0.32, 0.32, 0.7);
-    const rocketGeo = new BoxGeometry(0.38, 0.38, 1.1);
-    const shellMat = new MeshLambertMaterial({ color: 0xffc846, emissive: 0x553300 });
-    const rocketMat = new MeshLambertMaterial({ color: 0xff6a2a, emissive: 0x552200 });
-    this.disposables.push(shellGeo, rocketGeo, shellMat, rocketMat);
+    this.disposables.push(this.shots);
     for (let i = 0; i < 12; i++) {
-      const m = new Mesh(i < 2 ? rocketGeo : shellGeo, i < 2 ? rocketMat : shellMat);
-      m.visible = false;
-      m.castShadow = true;
-      this.root.add(m);
+      const m = i < 2 ? this.shots.rocket() : this.shots.shell();
+      m.root.visible = false;
+      this.root.add(m.root);
       this.shellMeshes.push(m);
     }
 
@@ -365,13 +362,32 @@ export class BattleView {
         if (e.side === "player") this.rig.shake(0.15);
         break;
       }
-      case "destroyed":
+      case "destroyed": {
+        const tk = this.battle.tanks.find((x) => x.id === e.id);
+        const v = this.tankViews.get(e.id);
+        const s = tk?.size ?? 1;
+        this.effects.blast(e.x, e.y + 0.9 * s, e.z, 2.4 * s, [0x2a2626, 0x3a3533, 0xf28330], true);
+        if (v) this.blowUp(v.explode(), e.x, e.y + 0.8 * s, e.z);
         this.effects.wreck(e.x, e.y, e.z);
-        this.rig.shake(0.6);
+        this.rig.shake(0.8);
         break;
-      case "damage":
+      }
+      case "damage": {
         this.events.onDamage?.(e.side, e.amount, this.engine.project(e.x, e.y, e.z), e.direct);
+        const tk = this.battle.tanks.find((x) => x.id === e.id);
+        const v = this.tankViews.get(e.id);
+        if (!tk || !v) break;
+        const power = Math.max(0.25, Math.min(1, (e.amount / tk.maxHp) * 2.5));
+        const out = this.tmpV.set(e.ax, e.ay, e.az);
+        // Knocked-off blocks fly away from the hit.
+        for (const c of v.damage(out, power)) {
+          const dx = c.x - e.ax, dy = c.y - e.ay, dz = c.z - e.az;
+          const l = Math.hypot(dx, dy, dz) || 1;
+          const sp = 3 + Math.random() * 4;
+          this.effects.chunk(c.x, c.y, c.z, (dx / l) * sp + (Math.random() - 0.5) * 2, 3 + Math.random() * 5, (dz / l) * sp + (Math.random() - 0.5) * 2, c.size * 1.25, c.color);
+        }
         break;
+      }
       case "tankRemoved":
         this.removeTank(e.id);
         break;
@@ -391,8 +407,15 @@ export class BattleView {
     this.syncTerrain();
     const b = this.battle;
     for (const tk of b.tanks) {
-      const v = this.tankViews.get(tk.id);
+      let v = this.tankViews.get(tk.id);
       if (!v) continue;
+      if (tk.alive && v.wrecked) {
+        // Repaired after being destroyed: a fresh tank.
+        this.removeTank(tk.id);
+        this.addTank(tk, this.skinId);
+        v = this.tankViews.get(tk.id);
+        if (!v) continue;
+      }
       // Speed from how far it moved since the last frame (drives the tracks, wheels and springs).
       const last = this.lastZ.get(tk.id) ?? tk.z;
       this.lastZ.set(tk.id, tk.z);
@@ -406,10 +429,7 @@ export class BattleView {
       // Recoil: the barrel snaps back and eases home.
       const rk = Math.min(1, tk.recoil / 0.3);
       v.gun.position.z = -0.34 * rk * rk;
-      if (!tk.alive) {
-        v.root.rotation.z = 0.12;
-        for (const m of v.materials) m.color.lerp(this.col.setHex(0x2a2a2a), Math.min(1, dt * 3));
-      } else v.root.rotation.z = 0;
+      if (tk.alive) this.damageEffects(tk, v, dt);
       for (const m of v.flashMat) m.emissive.setScalar(tk.flash > 0 ? 0.6 : 0);
     }
     const en = b.enemy;
@@ -430,22 +450,25 @@ export class BattleView {
     let rockets = 0;
     let shells = 2;
     this.trailTick += dt;
-    const puff = this.trailTick > 0.05;
+    const puff = this.trailTick > 0.03;
     if (puff) this.trailTick = 0;
     for (const s of b.shells) {
       if (!s.alive) continue;
       const idx = s.kind === "rocket" ? rockets++ : shells++;
-      const m = this.shellMeshes[idx];
-      if (!m) continue;
+      const shot = this.shellMeshes[idx];
+      if (!shot) continue;
+      const m = shot.root;
       m.visible = true;
       m.position.set(s.p.x, s.p.y, s.p.z);
       m.lookAt(s.p.x + s.v.x, s.p.y + s.v.y, s.p.z + s.v.z);
-      m.scale.setScalar(s.kind === "bomblet" ? 0.7 : 1);
+      m.scale.setScalar(s.kind === "bomblet" ? 0.75 : 1.15);
+      shot.spin.rotation.z += dt * (s.kind === "rocket" ? 9 : 14);
+      if (shot.flame) shot.flame.scale.z = 0.3 * (0.75 + Math.random() * 0.6);
       si++;
       if (puff && s.kind !== "bomblet") this.effects.trail(s.p.x - s.v.x * 0.03, s.p.y - s.v.y * 0.03, s.p.z - s.v.z * 0.03, s.kind === "rocket");
     }
     for (let i = 0; i < this.shellMeshes.length; i++) {
-      if (i < 2 ? i >= rockets : i >= shells) this.shellMeshes[i].visible = false;
+      if (i < 2 ? i >= rockets : i >= shells) this.shellMeshes[i].root.visible = false;
     }
     void si;
     this.updateDots();
@@ -456,8 +479,62 @@ export class BattleView {
   }
 
   private lastZ = new Map<number, number>();
+  private tmpV = new Vector3();
+  private smokeT = new Map<number, number>();
+  private flameT = new Map<number, number>();
   private dustT = 0;
   private exhaustT = 0;
+
+  /** A destroyed tank's blocks fly out from its middle, bounce and lie on the ground a while. */
+  private blowUp(blocks: { x: number; y: number; z: number; color: number; size: number }[], cx: number, cy: number, cz: number) {
+    // Low-power mode throws half as many (bigger) blocks.
+    const thin = this.engine.opts.flat;
+    for (let i = 0; i < blocks.length; i += thin ? 2 : 1) {
+      const c = blocks[i];
+      const dx = c.x - cx, dy = c.y - cy, dz = c.z - cz;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      const sp = 4 + Math.random() * 7;
+      this.effects.chunk(
+        c.x,
+        c.y,
+        c.z,
+        (dx / l) * sp + (Math.random() - 0.5) * 3,
+        5 + Math.max(0, dy / l) * 5 + Math.random() * 7,
+        (dz / l) * sp + (Math.random() - 0.5) * 3,
+        thin ? c.size * 1.3 : c.size,
+        c.color,
+        3.5 + Math.random() * 2.5,
+      );
+    }
+  }
+
+  /** Smoke from a tank under half health, flames too under 30%, from where it was hit. */
+  private damageEffects(tk: Tank, v: TankView, dt: number) {
+    const k = tk.hp / tk.maxHp;
+    if (k >= 0.5 || v.wrecked) return;
+    const fire = k < 0.3;
+    const at = (n: number) => {
+      if (v.hitSpot(n, this.tmpV) || v.hitSpot(0, this.tmpV)) return this.tmpV;
+      // No hit recorded: the engine deck.
+      return this.tmpV.set(tk.x, tk.y + 1.1 * tk.size, tk.z - 0.9 * tk.size * tk.facing);
+    };
+    let t = (this.smokeT.get(tk.id) ?? 0) + dt;
+    const every = fire ? 0.09 : 0.15;
+    while (t > every) {
+      t -= every;
+      const p = at(Math.random() < 0.6 ? 0 : 1);
+      this.effects.smoke(p.x, p.y, p.z, fire);
+    }
+    this.smokeT.set(tk.id, t);
+    if (!fire) return;
+    let f = (this.flameT.get(tk.id) ?? 0) + dt;
+    while (f > 0.04) {
+      f -= 0.04;
+      const p = at(Math.random() < 0.7 ? 0 : 1);
+      this.effects.flame(p.x, p.y, p.z);
+    }
+    this.flameT.set(tk.id, f);
+  }
 
   /** Dust from the tracks while driving, and exhaust puffs from the back of the hull. */
   private driveEffects(tk: Tank, speed: number, dt: number) {

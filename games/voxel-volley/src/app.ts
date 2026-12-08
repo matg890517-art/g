@@ -153,6 +153,7 @@ export class App {
   private clear() {
     this.layer.innerHTML = "";
     this.fx.innerHTML = "";
+    this.tipEl = null;
     this.popupLayer.innerHTML = "";
     this.hud = {};
   }
@@ -495,7 +496,7 @@ export class App {
     const fuelMeter = fuel.querySelector(".fuelbar") as HTMLElement;
 
     const aim = el("div", "pill p-pill-wide angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
-    const hint = btn(`${icon("hint_bulb")}Hint`, "blue", "compact", () => this.useHint(), "hintbtn lockable");
+    const hint = btn(`${icon("hint_bulb")}<span class="hint-label">Perfect<br>Shot</span>`, "blue", "compact", () => this.useHint(), "hintbtn lockable");
     hint.insertAdjacentHTML("beforeend", badge("FREE", "hb tag"));
     const wb: Record<string, HTMLButtonElement> = {};
     for (const k of ["rocket", "cluster"] as ShellKind[]) {
@@ -607,12 +608,13 @@ export class App {
     this.view.hint = true;
     this.sfx.coin();
     this.platform.event("hint", { mission: b.mission.n, price });
-    this.toast("Hint: the yellow dots show the whole shot, wind included");
+    this.toast("Perfect Shot: the yellow line shows the whole shot, wind included");
   }
 
   private fire() {
     const b = this.battle;
     if (!b || this.userPaused) return;
+    this.hideTip();
     this.sfx.unlock();
     if (b.fire() && this.view) this.view.hint = false;
   }
@@ -668,11 +670,29 @@ export class App {
     setTimeout(() => d.remove(), 1200);
   }
 
+  private tipEl: HTMLElement | null = null;
+
+  /** Mission tip: sits low, clear of the shot path and the target, and goes as soon as the player
+   *  starts aiming or fires (or after 9 s). */
   private showTip(text: string) {
+    this.hideTip(true);
     const t = el("div", "tip pill p-pill-short", text);
     this.fx.append(t);
-    setTimeout(() => (t.style.opacity = "0"), 5200);
-    setTimeout(() => t.remove(), 5800);
+    this.tipEl = t;
+    setTimeout(() => {
+      if (this.tipEl === t) this.hideTip();
+    }, 9000);
+  }
+
+  private hideTip(now = false) {
+    const t = this.tipEl;
+    if (!t) return;
+    this.tipEl = null;
+    if (now) t.remove();
+    else {
+      t.style.opacity = "0";
+      setTimeout(() => t.remove(), 450);
+    }
   }
 
   toast(text: string) {
@@ -806,7 +826,7 @@ export class App {
         box.append(st);
       }
       box.append(el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt">+${coins}</span>`));
-      if (!r.won) box.append(el("p", "", "Drive between shots to dodge, and use the hint to see the whole path."));
+      if (!r.won) box.append(el("p", "", "Drive between shots to dodge, and use Perfect Shot to see the whole path."));
       const btns = el("div", "btns");
       if (r.won && n < MISSION_COUNT) btns.append(btn(`Next mission ${icon("play")}`, "green", "wide", () => this.startMission(n + 1)));
       if (r.won && n === MISSION_COUNT) box.append(el("p", "", "You beat every mission of this version! More missions are on the way."));
@@ -845,7 +865,7 @@ export class App {
       box.classList.add("has-ribbon");
       box.append(this.ribbon(notEnough ? "NEED COINS" : "COINS"), el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt coin-val">${fmt(this.save.coins)}</span>`));
       box.append(iconBtn("close", "red", () => wrap.remove(), "close"));
-      box.append(el("p", "", "Win missions to earn Coins: 70–160 per win, plus a free daily chest. Spend them on hints, repairs and the Hangar."));
+      box.append(el("p", "", "Win missions to earn Coins: 70–160 per win, plus a free daily chest. Spend them on Perfect Shots, repairs and the Hangar."));
       const packs = el("div", "packs");
       packs.textContent = "";
       box.append(packs);
@@ -902,6 +922,7 @@ export class App {
       this.sfx.unlock();
       const b = this.battle;
       if (!b || this.userPaused || !b.canAim()) return;
+      this.hideTip();
       this.drag = { x: e.clientX, y: e.clientY, elev: b.player.elev, yaw: b.player.yaw, moved: false, id: e.pointerId };
       canvas.setPointerCapture(e.pointerId);
     });

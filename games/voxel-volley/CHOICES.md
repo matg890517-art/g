@@ -23,7 +23,7 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 
 ## Help and Coins (the week's single help rule)
 - One currency: **Coins** (the reference's bolts are dropped; skins cost Coins).
-- **Hint** = the whole shot path with wind for this turn (yellow dots). 1st per battle free, then 30, doubling.
+- **Perfect Shot** (called Hint until 0.20.0) = the whole shot path with wind for this turn (yellow dots). 1st per battle free, then 30, doubling.
 - **Repair** (the revive) = continue with 40% health. 1st per battle free, then 50, doubling.
 - **Skip**: free after 5 losses in a row on a mission, never sold.
 - Stars by health left: 3 ★ ≥ 70%, 2 ★ ≥ 40%, 1 ★ any win.
@@ -32,7 +32,7 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 
 ## Controls and camera
 - Drag on the battlefield: up/down = angle, left/right = turn; letting go fires only if you dragged at least 10 px (a tap never fires). A FIRE button does the same.
-- Keyboard: arrows aim, W/S drive, Space/Enter fire, 1/2/3 shells, H hint, P/Esc pause.
+- Keyboard: arrows aim, W/S drive, Space/Enter fire, 1/2/3 shells, H Perfect Shot, P/Esc pause.
 - Camera: behind your tank while aiming; chases your shell; a high view from behind you on the enemy's turn; orbit on the result. Portrait uses a wider view and keeps the tank above the buttons.
 
 ## Test tools
@@ -125,3 +125,12 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - The landscape is static (built once, about 60 ms); only the road is destructible, as before.
 - The tank keeps the owner's reference look and colours; only the detail, the moving tracks and the springs are new. Tracks and wheels stay level with the ground; only the hull and turret pitch.
 - `art/3d` GLBs are still the 0.15.0 shapes (not used by the game).
+
+## Tank damage, shots, icons (0.20.0, owner: "tank's block also get damage … black. broken effect", "when tank destroyed, all block will exploding", "when under 30-50%, flame appear", "after repair, the block is blank", "hint … correct shot", "the ball is not good", "use the default's package's icon, not svg")
+- Damage is drawn where the shot landed: the core now puts the hit point (and the tank id) in the `damage` event. The view finds the nearest block of the tank to that point, blackens the blocks around it (radius grows with the hit) and knocks off up to 28 surface blocks near it, which fly off as debris. A tank can lose at most 260 blocks this way so it never looks hollow before it is destroyed. The barrel scorches but never loses blocks.
+- Smoke under 50% health, smoke and flames under 30% (the owner said "30-50%"): a thin line from the newest hit, so it does not hide the tank in the aim camera.
+- Destroyed: the whole tank flies apart into its own blocks (grouped 2×2×2, about 300–400 blocks plus track shoes and wheels) that bounce and lie on the ground for a few seconds; half as many in low-power mode. A repaired tank is rebuilt clean (before, it stayed darkened: the "blank" tank).
+- "Correct shot" became **Perfect Shot** (two words fit the button on two lines). Event names in code and analytics stay `hint`.
+- Shots are block models instead of single boxes: shell (brass case, copper band, stepped steel nose, red tip, glowing tracer) and rocket (white body, red band and nose, four fins, nozzle, flickering flame), both rolling in flight, with a tracer or fire-and-smoke trail.
+- Icons: the default package (voxel-volley-assets.zip) has clean PNG cut-outs only for armor, coin, firepower, fuel, star_gold and wrench; its other icons were cut from the design images with bits of the buttons around them (green, yellow, purple edges), so they stay SVG renders for now. Any PNG dropped in `art/icons-png/` with an icon's name now replaces the SVG render, so the owner's own PNGs go straight in. The empty star is the gold star in slate grey.
+- The start tip no longer sits over the shot path: landscape low in the middle above the controls, portrait mid-screen on the right; it goes away at the first touch on the battlefield or after 9 s.
