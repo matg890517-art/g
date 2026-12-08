@@ -216,8 +216,10 @@ export class PlayScene extends Phaser.Scene {
       void platform.roundEnd(stars);
       platform.event("level_complete", { level: this.lv.id, stars });
     }
-    const last = this.index === app.levels.length - 1;
-    const p = popup(this, 520, 420, last ? "You escaped!" : "Level complete!");
+    // no open level after this one: the end of the main game (bonus still locked) or of the bonus level
+    const last = !app.nextOpen(this.index, this.autoplay);
+    const toBonus = !last && !!app.levels[this.index + 1].bonus;
+    const p = popup(this, 520, 420, this.lv.bonus ? "Bonus cleared!" : last || toBonus ? "You escaped!" : "Level complete!");
     const P = panelOf(p);
     // stars pop in one by one (empty sockets first), each with a chime and sparkles
     for (let i = 0; i < 3; i++) {
@@ -236,7 +238,9 @@ export class PlayScene extends Phaser.Scene {
     }
     const lines = [`${stars} / 3 stars${stars > prevBest && prevBest > 0 ? " · new best!" : ""}`];
     if (coins) lines.push(`+0 Coins`);
-    if (last) lines.push(`All ${app.levels.length} levels done · ★ ${app.progress.totalStars()} / ${app.levels.length * 3}`);
+    const mainStars = app.mainIds.reduce((a, id) => a + app.progress.stars(id), 0);
+    if (toBonus) lines.push("Every star! The bonus level is open.");
+    else if (last && !this.lv.bonus) lines.push(`★ ${mainStars} / ${app.bonusNeed} · every star opens the bonus`);
     if (!saveIt) lines.push("(autoplay: not saved)");
     const info = text(this, 0, 18, lines.join("\n"), 20, UI.dim); P.add(info);
     if (coins) {
@@ -246,7 +250,7 @@ export class PlayScene extends Phaser.Scene {
         onUpdate: () => info.setText(lines.join("\n").replace("+0 Coins", `+${Math.round(c.v)} Coins`)) });
     }
     const next = () => { this.close(p); last ? this.scene.start("select") : this.scene.restart({ index: this.index + 1 }); };
-    P.add(button(this, 0, 98, 240, 56, last ? "Levels" : "Next ▶", next, UI.green, 24));
+    P.add(button(this, 0, 98, 240, 56, last ? "Levels" : toBonus ? "Bonus ▶" : "Next ▶", next, UI.green, 24));
     P.add(button(this, -70, 160, 128, 44, "Replay", () => { this.close(p); this.scene.restart({ index: this.index }); }, UI.blue, 17));
     P.add(button(this, 70, 160, 128, 44, "Levels", () => { this.close(p); this.scene.start("select"); }, UI.grey, 17));
     this.openPopup = p;
@@ -276,7 +280,7 @@ export class PlayScene extends Phaser.Scene {
     if (canSkip) P.add(button(this, 0, 130, 320, 50, "Skip this level (free)", () => {
       this.close(p);
       app.progress.complete(this.lv.id, 0, true); void app.save();
-      this.index < app.levels.length - 1 ? this.scene.restart({ index: this.index + 1 }) : this.scene.start("select");
+      app.nextOpen(this.index) ? this.scene.restart({ index: this.index + 1 }) : this.scene.start("select");
     }, UI.blue, 18));
     P.add(button(this, 0, canSkip ? 185 : 125, 160, 40, this.data0.test ? "Editor" : "Levels", () => { this.close(p); this.scene.start(this.data0.test ? "editor" : "select"); }, UI.grey, 16));
     this.openPopup = p;
@@ -351,7 +355,7 @@ export class PlayScene extends Phaser.Scene {
   private buildHud() {
     this.hud = this.add.container(0, 0).setDepth(400);
     const bar = this.add.graphics();
-    this.title = text(this, 0, 28, this.data0.test ? "Test play" : `${this.index + 1}. ${this.lv.name}`, 20).setOrigin(0, 0.5);
+    this.title = text(this, 0, 28, this.data0.test ? "Test play" : this.lv.bonus ? `Bonus: ${this.lv.name}` : `${this.index + 1}. ${this.lv.name}`, 20).setOrigin(0, 0.5);
     this.hudStars = this.add.graphics();
     const pause = iconButton(this, 0, 28, 22, "pause", () => this.togglePause());
     const hint = iconButton(this, 0, 28, 22, "hint", () => this.showHint(), 0x6b5a1e);

@@ -151,9 +151,11 @@ export class SelectScene extends Phaser.Scene {
       const done = app.progress.isDone(lv.id);
       g.fillStyle(0x000000, 0.35); g.fillRoundedRect(-70, -56, 140, 120, 16);
       g.fillStyle(open ? (done ? 0x2f6b55 : UI.panelEdge) : 0x262b44, 1); g.fillRoundedRect(-70, -60, 140, 116, 16);
-      g.lineStyle(3, open ? 0xffffff : 0x3a4060, open ? 0.35 : 1); g.strokeRoundedRect(-70, -60, 140, 116, 16);
+      if (lv.bonus) { g.lineStyle(3, COLORS.star, open ? 1 : 0.5); g.strokeRoundedRect(-70, -60, 140, 116, 16); }
+      else { g.lineStyle(3, open ? 0xffffff : 0x3a4060, open ? 0.35 : 1); g.strokeRoundedRect(-70, -60, 140, 116, 16); }
       c.add(g);
-      c.add(text(this, 0, -26, `${i + 1}`, 36, open ? "#ffffff" : "#59607f", "700"));
+      if (lv.bonus) c.add(text(this, 0, -26, "Bonus", 28, open ? UI.gold : "#8a7a45", "700"));
+      else c.add(text(this, 0, -26, `${i + 1}`, 36, open ? "#ffffff" : "#59607f", "700"));
       c.add(text(this, 0, 8, lv.name, 15, open ? "#dfe4ff" : "#59607f", "500"));
       if (open) {
         const sg = this.add.graphics();
@@ -163,6 +165,10 @@ export class SelectScene extends Phaser.Scene {
         if (app.progress.data.skipped[lv.id]) c.add(text(this, 0, 50, "skipped", 11, UI.dim, "500"));
         c.setSize(140, 116).setInteractive({ useHandCursor: true });
         c.on("pointerup", () => { audio.unlock(); audio.play("click"); this.scene.start("play", { index: i }); });
+      } else if (lv.bonus) {
+        // locked bonus: shows the stars it needs
+        const lg = this.add.graphics(); v.drawStar(lg, -22, 34, 9, 0x8a7a45); c.add(lg);
+        c.add(text(this, 10, 34, `${app.bonusNeed}`, 18, "#8a7a45", "700"));
       } else {
         const lg = this.add.graphics(); lg.fillStyle(0x59607f); lg.fillRoundedRect(-9, 26, 18, 14, 3); lg.lineStyle(3, 0x59607f); lg.strokeCircle(0, 26, 6); c.add(lg);
       }
@@ -170,14 +176,20 @@ export class SelectScene extends Phaser.Scene {
     }
     const lay = () => {
       const W = this.scale.width, H = this.scale.height;
-      const cols = W < 640 ? 2 : 4, rows = Math.ceil(n / cols);
       const cw = 160, ch = 136;
-      const s = Math.min(1, (W - 20) / (cols * cw), (H - 150) / (rows * ch));
+      // the column count that gives the biggest cards for this screen (portrait phones 2–3, landscape up to 7)
+      let cols = 2, s = 0;
+      for (let k = 2; k <= 7; k++) {
+        const sk = Math.min(1, (W - 20) / (k * cw), (H - 150) / (Math.ceil(n / k) * ch));
+        if (sk > s + 0.001) { s = sk; cols = k; }
+      }
+      const rows = Math.ceil(n / cols);
       header.setPosition(W / 2, 40); total.setPosition(W / 2, 80);
       back.setPosition(32, 40); coinBtn.setPosition(W - 30, 40); coins.setPosition(W - 58, 40);
       items.forEach((c, i) => {
         const col = i % cols, row = Math.floor(i / cols);
-        c.setScale(s).setPosition(W / 2 + (col - (cols - 1) / 2) * cw * s, 110 + (H - 110) / 2 + (row - (rows - 1) / 2) * ch * s);
+        const inRow = Math.min(cols, n - row * cols); // a short last row (the bonus card) is centred
+        c.setScale(s).setPosition(W / 2 + (col - (inRow - 1) / 2) * cw * s, 110 + (H - 110) / 2 + (row - (rows - 1) / 2) * ch * s);
       });
     };
     lay();

@@ -95,8 +95,32 @@ console.log("Rules:");
   const again = Progress.from(JSON.parse(JSON.stringify(p.data)));
   check("10. progress survives a save/load round trip", again.stars("L01") === 3 && again.isOpen("L02", ["L01", "L02"]));
 }
-{ // 8. bonus level is not part of v1.0 (week-1 cut): 8 levels
-  check("8. v1.0 ships 8 levels, no bonus", levels.length === 8);
+{ // 8. 12 levels + a bonus level that opens only with every star
+  const main = levels.filter((l) => !l.bonus).map((l) => l.id);
+  check("8a. 12 main levels and one bonus level, last", main.length === 12 && levels.length === 13 && !!levels[12].bonus);
+  const p = new Progress();
+  main.forEach((id, i) => p.complete(id, i === 5 ? 2 : 3, false));
+  const before = p.bonusOpen(main);
+  p.complete(main[5], 3, false);
+  check("8b. bonus opens only with all 36 stars", !before && p.bonusOpen(main) && p.totalStars() === 36);
+  const sk = new Progress(); main.forEach((id) => sk.complete(id, 0, true));
+  check("8c. skipping every level does not open the bonus", !sk.bonusOpen(main) && sk.isOpen(main[11], main));
+}
+{ // crates block the flashlight; Pip behind a crate is hidden, in the open he is seen
+  const lv = room({ guards: [{ x: 21, y: 14, face: -1 }], boxes: [{ x: 11, y: 14 }], spawns: { small: [10, 14], big: [2, 14] } });
+  const w = new World(lv); run(w, 10, () => [I(), I()]);
+  run(w, 200, () => [I({ R: w.s.boxes[0].x < 18 * TILE }), I()]);
+  check("11a. Pip pushing a crate ahead is hidden from the watchman", w.s.status === "play" && w.s.chars[0].x > 16 * TILE, `${w.s.status} x=${w.s.chars[0].x}`);
+  const w2 = new World(room({ guards: [{ x: 21, y: 14, face: -1 }], spawns: { small: [10, 14], big: [2, 14] } })); run(w2, 10, () => [I(), I()]);
+  run(w2, 200, () => [I({ R: true }), I()]);
+  check("11b. without the crate Pip is seen", w2.s.status === "caught");
+}
+{ // a lift with no button travels by itself; a held lift is a bridge
+  const rows = Array.from({ length: 17 }, (_, y) => (y === 0 || y >= 15 ? "#".repeat(30) : "#" + ".".repeat(28) + "#").split(""));
+  for (let x = 5; x <= 7; x++) rows[15][x] = ".";
+  const w = new World(room({ lifts: [{ id: "L", x: 5, y: 15, w: 3, y2: 9 }] }, rows.map((r) => r.join(""))));
+  let top = false; for (let i = 0; i < 600; i++) { w.step([I(), I()]); if (w.s.lifts[0].y === 9 * TILE) top = true; }
+  check("lift with no button goes up and comes back by itself", top && w.s.lifts[0].y !== 9 * TILE);
 }
 { // skip after 5 fails
   const p = new Progress();

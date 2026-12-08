@@ -39,6 +39,8 @@ export interface LevelDef {
   posters?: { x: number; y: number; who: Who }[];
   /** First hint (free). */
   hint: string;
+  /** Bonus level: opens only when every star of the other levels is collected. */
+  bonus?: boolean;
   /** Recorded solve: replays to a win. */
   solve: SolveEvent[];
 }

@@ -1,6 +1,6 @@
 # CHOICES — decisions Claude made without the requirements doc (v0.3.0 → v1.0.0)
 
-Requirements: "ZOOM-BE — reverse requirements (DareHop)" + the 15-games week plan (week-1 cut: 8 levels, no bonus). Everything below is open to change by the owner.
+Requirements: "ZOOM-BE — reverse requirements (DareHop)" + the 15-games week plan. 1.0.0 has the requirements' whole v1 scope: 12 levels and a bonus level (0.1.0–0.3.0 had the week-1 cut of 8). Everything below is open to change by the owner.
 
 ## Theme and names (owner decides the final name)
 1. **Own theme:** two runaway toys escape a **toy factory at night** past **night watchmen with flashlights**. Nothing from ZOOM-BE: no zombies, lab, scientists, comics, art, sounds, level layouts or numbers.
@@ -18,7 +18,7 @@ Requirements: "ZOOM-BE — reverse requirements (DareHop)" + the 15-games week p
 11. **Sight:** the flashlight is a visible cone (7 tiles long). Walls, gates, lifts and **crates block it**, so you can hide behind crates. Anyone inside the cone with a clear line is caught at once. Behind a watchman you are safe.
 12. Fail = caught, or falling out of the level. Win = both toys standing inside the exit.
 13. Stars: 3 per level, either toy collects them; the best count is saved.
-14. v1.0 has **8 levels** in teaching order: First steps (move, jump) → Teamwork (head-stand, buttons) → Kick it (carton walls, low gaps) → Box step (push, kick crates) → Night watch (watchmen, knock-outs) → Heavy lifting (vent, heavy button, big crate) → Going up (lifts) → Lights out (all of it). Not in v1.0: bonus level, trapped toys behind glass, alarms, scientists-style second enemy, intro/ending comics (all v1.1).
+14. v1.0 has **12 levels** in teaching order: First steps (move, jump) → Teamwork (head-stand, buttons) → Kick it (carton walls, low gaps) → Box step (push, kick crates) → Night watch (watchmen, knock-outs) → Heavy lifting (vent, heavy button, big crate) → Going up (lifts) → Lights out (all of it) → Bridge (a held lift as a bridge) → Stack up (crate + Rumble + Pip tower, a crate holds a button) → Hide and seek (a pushed crate as a shield, the lift that moves by itself) → Two lifts (kick a crate onto the button while both ride), plus the **bonus level** Night shift. Not in v1.0: trapped toys behind glass, alarms, scientists-style second enemy, intro/ending comics (all v1.1; the requirements' v1 object list doesn't have them).
 
 ## Help instead of ads (week-wide default rule)
 15. Text hint: free, any time.
@@ -34,7 +34,7 @@ Requirements: "ZOOM-BE — reverse requirements (DareHop)" + the 15-games week p
 23. R restarts, Esc or P pauses.
 
 ## Screens and layout
-24. Title → Level Select (8 levels, stars, lock icons, star total "/ 24", Coins) → Level (HUD: back, name, stars, hint, pause, selected toy) → popups: Level complete, Caught, Pause, Hint, Coins.
+24. Title → Level Select (12 levels + the bonus card, stars, lock icons, star total "/ 39", Coins) → Level (HUD: back, name, stars, hint, pause, selected toy) → popups: Level complete, Caught, Pause, Hint, Coins.
 25. Landscape shows the whole level. Portrait: if the whole level would be too small, the view zooms in and follows the selected toy. Rotating keeps the game state.
 26. Key posters are drawn into level 1 (no text tutorial), as the doc asked.
 
@@ -45,7 +45,7 @@ Requirements: "ZOOM-BE — reverse requirements (DareHop)" + the 15-games week p
 30. Score sent with `game.end` = stars (0–3); one DareHop round per attempt.
 31. Sound effects and the music loop are made in code (Web Audio), no sound files. Font: Fredoka (SIL OFL), bundled.
 32. Art (0.2.0): the owner's ChatGPT pictures, trimmed and shrunk by `tools/art.py` (8 MB of PNGs → 0.74 MB). One pose per state, so walking alternates the run and idle pictures with a small bob; a little squash and stretch in the air. Watchmen who only turn use the standing picture. Flashlight beams start at the lamp in the picture; their far end is exactly where the watchman can see. Beams, link lights, "zzz", the selection arrow and sparkles stay drawn in code. The title screen is built from the sprites (the beam sweeps just over the toys). If the art files are missing, the game draws its plain shapes.
-33. Level editor `?edit`: paint tiles, place objects, link buttons, test & record a solve, export/import the same JSON as `src/levels/levels.json`. Levels 1–8 were authored in `tools/author.ts` with a solve bot (`npm run levels`).
+33. Level editor `?edit`: paint tiles, place objects, link buttons, test & record a solve, export/import the same JSON as `src/levels/levels.json`. Levels 1–13 were authored in `tools/author.ts` with a solve bot (`npm run levels`).
 
 ## Animation (0.3.0)
 34. **Characters are SVG rigs, not single pictures.** Owner's request (7 Dec): the original's strength is its many animations, and ChatGPT can't draw consistent animation frames. Pip, Rumble and the watchman are traced from the owner's art into SVG parts (Pip 10, Rumble 7, watchman 6, plus the sleeping watchman as one piece) and animated in code like a Spine skeleton. The tracing follows the "image to SVG reproduction" idea (colours and shapes come from the picture's pixels, nothing drawn by hand); the MCP Market tool connected here is a general SVG skill, so the tracer is our own script (`tools/rig/build_rig.py`).
@@ -56,3 +56,10 @@ Requirements: "ZOOM-BE — reverse requirements (DareHop)" + the 15-games week p
     - Level won: both toys walk into the middle of the exit, cheer and go through it; then the stars pop in one by one with a chime and the Coins count up.
 36. Animation is only drawn: it never changes the game rules, so every recorded solve still replays exactly.
 37. Title screen: the animated rigs (Rumble holding Pip up, the watchman sweeping his beam just over them); separate sound and music switches (the requirements list asks for both).
+
+## Levels 9–12 and the bonus level (1.0.0)
+38. **New levels use only v1 objects** (gates, carton walls, crates, big crates, light/heavy buttons, lifts, watchmen, stars) in new combinations, one new idea each: 9 Bridge: a lift in a wide pit is a bridge while someone holds a button (Pip can drop in for a star and jump out, Rumble can't). 10 Stack up: crate + Rumble + Pip as a tower to a high shelf; a crate left on the button keeps the gate open, and the floor crate becomes Rumble's step. 11 Hide and seek: crates block the flashlight, so Pip pushes one ahead to reach a button in the watchman's view while Rumble takes the self-moving lift and the top corridor and drops in behind him. 12 Two lifts: the cross-hold from level 7, then a lift with one button and no one left to hold it: both stand on it and Rumble kicks the crate so it slides onto the button. All layouts are ours.
+39. **Bonus level "Night shift"** opens when every star of levels 1–12 is collected (36), as in the requirements; skipped levels have no stars, so skipping never opens it. It mixes everything: knock out the walking watchman, Pip holds a gate from a tunnel under the start, the big crate drops onto the heavy button, and a cracked wall hides the last watchman.
+40. Star total on Level Select is "/ 39" (every star there is). The locked bonus card shows "★ 36". After level 12 the win popup says how many stars are still missing; with all 36 it offers "Bonus ▶". `?unlock`, `?level=13` and `?autoplay` reach the bonus level without the stars (test tools).
+41. Level Select picks the column count that gives the biggest cards for the screen (2–7 columns), so 13 cards stay readable on a landscape phone; a short last row is centred.
+42. Console: `__pr.allStars()` gives 3 stars on levels 1–12 (to test the bonus unlock without playing everything).

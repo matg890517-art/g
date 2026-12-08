@@ -47,6 +47,9 @@ export class Progress {
     return i <= 0 || this.isDone(order[i - 1]) || this.isDone(id);
   }
 
+  /** The bonus level opens with every star of the main levels (3 each). */
+  bonusOpen(mainIds: string[]) { return mainIds.every((id) => this.stars(id) >= 3); }
+
   /** Records a win; returns the Coins earned (first clear + new stars). */
   complete(id: string, stars: number, skipped: boolean): { coins: number; newBest: boolean; first: boolean } {
     const first = !this.data.done[id];

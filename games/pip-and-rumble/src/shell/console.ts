@@ -20,6 +20,13 @@ export function installConsole(game: Phaser.Game) {
     fail() { play()?.forceLose(); },
     select(who: "pip" | "rumble" | 0 | 1) { play()?.select(who === "rumble" || who === 1 ? 1 : 0); },
     setCoins(n: number) { app.setCoins(n); void app.save(); return app.coins; },
+    /** Gives 3 stars on every main level so the bonus level opens (changes the save, no Coins). */
+    allStars() {
+      for (const id of app.mainIds) { app.progress.data.stars[id] = 3; app.progress.data.done[id] = 1; delete app.progress.data.skipped[id]; }
+      void app.save();
+      if (game.scene.isActive("select")) game.scene.getScene("select").scene.restart();
+      return `★ ${app.bonusNeed} / ${app.bonusNeed}: bonus level open`;
+    },
     async resetSave() { await app.resetSave(); game.scene.getScenes(true).forEach((s) => s.scene.stop()); game.scene.start("title"); return "save cleared"; },
     levels() { return app.levels.map((l, i) => `${i + 1}. ${l.name}`).join("\n"); },
   };

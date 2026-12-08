@@ -239,4 +239,159 @@ const L8: Source = (() => {
   };
 })();
 
-export const SOURCES: Source[] = [L1, L2, L3, L4, L5, L6, L7, L8];
+const liftN = (i: number, end: "y1" | "y2") => (w: World) => w.s.lifts[i].y === w.s.lifts[i][end];
+
+// ============================ 9. Bridge ============================
+// A lift in a wide pit: held up, it is a bridge. Pip can drop in for a star and jump out; Rumble can't.
+const L9: Source = (() => {
+  const g = new Grid();
+  g.rect(1, 12, 11, 14) // left bank
+    .rect(17, 12, 28, 14) // right bank
+    .rect(21, 8, 23, 8, "=") // high shelf
+    .rect(24, 1, 24, 8); // wall over the cracked wall
+  return {
+    level: {
+      id: "L09", name: "Bridge", grid: g,
+      spawns: { small: [3, 11], big: [6, 11] }, exit: { x: 26, y: 10, w: 3, h: 2 },
+      stars: [{ x: 14, y: 13 }, { x: 22, y: 7 }, { x: 25, y: 11 }],
+      lifts: [{ id: "B", x: 12, y: 14, w: 5, y2: 12 }],
+      buttons: [{ x: 9, y: 11, links: ["B"] }, { x: 20, y: 11, links: ["B"] }],
+      breaks: [{ x: 24, y: 9, h: 3 }],
+      hint: "Hold a button and the lift becomes a bridge. Hold the far button so the other toy can cross too.",
+    },
+    bot: [
+      [{ go: 14 }, { jumpTo: 10 }, { go: 9 }, { signal: "held" }, { after: "rheld" }, { go: 18 }, { jumpTo: 20 }, { wait: 6 }, { jumpTo: 22 }, { go: 22 }, { go: 19 }, { go: 17 }, { signal: "down" }, { after: "kicked" }, { go: 26 }],
+      [{ after: "held" }, { until: liftN(0, "y2") }, { go: 20 }, { signal: "rheld" }, { after: "down" }, { go: 24 }, { face: 1 }, { kick: true }, { signal: "kicked" }, { go: 27 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 10. Stack up ============================
+// A tower: crate, Rumble on it, Pip on Rumble's head reaches the high shelf. A crate holds the button.
+const L10: Source = (() => {
+  const g = new Grid();
+  g.rect(15, 1, 15, 11) // wall above the gate
+    .rect(3, 10, 8, 10, "=") // high shelf
+    .rect(1, 13, 2, 13) // low tunnel roof (Pip only)
+    .rect(23, 13, 28, 14); // raised exit floor
+  return {
+    level: {
+      id: "L10", name: "Stack up", grid: g,
+      spawns: { small: [5, 14], big: [13, 14] }, exit: { x: 25, y: 11, w: 3, h: 2 },
+      stars: [{ x: 1, y: 14 }, { x: 3, y: 9 }, { x: 12, y: 10 }],
+      doors: [{ id: "a", x: 15, y: 12, h: 3 }],
+      buttons: [{ x: 4, y: 9, links: ["a"] }],
+      boxes: [{ x: 7, y: 9 }, { x: 11, y: 14 }],
+      hint: "Build a tower: Rumble on a crate, Pip on Rumble. A crate can hold a button down for you.",
+    },
+    bot: [
+      [{ go: 1 }, { go: 7 }, { after: "under" }, { jumpTo: 10 }, { signal: "onhead" }, { after: "up" }, { wait: 6 }, { jumpTo: 8 }, { goPx: 4 * TILE + 32 + 10 }, { until: (w) => w.s.pressed[0] }, { signal: "open" },
+        { jumpTo: 3 }, { jumpTo: 6 }, { go: 8 }, { jumpTo: 13 }, { go: 21 }, { jumpTo: 24 }, { go: 26 }],
+      [{ goPx: 9 * TILE + 32 + 20 }, { goPx: 10 * TILE + 24 }, { signal: "under" }, { after: "onhead" }, { jumpTo: 9 }, { signal: "up" }, { after: "open" }, { go: 7 },
+        { goPx: 22 * TILE - 20 }, { jumpTo: 22 }, { wait: 4 }, { jumpTo: 24 }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 11. Hide and seek ============================
+// Crates block the flashlight: Pip pushes one ahead as a shield to hold the button. Rumble rides the
+// self-moving lift, takes the top corridor and drops in behind the watchman.
+const L11: Source = (() => {
+  const g = new Grid();
+  g.rect(8, 9, 22, 9) // top corridor floor
+    .rect(15, 1, 15, 5) // wall above the top gate
+    .rect(5, 15, 7, 15, "."); // lift pit
+  return {
+    level: {
+      id: "L11", name: "Hide and seek", grid: g,
+      spawns: { small: [9, 14], big: [3, 14] }, exit: { x: 25, y: 13, w: 3, h: 2 },
+      stars: [{ x: 6, y: 11 }, { x: 19, y: 6 }, { x: 24, y: 9 }],
+      doors: [{ id: "d", x: 15, y: 6, h: 3 }],
+      buttons: [{ x: 17, y: 14, links: ["d"] }],
+      lifts: [{ id: "L", x: 5, y: 15, w: 3, y2: 9 }],
+      guards: [{ x: 21, y: 14, face: -1 }],
+      boxes: [{ x: 11, y: 14 }],
+      hint: "Crates block the flashlight. Push one in front of you. The lift with no button moves by itself.",
+    },
+    bot: [
+      [{ goPx: 18 * TILE - 10 }, { until: (w) => w.s.pressed[0] }, { signal: "open" }, { after: "ko" }, { jumpTo: 20 }, { go: 26 }],
+      [{ until: liftN(0, "y1") }, { go: 6 }, { until: liftN(0, "y2") }, { go: 13 }, { after: "open" }, { until: (w) => w.s.doors[0].open >= 96 }, { go: 19 }, { jump: 0 }, { go: 24 }, { go: 22 }, { face: -1 }, { kick: true }, { signal: "ko" }, { go: 26 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 12. Two lifts ============================
+// Lift A: the cross-hold from "Going up". Lift B has one button and no one left to hold it: both ride,
+// and Rumble kicks the crate so it slides onto the button. At the top a cracked wall hides the watchman.
+const L12: Source = (() => {
+  const g = new Grid();
+  g.rect(12, 10, 16, 10) // middle platform
+    .rect(12, 9, 12, 9) // stop block on it
+    .rect(20, 5, 28, 14) // top block
+    .rect(21, 1, 21, 2) // wall over the cracked wall
+    .rect(9, 15, 11, 15, "."); // lift A pit
+  return {
+    level: {
+      id: "L12", name: "Two lifts", grid: g,
+      spawns: { small: [2, 14], big: [4, 14] }, exit: { x: 26, y: 3, w: 3, h: 2 },
+      stars: [{ x: 4, y: 10 }, { x: 14, y: 5 }, { x: 24, y: 3 }],
+      lifts: [{ id: "A", x: 9, y: 15, w: 3, y2: 10 }, { id: "B", x: 17, y: 10, w: 3, y2: 5 }],
+      buttons: [{ x: 6, y: 14, links: ["A"] }, { x: 14, y: 9, links: ["A"] }, { x: 13, y: 9, links: ["B"] }],
+      boxes: [{ x: 16, y: 9 }],
+      breaks: [{ x: 21, y: 3, h: 2 }],
+      guards: [{ x: 23, y: 4, x2: 26, face: 1, wait: 1.2 }],
+      hint: "Lift B has only one button. Stand on the lift together and kick the crate onto it.",
+    },
+    bot: [
+      [{ wait: 2 }, { jumpTo: 4 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { go: 7 }, { signal: "s1" }, { after: "onA" }, { go: 6 }, { signal: "a1" }, { after: "top" }, { go: 8 }, { until: liftN(0, "y1") }, { go: 10 }, { signal: "aboard" },
+        { until: liftN(0, "y2") }, { wait: 4 }, { jumpTo: 13 }, { after: "under" }, { jumpTo: 14 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { jumpTo: 19 }, { go: 19 }, { signal: "pipB" },
+        { after: "ko" }, { go: 24 }, { jump: 0 }, { go: 27 }],
+      [{ after: "s1" }, { go: 10 }, { signal: "onA" }, { after: "a1" }, { until: liftN(0, "y2") }, { wait: 4 }, { jumpTo: 12 }, { signal: "top" }, { after: "aboard" }, { go: 14, tol: 1 }, { until: liftN(0, "y2") }, { signal: "under" },
+        { after: "pipB" }, { jumpTo: 16 }, { go: 18 }, { goPx: 17 * TILE + 24 }, { face: -1 }, { kick: true }, { until: liftN(1, "y2") },
+        { go: 21 }, { until: (w) => G(0)(w).face === 1 && G(0)(w).mode === "walk" && G(0)(w).x < px(23) + 8 }, { face: 1 }, { kick: true },
+        { goPx: px(23) }, { until: (w) => G(0)(w).mode === "wait" }, { goPx: px(26) - 40 }, { face: 1 }, { kick: true }, { signal: "ko" }, { go: 27 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+// ============================ 13. Night shift (bonus) ============================
+// Opens with every star of levels 1–12. A bit of everything: knock out the walking watchman, Pip holds
+// the gate from the tunnel under the start, the big crate drops onto the heavy button, and a cracked
+// wall hides the last watchman.
+const L13: Source = (() => {
+  const g = new Grid();
+  g.rect(1, 11, 5, 13) // start platform; the row under it is Pip's tunnel
+    .rect(13, 14, 28, 14) // raised floor
+    .rect(18, 14, 20, 15, ".") // pit for the big crate
+    .rect(22, 1, 23, 11); // wall over the gate and the cracked wall
+  return {
+    level: {
+      id: "L13", name: "Night shift", grid: g, bonus: true,
+      spawns: { small: [2, 10], big: [4, 10] }, exit: { x: 26, y: 12, w: 3, h: 2 },
+      stars: [{ x: 4, y: 6 }, { x: 1, y: 14 }, { x: 21, y: 9 }],
+      doors: [{ id: "v", x: 17, y: 12, h: 2 }, { id: "g", x: 22, y: 12, h: 2 }],
+      buttons: [{ x: 3, y: 14, links: ["v"] }, { x: 19, y: 15, heavy: true, links: ["g"] }],
+      boxes: [{ x: 15, y: 12, big: true }],
+      breaks: [{ x: 23, y: 12, h: 2 }],
+      guards: [{ x: 12, y: 14, x2: 8, face: -1, wait: 1.2 }, { x: 25, y: 13, face: -1, turn: 3 }],
+      hint: "Knock out the walking watchman first. Only Pip fits in the tunnel under the start.",
+    },
+    bot: [
+      [{ wait: 2 }, { jumpTo: 4 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { go: 2 }, { signal: "s1" }, { after: "g1" }, { go: 7 }, { go: 1 }, { go: 3 },
+        { until: (w) => w.s.doors[0].open >= 64 }, { signal: "vopen" }, { after: "crate" }, { go: 12 }, { jumpTo: 14 }, { go: 15 }, { jumpTo: 19 }, { after: "r21" },
+        { jumpTo: 21 }, { wait: 4 }, { jump: 0 }, { wait: 4 }, { jumpTo: 19 }, { signal: "s3" }, { after: "ko2" }, { jumpTo: 22 }, { go: 26 }],
+      [{ after: "s1" }, { until: (w) => G(0)(w).face === 1 && G(0)(w).mode === "walk" && G(0)(w).x > px(9) }, { go: 7 },
+        { until: (w) => G(0)(w).x >= px(12) - 30 }, { goPx: px(10) }, { until: (w) => G(0)(w).mode === "wait" }, { goPx: px(12) - 40 }, { face: 1 }, { kick: true }, { signal: "g1" },
+        { jumpTo: 13 }, { goPx: 15 * TILE - 20 }, { after: "vopen" }, { goPx: 18 * TILE - 16 }, { until: (w) => w.s.boxes[0].grounded && w.s.boxes[0].y >= 14 * TILE },
+        { go: 21 }, { signal: "crate" }, { signal: "r21" }, { after: "s3" },
+        { go: 23 }, { until: (w) => G(1)(w).face === 1 && G(1)(w).t < 6 }, { face: 1 }, { kick: true }, { goPx: px(24) }, { face: 1 }, { kick: true }, { signal: "ko2" }, { go: 27 }],
+    ],
+    minStars: 3,
+  };
+})();
+
+export const SOURCES: Source[] = [L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13];

@@ -1,6 +1,6 @@
-# Pip & Rumble: Toy Factory Escape — v0.3.0 (animated SVG characters; v1.0.0 due Fri 11 Dec)
+# Pip & Rumble: Toy Factory Escape — v1.0.0 (12 levels + bonus level)
 
-Two-character co-op puzzle platformer for DareHop (our own take on the ZOOM-BE genre). A tiny wind-up mouse (**Pip**) and a big tin robot (**Rumble**) escape a toy factory at night. Both must reach the exit without being seen by the night watchmen's flashlights. 8 levels, 3 stars each.
+Two-character co-op puzzle platformer for DareHop (our own take on the ZOOM-BE genre). A tiny wind-up mouse (**Pip**) and a big tin robot (**Rumble**) escape a toy factory at night. Both must reach the exit without being seen by the night watchmen's flashlights. 12 levels plus a bonus level that opens with every star, 3 stars each.
 
 Phaser 4 + TypeScript + Vite. The game rules are a deterministic simulation in `src/sim/` (no Phaser), so recorded solves replay exactly in the browser and in Node.
 
@@ -17,14 +17,14 @@ npm install
 npm run dev          # http://localhost:5173  (DareHop SDK runs in its local debug mode)
 npm test             # plays every level's recorded solve + rule checks
 npm run build        # dist/ = the DareHop build, dist-test/ = same build without the SDK line
-npm run levels       # re-solves levels 1–8 from tools/author.ts and rewrites src/levels/levels.json
+npm run levels       # re-solves levels 1–13 from tools/author.ts and rewrites src/levels/levels.json
 npm run testlink     # dist-link/ = test-link page (Phaser from jsDelivr, font from Google Fonts)
 ```
 
 Make the upload zip from `dist/` with `index.html` at the zip root:
 
 ```bash
-cd dist && zip -qr ../pip-and-rumble-0.3.0-darehop.zip . && cd ..
+cd dist && zip -qr ../pip-and-rumble-1.0.0-darehop.zip . && cd ..
 ```
 
 ## DareHop: New game form
@@ -47,7 +47,7 @@ Pip is a tiny wind-up mouse. Rumble is a big tin robot. Tonight they escape the 
 
 Pip jumps high and squeezes through low gaps. Rumble kicks down carton walls, shoves heavy crates and holds down heavy buttons. Stand on each other, hold gates open, ride lifts, and sneak past the night watchmen: if a flashlight beam finds you, you're caught. Creep up behind a watchman and Rumble can knock him out so he naps on the floor.
 
-Both toys must reach the exit. 8 levels, 3 stars to collect in each. Play alone (switch toys any time) or with a friend on one keyboard.
+Both toys must reach the exit. 12 levels with 3 stars to collect in each, and a bonus level that opens when you have every star. Play alone (switch toys any time) or with a friend on one keyboard.
 
 Stuck? Every level has a free hint, a free rewind when you're caught, and a free skip after 5 tries.
 ```
@@ -79,7 +79,7 @@ R restarts the level, Esc pauses.
 
 ### Upload steps
 1. DareHop developer console → **New game** → fill the three cards with the values above → **Save and upload a build**.
-2. Upload `pip-and-rumble-0.3.0-darehop.zip`. All 6 automatic checks should pass (Claude ran DareHop's `checks.ts` on this zip: 6/6).
+2. Upload `pip-and-rumble-1.0.0-darehop.zip` (`pnpm release pip-and-rumble` at the repo root makes it in `release/`). All 6 automatic checks should pass (Claude ran DareHop's `checks.ts` on this zip: 6/6).
 3. **Coins tab:** type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for `economy.balance.read` and `economy.exchange`; without them Coins stay in the game save and the shop popup only explains how to earn them.
 4. Open the **preview**, play a level, check that pause and mute work, then send it to review.
 
@@ -90,9 +90,9 @@ They work with `npm run dev` and on the test build. On DareHop they are ignored 
 
 | Switch | What it does | Example (local) |
 |---|---|---|
-| `?unlock` | every level open in Level Select (the save is not changed) | http://localhost:5173/?unlock |
-| `?level=N` | start straight in level N (1–8) | http://localhost:5173/?level=5 |
-| `?autoplay` | the level plays its recorded solve, then goes on to the next level (progress is not saved) | http://localhost:5173/?level=1&autoplay |
+| `?unlock` | every level open in Level Select, the bonus level too (the save is not changed) | http://localhost:5173/?unlock |
+| `?level=N` | start straight in level N (1–12; 13 = the bonus level) | http://localhost:5173/?level=5 |
+| `?autoplay` | the level plays its recorded solve, then goes on to the next level, the bonus level too (progress is not saved) | http://localhost:5173/?level=1&autoplay |
 | `?speed=N` | run time N times faster (1–8) | http://localhost:5173/?level=1&autoplay&speed=8 |
 | `?bg=flat` | plain background for slow computers | http://localhost:5173/?level=8&bg=flat |
 | `?edit` | level editor (see below) | http://localhost:5173/?edit |
@@ -103,7 +103,7 @@ They work with `npm run dev` and on the test build. On DareHop they are ignored 
 **On the test link** the host passes only a `#name`, so write the switches as a hash, joined with `-`:
 - https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#unlock
 - https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#level-6
-- https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#level-1-autoplay-speed-8 (watches all 8 levels in a row)
+- https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#level-1-autoplay-speed-8 (watches every level in a row)
 - https://claude.ai/artifact/U753vEQDfTHaoHLjJscfUF#anim (animation gallery)
 
 The hash form also works locally, e.g. http://localhost:5173/#level-3-autoplay-speed-4.
@@ -118,6 +118,7 @@ __pr.win()           // win the current level (with the stars collected so far)
 __pr.lose()          // fail the current level (as if caught)
 __pr.select("rumble")// select a toy (one-player keys / touch)
 __pr.unlockAll()     // open every level for this session (save unchanged)
+__pr.allStars()      // 3 stars on levels 1–12 so the bonus level opens (changes the save, no Coins)
 __pr.setCoins(500)   // set Coins
 __pr.save            // the save data
 __pr.resetSave()     // clear the save and go back to the title
@@ -136,12 +137,12 @@ Paint walls and shelves, place toys, exit, stars, gates, carton walls, crates, b
 
 ### What `npm test` checks, and what it can't
 - Plays every level's recorded solve from start to finish at ×1 and ×8 and fails if any level isn't won, or if the two speeds differ by even one frame.
-- Rule checks from the requirements doc: each toy answers only to its own keys; Pip can't break walls or push big crates, Rumble can; stacked crates stay put; a button holds its gate only while pressed; heavy buttons need Rumble or a big crate; a watchman sees you only inside his flashlight with no wall between; a win needs both toys in the exit; stars count once and the best is kept; the save survives a reload; skip is offered after 5 fails.
-- It can't tell whether a level is fun, fair or too hard: that needs a hand playtest (especially level 8's timing with the upper watchman).
+- Rule checks from the requirements doc: each toy answers only to its own keys; Pip can't break walls or push big crates, Rumble can; stacked crates stay put; a button holds its gate only while pressed; heavy buttons need Rumble or a big crate; a watchman sees you only inside his flashlight with no wall between; a win needs both toys in the exit; stars count once and the best is kept; the save survives a reload; skip is offered after 5 fails; the bonus level opens only with all 36 stars (not by skipping); a crate pushed ahead hides Pip from a flashlight and without it he is seen; a lift with no button travels by itself.
+- It can't tell whether a level is fun, fair or too hard: that needs a hand playtest (especially level 8's timing with the upper watchman, and the new levels 9–13).
 
 ## Files
 - `src/sim/` — rules: `world.ts` (physics, objects, sight), `tape.ts` (record / replay), `types.ts` (level format)
-- `src/levels/levels.json` — the 8 levels with their solves
+- `src/levels/levels.json` — the 13 levels (12 + bonus) with their solves
 - `src/game/` — save and help rules (`progress.ts`), state and Coins (`app.ts`), sound made in code (`audio.ts`)
 - `src/render/rig.ts` — SVG rigs (parts, joints, forward kinematics); `src/render/anim.ts` — every character animation; `src/render/art.ts` — sprites for objects and the rigs in the level; `src/render/view.ts` — beams, link lights, effects, plain-shape fallback
 - `src/scenes/AnimScene.ts` — the `?anim` gallery
