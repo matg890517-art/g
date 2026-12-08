@@ -71,3 +71,32 @@ Studied in the reference pack: the Spine animation list, the attack/prop/ability
 49. **Old saves move to the new numbering**: a 0.x save's stage 3 (Mountain Gate) becomes stage 4 and stage 4 (Warlord's Hall) becomes stage 7, for cleared, skipped, best and failed tries. The save format is now `v: 2`.
 50. **Coin packages unchanged** (same ids, titles and amounts as 0.x): talents give Coins the second use the 0.x open question asked for, so nothing needs to change or retire in the console.
 51. **Bug fixed (from 0.3.0):** pressing attack while a toss started could cancel the toss and leave the lifted enemy frozen in the air (it then drifted away and the stage could never be cleared). A toss now always finishes, and a lifted enemy is always let go.
+
+## 1.1 (new stickman look)
+52. **Hero is paper white with ink outline**, not a black stick: on dark ink lines and painted backgrounds a white body reads at a glance and is clearly "you". He keeps his red headband (now with a knot and two tails that blow back when he moves) as his one colour.
+53. **Enemies are filled in their own colour with a darker outline of the same hue** (blue brawler, green Quill, rust Blot Guard, plum Brush Brute, near-black Warlord with red eyes), so each kind is known by colour first and hat second. Dark enemies get pale eyes.
+54. **Thick tapered limbs, round fists and feet, a big head** (head about 0.43 m across, a third bigger than 1.0), so punches and kicks read on a phone. The torso bends and the head tilts with each pose; arms hang from a shoulder below the neck so a jab doesn't cover the face.
+55. **Faces drawn in code**: calm (no enemy near), fight, shout (while hitting or throwing), hurt, knocked out (X eyes); everyone blinks now and then. No face pictures, nothing copied.
+56. **Hats are our own, drawn in code**: straw hat, cloth band, topknot, iron helmet + wooden shield, gold crown with ribbons.
+57. **All drawn in code as triangles** (no new art files): looks the same at any size, costs about 300–600 triangles per fighter.
+58. **Physics head unchanged (0.15 m)** while the drawn head is 0.215 m: the bigger physics head changed how knockdowns land and made Rain Paddies noticeably harder for the bot.
+
+## 1.2 (animation clips + fist moves)
+59. **Moves are clips of key poses**, each key reached with its own easing: wind-ups slow out, strikes snap in (slow start, fast finish), the strike pose holds 3–5 frames, then eases back. Short cross-fades (0.04–0.12 s) join moves so nothing pops.
+60. **The hit key is placed from the attack data** (`hit × dur` in attacks.json / enemies.json), so the fist or foot arrives on the frame the damage happens; if an ability speeds attacks up, the clip is stretched around that same moment.
+61. **Hips lead and limbs stretch at the hit** (jab and cross arm 1.2×, uppercut 1.12×, kicks 1.25–1.32×), back to normal length within the hold, so blows read on a small screen. Ragdolls are always built at normal length.
+62. **Planted feet are relative to the fighter**: in the stance, punches and landing the feet stay on their spots while the hips and body move; when the whole fighter lunges forward (the game's push at the hit), the feet travel with it.
+63. **Jump without a crouch before take-off**: the jump still leaves the ground on the press (a crouch first would add a delay players feel). The four parts are take-off stretch, knee tuck, the top, legs reaching down, then a 0.22 s landing squash.
+64. **Walk and run blend by speed** (walk below about 2.8 m/s, run above 4.6): enemies walk-jog toward you, the hero runs. The legs turn over with distance (1.6 m per walk cycle, 2.3 m per run cycle) so the feet don't skate.
+65. **Sword, bow, prop, enemy and boss attacks, hits and get-up keep their two poses in step 2** (now played by the clip system, with feet on the floor); step 3 redoes them as full clips.
+66. **`?anim` test page** instead of a recorded video: the owner can watch every move on a phone at ¼ or 0.1× speed, step frame by frame, switch colours, and open one frame by URL.
+
+## 1.3 (every other move + hit effects)
+67. **Three sword cuts that read differently**: 1 a diagonal cut down, 2 a rising backhand, 3 a leaping two-hand chop that lands with dust (the finisher). Timing still comes from the attack data.
+68. **Upper-body moves keep the legs walking**: the bow shot, throw and block change only the arms, body lean and head, so the hero can shoot or throw on the move without the legs freezing.
+69. **One-off moves (pick-up, throw, block) play on top of standing, walking or jumping** and stop the moment the fighter is hit, attacks or gets tossed, so they never delay control. Look only.
+70. **Enemy attacks show their warning in the pose**: the Inkling cocks its fist back, the Blot Guard coils behind its shield, the Brush Brute holds both fists high with a tremble before the smash, the Warlord raises the sword far back. Same timing as before, nothing harder or easier.
+71. **Hit freeze on every hit, never stacking**: 0.045 s normal, 0.08 s knockdowns, 0.09 s kills, 0.16 s the boss's death, 0.05 s when the hero is hit, 0.025–0.03 s blocks; the longest one asked for wins, and small ones are skipped for 0.15 s after one ends, so a flurry of hits does not stutter (a busy boss fight had about 15% of frames frozen before this). The rules run in fixed steps, so the freeze never changes the game.
+72. **Ink, not blood**: hits throw drops of the target's own ink colour (the hero's red when he is hit) the way the blow went; a death bursts both ways and leaves a fading stain. Swoosh trails are the attacker's ink at 40% over the fighters (under the sword picture), dust is a paper-brown puff.
+73. **Effects use the browser's random numbers, never the game's seeded ones**, so the same seed still plays the same game (test 8).
+74. **Two bugs found by the longer bot runs fixed in this version** (they change play, not only looks): a fence still up holds back later waves (Rice Terraces' last wave could spawn outside the fence and shoot in), and arrows check the whole stretch they covered each step from the archer's chest (point-blank arrows used to fly through).

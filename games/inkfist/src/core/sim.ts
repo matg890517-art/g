@@ -5,7 +5,8 @@
 import * as pl from "planck";
 import { Rng } from "./rng";
 import { ABILITIES, ATTACKS, ENEMIES, HERO, PROPS, STAGES, TALENTS, type AbilityDef, type AttackDef, type EnemyDef, type PropDef, type StageDef, type TalentLevels } from "./data";
-import { ATTACK_POSE, POSE, copyPose, idlePose, joints, mixPose, relaxedPose, runPose, type Pose } from "./pose";
+import { ATTACK_POSE, POSE, copyPose, joints, unstretched, type Pose } from "./pose";
+import { Blender, CLIPS, STRIDE, airPhase, attackTime, locoPose, runWeight, sampleClip, sampleMove, type AnimFace } from "./anim";
 
 export const DT = 1 / 60;
 const GRAVITY = -26;
@@ -50,7 +51,13 @@ export interface Fighter {
   downT: number;
   deadT: number;
   pose: Pose;
-  runPhase: number;
+  runPhase: number; // walk / run cycle, 0–1
+  // animation (look only)
+  blend: Blender;
+  animAttack: ActiveAttack | null;
+  animT: number;
+  animFace: AnimFace | undefined;
+  landT: number;
   alive: boolean;
   removed: boolean;
   cooldown: number;
@@ -62,7 +69,7 @@ export interface Fighter {
   flash: number;
   waveIndex: number;
   dropT: number; // falling through one-way platforms
-  takeT: number; // short bend when picking something up (look only)
+  act: { id: string; t: number } | null; // a one-off move over standing / moving: pick up, throw, block (look only)
   hurtZone: "high" | "mid" | "low";
   jumpCd: number;
   // toss finisher
@@ -89,17 +96,19 @@ export interface Prop {
   broken: boolean;
 }
 
-export interface Arrow { x: number; y: number; vx: number; vy: number; g: number; team: Team; dmg: number; push: number[]; stuck: number; dead: boolean }
+/** px: where the arrow was a step ago (hits are checked along the whole stretch it covered; a new arrow's starts at the archer's chest). */
+export interface Arrow { x: number; y: number; vx: number; vy: number; g: number; team: Team; dmg: number; push: number[]; stuck: number; dead: boolean; px: number }
 export interface Pickup { kind: "coin" | "kit"; x: number; y: number; vx: number; vy: number; t: number; value: number; done: boolean; rest: boolean }
 
 export type SimEvent =
-  | { t: "hit"; x: number; y: number; amount: number; team: Team; blocked: boolean; big: boolean }
+  /** sx, sy: where the blow landed (on the attacker's side, at the zone's height); dir: the way it was going. */
+  | { t: "hit"; x: number; y: number; amount: number; team: Team; blocked: boolean; big: boolean; sx: number; sy: number; dir: number; kind: string; id: number }
   | { t: "swing"; x: number; y: number; kind: string }
   | { t: "break"; x: number; y: number; type: string }
   | { t: "coin"; x: number; y: number }
   | { t: "kit"; x: number; y: number; amount: number }
   | { t: "levelup" }
-  | { t: "death"; x: number; y: number; team: Team; boss: boolean }
+  | { t: "death"; x: number; y: number; team: Team; boss: boolean; id: number }
   | { t: "shoot"; x: number; y: number; team: Team }
   | { t: "throw"; x: number; y: number }
   | { t: "grab"; x: number; y: number; type: string }
@@ -274,8 +283,9 @@ export class Sim {
       id: this.nextId++, team: def ? "enemy" : "hero", kind, def, body, scale: s, hpMax, hp: hpMax, atk: def ? def.atk : HERO.atk,
       facing: def ? -1 : 1, state: "idle", stateT: 0, attack: null, comboStep: 0, sinceAttack: 99, attackBuffer: 0, stun: 0, invuln: 0,
       held: null, weapon: null, grounded: false, ragdoll: null, downT: 0, deadT: 0, pose: copyPose(POSE.idle), runPhase: 0,
+      blend: new Blender(), animAttack: null, animT: 0, animFace: undefined, landT: 0,
       alive: true, removed: false, cooldown: def ? this.rng.range(0.4, 1.0) : 0, aiT: 0, slamCd: 3, slamPhase: 0, wasAir: false,
-      summoned: 0, flash: 0, waveIndex, dropT: 0, takeT: 0, hurtZone: "mid", jumpCd: 0,
+      summoned: 0, flash: 0, waveIndex, dropT: 0, act: null, hurtZone: "mid", jumpCd: 0,
       tossT: 0, tossTarget: null, heldBy: null, flyT: 0, flyHits: new Set(), flyAtk: 0,
     };
     body.setUserData({ fighter: f });
@@ -565,6 +575,7 @@ export class Sim {
       p.body.setLinearVelocity({ x: h.facing * 15, y: 2 });
       p.body.setAngularVelocity(-h.facing * 14);
       this.events.push({ t: "throw", x: hp.x, y: hp.y + 1.5 });
+      h.act = { id: "throw", t: 0 };
       return;
     }
     let best: Prop | null = null;
@@ -577,7 +588,7 @@ export class Sim {
       if (dx <= HERO.grabRange && dy > -0.5 && dy < 1.6 && dx < bd && p.body.getLinearVelocity().length() < 6) { best = p; bd = dx; }
     }
     if (!best) return;
-    h.takeT = 0.2;
+    h.act = { id: "pickup", t: 0 };
     this.events.push({ t: "grab", x: hp.x, y: hp.y, type: best.type });
     if (best.def.weapon) {
       h.weapon = best.type as "sword" | "bow";
@@ -692,6 +703,7 @@ export class Sim {
     p.body.setAngularVelocity(-f.facing * 6);
     p.flying = true; p.flyTeam = f.team; p.flyAtk = f.atk; p.flyMul = 1; p.flyHits.clear();
     this.events.push({ t: "throw", x: fp.x, y: fp.y + 1.6 });
+    f.act = { id: "throw", t: 0 };
   }
 
   private dropHeld(f: Fighter) {
@@ -785,11 +797,12 @@ export class Sim {
   private fireArrow(f: Fighter, def: AttackDef) {
     const fp = this.feet(f);
     const sx = fp.x + f.facing * 0.45, sy = fp.y + 1.45 * f.scale;
+    const px = fp.x + f.facing * 0.1; // point blank still hits: the first stretch starts at the chest
     if (f.team === "hero") {
       const sp = def.arrowSpeed ?? 20;
       const n = 1;
       for (let i = 0; i < n; i++) {
-        this.arrows.push({ x: sx, y: sy, vx: f.facing * sp, vy: 0.6, g: 4, team: "hero", dmg: f.atk * def.dmg * this.attackMul(f, "bow"), push: [def.push[0] * f.facing, def.push[1]], stuck: 0, dead: false });
+        this.arrows.push({ x: sx, y: sy, vx: f.facing * sp, vy: 0.6, g: 4, team: "hero", dmg: f.atk * def.dmg * this.attackMul(f, "bow"), push: [def.push[0] * f.facing, def.push[1]], stuck: 0, dead: false, px });
       }
     } else {
       const ed = f.def!;
@@ -804,7 +817,7 @@ export class Sim {
       // small seeded aim error so not every arrow is perfect
       ang += this.rng.range(-0.03, 0.03);
       const d = Math.sign(dx) || f.facing;
-      this.arrows.push({ x: sx, y: sy, vx: d * sp * Math.cos(ang), vy: sp * Math.sin(ang), g, team: "enemy", dmg: f.atk * def.dmg, push: [def.push[0] * d, def.push[1]], stuck: 0, dead: false });
+      this.arrows.push({ x: sx, y: sy, vx: d * sp * Math.cos(ang), vy: sp * Math.sin(ang), g, team: "enemy", dmg: f.atk * def.dmg, push: [def.push[0] * d, def.push[1]], stuck: 0, dead: false, px });
     }
     this.events.push({ t: "shoot", x: sx, y: sy, team: f.team });
   }
@@ -815,13 +828,17 @@ export class Sim {
     if (!t.alive) return;
     t.hurtZone = src.zone ?? "mid";
     const tp = this.feet(t);
+    const dir = Math.sign(src.dir) || Math.sign(tp.x - src.x) || 1;
+    const sy = tp.y + (t.hurtZone === "high" ? 1.75 : t.hurtZone === "low" ? 0.45 : 1.25) * t.scale;
+    const sx = tp.x - dir * 0.14 * t.scale;
     let blocked = false;
     if (t.team === "hero") {
       if (t.invuln > 0 || t.state === "toss") return;
       const chance = Math.min(0.45, HERO_MOD.guardup * this.stacks("guardup") + this.talentBlock);
       if (chance > 0 && this.rng.chance(chance)) {
-        this.events.push({ t: "hit", x: tp.x, y: tp.y + 1.5, amount: 0, team: "hero", blocked: true, big: false });
+        this.events.push({ t: "hit", x: tp.x, y: tp.y + 1.5, amount: 0, team: "hero", blocked: true, big: false, sx, sy, dir, kind: src.kind, id: t.id });
         t.invuln = 0.2;
+        if (!t.ragdoll) t.act = { id: "blockHit", t: 0 };
         return;
       }
     } else if (t.def?.ai === "guard" && !src.guardBreak && !t.ragdoll && t.stun <= 0 && !t.attack) {
@@ -829,6 +846,7 @@ export class Sim {
       if (fromFront) {
         blocked = true;
         amount *= t.def.blockMul ?? 0.15;
+        t.act = { id: "blockHit", t: 0 };
       }
     }
     amount = Math.max(1, Math.round(amount * this.rng.range(0.92, 1.08)));
@@ -841,7 +859,7 @@ export class Sim {
       const ls = HERO_MOD.lifesteal * this.stacks("lifesteal");
       if (ls > 0 && this.hero.alive) this.hero.hp = Math.min(this.hero.hpMax, this.hero.hp + amount * ls);
     }
-    this.events.push({ t: "hit", x: tp.x, y: tp.y + 1.5 * t.scale, amount, team: t.team, blocked, big: src.knockdown && !blocked });
+    this.events.push({ t: "hit", x: tp.x, y: tp.y + 1.5 * t.scale, amount, team: t.team, blocked, big: src.knockdown && !blocked, sx, sy, dir, kind: src.kind, id: t.id });
     const boss = !!t.def?.boss;
     if (blocked) {
       const v = t.body.getLinearVelocity();
@@ -899,7 +917,7 @@ export class Sim {
     t.state = "dead";
     t.deadT = 0;
     const fp = this.feet(t);
-    this.events.push({ t: "death", x: fp.x, y: fp.y, team: t.team, boss: !!t.def?.boss });
+    this.events.push({ t: "death", x: fp.x, y: fp.y, team: t.team, boss: !!t.def?.boss, id: t.id });
     if (t === this.hero) {
       this.status = "dying";
       this.dyingT = 0;
@@ -972,7 +990,7 @@ export class Sim {
   private buildRagdoll(f: Fighter, vx: number, vy: number): Ragdoll {
     const fp = this.feet(f);
     const s = f.scale;
-    const J = joints(f.pose, fp.x, fp.y, f.facing, s);
+    const J = joints(unstretched(f.pose), fp.x, fp.y, f.facing, s);
     const group = -(++this.ragGroup % 30000) - 1;
     const parts: RagPart[] = [];
     const filt = { filterCategoryBits: CAT_RAG, filterMaskBits: CAT_GROUND | CAT_PROP | CAT_WALL, filterGroupIndex: group };
@@ -988,19 +1006,20 @@ export class Sim {
     };
     const torso = seg(J.hip, J.neck, 0.14 * s);
     const head = this.world.createBody({ type: "dynamic", position: J.head, angularDamping: 1.5 });
+    // The drawn head is bigger (0.215 m); the physics head keeps the 1.0 size so knockdowns and balance stay the same.
     head.createFixture({ shape: new pl.Circle(0.15 * s), density: 1.5, friction: 0.9, ...filt });
     head.setUserData({ ragOf: f });
     parts.push({ body: head, hl: 0, r: 0.15 * s, head: true });
-    const uaF = seg(J.neck, J.elbowF, 0.08 * s), faF = seg(J.elbowF, J.handF, 0.07 * s);
-    const uaB = seg(J.neck, J.elbowB, 0.08 * s), faB = seg(J.elbowB, J.handB, 0.07 * s);
+    const uaF = seg(J.shoulder, J.elbowF, 0.08 * s), faF = seg(J.elbowF, J.handF, 0.07 * s);
+    const uaB = seg(J.shoulder, J.elbowB, 0.08 * s), faB = seg(J.elbowB, J.handB, 0.07 * s);
     const thF = seg(J.hip, J.kneeF, 0.1 * s), shF = seg(J.kneeF, J.footF, 0.09 * s);
     const thB = seg(J.hip, J.kneeB, 0.1 * s), shB = seg(J.kneeB, J.footB, 0.09 * s);
     const joint = (a: pl.Body, b: pl.Body, at: { x: number; y: number }, lim: number) => {
       this.world.createJoint(new pl.RevoluteJoint({ enableLimit: lim > 0, lowerAngle: -lim, upperAngle: lim }, a, b, at));
     };
     joint(torso, head, J.neck, 0.6);
-    joint(torso, uaF, J.neck, 0); joint(uaF, faF, J.elbowF, 1.7);
-    joint(torso, uaB, J.neck, 0); joint(uaB, faB, J.elbowB, 1.7);
+    joint(torso, uaF, J.shoulder, 0); joint(uaF, faF, J.elbowF, 1.7);
+    joint(torso, uaB, J.shoulder, 0); joint(uaB, faB, J.elbowB, 1.7);
     joint(torso, thF, J.hip, 1.8); joint(thF, shF, J.kneeF, 1.6);
     joint(torso, thB, J.hip, 1.8); joint(thB, shB, J.kneeB, 1.6);
     const r: Ragdoll = { parts, torso };
@@ -1030,7 +1049,7 @@ export class Sim {
     f.invuln = Math.max(0, f.invuln - DT);
     f.sinceAttack += DT;
     f.dropT = Math.max(0, f.dropT - DT);
-    f.takeT = Math.max(0, f.takeT - DT);
+    f.landT = Math.max(0, f.landT - DT);
     f.jumpCd = Math.max(0, f.jumpCd - DT);
     if (f.state === "dead") {
       f.deadT += DT;
@@ -1058,6 +1077,7 @@ export class Sim {
     if (!wasGround && f.grounded && f.wasAir) {
       const fp = this.feet(f);
       this.events.push({ t: "land", x: fp.x, y: fp.y, big: f.scale > 1.2 });
+      f.landT = CLIPS.land.dur;
     }
     f.wasAir = !f.grounded;
     if (f.stun > 0) {
@@ -1118,6 +1138,7 @@ export class Sim {
         f.stateT = 0;
         if (Math.abs(this.feet(this.hero).x - this.feet(f).x) > 0.4) f.facing = Math.sign(this.feet(this.hero).x - this.feet(f).x);
         this.fireArrow(f, d.attack);
+        f.act = { id: "bowRelease", t: 0 };
       }
       f.body.setLinearVelocity({ x: approach(v.x, 0, 30 * DT), y: v.y });
       return;
@@ -1285,9 +1306,11 @@ export class Sim {
         if (a.stuck > 2.5) a.dead = true;
         continue;
       }
+      const x0 = a.px;
       a.vy -= a.g * DT;
       a.x += a.vx * DT;
       a.y += a.vy * DT;
+      a.px = a.x;
       if (this.solidAt(a.x, a.y)) { a.stuck = 0.001; continue; }
       if (a.y < -2 || a.x < -2 || a.x > this.stage.length + 2) { a.dead = true; continue; }
       for (const t of this.fighters) {
@@ -1295,7 +1318,7 @@ export class Sim {
         const tp = this.feet(t);
         const hw = HALF_W * t.scale + (t.ragdoll ? 0.3 : 0.05);
         const top = tp.y + (t.ragdoll ? 0.8 : 1.8 * t.scale);
-        if (Math.abs(a.x - tp.x) < hw && a.y > tp.y - 0.1 && a.y < top) {
+        if (Math.max(x0, a.x) > tp.x - hw && Math.min(x0, a.x) < tp.x + hw && a.y > tp.y - 0.1 && a.y < top) {
           if (t.team === "hero" && t.invuln > 0) continue;
           const dir = Math.sign(a.vx) || 1;
           this.damage(t, a.dmg, { x: a.x - dir, dir, push: a.push, knockdown: false, guardBreak: false, team: a.team, kind: "arrow" });
@@ -1352,7 +1375,8 @@ export class Sim {
       if (!this.waveFired[i] && hx >= w.at && this.hero.alive) {
         // waves fire in order: a later trigger waits for the earlier locked wave
         for (let j = 0; j < i; j++) if (!this.waveFired[j]) return;
-        for (const k of this.locks) void k;
+        // ...and a fence still up holds back every later wave (Rice Terraces' last wave triggers just inside its fence)
+        for (const k of this.locks) if (k.wave < i) return;
         this.waveFired[i] = true;
         for (const sp of w.spawn) this.makeFighter(sp.type, sp.x, ENEMIES[sp.type], i, sp.y);
         if (w.lock) {
@@ -1498,40 +1522,105 @@ export class Sim {
 
   // ---------------------------------------------------------------- poses
 
+  /** Picks the motion (clip) for what the fighter is doing and cross-fades into it. Look only. */
   private updatePose(f: Fighter) {
     if (f.ragdoll) return;
     const v = f.body.getLinearVelocity();
+    let id: string;
     let target: Pose;
-    let rate = 22;
+    let fade = 0.1;
+    let restart = false;
+    f.animFace = undefined;
+    if (f.grounded && Math.abs(v.x) > 0.6) {
+      const sp = Math.abs(v.x);
+      f.runPhase = (f.runPhase + (sp * DT) / (STRIDE.walk + (STRIDE.run - STRIDE.walk) * runWeight(sp))) % 1;
+    }
     if (f.state === "attack" && f.attack) {
-      const [wind, strike] = ATTACK_POSE[f.attack.def.id] ?? ATTACK_POSE.jab;
-      const p = f.attack.t / f.attack.dur;
-      const hit = f.attack.def.hit;
-      if (p < hit) target = mixPose(wind, strike, Math.pow(p / hit, 3) * 0.25);
-      else if (p < hit + 0.18) target = strike;
-      else target = mixPose(strike, this.restPose(f), (p - hit - 0.18) / Math.max(0.01, 1 - hit - 0.18));
-      rate = p < hit ? 30 : 45;
-    } else if (f.state === "draw") target = POSE.draw;
-    else if (f.state === "slam") target = f.slamPhase === 0 ? ATTACK_POSE.b_slam[0] : f.slamPhase === 1 ? POSE.jump : ATTACK_POSE.b_slam[1];
-    else if (f.state === "hurt") target = f.hurtZone === "high" ? POSE.hurtHigh : f.hurtZone === "low" ? POSE.hurtLow : POSE.hurt;
-    else if (f.state === "toss") target = f.tossT < HERO.toss.lift ? POSE.holdIdle : ATTACK_POSE.swing[1];
-    else if (f.state === "getup") target = mixPose(POSE.getup, this.restPose(f), Math.min(1, f.stateT / 0.42));
-    else if (f.state === "air") target = f.held ? POSE.holdIdle : v.y > 0 ? POSE.jump : POSE.fall;
-    else if (f.state === "run") {
-      f.runPhase += Math.abs(v.x) * DT * 2.3;
-      target = runPose(f.runPhase, !!f.held, f.team === "enemy" || this.heroNear);
-    } else target = this.restPose(f);
-    if (f.takeT > 0 && (f.state === "idle" || f.state === "run")) target = POSE.take;
-    const k = 1 - Math.exp(-DT * rate);
-    f.pose = mixPose(f.pose, target, k);
+      const a = f.attack;
+      const c = CLIPS[a.def.id] ?? CLIPS.jab;
+      restart = a !== f.animAttack;
+      f.animAttack = a;
+      const out: { face?: AnimFace } = {};
+      target = sampleMove(c, attackTime(c, a.t / a.dur, a.def.hit), this.restPose(f, v), out);
+      f.animFace = out.face;
+      id = "attack";
+      fade = 0.05;
+    } else if (f.state === "hurt") {
+      id = f.hurtZone === "high" ? "hurtHigh" : f.hurtZone === "low" ? "hurtLow" : "hurt";
+      restart = id === f.blend.id && f.stateT < f.animT;
+      target = sampleClip(CLIPS[id], f.stateT);
+      fade = 0.04;
+    } else if (f.state === "getup") {
+      id = "getup";
+      target = sampleClip(CLIPS.getup, f.stateT, this.restPose(f, v));
+      fade = 0.05;
+    } else if (f.state === "draw") {
+      // the Quill's draw lasts its own time: stretch the clip over it
+      id = "draw";
+      const out: { face?: AnimFace } = {};
+      target = sampleClip(CLIPS.bowDraw, (f.stateT * CLIPS.bowDraw.dur) / (f.def?.draw ?? 0.7), this.restPose(f, v), out);
+      f.animFace = out.face;
+      fade = 0.06;
+    } else if (f.state === "slam") {
+      id = "slam" + f.slamPhase;
+      const c = f.slamPhase === 0 ? CLIPS.slamWind : f.slamPhase === 1 ? CLIPS.slamAir : CLIPS.slamHit;
+      const out: { face?: AnimFace } = {};
+      target = sampleClip(c, f.stateT, this.restPose(f, v), out);
+      f.animFace = out.face;
+      fade = f.slamPhase === 2 ? 0.03 : 0.08;
+    } else if (f.state === "toss") {
+      id = "toss";
+      const out: { face?: AnimFace } = {};
+      target = sampleClip(CLIPS.toss, f.tossT, this.restPose(f, v), out);
+      f.animFace = out.face;
+      fade = 0.06;
+    } else {
+      target = this.restPose(f, v);
+      id = this.restId(f, v);
+      fade = id === "land" ? 0.04 : id === "air" ? 0.06 : 0.12;
+    }
+    // a one-off move (pick up, throw, block) plays over standing, moving or jumping
+    if (f.act) {
+      const c = CLIPS[f.act.id];
+      if (!c || f.act.t >= c.dur || (f.state !== "idle" && f.state !== "run" && f.state !== "air")) f.act = null;
+      else {
+        const out: { face?: AnimFace } = {};
+        restart = f.blend.id === "act:" + f.act.id && f.act.t === 0;
+        target = sampleMove(c, f.act.t, target, out);
+        f.animFace = out.face;
+        id = "act:" + f.act.id;
+        fade = 0.04;
+        f.act.t += DT;
+      }
+    }
+    f.animT = f.stateT;
+    f.pose = f.blend.step(id, target, DT, fade, f.pose, restart);
   }
 
-  private restPose(f: Fighter): Pose {
-    if (f.held) return POSE.holdIdle;
-    if (f.weapon === "sword" || f.def?.boss) return POSE.swordIdle;
-    if (f.def?.ai === "guard") return POSE.block;
-    if (f.team === "hero" && !this.heroNear) return relaxedPose(this.time);
-    return idlePose(this.time + f.id);
+  /** Which standing loop a fighter uses. */
+  private standClip(f: Fighter): string {
+    if (f.held) return "holdIdle";
+    if (f.weapon === "sword" || f.def?.boss) return "swordIdle";
+    if (f.def?.ai === "guard") return "block";
+    if (f.team === "hero" && !this.heroNear) return "calm";
+    return "stance";
+  }
+
+  private restId(f: Fighter, v: { x: number; y: number }): string {
+    if (!f.grounded) return "air";
+    if (f.landT > 0) return "land";
+    if (Math.abs(v.x) > 0.6) return "move";
+    return "stand:" + this.standClip(f);
+  }
+
+  /** What the fighter shows when not attacking: standing loop, walk / run, in the air, landing. */
+  private restPose(f: Fighter, v: { x: number; y: number }): Pose {
+    if (!f.grounded) return f.held ? POSE.holdIdle : sampleClip(CLIPS.air, airPhase(v.y, HERO.jumpSpeed));
+    const sp = Math.abs(v.x);
+    const base = sp > 0.6
+      ? locoPose(f.runPhase, sp, f.held ? "hold" : f.team === "enemy" || this.heroNear ? "fight" : "plain")
+      : sampleClip(CLIPS[this.standClip(f)], this.time + f.id * 0.37);
+    return f.landT > 0 ? sampleClip(CLIPS.land, CLIPS.land.dur - f.landT, base) : base;
   }
 }
 

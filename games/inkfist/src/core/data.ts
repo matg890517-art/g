@@ -27,7 +27,7 @@ export interface PropDef {
 }
 
 export interface EnemyDef {
-  name: string; hp: number; atk: number; speed: number; scale: number; color: string; mark: string;
+  name: string; hp: number; atk: number; speed: number; scale: number; color: string; line?: string; mark: string;
   ai: "rush" | "ranged" | "guard" | "boss";
   range?: number; prefer?: number[]; cooldown: number[]; draw?: number; arrowSpeed?: number; blockMul?: number;
   /** Armored: ordinary hits don't flinch it; only knockdown hits (uppercut, spin kick, sweep, throws) stop it. */

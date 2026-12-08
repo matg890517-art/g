@@ -2,7 +2,9 @@ import Phaser from "phaser";
 import { Sim, DT, type SimEvent } from "../../core/sim";
 import { Bot } from "../../core/bot";
 import { HERO, STAGES } from "../../core/data";
-import { PX, X, Y, COL, THEMES, drawArrow, drawBackLayer, drawFighter, drawLocks, drawPickup, drawPortal, drawProp, drawTerrain, swordGrip, drawTossMarker, drawGuideArrow } from "../draw";
+import { PX, X, Y, COL, THEMES, drawArrow, drawBackLayer, drawFighter, drawLocks, drawPickup, drawPortal, drawProp, drawTerrain, swordGrip, drawTossMarker, drawGuideArrow, enemyLook, penOf } from "../draw";
+import { Fx, fighterJoints } from "../fx";
+import { disc, INK } from "../stickman";
 import { art, loadTheme, THEME_LAYERS } from "../art";
 import type { Fighter } from "../../core/sim";
 import { readInput } from "../controls";
@@ -10,6 +12,8 @@ import { platform } from "../platform";
 import { SW, runTalents } from "../switches";
 import { sfx } from "../audio";
 import { FONT } from "../ui";
+
+const WORLD = { ox: 0, oy: 0, k: PX };
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: number; size: number; g: number }
 interface FloatText { t: Phaser.GameObjects.Text; vy: number; life: number }
@@ -31,6 +35,11 @@ export class PlayScene extends Phaser.Scene {
   private handImgs = new Map<string, Phaser.GameObjects.Image>();
   private pickImgs: Phaser.GameObjects.Image[] = [];
   private fxG!: Phaser.GameObjects.Graphics;
+  private trailG!: Phaser.GameObjects.Graphics;
+  private fx = new Fx();
+  /** per fighter: which half of the run cycle the feet were in (dust on each step), and the attack whose hit already kicked up dust */
+  private stepHalf = new Map<number, number>();
+  private hitSeen = new Map<number, unknown>();
   private layers: Phaser.GameObjects.Graphics[] = [];
   private particles: Particle[] = [];
   private floats: FloatText[] = [];
@@ -38,6 +47,7 @@ export class PlayScene extends Phaser.Scene {
   private botWait = 0;
   private camX = 0;
   private hitStop = 0;
+  private stopGap = 1; // real seconds since the last hit stop ran out
   private slowT = 0; // real seconds of slow motion left (toss finisher)
   private seed = 1;
   private weatherT = 0;
@@ -70,6 +80,11 @@ export class PlayScene extends Phaser.Scene {
     this.acc = 0;
     this.lastStatus = "play";
     this.particles = [];
+    this.fx = new Fx();
+    this.hitStop = 0;
+    this.stopGap = 1;
+    this.stepHalf.clear();
+    this.hitSeen.clear();
     this.floats = [];
     this.layers = [];
     this.propImgs.clear();
@@ -101,6 +116,7 @@ export class PlayScene extends Phaser.Scene {
     const sign = this.add.text(X(0.6), Y(4.6), `${this.sim.stage.id}. ${this.sim.stage.name}`, { fontFamily: FONT, fontSize: "26px", color: "#1d1b22", fontStyle: "800", stroke: "#efe6d2", strokeThickness: 5 });
     sign.setAlpha(0.8);
     this.backG = this.add.graphics().setDepth(2);
+    this.trailG = this.add.graphics().setDepth(10.5); // swoosh trails: over the fighters, under the sword picture
     this.dyn = this.add.graphics().setDepth(10);
     this.fxG = this.add.graphics().setDepth(20);
 
@@ -132,8 +148,9 @@ export class PlayScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     const dt = Math.min(0.1, delta / 1000);
     if (!this.paused && !this.hostPaused && !this.ended) {
-      if (this.hitStop > 0) this.hitStop -= dt;
+      if (this.hitStop > 0) { this.hitStop -= dt; this.stopGap = 0; }
       else {
+        this.stopGap += dt;
         let k = 1;
         if (this.slowT > 0) { this.slowT -= dt; k = 0.35; }
         this.acc += dt * SW.speed * k;
@@ -156,6 +173,36 @@ export class PlayScene extends Phaser.Scene {
     this.sim.step(inp);
     for (const e of this.sim.events) this.onSimEvent(e);
     this.sim.events.length = 0;
+    this.footDust();
+  }
+
+  /** Dust from running feet and from kicks that scrape the floor (look only). */
+  private footDust() {
+    for (const f of this.sim.fighters) {
+      if (!f.alive || f.ragdoll || f.heldBy) continue;
+      const fp = this.sim.feet(f);
+      const vx = f.body.getLinearVelocity().x;
+      if (f.grounded && Math.abs(vx) > 4.5) {
+        const half = Math.floor(f.runPhase * 2);
+        if (this.stepHalf.get(f.id) !== half) this.fx.dust(fp.x, fp.y, 2, 0.2, -Math.sign(vx));
+        this.stepHalf.set(f.id, half);
+      } else this.stepHalf.delete(f.id);
+      const a = f.attack;
+      if (a && a.hitDone && this.hitSeen.get(f.id) !== a) {
+        this.hitSeen.set(f.id, a);
+        const id = a.def.id;
+        if (!f.grounded) continue;
+        if (id === "sweep") this.fx.dust(fp.x + f.facing * 0.7 * f.scale, fp.y, 6, 0.9, f.facing);
+        else if (id === "spin" || id === "slash3" || id === "e_smash") this.fx.dust(fp.x + f.facing * 0.3 * f.scale, fp.y, id === "e_smash" ? 8 : 4, 0.6);
+      }
+    }
+  }
+
+  /** The colour a fighter's ink splashes and swoosh trails are drawn in. */
+  private inkOf(id: number, trail = false): number {
+    const f = this.sim.fighters.find((x) => x.id === id);
+    if (!f || !f.def) return trail ? INK : COL.red;
+    return f.def.boss && trail ? 0x8a1f17 : enemyLook(f.def).line;
   }
 
   private handleStatus(dt: number) {
@@ -298,11 +345,16 @@ export class PlayScene extends Phaser.Scene {
   private onSimEvent(e: SimEvent) {
     switch (e.t) {
       case "hit":
-        if (e.blocked && e.amount === 0) { sfx.block(); this.floatText(e.x, e.y + 0.3, "Block", "#3a6ea5", 22); break; }
-        if (e.blocked) sfx.block(); else sfx.hit(e.big);
+        // every hit freezes the fight for a blink (longer on finishers); never stacks, the longest wins
+        if (e.blocked && e.amount === 0) { sfx.block(); this.fx.spark(e.sx, e.sy, e.dir); this.stop(0.025); this.floatText(e.x, e.y + 0.3, "Block", "#3a6ea5", 22); break; }
+        if (e.blocked) { sfx.block(); this.fx.spark(e.sx, e.sy, e.dir); this.stop(0.03); }
+        else {
+          sfx.hit(e.big);
+          this.fx.splash(e.sx, e.sy, e.dir, this.inkOf(e.id), e.big ? 1.6 : 1);
+          this.stop(e.team === "hero" ? 0.05 : e.big ? 0.08 : 0.045);
+        }
         if (e.team === "hero") { sfx.heroHurt(); this.cameras.main.shake(120, 0.006); }
-        if (e.big) { this.cameras.main.shake(140, 0.008); this.hitStop = 0.05; }
-        this.splat(e.x, e.y, e.team === "hero" ? COL.red : COL.ink, e.big ? 12 : 7);
+        if (e.big) this.cameras.main.shake(140, 0.008);
         this.floatText(e.x, e.y + 0.4, String(e.amount), e.team === "hero" ? "#d6402f" : e.blocked ? "#8a8a8a" : "#1d1b22", e.big ? 30 : 24);
         break;
       case "swing": sfx.swing(); break;
@@ -313,13 +365,20 @@ export class PlayScene extends Phaser.Scene {
       case "coin": sfx.coin(); break;
       case "kit": sfx.kit(); this.floatText(e.x, e.y + 0.6, `+${e.amount}`, "#5aa469", 26); break;
       case "levelup": sfx.levelUp(); break;
-      case "death": sfx.death(); if (e.boss) this.cameras.main.shake(400, 0.012); break;
+      case "death":
+        sfx.death();
+        this.fx.burst(e.x, e.y, this.inkOf(e.id), e.boss ? 1.5 : 1);
+        if (e.team === "enemy") this.stop(e.boss ? 0.16 : 0.09);
+        if (e.boss) this.cameras.main.shake(400, 0.012);
+        break;
       case "shoot": sfx.shoot(); break;
       case "throw": sfx.throw(); break;
       case "grab": sfx.click(); break;
       case "slam":
         sfx.slam();
         this.cameras.main.shake(260, 0.014);
+        this.fx.dust(e.x, e.y, 14, 3.2);
+        this.stop(0.07);
         for (let i = 0; i < 18; i++) this.particles.push({ x: e.x + (Math.random() - 0.5) * 5, y: e.y, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 5, life: 0, max: 0.7, color: COL.ground, size: 6, g: 14 });
         break;
       case "summon": this.cameras.main.flash(200, 30, 27, 34); break;
@@ -328,7 +387,7 @@ export class PlayScene extends Phaser.Scene {
         sfx.levelUp();
         for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; this.particles.push({ x: e.x, y: e.y + 1, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7, life: 0, max: 0.6, color: COL.gold, size: 6, g: 0 }); }
         break;
-      case "jump": sfx.jump(); break;
+      case "jump": sfx.jump(); this.fx.dust(e.x, e.y, 3, 0.35); break;
       case "lift": sfx.lift(); break;
       case "toss": {
         sfx.toss();
@@ -339,14 +398,19 @@ export class PlayScene extends Phaser.Scene {
         this.floatText(e.x, e.y + 0.6, "Toss!", "#d6402f", 34);
         break;
       }
-      case "land": if (e.big) { sfx.land(); } break;
+      case "land": if (e.big) { sfx.land(); } this.fx.dust(e.x, e.y, e.big ? 8 : 4, e.big ? 0.9 : 0.5); break;
       case "wave": if (e.lock) this.floatText(this.sim.feet(this.sim.hero).x, 3.2, "Fight!", "#d6402f", 40); break;
       case "unlock": this.floatText(this.sim.feet(this.sim.hero).x, 3.2, "Go!", "#3a6ea5", 36); break;
     }
   }
 
-  private splat(x: number, y: number, color: number, n: number) {
-    for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: (Math.random() - 0.5) * 7, vy: Math.random() * 5 + 1, life: 0, max: 0.45 + Math.random() * 0.3, color, size: 3 + Math.random() * 4, g: 16 });
+  /**
+   * Hit stop: the sim waits this many real seconds (the longest asked for wins, so hits never stack it).
+   * Right after one ends, small ones are skipped for a moment, so a flurry of hits does not stutter.
+   */
+  private stop(s: number) {
+    if (this.hitStop <= 0 && this.stopGap < 0.15 && s < 0.07) return;
+    this.hitStop = Math.max(this.hitStop, s);
   }
 
   private floatText(x: number, y: number, s: string, color: string, size: number) {
@@ -387,6 +451,7 @@ export class PlayScene extends Phaser.Scene {
     else for (const p of sim.props) if (!p.held) drawProp(g, p);
     for (const f of sim.fighters) if (f !== sim.hero) drawFighter(g, f, sim, t);
     drawFighter(g, sim.hero, sim, t);
+    for (const f of sim.fighters) if (f.attack && !f.ragdoll) this.fx.track(f, fighterJoints(f, sim.feet(f)), this.inkOf(f.id, true));
     if (art.props) this.syncHandImages(t);
     for (const a of sim.arrows) drawArrow(g, a);
     // hand over the nearest enemy the hero can toss
@@ -413,6 +478,10 @@ export class PlayScene extends Phaser.Scene {
     const fx = this.fxG;
     fx.clear();
     const pdt = this.paused || this.ended ? 0 : dt;
+    const pen = penOf(fx);
+    this.trailG.clear();
+    this.fx.update(pdt, (x) => sim.groundAt(x));
+    this.fx.draw(pen, WORLD, penOf(this.trailG));
     for (const p of this.particles) {
       p.life += pdt;
       p.vy -= p.g * pdt;
@@ -420,8 +489,7 @@ export class PlayScene extends Phaser.Scene {
       p.y += p.vy * pdt;
       const a = 1 - p.life / p.max;
       if (a <= 0) continue;
-      fx.fillStyle(p.color, a);
-      fx.fillCircle(X(p.x), Y(p.y), p.size * a + 1);
+      disc(pen, { x: X(p.x), y: Y(p.y) }, p.size * a + 1, p.color, a);
     }
     this.particles = this.particles.filter((p) => p.life < p.max);
     this.weatherT += pdt;
@@ -512,7 +580,8 @@ export class PlayScene extends Phaser.Scene {
         const g = swordGrip(f, sim);
         const d = f.held.def;
         const img = show(`h${f.id}`, f.held.type, f);
-        img.setDisplaySize(d.w * PX, d.h * PX).setPosition(X(g.mid.x), Y(g.mid.y + d.h / 2 - 0.05)).setRotation(f.attack ? f.facing * 0.3 : 0);
+        const k = g.hold!;
+        img.setDisplaySize(d.w * PX, d.h * PX).setPosition(X(k.x), Y(k.y)).setRotation(Math.PI / 2 - k.a);
       }
       if (f.weapon === "sword" || f.def?.boss) {
         const g = swordGrip(f, sim);
