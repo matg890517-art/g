@@ -1,0 +1,14 @@
+{
+  "music_home": {
+    "loopStart": 0.5,
+    "loopLength": 60.0,
+    "source": "09_StarlightMenu.mid",
+    "bpm": 96
+  },
+  "music_game": {
+    "loopStart": 0.5,
+    "loopLength": 57.6,
+    "source": "03_CloudHop.mid",
+    "bpm": 100
+  }
+}
