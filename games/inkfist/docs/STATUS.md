@@ -4,6 +4,18 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.1.0 — 8 Dec 2026 (new stickman look, step 1 of 3)
+- Session 4 (branch `inkfist/paper-look`). The owner asked for better animation and a better-looking stickman; plan in 3 steps: 1.1.0 look, 1.2.0 animation clips + fist moves, 1.3.0 the other moves + hit effects. This is step 1.
+- Hero: paper white with a brush-ink outline whose width wobbles, red headband with a knot and two tails that blow back when he runs. Thick tapered limbs, round fists and foot nubs, head 0.215 m (was a 0.18 m outline circle). The torso bends and the head tilts (new `bend`/`tilt` in every pose); arms hang from a shoulder point below the neck. Faces drawn in code: calm (no enemy near), fight, shout (hitting, throwing), hurt, KO, blinking.
+- Enemies: fill in their own colour + a darker outline of the same hue (`line` in `enemies.json`; colours slightly richer). Hats redrawn: straw hat (Quill), band (brawler), topknot (Brush Brute), iron helmet + wooden shield (Blot Guard), crown with ribbons (Warlord). Ragdolls (knockdowns, KO) are drawn the same way.
+- Everything is triangles (`src/game/stickman.ts`), no circles from Phaser, so the cost per fighter stays low (about 300–600 triangles).
+- `?look` page to check the look without playing (README "Testing").
+- Physics head stays 0.15 m (the drawn head is bigger): a 0.2 m physics head made knockdowns land differently and Rain Paddies needed a get-up in half the bot runs.
+- Bot fixes (test bot only): with a bow it now walks toward enemies on a platform (arrows fly flat); it gives up on a weapon it can't reach after 6 tries.
+- 40/40 tests; bot 70/70 won at seeds 1–10 (one get-up, Warlord seed 4); type check; `pnpm release inkfist` → `inkfist-1.1.0-darehop.zip`, 4.4 MB, 34 files, DareHop checks 6/6; test-site build OK. Not uploaded, not tagged.
+- Checked in the browser: `?look` (all rows), stages 1, 3 and 7 in play (fights, toss, KO), sword in hand + slash, menu in landscape and portrait (375 × 812); no console errors.
+- Not checked: a real phone (speed with 8+ fighters), sound (unchanged), how it feels by hand.
+
 ## 1.0.0 — 8 Dec 2026 (requirements v1 scope)
 - Session 4 (Claude Code, branch `inkfist/full-v1`). Took the game from the week-1 cut to the requirements doc's v1 scope: 6 stages + the boss, talents bought with Coins.
 - New stages 3 Lantern Grove, 5 Rain Paddies, 6 Frost Pass (old stages are now 1, 2, 4, 7); they reuse the painted layers with tints + weather drawn in code. New enemy: Brush Brute (armored, slow smash). Dojo in the menu: 4 talents × 8 levels (30 → 450 Coins a level). Save v2 moves 0.x stage numbers. Coin packages unchanged.

@@ -71,3 +71,12 @@ Studied in the reference pack: the Spine animation list, the attack/prop/ability
 49. **Old saves move to the new numbering**: a 0.x save's stage 3 (Mountain Gate) becomes stage 4 and stage 4 (Warlord's Hall) becomes stage 7, for cleared, skipped, best and failed tries. The save format is now `v: 2`.
 50. **Coin packages unchanged** (same ids, titles and amounts as 0.x): talents give Coins the second use the 0.x open question asked for, so nothing needs to change or retire in the console.
 51. **Bug fixed (from 0.3.0):** pressing attack while a toss started could cancel the toss and leave the lifted enemy frozen in the air (it then drifted away and the stage could never be cleared). A toss now always finishes, and a lifted enemy is always let go.
+
+## 1.1 (new stickman look)
+52. **Hero is paper white with ink outline**, not a black stick: on dark ink lines and painted backgrounds a white body reads at a glance and is clearly "you". He keeps his red headband (now with a knot and two tails that blow back when he moves) as his one colour.
+53. **Enemies are filled in their own colour with a darker outline of the same hue** (blue brawler, green Quill, rust Blot Guard, plum Brush Brute, near-black Warlord with red eyes), so each kind is known by colour first and hat second. Dark enemies get pale eyes.
+54. **Thick tapered limbs, round fists and feet, a big head** (head about 0.43 m across, a third bigger than 1.0), so punches and kicks read on a phone. The torso bends and the head tilts with each pose; arms hang from a shoulder below the neck so a jab doesn't cover the face.
+55. **Faces drawn in code**: calm (no enemy near), fight, shout (while hitting or throwing), hurt, knocked out (X eyes); everyone blinks now and then. No face pictures, nothing copied.
+56. **Hats are our own, drawn in code**: straw hat, cloth band, topknot, iron helmet + wooden shield, gold crown with ribbons.
+57. **All drawn in code as triangles** (no new art files): looks the same at any size, costs about 300–600 triangles per fighter.
+58. **Physics head unchanged (0.15 m)** while the drawn head is 0.215 m: the bigger physics head changed how knockdowns land and made Rain Paddies noticeably harder for the bot.

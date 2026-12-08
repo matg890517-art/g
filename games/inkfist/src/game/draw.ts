@@ -1,19 +1,21 @@
 /** Everything drawn in code: stickmen, ragdolls, props, terrain, portal, backgrounds. y up in the sim, y down on screen. */
 import Phaser from "phaser";
 import type { Fighter, Prop, Sim, Arrow, Pickup } from "../core/sim";
-import { joints } from "../core/pose";
+import type { EnemyDef } from "../core/data";
+import { joints, type Joints, type P } from "../core/pose";
 import { art } from "./art";
+import { HERO_RED, INK, PAPER, drawBow, drawStickman, drawSword, ellipse, heroLook, luma, mixColor, rect, type Face, type Look, type Mark, type Pen } from "./stickman";
 
 export const PX = 48; // pixels per metre
 export const X = (x: number) => x * PX;
 export const Y = (y: number) => -y * PX;
 
 export const COL = {
-  paper: 0xefe6d2,
+  paper: PAPER,
   paperDark: 0xe0d4ba,
-  ink: 0x1d1b22,
+  ink: INK,
   inkSoft: 0x4a4550,
-  red: 0xd6402f,
+  red: HERO_RED,
   gold: 0xf2b632,
   goldDark: 0xa87412,
   green: 0x5aa469,
@@ -25,187 +27,115 @@ export const COL = {
 
 const hex = (s: string) => parseInt(s.replace("#", ""), 16);
 
-function mixColor(a: number, b: number, t: number): number {
-  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-  return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
+/** A Pen that draws into a Phaser Graphics as plain triangles (no per-frame polygon triangulation). */
+export function penOf(g: Phaser.GameObjects.Graphics): Pen {
+  let lastC = -1, lastA = -1;
+  return {
+    tri(ax, ay, bx, by, cx, cy, c, a = 1) {
+      if (c !== lastC || a !== lastA) { g.fillStyle(c, a); lastC = c; lastA = a; }
+      g.fillTriangle(ax, ay, bx, by, cx, cy);
+    },
+  };
 }
 
-function line(g: Phaser.GameObjects.Graphics, a: { x: number; y: number }, b: { x: number; y: number }, w: number, c: number, alpha = 1) {
-  g.lineStyle(w, c, alpha);
-  g.lineBetween(X(a.x), Y(a.y), X(b.x), Y(b.y));
-  g.fillStyle(c, alpha);
-  g.fillCircle(X(a.x), Y(a.y), w / 2);
-  g.fillCircle(X(b.x), Y(b.y), w / 2);
+const WORLD = { ox: 0, oy: 0, k: PX };
+
+/** An enemy type's look at rest: its own fill and outline, a darker far side, eyes that show on the fill. */
+export function enemyLook(d: EnemyDef, over: Partial<Look> = {}): Look {
+  const fill = hex(d.color), line = d.line ? hex(d.line) : mixColor(fill, INK, 0.75);
+  return {
+    fill, back: mixColor(fill, line, 0.22), line, eye: d.boss ? 0xff5a3c : luma(fill) < 0.4 ? 0xf6efe0 : INK,
+    mark: (d.mark as Mark) ?? "none", face: "fight", blink: false, facing: 1, scale: d.scale, thin: 1, time: 0, wind: 0, ...over,
+  };
 }
 
-export function fighterColor(f: Fighter): number {
-  if (f.team === "hero") return COL.ink;
-  return hex(f.def!.color);
+/** Colours, face and hat for a fighter right now. */
+export function fighterLook(f: Fighter, sim: Sim, time: number): Look {
+  const hero = f.team === "hero";
+  const d = f.def;
+  const rest = hero ? heroLook() : enemyLook(d!);
+  let fill = rest.fill;
+  let line = rest.line;
+  if (f.flash > 0) {
+    if (hero) { fill = mixColor(fill, 0xff9a86, 0.5); line = mixColor(line, COL.red, 0.5); }
+    else fill = mixColor(fill, COL.white, 0.65);
+  }
+  // hit-proof blink after a get-up: the outline fades every other moment
+  if (hero && f.invuln > 0 && f.state !== "down" && f.alive && Math.floor(time * 20) % 2 === 0) line = mixColor(line, PAPER, 0.6);
+
+  let face: Face = "fight";
+  const a = f.attack;
+  if (!f.alive || f.state === "dead") face = "ko";
+  else if (f.state === "hurt" || f.state === "down" || f.state === "getup" || f.heldBy) face = "hurt";
+  else if (f.state === "toss" || f.state === "slam") face = "shout";
+  else if (f.state === "attack" && a) {
+    const p = a.t / a.dur;
+    if (p > a.def.hit - 0.12 && p < a.def.hit + 0.35) face = "shout";
+  } else if (hero && !sim.heroNear && (f.state === "idle" || f.state === "run" || f.state === "air")) face = "calm";
+  const blink = (face === "calm" || face === "fight") && (time + f.id * 1.7) % 3.4 < 0.12;
+
+  const thin = f.state === "dead" ? Math.max(0, Math.min(1, 1 - (f.deadT - 2.8) / 1.2)) : 1;
+  const v = f.ragdoll ? f.ragdoll.torso.getLinearVelocity() : f.body.getLinearVelocity();
+  return {
+    ...rest, fill, back: mixColor(fill, line, hero ? 0.14 : 0.22), line, face, blink,
+    facing: f.facing, scale: f.scale, thin, time, wind: v.x,
+  };
+}
+
+/** Joints rebuilt from a ragdoll's physics parts: torso, head, upper/lower arms F and B, thighs/shins F and B. */
+function ragJoints(f: Fighter): Joints {
+  const parts = f.ragdoll!.parts;
+  const end = (i: number, sgn: number): P => {
+    const p = parts[i], pos = p.body.getPosition(), a = p.body.getAngle();
+    return { x: pos.x + Math.cos(a) * p.hl * sgn, y: pos.y + Math.sin(a) * p.hl * sgn };
+  };
+  const avg = (a: P, b: P): P => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const hip = end(0, -1), neck = end(0, 1);
+  const hp = parts[1].body.getPosition();
+  const head = { x: hp.x, y: hp.y };
+  return {
+    hip, mid: avg(hip, neck), neck, head, shoulder: avg(end(2, -1), end(4, -1)),
+    headAng: Math.atan2((head.x - neck.x) * f.facing, head.y - neck.y),
+    elbowF: avg(end(2, 1), end(3, -1)), handF: end(3, 1),
+    elbowB: avg(end(4, 1), end(5, -1)), handB: end(5, 1),
+    kneeF: avg(end(6, 1), end(7, -1)), footF: end(7, 1),
+    kneeB: avg(end(8, 1), end(9, -1)), footB: end(9, 1),
+  };
 }
 
 export function drawFighter(g: Phaser.GameObjects.Graphics, f: Fighter, sim: Sim, time: number) {
-  const s = f.scale;
-  let col = fighterColor(f);
-  let alpha = 1;
-  if (f.state === "dead") alpha = Math.max(0, 1 - Math.max(0, f.deadT - 2.8) / 1.2);
-  if (f.team === "hero" && f.invuln > 0 && f.state !== "down" && Math.floor(time * 20) % 2 === 0 && f.alive) alpha = 0.45;
-  if (f.flash > 0) col = mixColor(col, COL.white, 0.7);
-  const back = mixColor(col, COL.paper, 0.35);
-  const w = 0.12 * s * PX;
+  const pen = penOf(g);
+  const look = fighterLook(f, sim, time);
+  if (look.thin <= 0) return;
   if (f.ragdoll) {
-    drawRagdoll(g, f, col, w, alpha);
+    drawStickman(pen, ragJoints(f), look, WORLD);
     return;
   }
+  const s = f.scale;
   const fp = sim.feet(f);
   const J = joints(f.pose, fp.x, fp.y, f.facing, s);
   // shadow
-  g.fillStyle(COL.ink, 0.12 * alpha);
-  g.fillEllipse(X(fp.x), Y(sim.surfaceBelow(fp.x, fp.y + 0.1)) + 2, 0.9 * s * PX, 0.16 * PX);
-  // paper halo so ink stickmen read on dark backgrounds (invisible on light ones)
-  const ha = alpha * 0.55, hw = w + 5;
-  for (const [a, b] of [[J.hip, J.kneeB], [J.kneeB, J.footB], [J.neck, J.elbowB], [J.elbowB, J.handB], [J.hip, J.neck], [J.hip, J.kneeF], [J.kneeF, J.footF], [J.neck, J.elbowF], [J.elbowF, J.handF]] as const) line(g, a, b, hw, COL.paper, ha);
-  g.fillStyle(COL.paper, ha);
-  g.fillCircle(X(J.head.x), Y(J.head.y), 0.16 * s * PX + 2.5);
-  // back limbs
-  line(g, J.hip, J.kneeB, w, back, alpha); line(g, J.kneeB, J.footB, w, back, alpha);
-  line(g, J.neck, J.elbowB, w * 0.9, back, alpha); line(g, J.elbowB, J.handB, w * 0.9, back, alpha);
-  // torso + head
-  line(g, J.hip, J.neck, w * 1.15, col, alpha);
-  g.fillStyle(col, alpha);
-  g.fillCircle(X(J.head.x), Y(J.head.y), 0.16 * s * PX);
-  // eye
-  g.fillStyle(COL.paper, alpha);
-  g.fillCircle(X(J.head.x + f.facing * 0.07 * s), Y(J.head.y + 0.03 * s), 0.028 * s * PX);
-  drawMark(g, f, J, s, col, alpha, time);
-  // front limbs
-  line(g, J.hip, J.kneeF, w, col, alpha); line(g, J.kneeF, J.footF, w, col, alpha);
-  line(g, J.neck, J.elbowF, w * 0.9, col, alpha); line(g, J.elbowF, J.handF, w * 0.9, col, alpha);
+  ellipse(pen, { x: X(fp.x), y: Y(sim.surfaceBelow(fp.x, fp.y + 0.1)) + 2 }, 0.45 * s * PX, 0.08 * PX, INK, 0.12);
+  drawStickman(pen, J, look, WORLD);
   // weapons and held props
-  if ((f.weapon === "sword" || f.def?.boss) && !art.props) drawSwordInHand(g, J, f, alpha);
-  if (f.weapon === "bow" || f.def?.ai === "ranged") drawBowInHand(g, J, f, alpha, f.state === "draw" ? Math.min(1, f.stateT / (f.def?.draw ?? 0.7)) : 0);
+  if ((f.weapon === "sword" || f.def?.boss) && !art.props) drawSword(pen, WORLD, J.handF, J.elbowF, f.def?.boss ? 1.5 : 0.95, s);
+  if (f.weapon === "bow" || f.def?.ai === "ranged") drawBow(pen, WORLD, J.handF, f.facing, f.state === "draw" ? Math.min(1, f.stateT / (f.def?.draw ?? 0.7)) : 0, s, look.line);
   if (f.held && !art.props) {
     const mid = { x: (J.handF.x + J.handB.x) / 2, y: Math.max(J.handF.y, J.handB.y) + f.held.def.h / 2 - 0.05 };
-    drawPropShape(g, f.held.type, mid.x, mid.y, f.attack ? -f.facing * 0.3 : 0, alpha);
+    drawPropShape(g, f.held.type, mid.x, mid.y, f.attack ? -f.facing * 0.3 : 0, 1);
   }
   // enemy health bar
   if (f.team === "enemy" && f.alive && f.hp < f.hpMax && !f.def?.boss) {
-    const bw = 0.8 * PX, bx = X(fp.x) - bw / 2, by = Y(fp.y + 2.05 * s);
-    g.fillStyle(COL.ink, 0.6 * alpha); g.fillRect(bx - 1, by - 1, bw + 2, 6);
-    g.fillStyle(COL.red, alpha); g.fillRect(bx, by, bw * Math.max(0, f.hp / f.hpMax), 4);
+    const bw = 0.8 * PX, bx = X(fp.x) - bw / 2, by = Y(fp.y + 2.25 * s);
+    rect(pen, bx - 1.5, by - 1.5, bw + 3, 7, INK, 0.75);
+    rect(pen, bx, by, bw * Math.max(0, f.hp / f.hpMax), 4, COL.red);
   }
 }
 
-function drawMark(g: Phaser.GameObjects.Graphics, f: Fighter, J: ReturnType<typeof joints>, s: number, col: number, alpha: number, time: number) {
-  const hx = J.head.x, hy = J.head.y, d = f.facing;
-  if (f.team === "hero") {
-    // red headband with two tails that flutter
-    g.lineStyle(0.07 * PX, COL.red, alpha);
-    g.lineBetween(X(hx - 0.155), Y(hy + 0.05), X(hx + 0.155), Y(hy + 0.05));
-    const wave = Math.sin(time * 14) * 0.06;
-    g.lineStyle(0.05 * PX, COL.red, alpha);
-    g.lineBetween(X(hx - d * 0.14), Y(hy + 0.05), X(hx - d * 0.42), Y(hy + 0.1 + wave));
-    g.lineBetween(X(hx - d * 0.14), Y(hy + 0.04), X(hx - d * 0.38), Y(hy - 0.04 - wave));
-    return;
-  }
-  const m = f.def!.mark;
-  if (m === "band") {
-    g.lineStyle(0.06 * s * PX, 0xb8b2a6, alpha);
-    g.lineBetween(X(hx - 0.16 * s), Y(hy + 0.06 * s), X(hx + 0.16 * s), Y(hy + 0.06 * s));
-  } else if (m === "hat") {
-    g.fillStyle(0xcaa25a, alpha);
-    g.fillTriangle(X(hx - 0.34 * s), Y(hy + 0.08 * s), X(hx + 0.34 * s), Y(hy + 0.08 * s), X(hx), Y(hy + 0.36 * s));
-    g.lineStyle(2, COL.ink, alpha);
-    g.strokeTriangle(X(hx - 0.34 * s), Y(hy + 0.08 * s), X(hx + 0.34 * s), Y(hy + 0.08 * s), X(hx), Y(hy + 0.36 * s));
-  } else if (m === "shield") {
-    const sx = J.handF.x + d * 0.08, sy = J.handF.y + 0.1;
-    g.fillStyle(0x8c6239, alpha);
-    g.fillRoundedRect(X(sx) - 0.12 * PX, Y(sy) - 0.42 * s * PX, 0.24 * PX, 0.84 * s * PX, 6);
-    g.lineStyle(3, COL.ink, alpha);
-    g.strokeRoundedRect(X(sx) - 0.12 * PX, Y(sy) - 0.42 * s * PX, 0.24 * PX, 0.84 * s * PX, 6);
-    g.fillStyle(COL.gold, alpha);
-    g.fillCircle(X(sx), Y(sy), 0.06 * PX);
-  } else if (m === "topknot") {
-    // Brush Brute: an ink topknot tied with a pale cord
-    const kx = hx - d * 0.04 * s, ky = hy + 0.22 * s;
-    g.fillStyle(COL.ink, alpha);
-    g.fillCircle(X(kx), Y(ky), 0.085 * s * PX);
-    g.lineStyle(0.035 * s * PX, 0xe9dcc0, alpha);
-    g.lineBetween(X(kx - 0.08 * s), Y(ky - 0.07 * s), X(kx + 0.08 * s), Y(ky - 0.07 * s));
-    g.lineStyle(0.03 * PX, COL.ink, alpha);
-    g.lineBetween(X(kx), Y(ky + 0.06 * s), X(kx - d * 0.16 * s), Y(ky + 0.12 * s + Math.sin(time * 6) * 0.03));
-  } else if (m === "crown") {
-    const by = hy + 0.13 * s;
-    g.fillStyle(COL.gold, alpha);
-    g.fillPoints(([
-      { x: X(hx - 0.17 * s), y: Y(by) }, { x: X(hx - 0.2 * s), y: Y(by + 0.22 * s) }, { x: X(hx - 0.08 * s), y: Y(by + 0.1 * s) },
-      { x: X(hx), y: Y(by + 0.26 * s) }, { x: X(hx + 0.08 * s), y: Y(by + 0.1 * s) }, { x: X(hx + 0.2 * s), y: Y(by + 0.22 * s) }, { x: X(hx + 0.17 * s), y: Y(by) },
-    ] as Phaser.Math.Vector2[]), true);
-    // horn-like topknot tails
-    g.lineStyle(0.05 * PX, COL.red, alpha);
-    g.lineBetween(X(hx - d * 0.15 * s), Y(hy), X(hx - d * 0.5 * s), Y(hy - 0.15 * s + Math.sin(time * 8) * 0.05));
-  }
-  void col;
-}
-
-function drawSwordInHand(g: Phaser.GameObjects.Graphics, J: ReturnType<typeof joints>, f: Fighter, alpha: number) {
-  const dx = J.handF.x - J.elbowF.x, dy = J.handF.y - J.elbowF.y;
-  const l = Math.hypot(dx, dy) || 1;
-  const len = f.def?.boss ? 1.5 : 0.95;
-  const tip = { x: J.handF.x + (dx / l) * len, y: J.handF.y + (dy / l) * len };
-  g.lineStyle(0.07 * PX * f.scale, 0xcfd6dc, alpha);
-  g.lineBetween(X(J.handF.x), Y(J.handF.y), X(tip.x), Y(tip.y));
-  g.lineStyle(2, COL.ink, alpha);
-  g.lineBetween(X(J.handF.x), Y(J.handF.y), X(tip.x), Y(tip.y));
-  // guard
-  const nx = -dy / l, ny = dx / l;
-  g.lineStyle(0.06 * PX, COL.gold, alpha);
-  g.lineBetween(X(J.handF.x + nx * 0.12), Y(J.handF.y + ny * 0.12), X(J.handF.x - nx * 0.12), Y(J.handF.y - ny * 0.12));
-}
-
-function drawBowInHand(g: Phaser.GameObjects.Graphics, J: ReturnType<typeof joints>, f: Fighter, alpha: number, pull: number) {
-  const cx = X(J.handF.x), cy = Y(J.handF.y);
-  const r = 0.5 * PX;
-  const dir = f.facing;
-  g.lineStyle(0.06 * PX, 0x8c5a2b, alpha);
-  g.beginPath();
-  const a0 = dir > 0 ? -1.2 : Math.PI - 1.2;
-  g.arc(cx - dir * r * 0.55, cy, r, a0, a0 + 2.4, false);
-  g.strokePath();
-  // string
-  const sx = cx - dir * r * (0.55 - Math.cos(1.2)) - dir * pull * 0.3 * PX;
-  g.lineStyle(1.5, COL.ink, alpha);
-  g.lineBetween(cx - dir * r * (0.55 - Math.cos(1.2)), cy - r * Math.sin(1.2), sx, cy);
-  g.lineBetween(sx, cy, cx - dir * r * (0.55 - Math.cos(1.2)), cy + r * Math.sin(1.2));
-}
-
-function drawRagdoll(g: Phaser.GameObjects.Graphics, f: Fighter, col: number, w: number, alpha: number) {
-  for (const p of f.ragdoll!.parts) {
-    const pos = p.body.getPosition();
-    if (p.head) { g.fillStyle(COL.paper, alpha * 0.55); g.fillCircle(X(pos.x), Y(pos.y), 0.16 * f.scale * PX + 2.5); continue; }
-    const a = p.body.getAngle();
-    const c = Math.cos(a) * p.hl, s = Math.sin(a) * p.hl;
-    line(g, { x: pos.x - c, y: pos.y - s }, { x: pos.x + c, y: pos.y + s }, w + 5, COL.paper, alpha * 0.55);
-  }
-  for (const p of f.ragdoll!.parts) {
-    const pos = p.body.getPosition();
-    if (p.head) {
-      g.fillStyle(col, alpha);
-      g.fillCircle(X(pos.x), Y(pos.y), 0.16 * f.scale * PX);
-      g.fillStyle(COL.paper, alpha);
-      if (f.state === "dead") {
-        // x eyes
-        g.lineStyle(2, COL.paper, alpha);
-        const ex = X(pos.x) + 3, ey = Y(pos.y) - 2;
-        g.lineBetween(ex - 3, ey - 3, ex + 3, ey + 3);
-        g.lineBetween(ex - 3, ey + 3, ex + 3, ey - 3);
-      } else g.fillCircle(X(pos.x) + 3, Y(pos.y) - 2, 0.028 * PX);
-      continue;
-    }
-    const a = p.body.getAngle();
-    const c = Math.cos(a) * p.hl, s = Math.sin(a) * p.hl;
-    line(g, { x: pos.x - c, y: pos.y - s }, { x: pos.x + c, y: pos.y + s }, p === f.ragdoll!.parts[0] ? w * 1.15 : w * 0.92, col, alpha);
-  }
+/** The menu's hero, drawn from a pose at (ox, oy) with k pixels per metre. */
+export function drawMenuHero(g: Phaser.GameObjects.Graphics, J: Joints, ox: number, oy: number, k: number, time: number, face: Face = "calm") {
+  const blink = time % 3.4 < 0.12;
+  drawStickman(penOf(g), J, heroLook({ face, blink, time }), { ox, oy, k });
 }
 
 // ---------------------------------------------------------------- props

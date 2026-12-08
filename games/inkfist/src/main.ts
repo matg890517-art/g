@@ -9,6 +9,7 @@ import { BgScene } from "./game/scenes/BgScene";
 import { MenuScene } from "./game/scenes/MenuScene";
 import { PlayScene } from "./game/scenes/PlayScene";
 import { HudScene } from "./game/scenes/HudScene";
+import { LookScene } from "./game/scenes/LookScene";
 import { installDebug } from "./game/debug";
 import { sfx } from "./game/audio";
 
@@ -36,7 +37,7 @@ async function boot() {
     fps: { target: 60 },
     render: { antialias: true },
     input: { activePointers: 4 },
-    scene: [BootScene, MenuScene, BgScene, PlayScene, HudScene],
+    scene: [BootScene, MenuScene, BgScene, PlayScene, HudScene, LookScene],
   });
   installDebug(game);
   // keep sound and play in step with the tab

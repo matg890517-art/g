@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { STAGES, TALENTS, talentCost } from "../../core/data";
-import { POSE, idlePose, joints, type Pose } from "../../core/pose";
-import { COL } from "../draw";
+import { idlePose, joints, type Pose } from "../../core/pose";
+import { COL, drawMenuHero } from "../draw";
 import { button, coinIcon, dimmer, isTouch, panel, txt, type Button } from "../ui";
 import { platform } from "../platform";
 import { SW } from "../switches";
@@ -240,28 +240,10 @@ export class MenuScene extends Phaser.Scene {
     const g = this.hero;
     g.clear();
     const p: Pose = idlePose(this.t0);
-    void POSE;
     const J = joints(p, 0, 0, 1, 1);
     const portrait = H > W;
     const ox = portrait ? W * 0.82 : W * 0.1, oy = H * (portrait ? 0.84 : 0.8);
-    const P = (q: { x: number; y: number }) => ({ x: ox + q.x * s, y: oy - q.y * s });
-    const ln = (a: { x: number; y: number }, b: { x: number; y: number }, w: number, c: number) => {
-      const A = P(a), B = P(b);
-      g.lineStyle(w, c, 1); g.lineBetween(A.x, A.y, B.x, B.y);
-      g.fillStyle(c, 1); g.fillCircle(A.x, A.y, w / 2); g.fillCircle(B.x, B.y, w / 2);
-    };
-    const w = 0.12 * s, back = 0x6a6670;
-    ln(J.hip, J.kneeB, w, back); ln(J.kneeB, J.footB, w, back); ln(J.neck, J.elbowB, w * 0.9, back); ln(J.elbowB, J.handB, w * 0.9, back);
-    ln(J.hip, J.neck, w * 1.15, COL.ink);
-    const hd = P(J.head);
-    g.fillStyle(COL.ink, 1); g.fillCircle(hd.x, hd.y, 0.16 * s);
-    g.fillStyle(COL.paper, 1); g.fillCircle(hd.x + 0.07 * s, hd.y - 0.03 * s, 0.028 * s);
-    g.lineStyle(0.07 * s, COL.red, 1); g.lineBetween(hd.x - 0.155 * s, hd.y - 0.05 * s, hd.x + 0.155 * s, hd.y - 0.05 * s);
-    const wv = Math.sin(this.t0 * 10) * 0.06 * s;
-    g.lineStyle(0.05 * s, COL.red, 1);
-    g.lineBetween(hd.x - 0.14 * s, hd.y - 0.05 * s, hd.x - 0.42 * s, hd.y - 0.1 * s + wv);
-    g.lineBetween(hd.x - 0.14 * s, hd.y - 0.04 * s, hd.x - 0.38 * s, hd.y + 0.04 * s - wv);
-    ln(J.hip, J.kneeF, w, COL.ink); ln(J.kneeF, J.footF, w, COL.ink); ln(J.neck, J.elbowF, w * 0.9, COL.ink); ln(J.elbowF, J.handF, w * 0.9, COL.ink);
+    drawMenuHero(g, J, ox, oy, s, this.t0, "fight");
     void this.popup;
   }
 }

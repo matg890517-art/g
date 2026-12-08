@@ -988,19 +988,20 @@ export class Sim {
     };
     const torso = seg(J.hip, J.neck, 0.14 * s);
     const head = this.world.createBody({ type: "dynamic", position: J.head, angularDamping: 1.5 });
+    // The drawn head is bigger (0.215 m); the physics head keeps the 1.0 size so knockdowns and balance stay the same.
     head.createFixture({ shape: new pl.Circle(0.15 * s), density: 1.5, friction: 0.9, ...filt });
     head.setUserData({ ragOf: f });
     parts.push({ body: head, hl: 0, r: 0.15 * s, head: true });
-    const uaF = seg(J.neck, J.elbowF, 0.08 * s), faF = seg(J.elbowF, J.handF, 0.07 * s);
-    const uaB = seg(J.neck, J.elbowB, 0.08 * s), faB = seg(J.elbowB, J.handB, 0.07 * s);
+    const uaF = seg(J.shoulder, J.elbowF, 0.08 * s), faF = seg(J.elbowF, J.handF, 0.07 * s);
+    const uaB = seg(J.shoulder, J.elbowB, 0.08 * s), faB = seg(J.elbowB, J.handB, 0.07 * s);
     const thF = seg(J.hip, J.kneeF, 0.1 * s), shF = seg(J.kneeF, J.footF, 0.09 * s);
     const thB = seg(J.hip, J.kneeB, 0.1 * s), shB = seg(J.kneeB, J.footB, 0.09 * s);
     const joint = (a: pl.Body, b: pl.Body, at: { x: number; y: number }, lim: number) => {
       this.world.createJoint(new pl.RevoluteJoint({ enableLimit: lim > 0, lowerAngle: -lim, upperAngle: lim }, a, b, at));
     };
     joint(torso, head, J.neck, 0.6);
-    joint(torso, uaF, J.neck, 0); joint(uaF, faF, J.elbowF, 1.7);
-    joint(torso, uaB, J.neck, 0); joint(uaB, faB, J.elbowB, 1.7);
+    joint(torso, uaF, J.shoulder, 0); joint(uaF, faF, J.elbowF, 1.7);
+    joint(torso, uaB, J.shoulder, 0); joint(uaB, faB, J.elbowB, 1.7);
     joint(torso, thF, J.hip, 1.8); joint(thF, shF, J.kneeF, 1.6);
     joint(torso, thB, J.hip, 1.8); joint(thB, shB, J.kneeB, 1.6);
     const r: Ragdoll = { parts, torso };

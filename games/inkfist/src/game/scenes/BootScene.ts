@@ -29,7 +29,8 @@ export class BootScene extends Phaser.Scene {
   create() {
     markLoaded(this);
     platform.loading(1);
-    if (SW.level) this.scene.start("play", { stage: Math.min(STAGES.length, SW.level) - 1 });
+    if (SW.look) this.scene.start("look");
+    else if (SW.level) this.scene.start("play", { stage: Math.min(STAGES.length, SW.level) - 1 });
     else this.scene.start("menu");
   }
 }

@@ -9,6 +9,8 @@ export class Bot {
   private grabCd = 0;
   private stuckT = 0;
   private lastX = 0;
+  private grabTries = new Map<number, number>();
+  private unreachable = new Set<number>();
 
   input(sim: Sim): Input {
     this.tick++;
@@ -58,7 +60,7 @@ export class Bot {
     if (!target || (best > 16 && sim.locks.length === 0)) {
       // pick up a weapon on the way if hands are free
       if (!h.weapon && !h.held) {
-        const w = sim.props.find((p) => p.def.weapon && !p.held && Math.abs(p.body.getPosition().x - hp.x) < 5);
+        const w = sim.props.find((p) => p.def.weapon && !p.held && !this.unreachable.has(p.id) && Math.abs(p.body.getPosition().x - hp.x) < 5);
         if (w) {
           const wx = w.body.getPosition().x;
           if (Math.abs(wx - hp.x) < HERO.grabRange * 0.8 && w.body.getPosition().y < hp.y - 0.3 && sim.onPlatform(h)) {
@@ -66,7 +68,14 @@ export class Bot {
             inp.down = true;
             if (press) inp.up = true;
           } else if (Math.abs(wx - hp.x) < HERO.grabRange * 0.8) {
-            if (this.grabCd === 0) { inp.grab = true; this.grabCd = 20; }
+            if (this.grabCd === 0) {
+              inp.grab = true;
+              this.grabCd = 20;
+              // a weapon wedged out of reach (e.g. beside the step we stand on): give up on it and walk on
+              const n = (this.grabTries.get(w.id) ?? 0) + 1;
+              this.grabTries.set(w.id, n);
+              if (n > 6) this.unreachable.add(w.id);
+            }
           } else move(Math.sign(wx - hp.x));
           return inp;
         }
@@ -132,7 +141,8 @@ export class Bot {
       return inp;
     }
     if (h.weapon === "bow") {
-      if (dist > 7) move(dir);
+      // arrows fly flat: an enemy up on a platform has to be reached (the platform rule above jumps up)
+      if (dist > 7 || Math.abs(dy) >= 1.4) move(dir);
       else if (h.facing !== dir) move(dir);
       else if (press && Math.abs(dy) < 1.4) inp.attack = true;
       if (dist < 1.5 && !h.attack && press) inp.attack = true;

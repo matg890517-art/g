@@ -79,6 +79,7 @@ Run `pnpm dev inkfist` at the repo root and open the printed localhost address (
 | `?seed=N` | same seed = same spawns' choices, drops, damage rolls and card offers | http://localhost:5173/?level=2&seed=7 |
 | `?bg=flat` | plain paper background, no painted parallax layers and no rain, snow or fireflies (slow computers, less memory) | http://localhost:5173/?level=5&bg=flat |
 | `?god` | the hero can't drop below 1 HP (for checking a stage to the end) | http://localhost:5173/?level=7&god |
+| `?look` | look page instead of the game: every hero pose, every enemy, and a dark-sky row; `?look=1` / `2` / `3` shows one row; tap a figure to see it alone and big, tap again to go back, Esc for the menu | http://localhost:5173/?look |
 
 Combine them: http://localhost:5173/?unlock&level=6&autoplay&speed=4&seed=2
 
@@ -129,5 +130,5 @@ What it can't check: whether fights feel good, whether the difficulty is right f
 ## Code map
 
 - `src/core/` – the game rules, no Phaser: `sim.ts` (physics, combat, enemies, drops, XP, cards, talents, revive, portal), `pose.ts` (stickman skeleton, poses, used for ragdolls), `bot.ts` (autoplay), `data/*.json` (attacks, props, enemies, abilities, talents, stages, hero – our own numbers).
-- `src/game/` – Phaser: `scenes/` (Boot loader, Menu with the Dojo, Bg = painted layers, Play, Hud), `art.ts` (art keys and loading), `draw.ts` (everything drawn in code), `platform.ts` (DareHop SDK + local fallback, saves, Coins, talent purchases), `switches.ts`, `debug.ts` (`__brawl`), `audio.ts`, `controls.ts`.
+- `src/game/` – Phaser: `scenes/` (Boot loader, Menu with the Dojo, Bg = painted layers, Play, Hud, Look = the `?look` page), `art.ts` (art keys and loading), `stickman.ts` (the stickman drawn in code: body, outline, face, hats; triangles only, no Phaser), `draw.ts` (everything else drawn in code), `platform.ts` (DareHop SDK + local fallback, saves, Coins, talent purchases), `switches.ts`, `debug.ts` (`__brawl`), `audio.ts`, `controls.ts`.
 - New stages, enemies, props, abilities and talents are data: add an entry to the JSON files. A stage can reuse a theme's paintings with a `look` (one tint per layer, a sky colour, `weather`: rain, snow or fireflies, `snow` on the ground), as Lantern Grove, Rain Paddies and Frost Pass do.
