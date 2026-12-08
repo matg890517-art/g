@@ -8,12 +8,14 @@
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, rmSync, cpSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { zipSync, strToU8 } from "fflate";
 import { runBuildChecks } from "./darehop/checks";
 import { VERSION } from "../src/version";
 import { STORE } from "./store-page";
 
-const root = new URL("..", import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows .pathname is "/D:/…%20…" and breaks every path below.
+const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
 const out = join(root, "release");
 mkdirSync(out, { recursive: true });
@@ -44,9 +46,14 @@ const left = walk(dist).filter((f) => /\.(js|html|css|json|svg)$/.test(f)).flatM
 });
 if (left.length) { console.error("Outside URLs left in dist:\n" + left.join("\n")); process.exit(1); }
 
+/** Zip entry names always use "/" (on Windows path.relative gives "\", which DareHop rejects). */
+function rel(from: string, f: string): string {
+  return relative(from, f).split("\\").join("/");
+}
+
 function zipDir(dir: string, prefix = ""): Uint8Array {
   const files: Record<string, Uint8Array> = {};
-  for (const f of walk(dir)) files[prefix + relative(dir, f)] = readFileSync(f);
+  for (const f of walk(dir)) files[prefix + rel(dir, f)] = readFileSync(f);
   return zipSync(files, { level: 9 });
 }
 
@@ -74,9 +81,13 @@ writeFileSync(join(out, `${name}-testlink.zip`), zipDir(tl));
 // 5. Source zip.
 const skip = /^(node_modules|dist|dist-pages|dist-testlink|dist-artifact|release)(\/|$)|\.DS_Store$/;
 const src: Record<string, Uint8Array> = {};
-for (const f of walk(root)) {
-  const rel = relative(root, f);
-  if (!skip.test(rel)) src[`puffling-pop/${rel}`] = readFileSync(f);
+// Skip node_modules and builds before walking into them (they are large, and full of links on pnpm).
+for (const top of readdirSync(root).filter((t) => !skip.test(t))) {
+  const p = join(root, top);
+  for (const f of statSync(p).isDirectory() ? walk(p) : [p]) {
+    const r = rel(root, f);
+    if (!skip.test(r)) src[`puffling-pop/${r}`] = readFileSync(f);
+  }
 }
 writeFileSync(join(out, `${name}-source.zip`), zipSync(src, { level: 9 }));
 const kb = (f: string) => Math.round(statSync(join(out, f)).size / 1024);

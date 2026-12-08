@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>
+<radialGradient id="emb" cx="0.5" cy="0.62" r="0.6"><stop offset="0" stop-color="#8a3a2a"/><stop offset="0.55" stop-color="#3a2340"/><stop offset="1" stop-color="#1c1022"/></radialGradient>
+<radialGradient id="glow" cx="0.5" cy="0.6" r="0.5"><stop offset="0" stop-color="#ff8a1f" stop-opacity="0.7"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>
+<linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e2431c"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
+<linearGradient id="fl2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd84a"/></linearGradient></defs>
+<circle cx="64" cy="64" r="59" fill="url(#emb)"/>
+<circle cx="64" cy="70" r="51" fill="url(#glow)"/>
+<path transform="translate(64 94)" fill="url(#fl)" d="M 0 0 C -30.0 0 -34.0 -26.0 -20.0 -44.0 C -16.0 -30.0 -8.0 -28.0 -6.0 -34.0 C -10.0 -50.0 -2.0 -62.0 8.0 -70.0 C 6.0 -54.0 18.0 -48.0 24.0 -38.0 C 28.0 -30.0 30.0 -20.0 26.0 -10.0 C 22.0 -2.0 12.0 0 0 0 Z"/><path transform="translate(64 94)" fill="url(#fl2)" d="M 0 0 C -17.4 0 -19.7 -15.1 -11.6 -25.5 C -9.3 -17.4 -4.6 -16.2 -3.5 -19.7 C -5.8 -29.0 -1.2 -36.0 4.6 -40.6 C 3.5 -31.3 10.4 -27.8 13.9 -22.0 C 16.2 -17.4 17.4 -11.6 15.1 -5.8 C 12.8 -1.2 7.0 0 0 0 Z"/>
+<ellipse cx="64" cy="95" rx="16" ry="4" fill="#ffd84a" fill-opacity="0.8"/>
+<defs><radialGradient id="sh" cx="0.38" cy="0.34" r="0.7">
+<stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+<stop offset="0.85" stop-color="#000000" stop-opacity="0.12"/><stop offset="1" stop-color="#000000" stop-opacity="0.35"/></radialGradient></defs>
+<circle cx="64" cy="64" r="59" fill="url(#sh)"/>
+<circle cx="64" cy="64" r="57" fill="none" stroke="#e2431c" stroke-width="4"/>
+<ellipse cx="37" cy="34" rx="15" ry="8" transform="rotate(-35 37 34)" fill="#ffffff" fill-opacity="0.8"/>
+<circle cx="24" cy="52" r="3.5" fill="#ffffff" fill-opacity="0.5599999999999999"/>
+<circle cx="94" cy="91" r="4" fill="#ffffff" fill-opacity="0.4"/></svg>

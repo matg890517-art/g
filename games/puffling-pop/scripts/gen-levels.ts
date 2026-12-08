@@ -1,14 +1,15 @@
 /**
- * Makes the 20 levels of chapter 1 ("Cliffside"): shapes and colour patches from fixed seeds,
- * then the bot calibrates shots and star targets. Output is plain data in src/levels/levels.ts,
- * which is what ships (this script is a design tool, not part of the game).
+ * Makes the 40 levels: chapter 1 "Cliffside" (1–20) and chapter 2 "Lighthouse Bay" (21–40).
+ * Shapes and colour patches from fixed seeds, then the bot calibrates shots and star targets.
+ * Output is plain data in src/levels/levels.ts, which is what ships (this script is a design tool,
+ * not part of the game). Tips of levels kept from the file are kept as they are there.
  *
- *   npx vite-node scripts/gen-levels.ts            all levels
- *   npx vite-node scripts/gen-levels.ts 6 7        only these (others kept from the file)
+ *   pnpm levels                 all levels
+ *   pnpm levels 21 22           only these (others kept from the file)
  */
 import { writeFileSync, existsSync } from "node:fs";
 import { Board, Cell } from "../src/logic/board";
-import { cellX, rowLen, neighbours } from "../src/logic/hex";
+import { cellX, rowLen, neighbours, RC } from "../src/logic/hex";
 import { Rng } from "../src/logic/rng";
 import { LevelDef, gridFromBoard, validateLevel } from "../src/logic/level";
 import { LevelRun } from "../src/logic/game";
@@ -24,6 +25,8 @@ const shapes: Record<string, (h: number) => Shape> = {
   arch: (h) => (r, x) => r < 2 || (r < h && (x < 6.5 || x > 15.5)) || (r < Math.ceil(h / 2) && Math.abs(x - 11) < 3),
   zigzag: (h) => (r, x) => r < 2 || (r < h && ((Math.floor((x + r * 1.2) / 5) % 2) === 0)),
   wide: (h) => (r, x) => r < h && !(r >= h - 3 && Math.abs(x - 11) < 3),
+  twin: (h) => (r, x) => r < h && [6, 16].some((cx) => Math.abs(x - cx) <= Math.min(r * 1.3 + 2.5, (h - r) * 1.3)),
+  hourglass: (h) => (r, x) => r < h && Math.abs(x - 11) <= 2.5 + Math.abs(r - (h - 1) / 2) * 1.6,
 };
 
 interface Plan {
@@ -37,6 +40,8 @@ interface Plan {
   place: "low" | "mid" | "high";
   stones?: "shield" | "rows" | "cage" | "few";
   ice?: number; // share of colour bubbles iced (0..1)
+  fire?: number; // fire bubbles (some next to pufflings or stone)
+  fish?: number; // fish (+3 shots) bubbles, in the upper half
   patch: number; // colour patch size: larger = easier
   /** Bot win rate the shots are tuned for. */
   target: number;
@@ -52,11 +57,11 @@ const plans: Plan[] = [
   { id: 1, name: "First Flight", shape: "block", h: 4, colors: C3, creatures: 2, place: "low", patch: 3.2, target: 1, seed: 11, tip: "Aim and let go. Match 3 of a colour to pop them. A pop next to a puffling sets it free!" },
   { id: 2, name: "Gull Rock", shape: "pyramid", h: 6, colors: C3, creatures: 3, place: "low", patch: 3, target: 1, seed: 21, tip: "Bubbles that lose their hold fall, and falling pufflings fly free too." },
   { id: 3, name: "Sea Pillars", shape: "columns", h: 7, colors: C3, creatures: 3, place: "mid", patch: 2.8, target: 0.95, seed: 31, tip: "Bounce shots off the walls to reach hidden spots." },
-  { id: 4, name: "Tide Line", shape: "block", h: 6, colors: C4, creatures: 3, place: "mid", patch: 2.8, target: 0.95, seed: 41 },
+  { id: 4, name: "Tide Line", shape: "block", h: 6, colors: C4, creatures: 3, place: "mid", patch: 2.8, target: 0.95, seed: 41, tip: "New: Long aim! Tap the dotted-line button to see the whole path, bounces too, for 5 shots." },
   { id: 5, name: "Kite Wind", shape: "diamond", h: 9, colors: C4, creatures: 3, place: "mid", patch: 2.6, target: 0.9, seed: 51, tip: "Tap the next bubble to swap it with the one in the shell." },
   { id: 6, name: "Pebble Shelf", shape: "block", h: 7, colors: C4, creatures: 3, place: "high", stones: "rows", patch: 2.6, target: 0.9, seed: 61, tip: "Stone bubbles never pop. Knock out what holds them and they fall." },
   { id: 7, name: "Old Arch", shape: "arch", h: 9, colors: C4, creatures: 3, place: "mid", stones: "few", patch: 2.5, target: 0.85, seed: 71 },
-  { id: 8, name: "Stone Teeth", shape: "columns", h: 9, colors: C4, creatures: 4, place: "mid", stones: "shield", patch: 2.5, target: 0.85, seed: 81 },
+  { id: 8, name: "Stone Teeth", shape: "columns", h: 9, colors: C4, creatures: 4, place: "mid", stones: "shield", patch: 2.5, target: 0.85, seed: 81, tip: "New: Rainbow! Tap it to load a rainbow bubble. It pops every colour it touches and costs no shot." },
   { id: 9, name: "Nesting Ledge", shape: "pyramid", h: 8, colors: C4, creatures: 4, place: "high", stones: "few", patch: 2.4, target: 0.8, seed: 91 },
   { id: 10, name: "Five Winds", shape: "wide", h: 8, colors: C5, creatures: 4, place: "mid", stones: "shield", patch: 2.6, target: 0.8, seed: 101 },
   { id: 11, name: "Frost Morning", shape: "block", h: 6, colors: C4, creatures: 3, place: "mid", ice: 0.15, patch: 2.6, target: 0.85, seed: 111, tip: "Iced bubbles can't match. Pop bubbles next to them to crack the ice." },
@@ -69,6 +74,27 @@ const plans: Plan[] = [
   { id: 18, name: "Puffin Bridge", shape: "arch", h: 12, colors: C5, creatures: 6, place: "mid", stones: "shield", patch: 2.5, target: 0.7, seed: 181 },
   { id: 19, name: "Winter Nest", shape: "wide", h: 10, colors: C5, creatures: 4, place: "high", stones: "cage", ice: 0.15, patch: 2.5, target: 0.65, seed: 191 },
   { id: 20, name: "Storm Peak", shape: "block", h: 17, colors: C5, creatures: 6, place: "high", stones: "rows", ice: 0.15, patch: 2.6, target: 0.65, seed: 201 },
+  // Chapter 2 "Lighthouse Bay": fire from 21, fish from 27, tall cliffs at 35 and 40.
+  { id: 21, name: "Signal Fire", shape: "block", h: 6, colors: C4, creatures: 3, place: "mid", fire: 2, patch: 2.7, target: 0.9, seed: 211, tip: "Fire bubbles go off when a bubble next to them pops. They pop everything around them, even stone and ice!" },
+  { id: 22, name: "Lantern Room", shape: "pyramid", h: 8, colors: C4, creatures: 3, place: "mid", fire: 2, stones: "few", patch: 2.6, target: 0.85, seed: 221 },
+  { id: 23, name: "Harbour Wall", shape: "wide", h: 8, colors: C4, creatures: 4, place: "high", fire: 3, stones: "rows", patch: 2.6, target: 0.85, seed: 231 },
+  { id: 24, name: "Spark Cove", shape: "twin", h: 9, colors: C5, creatures: 4, place: "mid", fire: 2, patch: 2.6, target: 0.8, seed: 241 },
+  { id: 25, name: "Beacon Hill", shape: "hourglass", h: 10, colors: C5, creatures: 4, place: "mid", fire: 2, stones: "shield", patch: 2.5, target: 0.8, seed: 251 },
+  { id: 26, name: "Driftwood", shape: "zigzag", h: 10, colors: C5, creatures: 4, place: "mid", fire: 2, ice: 0.15, patch: 2.5, target: 0.8, seed: 261 },
+  { id: 27, name: "Lucky Catch", shape: "block", h: 8, colors: C4, creatures: 4, place: "high", fish: 2, patch: 2.6, target: 0.85, seed: 271, tip: "Fish bubbles give you 3 more shots! Pop a bubble next to one, or make it fall." },
+  { id: 28, name: "Fish Market", shape: "columns", h: 10, colors: C5, creatures: 4, place: "mid", fish: 2, fire: 1, patch: 2.5, target: 0.8, seed: 281 },
+  { id: 29, name: "Ember Reef", shape: "diamond", h: 11, colors: C5, creatures: 5, place: "mid", fire: 3, fish: 1, ice: 0.15, patch: 2.5, target: 0.75, seed: 291 },
+  { id: 30, name: "Night Watch", shape: "arch", h: 11, colors: C5, creatures: 5, place: "high", fire: 2, fish: 2, stones: "shield", patch: 2.5, target: 0.75, seed: 301 },
+  { id: 31, name: "Gale Point", shape: "twin", h: 11, colors: C5, creatures: 5, place: "mid", fish: 2, stones: "cage", patch: 2.5, target: 0.75, seed: 311 },
+  { id: 32, name: "Salt Spray", shape: "wide", h: 10, colors: C5, creatures: 5, place: "mid", fire: 2, ice: 0.2, patch: 2.5, target: 0.72, seed: 321 },
+  { id: 33, name: "Ember Rings", shape: "hourglass", h: 12, colors: C5, creatures: 5, place: "high", fire: 4, stones: "few", patch: 2.5, target: 0.72, seed: 331 },
+  { id: 34, name: "Kelp Forest", shape: "columns", h: 12, colors: C5, creatures: 5, place: "mid", fish: 3, ice: 0.15, patch: 2.5, target: 0.7, seed: 341 },
+  { id: 35, name: "Lighthouse Stairs", shape: "block", h: 16, colors: C5, creatures: 6, place: "high", fire: 3, fish: 2, stones: "few", patch: 2.6, target: 0.7, seed: 351, tip: "The tallest cliff yet! Save fire bubbles for the stones." },
+  { id: 36, name: "Frost Harbour", shape: "diamond", h: 12, colors: C5, creatures: 5, place: "high", ice: 0.25, fire: 2, patch: 2.5, target: 0.68, seed: 361 },
+  { id: 37, name: "Fire and Ice", shape: "zigzag", h: 12, colors: C5, creatures: 5, place: "mid", ice: 0.2, fire: 3, fish: 1, stones: "shield", patch: 2.5, target: 0.66, seed: 371 },
+  { id: 38, name: "Shipwreck", shape: "arch", h: 13, colors: C5, creatures: 6, place: "high", stones: "cage", fire: 2, fish: 2, patch: 2.5, target: 0.65, seed: 381 },
+  { id: 39, name: "Long Night", shape: "wide", h: 13, colors: C5, creatures: 6, place: "high", stones: "rows", ice: 0.15, fire: 3, fish: 2, patch: 2.5, target: 0.62, seed: 391 },
+  { id: 40, name: "Lighthouse Top", shape: "block", h: 18, colors: C5, creatures: 7, place: "high", stones: "rows", ice: 0.15, fire: 4, fish: 3, patch: 2.6, target: 0.6, seed: 401 },
 ];
 
 function build(p: Plan): Board {
@@ -134,6 +160,24 @@ function build(p: Plan): Board {
     }
   }
 
+  // Fire (half of them next to a puffling or a stone, where a blast helps) and fish (upper part).
+  const placeSpecial = (count: number, kind: "f" | "m", band: (r: number) => boolean) => {
+    const cand = [...b.cells()].filter(({ r, cell }) => cell.k === "c" && !cell.creature && band(r));
+    const near = cand.filter(({ r, c }) => neighbours(r, c).some((n) => {
+      const nc = b.get(n.r, n.c);
+      return !!nc && (nc.k === "s" || (nc.k === "c" && nc.creature));
+    }));
+    const chosen: RC[] = [];
+    for (let tries = 0; cand.length && chosen.length < count && tries < 400; tries++) {
+      const q = kind === "f" && near.length && rng.next() < 0.5 ? rng.pick(near) : rng.pick(cand);
+      if (chosen.some((o) => Math.abs(o.r - q.r) < 2 && Math.abs(cellX(o.r, o.c) - cellX(q.r, q.c)) < 4)) continue;
+      chosen.push({ r: q.r, c: q.c });
+    }
+    for (const q of chosen) b.set(q.r, q.c, { k: kind });
+  };
+  if (p.fire) placeSpecial(p.fire, "f", (r) => r >= 1 && r <= Math.max(2, lowest - 1));
+  if (p.fish) placeSpecial(p.fish, "m", (r) => r >= 1 && r <= Math.max(2, Math.ceil(lowest * 0.6)));
+
   // Ice.
   if (p.ice) {
     for (const { cell } of b.cells()) if (cell.k === "c" && !cell.creature && rng.next() < p.ice!) cell.ice = true;
@@ -154,7 +198,7 @@ function calibrate(p: Plan, grid: string[]): LevelDef {
   const used: number[] = [];
   for (const s of SEEDS) {
     const g = playLevel(new LevelRun(base, s), { noiseSeed: s, human: true });
-    used.push(g.won ? g.shotsUsed : 999);
+    used.push(g.won ? g.shotsNeeded : 999); // fish give shots back: count the start shots that game needed
   }
   // Shots so the bot wins about `target` of the seeds, plus a small human margin.
   const shots = Math.min(60, quantile(used, Math.min(0.99, p.target)) + (p.target >= 0.95 ? 3 : 1));
@@ -180,14 +224,17 @@ let existing: LevelDef[] = [];
 if (only.length && existsSync(outFile)) existing = (await import("../src/levels/levels")).LEVELS;
 
 const defs: LevelDef[] = [];
-/** Wanted median shots for a human-like player: about 6 on level 1 up to about 25 on level 20. */
-const wantShots = (id: number) => 6 + (id - 1);
+/**
+ * Wanted median shots for a human-like player: about 6 on level 1 up to about 25 on level 20;
+ * chapter 2 starts a little easier (14 on level 21) and ends near 29 on level 40.
+ */
+const wantShots = (id: number) => (id <= 20 ? 6 + (id - 1) : 14 + Math.round((id - 21) * 0.8));
 
 function medianHumanShots(p: Plan, grid: string[]): number {
   const base: LevelDef = { id: p.id, shots: 150, stars: [1, 2], colors: p.colors, grid };
   const used = SEEDS.slice(0, 10).map((s) => {
     const g = playLevel(new LevelRun(base, s), { noiseSeed: s, human: true });
-    return g.won ? g.shotsUsed : 300;
+    return g.won ? g.shotsNeeded : 300;
   });
   return quantile(used, 0.5);
 }
@@ -216,5 +263,5 @@ for (const p of plans) {
 const body = defs
   .map((d) => `  {\n    id: ${d.id}, name: ${JSON.stringify(d.name)}, shots: ${d.shots}, stars: [${d.stars.join(", ")}], colors: [${d.colors.join(", ")}],${d.tip ? `\n    tip: ${JSON.stringify(d.tip)},` : ""}\n    grid: [\n${d.grid.map((g) => `      ${JSON.stringify(g)},`).join("\n")}\n    ],\n  },`)
   .join("\n");
-writeFileSync(outFile, `// Chapter 1 "Cliffside": 20 levels. Made with scripts/gen-levels.ts, then kept as plain data.\n// Format: src/logic/level.ts. Edit by hand or with ?edit; run npm test after any change.\nimport type { LevelDef } from "../logic/level";\n\nexport const LEVELS: LevelDef[] = [\n${body}\n];\n`);
+writeFileSync(outFile, `// 40 levels: chapter 1 "Cliffside" (1–20), chapter 2 "Lighthouse Bay" (21–40). Made with scripts/gen-levels.ts, then kept as plain data.\n// Format: src/logic/level.ts. Edit by hand or with ?edit; run npm test after any change.\nimport type { LevelDef } from "../logic/level";\n\nexport const LEVELS: LevelDef[] = [\n${body}\n];\n`);
 console.log("wrote", outFile.pathname);

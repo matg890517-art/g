@@ -8,6 +8,8 @@ import { rowLen } from "./hex";
  *   @           puffling in a clear bubble (the goal; R G B Y P are read as @ too)
  *   1 2 3 4 5   ice-covered bubble of colour r g b y p
  *   S           stone (never matches, only falls)
+ *   F           fire bubble (a pop next to it sets it off: it pops everything around it)
+ *   +           fish bubble (a pop next to it, or falling, gives +3 shots)
  *   .           empty
  */
 export interface LevelDef {
@@ -26,6 +28,8 @@ export interface LevelDef {
 export function parseCell(ch: string): Cell | null {
   if (ch === ".") return null;
   if (ch === "S") return { k: "s" };
+  if (ch === "F") return { k: "f" };
+  if (ch === "+") return { k: "m" };
   if (ch === "@") return { k: "c", color: -1, creature: true, ice: false };
   const lower = COLOR_LETTERS.indexOf(ch as (typeof COLOR_LETTERS)[number]);
   if (lower >= 0) return { k: "c", color: lower, creature: false, ice: false };
@@ -39,6 +43,8 @@ export function parseCell(ch: string): Cell | null {
 export function cellChar(cell: Cell | null): string {
   if (!cell) return ".";
   if (cell.k === "s") return "S";
+  if (cell.k === "f") return "F";
+  if (cell.k === "m") return "+";
   if (cell.creature) return "@";
   if (cell.ice) return String(cell.color + 1);
   return COLOR_LETTERS[cell.color];

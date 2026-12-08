@@ -18,13 +18,14 @@ Each package fits inside one Credit pack (Handful 99, Pouch 549, Chest 1,199, Va
 | Welcome gift (once) | +50 |
 | Winning a level: each new star (first clear or a better result) | +10 per star (up to +30) |
 | Winning a level again without a new star | +5 |
-| Whole chapter (20 levels) at 3 stars | about +600 |
+| Each chapter (20 levels) at 3 stars | about +600 (both chapters, 40 levels: about +1,200) |
 | Hint: first one in each try of a level | free |
 | Hint: paid ones in the same try | 30, then 60, 120, … (doubles) |
 | +5 shots when out of shots: first one in each try | free |
 | +5 shots: paid ones in the same try | 40, then 80, 160, … (doubles) |
 | Skip a level after 5 failed tries | free, never sold |
 | Swap current and next bubble | always free |
+| Rainbow bubble and long aim (1 each per try) | free, never sold |
 
 - A normal win earns about 25 Coins, so the smallest package (100 Coins) equals about 4 levels of play.
 - Every level can be finished without buying: one free hint and one free +5 shots per try, and a free skip after 5 tries.
