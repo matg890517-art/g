@@ -5,15 +5,17 @@
  */
 import type { DareHopSDK, DareHopCoinPackage } from "./darehop-sdk";
 import { TALENTS, talentCost, talentMax, type TalentDef, type TalentLevels } from "../core/data";
+import { addGear, freshGear, gearDef, mergeGear, sanitizeGear, scrapValue, upgradeCost, type GearItem, type GearSave } from "../core/gear";
 
 export interface SaveData {
-  v: 2;
+  v: 3;
   coins: number; // Coins kept in the save (guests and games without the economy grant)
   best: number; // highest stage number cleared (0 = none)
   cleared: number[];
   skipped: number[];
   fails: Record<string, number>;
   talents: TalentLevels; // Dojo levels bought with Coins
+  gear: GearSave; // pieces found by clearing stages, which are worn, their levels (from 1.4)
   muted: boolean;
   saveId: string;
 }
@@ -26,13 +28,14 @@ const V1_STAGE = [0, 1, 2, 4, 7];
 const fromV1 = (n: number) => V1_STAGE[n] ?? n;
 
 export function freshSave(): SaveData {
-  return { v: 2, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, muted: false, saveId: "" };
+  return { v: 3, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, gear: freshGear(), muted: false, saveId: "" };
 }
 
 export function sanitize(v: any): SaveData {
   const s = freshSave();
   if (!v || typeof v !== "object") return s;
-  const old = v.v !== 2;
+  // v1 (0.x, 4 stages) numbers its stages differently; v2 (1.0–1.3) only lacks gear
+  const old = v.v !== 2 && v.v !== 3;
   const num = (n: number) => (old ? fromV1(n) : n);
   s.coins = Math.max(0, Math.floor(Number(v.coins) || 0));
   s.best = num(Math.max(0, Math.floor(Number(v.best) || 0)));
@@ -44,6 +47,7 @@ export function sanitize(v: any): SaveData {
     const n = Math.max(0, Math.min(talentMax(t.id), Math.floor(Number(v.talents?.[t.id]) || 0)));
     if (n > 0) s.talents[t.id] = n;
   }
+  s.gear = sanitizeGear(v.gear);
   s.muted = !!v.muted;
   s.saveId = typeof v.saveId === "string" ? v.saveId : "";
   return s;
@@ -190,6 +194,51 @@ class Platform {
     return true;
   }
 
+  /** Puts a piece found in a stage in the bag (a full bag turns it into Coins). Saved with the stage's result. */
+  findGear(found: Omit<GearItem, "u">): { item: GearItem | null; scrap: number } {
+    const r = addGear(this.save.gear, found);
+    if (r.scrap > 0) this.addCoins(r.scrap);
+    this.event("gear_find", { item: found.id, rarity: found.r, kept: !!r.item });
+    return r;
+  }
+
+  /** Wears a piece in its slot. */
+  equipGear(u: number): boolean {
+    const it = this.save.gear.items.find((x) => x.u === u);
+    const slot = it && gearDef(it.id)?.slot;
+    if (!it || !slot) return false;
+    this.save.gear[slot] = u;
+    this.persist();
+    return true;
+  }
+
+  /** Raises a piece one level for Coins (sent as a negative coinsDelta with the save). False when maxed or short. */
+  upgradeGear(u: number): boolean {
+    const it = this.save.gear.items.find((x) => x.u === u);
+    const cost = it ? upgradeCost(it) : null;
+    if (!it || cost === null || this.coins() < cost) return false;
+    this.addCoins(-cost);
+    it.lv++;
+    this.persist();
+    this.event("gear_upgrade", { item: it.id, rarity: it.r, level: it.lv, cost });
+    return true;
+  }
+
+  /** Breaks a piece down for Coins. A worn piece is taken off first. */
+  scrapGear(u: number): number {
+    const g = this.save.gear;
+    const it = g.items.find((x) => x.u === u);
+    if (!it) return 0;
+    const value = scrapValue(it);
+    g.items = g.items.filter((x) => x.u !== u);
+    if (g.head === u) g.head = 0;
+    if (g.hands === u) g.hands = 0;
+    this.addCoins(value);
+    this.persist();
+    this.event("gear_scrap", { item: it.id, rarity: it.r, level: it.lv, value });
+    return value;
+  }
+
   async resetSave() {
     const muted = this.save.muted;
     this.save = freshSave();
@@ -248,13 +297,14 @@ export function mergeSaves(a: SaveData, b: SaveData): SaveData {
     if (n > 0) talents[t.id] = n;
   }
   return {
-    v: 2,
+    v: 3,
     coins: Math.max(a.coins, b.coins),
     best: Math.max(a.best, b.best),
     cleared: [...new Set([...a.cleared, ...b.cleared])].sort((x, y) => x - y),
     skipped: [...new Set([...a.skipped, ...b.skipped])].sort((x, y) => x - y),
     fails,
     talents,
+    gear: mergeGear(a.gear, b.gear),
     muted: a.muted,
     saveId: a.saveId,
   };

@@ -4,7 +4,7 @@
  */
 import * as pl from "planck";
 import { Rng } from "./rng";
-import { ABILITIES, ATTACKS, ENEMIES, HERO, PROPS, STAGES, TALENTS, type AbilityDef, type AttackDef, type EnemyDef, type PropDef, type StageDef, type TalentLevels } from "./data";
+import { ABILITIES, ATTACKS, ENEMIES, HERO, PROPS, STAGES, TALENTS, WEAPONS, type AbilityDef, type AttackDef, type EnemyDef, type PropDef, type StageDef, type TalentLevels, type WeaponType } from "./data";
 import { ATTACK_POSE, POSE, copyPose, joints, unstretched, type Pose } from "./pose";
 import { Blender, CLIPS, STRIDE, airPhase, attackTime, locoPose, runWeight, sampleClip, sampleMove, type AnimFace } from "./anim";
 
@@ -14,8 +14,11 @@ const CAT_GROUND = 1, CAT_FIGHTER = 2, CAT_PROP = 4, CAT_RAG = 8, CAT_WALL = 16;
 const HALF_H = 0.86;
 const HALF_W = 0.26;
 
-export interface Input { left: boolean; right: boolean; up: boolean; down: boolean; attack: boolean; grab: boolean }
-export const NO_INPUT: Input = { left: false, right: false, up: false, down: false, attack: false, grab: false };
+/** attack: punch (J / click / ✊) or the held weapon; kick: kick (K / 🦶), a dive kick in the air. */
+export interface Input { left: boolean; right: boolean; up: boolean; down: boolean; attack: boolean; kick: boolean; grab: boolean }
+export const NO_INPUT: Input = { left: false, right: false, up: false, down: false, attack: false, kick: false, grab: false };
+/** Every button held: set after a popup so a press that closed it doesn't also act in the game. */
+const ALL_HELD: Input = { ...NO_INPUT, attack: true, kick: true, grab: true, up: true };
 
 export type FState = "idle" | "run" | "air" | "attack" | "hurt" | "down" | "getup" | "dead" | "draw" | "slam" | "toss";
 export type Team = "hero" | "enemy";
@@ -40,12 +43,16 @@ export interface Fighter {
   stateT: number;
   attack: ActiveAttack | null;
   comboStep: number;
+  /** Which chain comboStep counts (punch, kick, sword…): switching chains starts the new one from its first move. */
+  comboKind: string;
   sinceAttack: number;
   attackBuffer: number;
+  /** The buffered press was K (kick), not J (punch). */
+  bufKick: boolean;
   stun: number;
   invuln: number;
   held: Prop | null;
-  weapon: "sword" | "bow" | null;
+  weapon: WeaponType | null;
   grounded: boolean;
   ragdoll: Ragdoll | null;
   downT: number;
@@ -126,7 +133,8 @@ export type SimEvent =
 
 export type Status = "play" | "cards" | "dying" | "dead" | "won" | "lost";
 
-export interface SimOptions { seed?: number; god?: boolean; talents?: TalentLevels }
+/** gear: what the worn gear adds (before the Fine Craft talent). */
+export interface SimOptions { seed?: number; god?: boolean; talents?: TalentLevels; gear?: { hp: number; atk: number } }
 
 interface Lock { wave: number; left: pl.Body; right: pl.Body; lx: number; rx: number }
 
@@ -173,6 +181,12 @@ export class Sim {
   /** Kit healing multiplier and block chance from talents. */
   kitMul = 1;
   talentBlock = 0;
+  /** Share of max health healed a second out of a fight (Calm Breath). */
+  regen = 0;
+  /** What the worn gear adds this run (after Fine Craft). */
+  readonly gear: { hp: number; atk: number };
+  /** The weapon the run started with (Weapon Rack), if any. */
+  startWeapon: WeaponType | null = null;
 
   private nextId = 1;
   private prevInput: Input = { ...NO_INPUT };
@@ -189,8 +203,15 @@ export class Sim {
     this.buildTerrain();
     this.hero = this.makeFighter("hero", 2, null);
     this.talents = { ...(opts.talents ?? {}) };
+    this.gear = { hp: Math.max(0, opts.gear?.hp ?? 0), atk: Math.max(0, opts.gear?.atk ?? 0) };
     this.applyTalents();
     for (const p of this.stage.props) this.makeProp(p.type, p.x, (p.y ?? this.groundAt(p.x)) + PROPS[p.type].h / 2 + 0.01);
+    // Weapon Rack: a chance to start holding a weapon (rolled only when the talent is bought, so other runs keep their seeds)
+    const rack = this.talentLevel("stash");
+    if (rack > 0 && this.rng.chance(rack)) {
+      this.startWeapon = this.rng.pick(WEAPONS);
+      this.hero.weapon = this.startWeapon;
+    }
     this.waveFired = this.stage.waves.map(() => false);
     this.waveCleared = this.stage.waves.map(() => false);
     this.world.on("pre-solve", (c) => this.preSolve(c));
@@ -199,19 +220,28 @@ export class Sim {
 
   // ---------------------------------------------------------------- setup
 
-  /** Talents: more max health, more damage (all hero attacks and throws), stronger kits, a chance to block. */
+  /** A talent's total effect: its level (clamped to its max) × its value per level. */
+  talentLevel(id: string): number {
+    const t = TALENTS.find((x) => x.id === id);
+    if (!t) return 0;
+    const n = Math.floor(Number((this.talents as Record<string, number>)[id]) || 0);
+    return Math.max(0, Math.min(t.costs.length, n)) * t.value;
+  }
+
+  /**
+   * Talents and gear: base health and damage (Long Training), plus the gear (Fine Craft makes it stronger),
+   * then Sturdy Paper / Heavy Ink on the total; stronger kits, block chance, healing out of a fight.
+   */
   private applyTalents() {
-    const lv = (id: string) => {
-      const t = TALENTS.find((x) => x.id === id)!;
-      const n = Math.floor(Number((this.talents as Record<string, number>)[id]) || 0);
-      return Math.max(0, Math.min(t.costs.length, n)) * t.value;
-    };
+    const lv = (id: string) => this.talentLevel(id);
     const h = this.hero;
-    h.hpMax = Math.round(HERO.hp * (1 + lv("health")));
+    const base = 1 + lv("stature"), craft = 1 + lv("stuff");
+    h.hpMax = Math.round((HERO.hp * base + this.gear.hp * craft) * (1 + lv("health")));
     h.hp = h.hpMax;
-    h.atk = HERO.atk * (1 + lv("power"));
+    h.atk = (HERO.atk * base + this.gear.atk * craft) * (1 + lv("power"));
     this.kitMul = 1 + lv("healing");
     this.talentBlock = lv("block");
+    this.regen = lv("recovery");
   }
 
   private buildTerrain() {
@@ -281,7 +311,7 @@ export class Sim {
     const hpMax = def ? def.hp : HERO.hp;
     const f: Fighter = {
       id: this.nextId++, team: def ? "enemy" : "hero", kind, def, body, scale: s, hpMax, hp: hpMax, atk: def ? def.atk : HERO.atk,
-      facing: def ? -1 : 1, state: "idle", stateT: 0, attack: null, comboStep: 0, sinceAttack: 99, attackBuffer: 0, stun: 0, invuln: 0,
+      facing: def ? -1 : 1, state: "idle", stateT: 0, attack: null, comboStep: 0, comboKind: "", sinceAttack: 99, attackBuffer: 0, bufKick: false, stun: 0, invuln: 0,
       held: null, weapon: null, grounded: false, ragdoll: null, downT: 0, deadT: 0, pose: copyPose(POSE.idle), runPhase: 0,
       blend: new Blender(), animAttack: null, animT: 0, animFace: undefined, landT: 0,
       alive: true, removed: false, cooldown: def ? this.rng.range(0.4, 1.0) : 0, aiT: 0, slamCd: 3, slamPhase: 0, wasAir: false,
@@ -444,6 +474,9 @@ export class Sim {
     this.stepWaves();
     const hp0 = this.feet(this.hero);
     this.heroNear = this.fighters.some((f) => f.team === "enemy" && f.alive && Math.abs(this.feet(f).x - hp0.x) < 9);
+    // Calm Breath: heal slowly while no enemy is near
+    const h = this.hero;
+    if (this.regen > 0 && this.status === "play" && h.alive && !this.heroNear) h.hp = Math.min(h.hpMax, h.hp + h.hpMax * this.regen * DT);
     for (const f of this.fighters) this.updatePose(f);
     this.fighters = this.fighters.filter((f) => !f.removed);
     this.props = this.props.filter((p) => !p.broken);
@@ -463,7 +496,8 @@ export class Sim {
   private stepHero(inp: Input) {
     const h = this.hero;
     const pressed = (k: keyof Input) => inp[k] && !this.prevInput[k];
-    if (pressed("attack")) h.attackBuffer = 0.28;
+    if (pressed("attack")) { h.attackBuffer = 0.28; h.bufKick = false; }
+    else if (pressed("kick")) { h.attackBuffer = 0.28; h.bufKick = true; }
     else h.attackBuffer = Math.max(0, h.attackBuffer - DT);
     if (!h.alive || h.state === "down" || h.state === "getup") return;
     if (h.state === "toss") { this.stepToss(h); return; }
@@ -487,7 +521,7 @@ export class Sim {
 
     if (canAct && h.attackBuffer > 0) {
       h.attackBuffer = 0;
-      this.heroAttack(inp);
+      this.heroAttack(inp, h.bufKick);
     }
 
     if (h.stun <= 0) {
@@ -530,17 +564,30 @@ export class Sim {
     return 1 + HERO_MOD.quick * this.stacks("quick");
   }
 
-  private heroAttack(inp: Input) {
+  /**
+   * J (punch) and K (kick) are separate: J punches, or uses what the hands hold (prop, sword, axe, bow);
+   * K always kicks (S + K sweeps), and in the air K is the 45° dive kick. Each button keeps its own combo.
+   */
+  private heroAttack(inp: Input, kick = false) {
     const h = this.hero;
     if (h.sinceAttack > HERO.comboWindow) h.comboStep = 0;
+    const chain = (kind: string, list: AttackDef[]): AttackDef => {
+      if (h.comboKind !== kind) { h.comboKind = kind; h.comboStep = 0; }
+      return list[h.comboStep++ % list.length];
+    };
     let def: AttackDef;
     let kind: string;
-    if (h.held) { def = ATTACKS.prop; kind = "swing"; }
+    if (kick) {
+      if (!h.grounded) { def = ATTACKS.dive; kind = "dive"; h.comboKind = ""; }
+      else if (inp.down) { def = ATTACKS.sweep; kind = "fist"; h.comboKind = ""; }
+      else { def = chain("kick", ATTACKS.kick); kind = "fist"; }
+    }
+    else if (h.held) { def = ATTACKS.prop; kind = "swing"; }
     else if (h.weapon === "bow") { def = ATTACKS.bow; kind = "bow"; }
     else if (!h.grounded) { def = ATTACKS.air; kind = "air"; }
-    else if (h.weapon === "sword") { def = ATTACKS.sword[h.comboStep % 3]; kind = "sword"; h.comboStep++; }
-    else if (inp.down) { def = ATTACKS.sweep; kind = "fist"; }
-    else { def = ATTACKS.fist[h.comboStep % 4]; kind = "fist"; h.comboStep++; }
+    else if (h.weapon === "sword") { def = chain("sword", ATTACKS.sword); kind = "sword"; }
+    else if (h.weapon === "axe") { def = chain("axe", ATTACKS.axe); kind = "axe"; }
+    else { def = chain("punch", ATTACKS.fist); kind = "fist"; }
     if (inp.left && !inp.right) h.facing = -1;
     if (inp.right && !inp.left) h.facing = 1;
     this.startAttack(h, def, kind, this.attackSpeedMul());
@@ -591,7 +638,7 @@ export class Sim {
     h.act = { id: "pickup", t: 0 };
     this.events.push({ t: "grab", x: hp.x, y: hp.y, type: best.type });
     if (best.def.weapon) {
-      h.weapon = best.type as "sword" | "bow";
+      h.weapon = best.type as WeaponType;
       this.removeProp(best);
       h.comboStep = 0;
       return;
@@ -731,6 +778,7 @@ export class Sim {
   private stepAttack(f: Fighter) {
     const a = f.attack!;
     a.t += DT;
+    if (a.kind === "dive") { this.stepDive(f, a); return; }
     if (!a.hitDone && a.t >= a.def.hit * a.dur) {
       a.hitDone = true;
       if (a.kind === "bow" || a.def.id === "e_shot") this.fireArrow(f, a.def);
@@ -747,10 +795,47 @@ export class Sim {
     }
   }
 
+  /**
+   * Dive kick (K in the air): the hero shoots down and forward at 45°, foot first, until he lands.
+   * Every enemy the foot meets on the way is hit once (knocked down, guard broken).
+   */
+  private stepDive(f: Fighter, a: ActiveAttack) {
+    const end = () => { f.attack = null; f.state = "idle"; f.stateT = 0; f.sinceAttack = 0; };
+    if ((f.grounded && a.t > 2 * DT) || a.t >= a.dur || !f.alive) {
+      const v = f.body.getLinearVelocity();
+      f.body.setLinearVelocity({ x: v.x * 0.3, y: v.y });
+      end();
+      return;
+    }
+    const s = (a.def.speed ?? 11) * Math.SQRT1_2;
+    // the physics step adds one frame of gravity after this: take it off here so the path is exactly 45°
+    f.body.setLinearVelocity({ x: f.facing * s, y: -s - GRAVITY * DT });
+    if (a.t < a.def.hit * a.dur) return; // the leg is still coming out
+    if (!a.hitDone) a.hitDone = true;
+    const fp = this.feet(f);
+    const def = a.def;
+    const x0 = fp.x - f.facing * 0.1, x1 = fp.x + f.facing * (def.reach ?? 0.9);
+    const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+    const h = def.height ?? [-0.4, 1.0];
+    const minY = fp.y + h[0], maxY = fp.y + h[1];
+    for (const t of this.fighters) {
+      if (!t.alive || t.team === f.team || a.hits.has(t.id)) continue;
+      const tp = this.feet(t);
+      const hw = HALF_W * t.scale + (t.ragdoll ? 0.35 : 0);
+      const top = tp.y + (t.ragdoll ? 0.9 : 1.75 * t.scale);
+      const bot = tp.y + (t.ragdoll ? -0.2 : 0);
+      if (tp.x + hw < minX || tp.x - hw > maxX || top < minY || bot > maxY) continue;
+      a.hits.add(t.id);
+      this.damage(t, f.atk * def.dmg * this.attackMul(f, "dive"), {
+        x: fp.x, dir: f.facing, push: [def.push[0] * f.facing, def.push[1]], knockdown: !!def.knockdown, guardBreak: !!def.guardBreak, team: f.team, kind: "dive", zone: "high",
+      });
+    }
+  }
+
   private attackMul(f: Fighter, kind: string): number {
     if (f.team !== "hero") return 1;
-    if (kind === "fist" || kind === "air") return 1 + HERO_MOD.ironfists * this.stacks("ironfists");
-    if (kind === "sword" || kind === "bow" || kind === "swing") return 1 + HERO_MOD.weapons * this.stacks("weapons");
+    if (kind === "fist" || kind === "air" || kind === "dive") return 1 + HERO_MOD.ironfists * this.stacks("ironfists");
+    if (kind === "sword" || kind === "axe" || kind === "bow" || kind === "swing") return 1 + HERO_MOD.weapons * this.stacks("weapons");
     return 1;
   }
 
@@ -800,9 +885,10 @@ export class Sim {
     const px = fp.x + f.facing * 0.1; // point blank still hits: the first stretch starts at the chest
     if (f.team === "hero") {
       const sp = def.arrowSpeed ?? 20;
-      const n = 1;
+      // Twin Arrows: each stack adds an arrow, fanned a little upward
+      const n = 1 + Math.round(HERO_MOD.twin * this.stacks("twin"));
       for (let i = 0; i < n; i++) {
-        this.arrows.push({ x: sx, y: sy, vx: f.facing * sp, vy: 0.6, g: 4, team: "hero", dmg: f.atk * def.dmg * this.attackMul(f, "bow"), push: [def.push[0] * f.facing, def.push[1]], stuck: 0, dead: false, px });
+        this.arrows.push({ x: sx, y: sy + 0.04 * i, vx: f.facing * sp, vy: 0.6 + 1.1 * i, g: 4, team: "hero", dmg: f.atk * def.dmg * this.attackMul(f, "bow"), push: [def.push[0] * f.facing, def.push[1]], stuck: 0, dead: false, px });
       }
     } else {
       const ed = f.def!;
@@ -867,7 +953,7 @@ export class Sim {
     } else if (t.ragdoll) {
       this.pushRagdoll(t.ragdoll, src.push[0], src.push[1] + 1);
     } else if (boss) {
-      if (src.kind === "prop" || src.kind === "swing") {
+      if (src.kind === "prop" || src.kind === "swing" || (src.kind === "axe" && src.knockdown)) {
         t.stun = Math.max(t.stun, 0.25);
         if (t.attack && t.attack.def.id !== "b_slam") { t.attack = null; t.state = "hurt"; }
       }
@@ -925,7 +1011,7 @@ export class Sim {
     }
     const d = t.def!;
     this.kills++;
-    this.gainXp(Math.round(d.xp));
+    this.gainXp(Math.round(d.xp * (1 + HERO_MOD.scholar * this.stacks("scholar"))));
     const lucky = this.stacks("lucky");
     const coins = Math.round(d.coins * (1 + HERO_MOD.lucky * lucky));
     this.spawnCoins(fp.x, fp.y + 1.0, coins);
@@ -1458,7 +1544,7 @@ export class Sim {
       if ((this.status as Status) === "cards") return;
     }
     this.hero.invuln = Math.max(this.hero.invuln, 0.6);
-    this.prevInput = { ...NO_INPUT, attack: true, grab: true, up: true };
+    this.prevInput = { ...ALL_HELD };
   }
 
   // ---------------------------------------------------------------- revive / end
@@ -1488,7 +1574,7 @@ export class Sim {
     for (const a of this.arrows) if (a.team === "enemy") a.dead = true;
     this.events.push({ t: "revive", x: hp.x, y: hp.y });
     this.status = "play";
-    this.prevInput = { ...NO_INPUT, attack: true, grab: true, up: true };
+    this.prevInput = { ...ALL_HELD };
   }
 
   giveUp() {
@@ -1600,6 +1686,7 @@ export class Sim {
   /** Which standing loop a fighter uses. */
   private standClip(f: Fighter): string {
     if (f.held) return "holdIdle";
+    if (f.weapon === "axe") return "axeIdle";
     if (f.weapon === "sword" || f.def?.boss) return "swordIdle";
     if (f.def?.ai === "guard") return "block";
     if (f.team === "hero" && !this.heroNear) return "calm";

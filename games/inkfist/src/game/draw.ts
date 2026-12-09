@@ -117,6 +117,11 @@ export function drawFighter(g: Phaser.GameObjects.Graphics, f: Fighter, sim: Sim
   // weapons and held props
   if ((f.weapon === "sword" || f.def?.boss) && !art.props) drawSword(pen, WORLD, J.handF, J.elbowF, f.def?.boss ? 1.5 : 0.95, s);
   if (f.weapon === "bow" || f.def?.ai === "ranged") drawBow(pen, WORLD, J.handF, f.facing, bowPull(f), s, look.line);
+  if (f.weapon === "axe" && !art.props) {
+    // haft along the forearm, head beyond the hand
+    const a = Math.atan2(J.handF.y - J.elbowF.y, J.handF.x - J.elbowF.x);
+    drawPropShape(g, "axe", J.handF.x + Math.cos(a) * 0.4, J.handF.y + Math.sin(a) * 0.4, a + Math.PI, 1);
+  }
   if (f.held && !art.props) {
     const k = holdFrame(J, f.held.def.h);
     drawPropShape(g, f.held.type, k.x, k.y, k.a - Math.PI / 2, 1);
@@ -200,6 +205,11 @@ export function drawPropShape(g: Phaser.GameObjects.Graphics, type: string, x: n
       seg([-0.55, 0], [0.3, 0], 0xcfd6dc, 6); seg([-0.55, 0], [0.3, 0], COL.ink, 1.5);
       seg([0.3, -0.12], [0.3, 0.12], COL.gold, 5);
       seg([0.3, 0], [0.55, 0], 0x5a3a22, 6);
+      break;
+    }
+    case "axe": {
+      seg([-0.46, 0], [0.48, 0], 0x8a5a33, 5); seg([-0.46, 0], [0.48, 0], COL.ink, 1.2);
+      poly([[-0.4, -0.03], [-0.26, -0.03], [-0.23, 0.1], [-0.12, 0.23], [-0.44, 0.24], [-0.48, 0.1]], 0xcfd6dc);
       break;
     }
     case "bow": {

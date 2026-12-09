@@ -8,11 +8,13 @@ import { platform } from "../platform";
 import { sfx } from "../audio";
 import { SW } from "../switches";
 import { art } from "../art";
+import { GEAR, gearDef } from "../../core/gear";
 
 type PopupKind = "none" | "cards" | "revive" | "pause" | "result" | "shop" | "reload";
 
 const ABILITY_COLORS: Record<string, number> = {
   lifesteal: 0xb3271c, toughskin: 0x5aa469, ironfists: 0x1d1b22, weapons: 0x8c8f99, thrower: 0x9c6a3a, guardup: 0x3a6ea5, quick: 0xe08a1e, lucky: 0xf2b632,
+  twin: 0x2f6b4f, scholar: 0x6b4fa0,
 };
 
 export class HudScene extends Phaser.Scene {
@@ -163,9 +165,11 @@ export class HudScene extends Phaser.Scene {
     this.touchButtons = [];
     const r = Math.min(W, H) * (portrait ? 0.095 : 0.085);
     const bx = W - r * 1.4, by = H - r * 1.4;
-    this.touchButtons.push({ key: "attack", x: bx, y: by, r: r * 1.15, label: "✊" });
-    this.touchButtons.push({ key: "up", x: bx - r * 2.35, y: by + r * 0.25, r: r * 0.85, label: "⤒" });
-    this.touchButtons.push({ key: "grab", x: bx - r * 0.2, y: by - r * 2.3, r: r * 0.85, label: "✋" });
+    // ✊ punch, 🦶 kick (a dive kick in the air) side by side under the thumb; ⤒ jump and ✋ lift / throw above them
+    this.touchButtons.push({ key: "attack", x: bx, y: by, r: r * 1.1, label: "✊" });
+    this.touchButtons.push({ key: "kick", x: bx - r * 2.3, y: by + r * 0.1, r: r * 1.0, label: "🦶" });
+    this.touchButtons.push({ key: "up", x: bx - r * 1.95, y: by - r * 1.95, r: r * 0.85, label: "⤒" });
+    this.touchButtons.push({ key: "grab", x: bx + r * 0.2, y: by - r * 2.45, r: r * 0.85, label: "✋" });
     for (const b of this.touchButtons) this.touchLabels.push(txt(this, b.x, b.y, b.label, b.r * 0.8, "#1d1b22", "700").setOrigin(0.5));
     this.updateHud();
   }
@@ -505,7 +509,7 @@ export class HudScene extends Phaser.Scene {
     const e = this.ended!;
     const n = this.play.stageIndex + 1;
     const last = n >= STAGES.length;
-    const pw = Math.min(W - 30, 480 * sc), ph = 430 * sc;
+    const pw = Math.min(W - 30, 480 * sc), ph = Math.min(H - 16, (e.gear ? 466 : 430) * sc);
     c.add(panel(this, W / 2, H / 2, pw, ph));
     const title = e.won ? (last ? "The Warlord falls!" : "Stage cleared!") : "Run over";
     c.add(txt(this, W / 2, H / 2 - ph / 2 + 52 * sc, title, 38 * sc, e.won ? "#1d1b22" : "#d6402f", "800").setOrigin(0.5));
@@ -518,6 +522,12 @@ export class HudScene extends Phaser.Scene {
     if (e.bonus) { c.add(txt(this, W / 2, y, `includes ${e.bonus} for ${e.firstClear ? "the first clear" : "clearing"}`, 17 * sc, "#4a4550", "600").setOrigin(0.5)); y += 30 * sc; }
     c.add(txt(this, W / 2, y, `Knockouts ${e.kills}  ·  Level ${e.level}`, 20 * sc, "#4a4550", "700").setOrigin(0.5));
     y += 30 * sc;
+    if (e.gear) {
+      const def = gearDef(e.gear.id), r = GEAR.rarities[e.gear.r];
+      const line = e.gearScrap ? `Found ${r.name} ${def?.name} · bag full, +${e.gearScrap} Coins` : `New gear: ${r.name} ${def?.name}`;
+      c.add(txt(this, W / 2, y, line, 19 * sc, r.color, "800").setOrigin(0.5));
+      y += 28 * sc;
+    }
     if (e.note) { c.add(txt(this, W / 2, y, e.note, 15 * sc, "#3a6ea5", "600").setOrigin(0.5)); y += 24 * sc; }
     const bw = Math.min(pw - 40, 320 * sc), bh = 54 * sc;
     let by = H / 2 + ph / 2 - 40 * sc - bh / 2 - (bh + 12 * sc) * 2;

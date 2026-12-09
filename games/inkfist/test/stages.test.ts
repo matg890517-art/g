@@ -333,7 +333,7 @@ describe("talents and saves (requirements test cases 9 and 10)", () => {
   it("10b. a 0.x save (4 stages) moves to the 7-stage numbering", () => {
     const old = { v: 1, coins: 80, best: 3, cleared: [1, 2, 3], skipped: [], fails: { "4": 2 }, muted: true, saveId: "x" };
     const s = sanitize(old);
-    expect(s.v).toBe(2);
+    expect(s.v).toBe(3);
     expect(s.best).toBe(4); // Mountain Gate is stage 4 now
     expect(s.cleared).toEqual([1, 2, 4]);
     expect(s.fails).toEqual({ "7": 2 }); // Warlord's Hall is stage 7 now

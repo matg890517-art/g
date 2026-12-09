@@ -5,7 +5,7 @@ import { copyPose, joints, type Pose } from "../../core/pose";
 import { DT } from "../../core/sim";
 import { COL, enemyLook, holdFrame, penOf } from "../draw";
 import { Fx, limbTip, swooshTip } from "../fx";
-import { INK, disc, drawBow, drawStickman, drawSword, heroLook, tube, type Look, type Pen, type View } from "../stickman";
+import { INK, disc, drawAxe, drawBow, drawStickman, drawSword, heroLook, tube, type Look, type Pen, type View } from "../stickman";
 import { txt } from "../ui";
 
 /**
@@ -21,7 +21,7 @@ type Seg =
   | { getup: true }
   | { clip: string; dur?: number; over?: string; fly?: number };
 /** sword / bow: drawn the whole demo; prop: a crate shows while it is held. */
-interface Demo { label: string; segs: Seg[]; sword?: boolean; bow?: boolean; prop?: boolean }
+interface Demo { label: string; segs: Seg[]; sword?: boolean; axe?: boolean; bow?: boolean; prop?: boolean }
 type Limb = "handF" | "handB" | "footF" | "sword";
 
 const G = 26; // gravity, as in the game
@@ -80,7 +80,7 @@ class Runner {
     while (i < this.demo.segs.length - 1 && this.t >= s0 + segLen(this.demo.segs[i])) s0 += segLen(this.demo.segs[i++]);
     const seg = this.demo.segs[i];
     const local = this.t - s0, prevLocal = prevT - s0;
-    const stance = sampleClip(CLIPS[this.demo.sword ? "swordIdle" : "stance"], this.simT);
+    const stance = sampleClip(CLIPS[this.demo.sword ? "swordIdle" : this.demo.axe ? "axeIdle" : "stance"], this.simT);
     let id = `seg${i}`, fade = 0.12, target: Pose;
     this.y = 0;
     this.bow = -1;
@@ -176,14 +176,19 @@ const HERO_DEMOS: Demo[] = [
   { label: "jump + land", segs: [ST(0.5), { jump: true }, ST(0.5)] },
   { label: "jab", segs: atk("jab") },
   { label: "cross", segs: atk("cross") },
+  { label: "high kick", segs: atk("highkick") },
   { label: "uppercut", segs: atk("uppercut") },
   { label: "spin kick", segs: atk("spin") },
   { label: "sweep", segs: atk("sweep") },
-  { label: "air kick", segs: [ST(0.5), { jump: true, kick: "airkick" }, ST(0.4)] },
-  { label: "4-hit combo", segs: atk("jab", "cross", "uppercut", "spin") },
+  { label: "low kick", segs: atk("lowkick") },
+  { label: "air punch (J)", segs: [ST(0.5), { jump: true, kick: "airpunch" }, ST(0.4)] },
+  { label: "dive kick (K)", segs: [ST(0.5), { jump: true, kick: "divekick" }, ST(0.4)] },
+  { label: "J: punches", segs: atk("jab", "cross", "uppercut") },
+  { label: "K: kicks", segs: atk("lowkick", "highkick", "spin") },
 ];
 const WEAPON_DEMOS: Demo[] = [
   { label: "sword 1-2-3", segs: [{ stand: "swordIdle", dur: 0.5 }, { attack: "slash1" }, { attack: "slash2" }, { attack: "slash3" }, { stand: "swordIdle", dur: 0.4 }], sword: true },
+  { label: "axe 1-2", segs: [{ stand: "axeIdle", dur: 0.5 }, { attack: "axe1" }, { attack: "axe2" }, { stand: "axeIdle", dur: 0.4 }], axe: true },
   { label: "swing a prop", segs: [{ stand: "holdIdle", dur: 0.5 }, { attack: "swing" }, ST(0.4)], prop: true },
   { label: "pick up, carry, throw", segs: [ST(0.4), { clip: "pickup" }, { stand: "holdIdle", dur: 0.5 }, { move: 2.6, kind: "hold", dur: 1 }, { clip: "throw" }, ST(0.4)], prop: true },
   { label: "throw while walking", segs: [{ move: 2.6, kind: "fight", dur: 0.6 }, { move: 2.6, kind: "fight", dur: 0.8, act: "throw" }] },
@@ -365,6 +370,7 @@ export class AnimScene extends Phaser.Scene {
       drawStickman(pen, J, look, view);
       r.fx.draw(NO_PEN, view, pen); // trails over the figure, under the sword (as in the game)
       if (r.demo.sword) drawSword(pen, view, J.handF, J.elbowF, boss ? 1.5 : 0.95, look.scale);
+      if (r.demo.axe) drawAxe(pen, view, J.handF, J.elbowF, look.scale);
       if (r.bow >= 0) drawBow(pen, view, J.handF, 1, r.bow, look.scale, look.line);
       if (r.holding) drawCrate(pen, view, J);
       r.fx.draw(pen, view, NO_PEN);

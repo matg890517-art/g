@@ -18,7 +18,7 @@ function moved(a: Pose, b: Pose): number {
 }
 const STANCE = sampleClip(CLIPS.stance, 0);
 const samples = (c: Clip, n = 60) => Array.from({ length: n + 1 }, (_, i) => (c.dur * i) / n);
-const AIRBORNE = new Set(["air", "airkick", "slamAir"]);
+const AIRBORNE = new Set(["air", "airpunch", "divekick", "slamAir"]);
 
 describe("animation clips", () => {
   it("every attack has a clip whose hit key lands exactly on the attack's hit moment", () => {

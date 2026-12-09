@@ -19,6 +19,8 @@ export interface AttackDef {
   guardBreak?: boolean;
   arrowSpeed?: number;
   radius?: number;
+  /** Dive kick: how fast the hero drops (m/s, at 45° down and forward). */
+  speed?: number;
 }
 
 export interface PropDef {
@@ -51,15 +53,23 @@ export interface StageDef {
 
 export const HERO = heroJson;
 export const ATTACKS = attacksJson as unknown as {
-  fist: AttackDef[]; sweep: AttackDef; air: AttackDef; prop: AttackDef; sword: AttackDef[]; bow: AttackDef;
+  /** fist: the punch chain (J / click); kick: the kick chain (K); air: punch in the air; dive: K in the air. */
+  fist: AttackDef[]; kick: AttackDef[]; sweep: AttackDef; air: AttackDef; dive: AttackDef;
+  prop: AttackDef; sword: AttackDef[]; axe: AttackDef[]; bow: AttackDef;
 };
+/** Weapons the hero can carry (picked up in a stage; E throws them). */
+export type WeaponType = "sword" | "axe" | "bow";
+export const WEAPONS: WeaponType[] = ["sword", "axe", "bow"];
 export const PROPS = propsJson as Record<string, PropDef>;
 export const ENEMIES = enemiesJson as unknown as Record<string, EnemyDef>;
 export const ABILITIES = abilitiesJson as AbilityDef[];
 export const STAGES = stagesJson as unknown as StageDef[];
 
 /** Permanent upgrades bought with Coins in the menu (the Dojo). They apply from the start of the next run. */
-export interface TalentDef { id: "health" | "power" | "healing" | "block"; name: string; text: string; icon: string; value: number; costs: number[] }
+export interface TalentDef {
+  id: "health" | "power" | "healing" | "block" | "recovery" | "stash" | "stuff" | "stature";
+  name: string; text: string; icon: string; value: number; costs: number[];
+}
 export type TalentLevels = Partial<Record<TalentDef["id"], number>>;
 export const TALENTS = talentsJson as TalentDef[];
 

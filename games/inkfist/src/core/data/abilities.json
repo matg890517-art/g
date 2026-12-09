@@ -2,9 +2,11 @@
   { "id": "lifesteal", "name": "Ink Thirst", "text": "Heal 5% of the damage you deal", "max": 3, "value": 0.05 },
   { "id": "toughskin", "name": "Thick Paper", "text": "+20% max health, healed now", "max": 3, "value": 0.2 },
   { "id": "ironfists", "name": "Iron Knuckles", "text": "+20% punch and kick damage", "max": 3, "value": 0.2 },
-  { "id": "weapons", "name": "Steady Grip", "text": "+25% sword, bow and swing damage", "max": 3, "value": 0.25 },
+  { "id": "weapons", "name": "Steady Grip", "text": "+25% sword, axe, bow and swing damage", "max": 3, "value": 0.25 },
   { "id": "thrower", "name": "Strong Arm", "text": "+35% thrown damage, throws fly faster", "max": 3, "value": 0.35 },
   { "id": "guardup", "name": "Paper Shield", "text": "15% chance to block a hit", "max": 3, "value": 0.15 },
   { "id": "quick", "name": "Quick Brush", "text": "Attacks 12% faster", "max": 3, "value": 0.12 },
-  { "id": "lucky", "name": "Lucky Ink", "text": "+30% Coins and kits drop more often", "max": 2, "value": 0.3 }
+  { "id": "lucky", "name": "Lucky Ink", "text": "+30% Coins and kits drop more often", "max": 2, "value": 0.3 },
+  { "id": "twin", "name": "Twin Arrows", "text": "Bow shots fire one more arrow", "max": 2, "value": 1 },
+  { "id": "scholar", "name": "Quick Study", "text": "+25% XP from knockouts", "max": 2, "value": 0.25 }
 ]

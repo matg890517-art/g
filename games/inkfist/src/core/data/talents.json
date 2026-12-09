@@ -2,5 +2,9 @@
   { "id": "health", "name": "Sturdy Paper", "text": "+8% max health", "icon": "ab-toughskin", "value": 0.08, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
   { "id": "power", "name": "Heavy Ink", "text": "+6% damage", "icon": "ab-ironfists", "value": 0.06, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
   { "id": "healing", "name": "Herbal Kits", "text": "+15% healing from kits", "icon": "kit", "value": 0.15, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
-  { "id": "block", "name": "Steady Stance", "text": "+2.5% chance to block a hit", "icon": "ab-guardup", "value": 0.025, "costs": [30, 60, 100, 150, 210, 280, 360, 450] }
+  { "id": "block", "name": "Steady Stance", "text": "+2.5% chance to block a hit", "icon": "ab-guardup", "value": 0.025, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
+  { "id": "recovery", "name": "Calm Breath", "text": "heal 0.15% health a second out of a fight", "icon": "tl-recovery", "value": 0.0015, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
+  { "id": "stash", "name": "Weapon Rack", "text": "+12.5% chance to start holding a weapon", "icon": "tl-stash", "value": 0.125, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
+  { "id": "stuff", "name": "Fine Craft", "text": "+10% gear health and damage", "icon": "tl-stuff", "value": 0.1, "costs": [30, 60, 100, 150, 210, 280, 360, 450] },
+  { "id": "stature", "name": "Long Training", "text": "+3% base health and damage", "icon": "tl-stature", "value": 0.03, "costs": [30, 60, 100, 150, 210, 280, 360, 450] }
 ]

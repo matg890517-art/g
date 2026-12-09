@@ -4,6 +4,7 @@ import { platform } from "../platform";
 import { SW } from "../switches";
 import { STAGES } from "../../core/data";
 import { COL } from "../draw";
+import { makeDrawnTextures } from "../drawn";
 
 /** Loads the shared art (props, pickups, icons, menu sky), reports progress to DareHop, then opens the menu or ?level. */
 export class BootScene extends Phaser.Scene {
@@ -27,6 +28,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    makeDrawnTextures(this);
     markLoaded(this);
     platform.loading(1);
     if (SW.anim) this.scene.start("anim");

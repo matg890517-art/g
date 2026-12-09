@@ -1,7 +1,7 @@
 /** Player input from keyboard, mouse and touch, merged into one Input for the sim. */
 import type { Input } from "../core/sim";
 
-export const touch = { left: false, right: false, up: false, down: false, attack: false, grab: false };
+export const touch = { left: false, right: false, up: false, down: false, attack: false, kick: false, grab: false };
 export const mouse = { attack: false };
 const keys = new Set<string>();
 const tapped = new Set<string>(); // pressed since the sim last read input (a tap shorter than a frame still counts)
@@ -12,7 +12,8 @@ const MAP: Record<string, keyof Input> = {
   KeyD: "right", ArrowRight: "right",
   KeyW: "up", ArrowUp: "up", Space: "up",
   KeyS: "down", ArrowDown: "down",
-  KeyJ: "attack", KeyK: "attack", KeyX: "attack",
+  KeyJ: "attack", KeyX: "attack", // punch (or the held weapon)
+  KeyK: "kick", KeyZ: "kick", // kick; in the air a dive kick
   KeyE: "grab", KeyL: "grab", KeyC: "grab",
 };
 
@@ -34,7 +35,7 @@ export function clearTouch() {
 }
 
 export function readInput(): Input {
-  const inp: Input = { left: touch.left, right: touch.right, up: touch.up, down: touch.down, attack: touch.attack || mouse.attack, grab: touch.grab };
+  const inp: Input = { left: touch.left, right: touch.right, up: touch.up, down: touch.down, attack: touch.attack || mouse.attack, kick: touch.kick, grab: touch.grab };
   for (const k of keys) if (MAP[k]) inp[MAP[k]] = true;
   for (const k of tapped) if (MAP[k]) inp[MAP[k]] = true;
   tapped.clear();

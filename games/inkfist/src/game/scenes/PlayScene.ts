@@ -9,7 +9,9 @@ import { art, loadTheme, THEME_LAYERS } from "../art";
 import type { Fighter } from "../../core/sim";
 import { readInput } from "../controls";
 import { platform } from "../platform";
-import { SW, runTalents } from "../switches";
+import { SW, runGear, runTalents } from "../switches";
+import { rollGear, type GearItem } from "../../core/gear";
+import { AXE_GRIP, AXE_SIZE } from "../drawn";
 import { sfx } from "../audio";
 import { FONT } from "../ui";
 
@@ -18,7 +20,11 @@ const WORLD = { ox: 0, oy: 0, k: PX };
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: number; size: number; g: number }
 interface FloatText { t: Phaser.GameObjects.Text; vy: number; life: number }
 
-export type RunEnd = { won: boolean; coins: number; bonus: number; kills: number; level: number; firstClear: boolean; note: string | null; canSkip: boolean };
+/** gear: the piece found on a clear (kept, or broken down into gearScrap Coins when the bag was full). */
+export type RunEnd = {
+  won: boolean; coins: number; bonus: number; kills: number; level: number; firstClear: boolean; note: string | null; canSkip: boolean;
+  gear?: Omit<GearItem, "u"> | null; gearScrap?: number;
+};
 
 export class PlayScene extends Phaser.Scene {
   sim!: Sim;
@@ -72,7 +78,7 @@ export class PlayScene extends Phaser.Scene {
 
   create() {
     this.seed = SW.seed ?? Math.floor(Math.random() * 1e9);
-    this.sim = new Sim(this.stageIndex, { seed: this.seed, god: SW.god, talents: runTalents() });
+    this.sim = new Sim(this.stageIndex, { seed: this.seed, god: SW.god, talents: runTalents(), gear: runGear() });
     this.bot = SW.autoplay ? new Bot() : null;
     this.paused = false;
     this.paidRevives = 0;
@@ -267,7 +273,11 @@ export class PlayScene extends Phaser.Scene {
     const bonus = won ? (firstClear ? HERO.stageClearCoins.first : HERO.stageClearCoins.repeat) : 0;
     const coins = this.sim.runCoins + bonus;
     let canSkip = false;
+    let gear: Omit<GearItem, "u"> | null = null, gearScrap = 0;
     if (won) {
+      // gear: always on a first clear or the boss, sometimes on a repeat
+      gear = rollGear(this.sim.rng, this.stageIndex, firstClear, !!STAGES[this.stageIndex].boss);
+      if (gear) gearScrap = platform.findGear(gear).scrap;
       if (!s.cleared.includes(n)) s.cleared.push(n);
       s.best = Math.max(s.best, n);
       delete s.fails[String(n)];
@@ -278,7 +288,7 @@ export class PlayScene extends Phaser.Scene {
     platform.addCoins(coins);
     platform.persist();
     platform.event(won ? "stage_clear" : "stage_fail", { stage: n, kills: this.sim.kills, level: this.sim.level, time: Math.round(this.sim.time) });
-    this.ended = { won, coins: this.sim.runCoins, bonus, kills: this.sim.kills, level: this.sim.level, firstClear, note: null, canSkip };
+    this.ended = { won, coins: this.sim.runCoins, bonus, kills: this.sim.kills, level: this.sim.level, firstClear, note: null, canSkip, gear, gearScrap };
     if (won) sfx.win(); else sfx.lose();
     platform.roundEnd(this.sim.score()).then((note) => {
       if (this.ended) this.ended.note = note;
@@ -589,6 +599,14 @@ export class PlayScene extends Phaser.Scene {
         const img = show(`s${f.id}`, "sword", f);
         // the art's blade points left with the grip on the right: grip sits in the hand
         img.setOrigin(0.88, 0.5).setDisplaySize(len * PX, len * PX * (67 / 320)).setPosition(X(g.hand.x), Y(g.hand.y)).setRotation(-g.angle + Math.PI);
+      }
+      if (f.weapon === "axe" && this.textures.exists("axe")) {
+        const g = swordGrip(f, sim);
+        const d = AXE_SIZE;
+        const img = show(`a${f.id}`, "axe", f);
+        // the drawn axe lies with its head on the left, edge up, the grip on the right: grip in the hand, head beyond it
+        img.setOrigin(AXE_GRIP.x, AXE_GRIP.y).setDisplaySize(d.w * PX, d.h * PX).setPosition(X(g.hand.x), Y(g.hand.y))
+          .setRotation(-g.angle + Math.PI).setFlipY(f.facing < 0);
       }
     }
     for (const [k, img] of this.handImgs) if (!seen.has(k)) { img.destroy(); this.handImgs.delete(k); }

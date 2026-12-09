@@ -1,0 +1,25 @@
+{
+  "rarities": [
+    { "id": "plain", "name": "Plain", "color": "#7d7a72", "mul": 1.0, "max": 5, "weight": 60 },
+    { "id": "fine", "name": "Fine", "color": "#3c7a46", "mul": 1.25, "max": 8, "weight": 28 },
+    { "id": "rare", "name": "Rare", "color": "#3a6ea5", "mul": 1.6, "max": 12, "weight": 9 },
+    { "id": "epic", "name": "Epic", "color": "#8c5cae", "mul": 2.0, "max": 16, "weight": 2.5 },
+    { "id": "legend", "name": "Legendary", "color": "#d08a1e", "mul": 2.6, "max": 20, "weight": 0.5 }
+  ],
+  "perLevel": 0.06,
+  "upgradeCost": 15,
+  "scrapValue": 8,
+  "slots": 24,
+  "repeatChance": 0.4,
+  "rarityPerStage": 0.35,
+  "items": [
+    { "id": "strawhat", "slot": "head", "name": "Straw Hat", "hp": 45, "atk": 0 },
+    { "id": "scholarcap", "slot": "head", "name": "Scholar's Cap", "hp": 25, "atk": 1.2 },
+    { "id": "papermask", "slot": "head", "name": "Paper Mask", "hp": 10, "atk": 2.2 },
+    { "id": "kabuto", "slot": "head", "name": "Lacquer Helm", "hp": 60, "atk": 0.4 },
+    { "id": "wraps", "slot": "hands", "name": "Cloth Wraps", "hp": 30, "atk": 1.0 },
+    { "id": "knuckles", "slot": "hands", "name": "Brass Knuckles", "hp": 0, "atk": 3.5 },
+    { "id": "gauntlets", "slot": "hands", "name": "Ink Gauntlets", "hp": 18, "atk": 2.2 },
+    { "id": "bracers", "slot": "hands", "name": "Jade Bracers", "hp": 45, "atk": 0.8 }
+  ]
+}

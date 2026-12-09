@@ -1,10 +1,16 @@
 /** URL test switches. Ignored for real players on DareHop (platform.live), so a real save never changes. */
 import { platform } from "./platform";
 import { maxedTalents, type TalentLevels } from "../core/data";
+import { gearTotals } from "../core/gear";
 
 /** Talent levels a run starts with: the save's, or all maxed with ?unlock (the save is not changed). */
 export function runTalents(): TalentLevels {
   return SW.unlock ? maxedTalents() : { ...platform.save.talents };
+}
+
+/** What the worn gear adds to a run. */
+export function runGear(): { hp: number; atk: number } {
+  return gearTotals(platform.save.gear);
 }
 
 export interface Switches {
