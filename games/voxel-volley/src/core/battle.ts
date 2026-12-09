@@ -43,7 +43,7 @@ import {
   type ShellKind,
 } from "./constants";
 import { muzzle, solveAim, tracePath, velocity, type Vec3 } from "./ballistics";
-import { wallsFor, type EnemySpec, type MissionSpec } from "./missions";
+import { wallsFor, wallTierFor, type EnemySpec, type MissionSpec } from "./missions";
 import { hashInts, Rng } from "./rng";
 import { Terrain } from "./terrain";
 
@@ -201,6 +201,7 @@ export class Battle {
         enemyRise: mission.enemyRise,
         mounds: mission.mounds,
         walls: wallsFor(mission),
+        wallTier: wallTierFor(mission.n),
       },
       hashInts(opts.seed, mission.n, 7),
     );
@@ -658,7 +659,7 @@ export class Battle {
   private blast(s: Shell, direct: Tank | null) {
     s.alive = false;
     const p = s.p;
-    this.terrain.carve(p.x, p.y, p.z, s.crater);
+    this.terrain.carve(p.x, p.y, p.z, s.crater, s.kind === "rocket" ? 2 : 1);
     this.emit({ type: "blast", x: p.x, y: p.y, z: p.z, r: s.crater, big: s.kind === "rocket" });
     const reach = s.crater + SPLASH_EXTRA;
     for (const tk of this.tanks) {
@@ -685,7 +686,7 @@ export class Battle {
     pr.fuse = -1;
     const b = pr.kind === "crate" ? CRATE_BLAST : BARREL_BLAST;
     const c = { x: pr.x, y: pr.y + 0.6, z: pr.z };
-    this.terrain.carve(c.x, c.y, c.z, b.crater);
+    this.terrain.carve(c.x, c.y, c.z, b.crater, 2);
     this.emit({ type: "propBlast", kind: pr.kind, ...c, r: b.crater });
     for (const tk of this.tanks) {
       if (!tk.alive) continue;

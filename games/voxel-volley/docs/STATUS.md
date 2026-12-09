@@ -6,6 +6,12 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.21.0 — 8 Dec 2026 (owner: "change start title from svg to real image", "update the block's quality as rounds pass — reference the original game")
+- Logo: `art/branding/logo.png` (painted, from voxel-volley-production-assets) replaces the v3 SVG render; `tools/import-ui-png.mjs` crops it in; Home logo a bit narrower (42 / 72 units) for its taller shape.
+- Wall quality (`wallTierFor` in `src/core/missions.ts`, `Terrain.whp`): brick 1 hit (1–5), stone 2 (6–15), reinforced 3 with steel bands (16–25). `carve(…, power)`: shell / cluster 1, Rocket and crate / barrel 2, +1 in the crater's inner half. The reference only made its city walls take 2 hits; ours climbs with progress. Cracked cells darken.
+- Mission tips removed everywhere (owner: "remove every tip"): no start tip in battle, no `tip` field in missions.
+- 116 tests; balance in range (final boss 65%). Not looked at in a browser.
+
 ## 0.20.0 — 8 Dec 2026 (tank damage, shots, icons; owner: "tank's block also get damage, : black. broken effect", "when tank destroyed, all block will exploding", "when under 30-50%, flame appear", "after repair, the block is blank", "hint's word is not matching gaming … correct shot", "the ball is not good", "use the default's package's icon, not svg … or give me the svgs", "when game start, the text … hide the way of ball and target")
 - Damage (`src/render/tankModel.ts` `damage()` / `explode()`): `damage` events carry the hit point and tank id; blocks near the hit are scorched black (some dull ember-brown) and up to 28 surface blocks per hit break off as debris (max 260 per tank; barrel only scorches). Smoke from the newest hits under 50% health, flames too under 30% (`Effects.smoke` / `flame`). Destroyed: the tank is hidden and all its blocks (2×2×2 lumps, plus track shoes and wheels) fly out, bounce and lie 3.5–6 s (half in low-power mode); lit effect pool 720 → 1100. A repaired tank is rebuilt clean (fixes the dark "blank" tank after repair).
 - Shots (`src/render/shellModel.ts`): block shell with tracer and block rocket with fins and flame, rolling in flight; trails every 0.03 s (tracer sparks + thin smoke; rocket fire + thick smoke).

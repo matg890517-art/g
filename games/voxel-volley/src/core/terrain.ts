@@ -24,7 +24,12 @@ export const enum Mat {
   Rock = 3,
   Brick = 4,
   BrickDark = 5,
+  /** Steel band of a reinforced (tier 3) wall. */
+  Steel = 6,
 }
+
+/** Wall build quality: 1 brick, 2 stone, 3 reinforced. A wall cell takes this many hits. */
+export type WallTier = 1 | 2 | 3;
 
 export interface WallSpec {
   /** Centre across the road. */
@@ -45,6 +50,8 @@ export interface TerrainSpec {
   /** Extra mounds between the tanks: centre z (as a fraction 0..1 of the distance) and height. */
   mounds: { at: number; h: number; len: number }[];
   walls: WallSpec[];
+  /** Wall quality (default 1: every hit in the crater removes the cell). */
+  wallTier?: WallTier;
 }
 
 export class Terrain {
@@ -54,6 +61,9 @@ export class Terrain {
   readonly zMin = -Z_BEFORE;
   readonly cells: Uint8Array;
   readonly wcells: Uint8Array;
+  /** Hits left per wall cell (0 where there is no wall). */
+  readonly whp: Uint8Array;
+  readonly wallTier: WallTier;
   /** Bumped every time cells change, so the renderer knows when to rebuild. */
   version = 0;
   wallVersion = 0;
@@ -67,6 +77,8 @@ export class Terrain {
     this.nz = (Math.ceil(spec.distance) + Z_BEFORE + Z_AFTER) * PER;
     this.cells = new Uint8Array(this.nx * this.nz * this.ny);
     this.wcells = new Uint8Array(this.nx * this.nz * this.ny);
+    this.whp = new Uint8Array(this.nx * this.nz * this.ny);
+    this.wallTier = spec.wallTier ?? 1;
     this.generate(seed);
   }
 
@@ -129,9 +141,19 @@ export class Terrain {
     for (let k = Math.max(0, k0); k < Math.min(this.nz, k1); k++)
       for (let j = Math.max(0, j0); j < Math.min(this.ny, j1); j++)
         for (let i = Math.max(0, i0); i < Math.min(this.nx, i1); i++) {
-          // Brick pattern: rows offset every other layer.
-          const brick = ((i + (j & 2 ? 1 : 0)) >> 1) + j + k;
-          this.wcells[this.idx(i, j, k)] = brick % 3 === 0 ? Mat.BrickDark : Mat.Brick;
+          const n = this.idx(i, j, k);
+          // Reinforced walls: a steel band every 2 units up and a steel cap on top.
+          if (this.wallTier === 3 && (j === j1 - 1 || (j - j0) % 4 === 1)) this.wcells[n] = Mat.Steel;
+          else if (this.wallTier === 2) {
+            // Stone: bigger blocks (1 unit wide, 1 unit tall), offset every other course.
+            const block = ((i + ((j >> 1) & 1)) >> 1) + (j >> 1) + k;
+            this.wcells[n] = block % 3 === 0 ? Mat.BrickDark : Mat.Brick;
+          } else {
+            // Brick pattern: rows offset every other layer.
+            const brick = ((i + (j & 2 ? 1 : 0)) >> 1) + j + k;
+            this.wcells[n] = brick % 3 === 0 ? Mat.BrickDark : Mat.Brick;
+          }
+          this.whp[n] = this.wallTier;
         }
     this.wallVersion++;
     this.markDirty(k0, k1);
@@ -159,6 +181,12 @@ export class Terrain {
   wallAtCell(i: number, j: number, k: number): number {
     if (i < 0 || i >= this.nx || j < 0 || j >= this.ny || k < 0 || k >= this.nz) return 0;
     return this.wcells[this.idx(i, j, k)];
+  }
+
+  /** Hits a wall cell has left (0 = no wall). */
+  wallHpAtCell(i: number, j: number, k: number): number {
+    if (i < 0 || i >= this.nx || j < 0 || j >= this.ny || k < 0 || k >= this.nz) return 0;
+    return this.whp[this.idx(i, j, k)];
   }
 
   /** Ground cell at world point, or 0. Outside the road the world is flat ground at BASE_TOP. */
@@ -196,10 +224,16 @@ export class Terrain {
     return h;
   }
 
-  /** Removes every ground and wall cell whose centre lies within r of (x, y, z). Bedrock (j = 0) stays. */
-  carve(x: number, y: number, z: number, r: number): number {
+  /**
+   * Removes every ground cell whose centre lies within r of (x, y, z) (bedrock, j = 0, stays).
+   * Wall cells there take `power` hits, one more in the inner half of the crater, and go when
+   * they run out (a brick wall cell always goes; stone and reinforced ones can crack and stay).
+   */
+  carve(x: number, y: number, z: number, r: number, power = 1): number {
     let removed = 0;
     let wremoved = 0;
+    let wdamaged = 0;
+    const inner2 = r * r * 0.25;
     const r2 = r * r;
     const i0 = Math.max(0, Math.floor((x - r + HALF_WIDTH) * PER));
     const i1 = Math.min(this.nx - 1, Math.floor((x + r + HALF_WIDTH) * PER));
@@ -227,15 +261,22 @@ export class Terrain {
           }
           const w = this.wcells[n];
           if (w) {
+            const hits = power + (dx * dx + dy * dy + dz * dz <= inner2 ? 1 : 0);
+            if (this.whp[n] > hits) {
+              this.whp[n] -= hits;
+              wdamaged++;
+              continue;
+            }
             this.wcells[n] = 0;
+            this.whp[n] = 0;
             wremoved++;
             log.push(px, py, pz, w);
           }
         }
     if (log.length > REMOVED_CAP * 4) log.splice(0, log.length - REMOVED_CAP * 4);
     if (removed) this.version++;
-    if (wremoved) this.wallVersion++;
-    if (removed || wremoved) this.markDirty(k0, k1);
+    if (wremoved || wdamaged) this.wallVersion++;
+    if (removed || wremoved || wdamaged) this.markDirty(k0, k1);
     return removed + wremoved;
   }
 

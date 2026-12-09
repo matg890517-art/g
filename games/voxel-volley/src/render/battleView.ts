@@ -196,7 +196,20 @@ export class BattleView {
     } else if (mat === Mat.Rock) {
       out.setHex(t.rock).multiplyScalar(((j >> 1) % 3 === 0 ? 0.9 : 1) * (0.88 + h * 0.16));
     } else {
-      out.setHex(mat === Mat.BrickDark ? t.brickDark : t.brick).multiplyScalar(0.94 + h * 0.1);
+      const tr = this.battle.terrain;
+      if (mat === Mat.Steel) out.setHex(0x6d7884).multiplyScalar((j & 1 ? 0.9 : 1.04) * (0.95 + h * 0.08));
+      else {
+        out.setHex(mat === Mat.BrickDark ? t.brickDark : t.brick);
+        // Stone and reinforced walls: the world's brick colour weathered towards grey stone.
+        if (tr.wallTier > 1) out.lerp(this.col2.setHex(tr.wallTier === 3 ? 0x8a8d90 : 0xa39e94), tr.wallTier === 3 ? 0.55 : 0.4);
+        out.multiplyScalar(0.94 + h * 0.1);
+      }
+      // A cracked cell (hit, not broken) darkens with each hit, with a few deeper cracks.
+      const hp = tr.wallHpAtCell(i, j, k);
+      if (hp && hp < tr.wallTier) {
+        const lost = 1 - hp / tr.wallTier;
+        out.multiplyScalar(1 - lost * 0.55 - (h < 0.3 ? 0.18 : 0));
+      }
     }
     // Scorch: blasted ground stays dark around each crater.
     if (this.scorch.length) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { wallTierFor } from "../src/core/missions";
 import { BASE_TOP, CELL, Terrain } from "../src/core/terrain";
 
 const flat = { distance: 40, playerRise: 0, enemyRise: 0, mounds: [], walls: [] };
@@ -38,5 +39,39 @@ describe("terrain grid", () => {
     expect(t.dirtyK0).toBeGreaterThan(0);
     expect(t.dirtyK1).toBeLessThan(t.nz - 1);
     expect((t.dirtyK1 - t.dirtyK0 + 1) * CELL).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("wall quality", () => {
+  const wall = { x: 0, z: 20, w: 6, d: 1, h: 4 };
+  const make = (wallTier: 1 | 2 | 3) => new Terrain({ ...flat, walls: [wall], wallTier }, 1);
+  const y = BASE_TOP + 2;
+  // A point in the outer half of a 2.4 crater centred at (0, y, 20).
+  const edge = { x: 1.75, y, z: 20.25 };
+
+  it("walls get sturdier as the missions go on", () => {
+    expect([1, 5, 6, 15, 16, 25].map(wallTierFor)).toEqual([1, 1, 2, 2, 3, 3]);
+  });
+
+  it("brick breaks in one shell, stone needs a second hit at the crater edge", () => {
+    const brick = make(1);
+    brick.carve(0, y, 20, 2.4);
+    expect(brick.wallCell(edge.x, edge.y, edge.z)).toBe(0);
+
+    const stone = make(2);
+    stone.carve(0, y, 20, 2.4);
+    expect(stone.wallCell(0, y, 20)).toBe(0); // the middle breaks
+    expect(stone.wallCell(edge.x, edge.y, edge.z)).not.toBe(0); // the edge cracks
+    stone.carve(0, y, 20, 2.4);
+    expect(stone.wallCell(edge.x, edge.y, edge.z)).toBe(0);
+  });
+
+  it("a reinforced wall survives one shell but not a rocket in the middle", () => {
+    const t = make(3);
+    t.carve(0, y, 20, 2.4);
+    expect(t.wallCell(0, y, 20)).not.toBe(0);
+    const t2 = make(3);
+    t2.carve(0, y, 20, 3.3, 2);
+    expect(t2.wallCell(0, y, 20)).toBe(0);
   });
 });
