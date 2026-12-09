@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Sim, NO_INPUT, HERO_MOD } from "../src/core/sim";
 import { ATTACKS, HERO, ENEMIES, TALENTS, WEAPONS } from "../src/core/data";
+import { BONE, HERO_ARM_SCALE, POSE, joints } from "../src/core/pose";
 import { Rng } from "../src/core/rng";
 import { GEAR, addGear, freshGear, gearTotals, itemStats, mergeGear, rarityWeights, rollGear, sanitizeGear, scrapValue, upgradeCost } from "../src/core/gear";
 import { platform, freshSave, sanitize } from "../src/game/platform";
@@ -273,5 +274,36 @@ describe("1.4: gear", () => {
     expect(v).toBeGreaterThan(0);
     expect(platform.save.gear.hands).toBe(0); // the worn piece came off
     expect(platform.coins()).toBe(v);
+  });
+});
+
+describe("1.5: hero reach and jump height", () => {
+  it("lengthens both arm segments and lets a jab hit beyond its former reach", () => {
+    const j = joints(POSE.idle, 0, 0, 1, HERO_ARM_SCALE);
+    const distance = (a: typeof j.handF, b: typeof j.handF) => Math.hypot(a.x - b.x, a.y - b.y);
+    expect(distance(j.shoulder, j.elbowF)).toBeCloseTo(BONE.upperArm * 1.25);
+    expect(distance(j.elbowF, j.handF)).toBeCloseTo(BONE.foreArm * 1.25);
+    expect(distance(j.shoulder, j.elbowB)).toBeCloseTo(BONE.upperArm * 1.25);
+    expect(distance(j.elbowB, j.handB)).toBeCloseTo(BONE.foreArm * 1.25);
+
+    const sim = emptyStage();
+    sim.hero.facing = 1;
+    const enemy = (sim as any).makeFighter("brawler", sim.feet(sim.hero).x + 1.35, ENEMIES.brawler);
+    const startingHp = enemy.hp;
+    (sim as any).meleeHit(sim.hero, ATTACKS.fist[0], "fist");
+    expect(enemy.hp).toBeLessThan(startingHp);
+  });
+
+  it("rises more than two metres above the takeoff point and lands again", () => {
+    const sim = emptyStage();
+    const takeoff = sim.feet(sim.hero).y;
+    sim.step({ ...NO_INPUT, up: true });
+    let apex = takeoff;
+    for (let i = 0; i < 90 && !sim.hero.grounded; i++) {
+      apex = Math.max(apex, sim.feet(sim.hero).y);
+      sim.step(NO_INPUT);
+    }
+    expect(apex - takeoff).toBeGreaterThan(2);
+    expect(sim.hero.grounded).toBe(true);
   });
 });

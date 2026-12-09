@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { ATTACK_DEFS, Blender, CLIPS, STRIDE, STRIKE_LIMB, airPhase, attackTime, locoPose, runWeight, sampleClip, sampleMove, type AnimFace } from "../../core/anim";
 import { HERO, ENEMIES, PROPS } from "../../core/data";
-import { copyPose, joints, type Pose } from "../../core/pose";
+import { copyPose, HERO_ARM_SCALE, joints, type Pose } from "../../core/pose";
 import { DT } from "../../core/sim";
 import { COL, enemyLook, holdFrame, penOf } from "../draw";
 import { Fx, limbTip, swooshTip } from "../fx";
@@ -353,7 +353,7 @@ export class AnimScene extends Phaser.Scene {
       for (let x = s.x + 6 - off + 24; x < s.x + s.w - 10; x += 24) g.fillRect(x, oy + 5, 10, 2);
       const look = this.look(r.face, r.demo.segs.some((q) => "move" in q && q.move > 4) ? 6 : 0, r.simT);
       const view = { ox, oy, k };
-      const J = joints(r.pose, 0, r.y, 1, look.scale);
+      const J = joints(r.pose, 0, r.y, 1, look.scale, look.mark === "hero" ? HERO_ARM_SCALE : 1);
       const boss = skin === "warlord";
       // effects the game draws: the swoosh behind the strike, ink where it lands, dust on landing
       if (r.strike) {

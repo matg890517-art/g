@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { ATTACK_POSE, POSE, idlePose, joints, relaxedPose, runPose, type Pose } from "../../core/pose";
+import { ATTACK_POSE, POSE, idlePose, HERO_ARM_SCALE, joints, relaxedPose, runPose, type Pose } from "../../core/pose";
 import { ENEMIES } from "../../core/data";
 import { COL, enemyLook, penOf } from "../draw";
 import { drawBow, drawStickman, heroLook, type Face, type Look } from "../stickman";
@@ -127,7 +127,7 @@ export class LookScene extends Phaser.Scene {
     for (const s of this.slots) {
       const look = s.cell.look(this.t);
       const ox = s.x + s.w / 2, oy = s.y + s.h - 23;
-      const J = joints(s.cell.pose(this.t), 0, 0, 1, look.scale);
+      const J = joints(s.cell.pose(this.t), 0, 0, 1, look.scale, look.mark === "hero" ? HERO_ARM_SCALE : 1);
       const kk = this.k / Math.max(1, look.scale * 0.95);
       drawStickman(pen, J, look, { ox, oy, k: kk });
       if (s.cell.bow !== undefined) drawBow(pen, { ox, oy, k: kk }, J.handF, 1, s.cell.bow, look.scale, look.line);

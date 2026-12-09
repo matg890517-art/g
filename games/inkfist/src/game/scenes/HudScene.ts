@@ -439,28 +439,25 @@ export class HudScene extends Phaser.Scene {
       g.fillStyle(COL.paper, 1); g.fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 18);
       g.lineStyle(4, COL.ink, 1); g.strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 18);
       const col = ABILITY_COLORS[a.id] ?? COL.ink;
-      const ix = portrait ? -cw / 2 + 50 * sc : 0, iy = portrait ? 0 : -ch / 2 + 62 * sc;
+      const ix = portrait ? -cw / 2 + 50 * sc : 0, iy = portrait ? -12 * sc : -ch / 2 + 56 * sc;
       card.add(g);
       if (art.icons) {
         card.add(this.add.image(ix, iy, `ab-${a.id}`).setDisplaySize(76 * sc, 76 * sc));
-        const kx = ix + 30 * sc, ky = iy + 28 * sc;
-        const kb = this.add.graphics();
-        kb.fillStyle(COL.paper, 1); kb.fillCircle(kx, ky, 13 * sc);
-        kb.lineStyle(2.5, COL.ink, 1); kb.strokeCircle(kx, ky, 13 * sc);
-        card.add(kb);
-        card.add(txt(this, kx, ky, String(i + 1), 17 * sc, "#1d1b22", "800").setOrigin(0.5));
       } else {
         g.fillStyle(col, 1); g.fillCircle(ix, iy, 32 * sc);
         g.lineStyle(4, COL.ink, 1); g.strokeCircle(ix, iy, 32 * sc);
-        card.add(txt(this, ix, iy, String(i + 1), 28 * sc, "#efe6d2", "800").setOrigin(0.5));
       }
       const have = sim.abilities[a.id] ?? 0;
       const tx = portrait ? -cw / 2 + 100 * sc : 0;
       const nm = txt(this, tx, portrait ? -22 * sc : iy + 56 * sc, a.name, 24 * sc, "#1d1b22", "800").setOrigin(portrait ? 0 : 0.5, 0.5);
       const ds = txt(this, tx, portrait ? 14 * sc : iy + 100 * sc, a.text, 17 * sc, "#4a4550", "600").setOrigin(portrait ? 0 : 0.5, portrait ? 0.5 : 0);
       ds.setWordWrapWidth(portrait ? cw - 120 * sc : cw - 30);
-      const lv = txt(this, portrait ? cw / 2 - 16 : 0, portrait ? -ch / 2 + 18 * sc : ch / 2 - 26 * sc, have ? `${"●".repeat(have)}${"○".repeat(a.max - have)}` : "new", 16 * sc, "#d6402f", "800").setOrigin(portrait ? 1 : 0.5, 0.5);
-      card.add([nm, ds, lv]);
+      const lv = txt(this, cw / 2 - 14 * sc, -ch / 2 + 16 * sc, have ? `${"●".repeat(have)}${"○".repeat(a.max - have)}` : "new", 16 * sc, "#d6402f", "800").setOrigin(1, 0.5);
+      const shortcutY = ch / 2 - 19 * sc;
+      g.fillStyle(COL.ink, 1);
+      g.fillRoundedRect(ix - 40 * sc, shortcutY - 13 * sc, 80 * sc, 26 * sc, 7 * sc);
+      const shortcut = txt(this, ix, shortcutY, `Press ${i + 1}`, 17 * sc, "#fffaf0", "800").setOrigin(0.5);
+      card.add([nm, ds, lv, shortcut]);
       card.setSize(cw, ch);
       card.setInteractive({ useHandCursor: true });
       card.on("pointerdown", (_p: any, _x: any, _y: any, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); this.pick(i); });

@@ -18,6 +18,8 @@ export const BONE = {
   shin: 0.46,
 };
 
+export const HERO_ARM_SCALE = 1.25;
+
 export type Limb = [number, number];
 export interface Pose {
   lean: number;
@@ -119,7 +121,7 @@ export function footOf(p: Pose, front: boolean): [number, number] {
 }
 
 /** World positions of every joint. (x, y) = point between the feet on the ground. */
-export function joints(p: Pose, x: number, y: number, facing: number, s: number): Joints {
+export function joints(p: Pose, x: number, y: number, facing: number, s: number, armScale = 1): Joints {
   const f = facing;
   const bend = p.bend ?? 0;
   const lo = p.lean - bend / 2, hi = p.lean + bend / 2;
@@ -132,10 +134,10 @@ export function joints(p: Pose, x: number, y: number, facing: number, s: number)
   const seg = (o: P, a: number, len: number): P => ({ x: o.x + Math.sin(a) * len * s * f, y: o.y - Math.cos(a) * len * s });
   const shoulder = { x: neck.x - Math.sin(hi) * BONE.shoulder * s * f, y: neck.y - Math.cos(hi) * BONE.shoulder * s };
   const sAF = p.sAF ?? 1, sAB = p.sAB ?? 1, sLF = p.sLF ?? 1, sLB = p.sLB ?? 1;
-  const elbowF = seg(shoulder, p.aF[0], BONE.upperArm * sAF);
-  const handF = seg(elbowF, p.aF[1], BONE.foreArm * sAF);
-  const elbowB = seg(shoulder, p.aB[0], BONE.upperArm * sAB);
-  const handB = seg(elbowB, p.aB[1], BONE.foreArm * sAB);
+  const elbowF = seg(shoulder, p.aF[0], BONE.upperArm * armScale * sAF);
+  const handF = seg(elbowF, p.aF[1], BONE.foreArm * armScale * sAF);
+  const elbowB = seg(shoulder, p.aB[0], BONE.upperArm * armScale * sAB);
+  const handB = seg(elbowB, p.aB[1], BONE.foreArm * armScale * sAB);
   const kneeF = seg(hip, p.lF[0], BONE.thigh * sLF);
   const footF = seg(kneeF, p.lF[1], BONE.shin * sLF);
   const kneeB = seg(hip, p.lB[0], BONE.thigh * sLB);

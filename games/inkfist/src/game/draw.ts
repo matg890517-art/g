@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import type { Fighter, Prop, Sim, Arrow, Pickup } from "../core/sim";
 import type { EnemyDef } from "../core/data";
-import { joints, type Joints, type P } from "../core/pose";
+import { HERO_ARM_SCALE, joints, type Joints, type P } from "../core/pose";
 import { art } from "./art";
 import { HERO_RED, INK, PAPER, drawBow, drawStickman, drawSword, ellipse, heroLook, luma, mixColor, rect, type Face, type Look, type Mark, type Pen } from "./stickman";
 
@@ -110,7 +110,7 @@ export function drawFighter(g: Phaser.GameObjects.Graphics, f: Fighter, sim: Sim
   }
   const s = f.scale;
   const fp = sim.feet(f);
-  const J = joints(f.pose, fp.x, fp.y, f.facing, s);
+  const J = joints(f.pose, fp.x, fp.y, f.facing, s, f.team === "hero" ? HERO_ARM_SCALE : 1);
   // shadow
   ellipse(pen, { x: X(fp.x), y: Y(sim.surfaceBelow(fp.x, fp.y + 0.1)) + 2 }, 0.45 * s * PX, 0.08 * PX, INK, 0.12);
   drawStickman(pen, J, look, WORLD);
@@ -467,7 +467,7 @@ export function holdFrame(J: ReturnType<typeof joints>, h: number) {
 /** Hand position and forearm angle for items drawn as images (sword, held prop). */
 export function swordGrip(f: Fighter, sim: Sim) {
   const fp = sim.feet(f);
-  const J = joints(f.pose, fp.x, fp.y, f.facing, f.scale);
+  const J = joints(f.pose, fp.x, fp.y, f.facing, f.scale, f.team === "hero" ? HERO_ARM_SCALE : 1);
   const angle = Math.atan2(J.handF.y - J.elbowF.y, J.handF.x - J.elbowF.x);
   const hold = f.held ? holdFrame(J, f.held.def.h) : null;
   return { hand: J.handF, angle, hold };

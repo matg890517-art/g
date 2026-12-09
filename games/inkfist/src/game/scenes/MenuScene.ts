@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { STAGES, TALENTS, talentCost, talentMax } from "../../core/data";
 import { GEAR, GEAR_SLOTS, gearDef, gearTotals, itemStats, rarityOf, scrapValue, upgradeCost, type GearItem } from "../../core/gear";
 import { drawGearIcon } from "../drawn";
-import { idlePose, joints, type Pose } from "../../core/pose";
+import { idlePose, HERO_ARM_SCALE, joints, type Pose } from "../../core/pose";
 import { COL, drawMenuHero } from "../draw";
 import { button, coinIcon, dimmer, isTouch, panel, txt, type Button } from "../ui";
 import { platform } from "../platform";
@@ -363,7 +363,7 @@ export class MenuScene extends Phaser.Scene {
     const g = this.hero;
     g.clear();
     const p: Pose = idlePose(this.t0);
-    const J = joints(p, 0, 0, 1, 1);
+    const J = joints(p, 0, 0, 1, 1, HERO_ARM_SCALE);
     const portrait = H > W;
     const ox = portrait ? W * 0.82 : W * 0.1, oy = H * (portrait ? 0.84 : 0.8);
     drawMenuHero(g, J, ox, oy, s, this.t0, "fight");

@@ -3,7 +3,7 @@
   "atk": 40,
   "runSpeed": 5.2,
   "airSpeed": 4.6,
-  "jumpSpeed": 9.6,
+  "jumpSpeed": 10.8,
   "invulnAfterHit": 0.35,
   "comboWindow": 0.32,
   "grabRange": 1.25,
