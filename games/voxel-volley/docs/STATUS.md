@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.22.0 — 8 Dec 2026 (owner, on a battle screenshot: "perfect shot button's height should be same as the other buttons", "wind should be simply icon and number, no back", "change camera's position and rotation … 20 or 15 angle")
+- Perfect Shot: `wbtn` square blue, same size as Rocket / Cluster; landscape over the left of FIRE as before, portrait in row 1 over Cluster.
+- Wind: `.wind-ind` arrow + number with the text outline, no pill (`pill_blue` sprite dropped).
+- Camera: `AIM_VIEW_DEG` 18 / `AIM_VIEW_DEG_PORTRAIT` 15 in `src/render/battleView.ts`; aim camera further right and looking across the road at that angle, shell-follow camera offset to the same side. Not checked in a browser.
+
 ## 0.21.0 — 8 Dec 2026 (owner: "change start title from svg to real image", "update the block's quality as rounds pass — reference the original game")
 - Logo: `art/branding/logo.png` (painted, from voxel-volley-production-assets) replaces the v3 SVG render; `tools/import-ui-png.mjs` crops it in; Home logo a bit narrower (42 / 72 units) for its taller shape.
 - Wall quality (`wallTierFor` in `src/core/missions.ts`, `Terrain.whp`): brick 1 hit (1–5), stone 2 (6–15), reinforced 3 with steel bands (16–25). `carve(…, power)`: shell / cluster 1, Rocket and crate / barrel 2, +1 in the crater's inner half. The reference only made its city walls take 2 hits; ours climbs with progress. Cracked cells darken.

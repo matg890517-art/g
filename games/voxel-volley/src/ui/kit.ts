@@ -48,7 +48,6 @@ const COLORS: BtnColor[] = ["blue", "green", "navy", "orange", "purple", "red", 
 export const PANELS: Record<string, [string, string, number]> = {
   "pill-wide": ["panels/pill_wide.png", "18 30 18 30", 50],
   "pill-short": ["panels/pill_short.png", "18 28 18 28", 48],
-  "pill-blue": ["panels/pill_blue.png", "18 28 18 28", 48],
   "coin-pill": ["panels/coin_counter.png", "20 30 20 30", 56],
   popup: ["panels/popup_cream.png", "46 46 46 46", 0],
   "up-panel": ["panels/upgrade_panel.png", "44 44 44 44", 0],

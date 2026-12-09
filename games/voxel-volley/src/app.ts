@@ -462,9 +462,10 @@ export class App {
     const pc = healthCard("player", "You");
     const ec = healthCard("enemy", b.enemy.name);
     const mid = el("div", "hud-mid");
-    // HUD design A: yellow-rim Mission pill, blue-rim Wind pill under it.
+    // HUD design A: yellow-rim Mission pill; under it the wind as just an arrow and a number (no
+    // pill, so it never hides the enemy).
     const label = el("div", "pill p-pill-wide mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
-    const wind = el("div", "pill p-pill-blue wind-pill", `<span class="txt"><span class="wl">Wind</span>${icon("wind")}<span class="wv">0</span></span>`);
+    const wind = el("div", "wind-ind", `${icon("wind")}<span class="wv">0</span>`);
     if (!b.mission.wind) wind.style.display = "none";
     mid.append(label, wind);
     const pause = iconBtn("pause", "yellow", () => this.showPause(), "pause");
@@ -494,7 +495,7 @@ export class App {
     const fuelMeter = fuel.querySelector(".fuelbar") as HTMLElement;
 
     const aim = el("div", "pill p-pill-wide angle-pill", `<span class="txt"><span class="av1">Angle 22°</span><span class="sep">·</span><span class="av2">Turn 0°</span></span>`);
-    const hint = btn(`${icon("hint_bulb")}<span class="hint-label">Perfect<br>Shot</span>`, "blue", "compact", () => this.useHint(), "hintbtn lockable");
+    const hint = btn(`${icon("hint_bulb")}<span class="hint-label">Perfect<br>Shot</span>`, "blue", "square", () => this.useHint(), "wbtn col hintbtn lockable");
     hint.insertAdjacentHTML("beforeend", badge("FREE", "hb tag"));
     const wb: Record<string, HTMLButtonElement> = {};
     for (const k of ["rocket", "cluster"] as ShellKind[]) {

@@ -37,6 +37,9 @@ import { blockTexture, Face, hash3, meshVoxels, noise2 } from "./voxelMesh";
 const DOTS = 160;
 /** Road slices along z (in cells) rebuilt separately after a blast. */
 const CHUNK = 16;
+/** How far the aim and shell cameras look across the road (degrees), so shots and blasts show from the side. */
+const AIM_VIEW_DEG = 18;
+const AIM_VIEW_DEG_PORTRAIT = 15;
 
 export interface ViewEvents {
   onDamage?: (side: string, amount: number, screen: { x: number; y: number } | null, direct: boolean) => void;
@@ -629,12 +632,15 @@ export class BattleView {
     const back = port ? 12.5 : 10.5;
     const up = port ? 8.5 : 6.2;
     const yaw = p.yaw * DEG * 0.5;
-    // Camera off to the tank's right (screen right = −x) and aimed past it, so the tank sits at the
-    // lower left with the enemy and the arc to its right, as in the HUD design.
-    const side = port ? -2.8 : -6;
+    // Camera off to the tank's right (screen right = −x), turned AIM_VIEW_DEG across the road so the
+    // shot's arc and its blast read from the side; the tank sits at the lower left, the enemy and
+    // the arc to its right, as in the HUD design.
+    const side = port ? -5 : -8;
+    const ahead = port ? 22 : 26;
+    const across = Math.tan((port ? AIM_VIEW_DEG_PORTRAIT : AIM_VIEW_DEG) * DEG) * (ahead + back) + side;
     this.v1.set(p.x + side - Math.sin(yaw) * back, p.y + up, p.z - Math.cos(yaw) * back);
     // Look down far enough that the tank sits above the bottom buttons.
-    this.v2.set(p.x + (port ? -1.6 : -3.8) + Math.sin(yaw) * 30, p.y + (port ? -7.6 : -3.2), p.z + (port ? 22 : 26));
+    this.v2.set(p.x + across + Math.sin(yaw) * 30, p.y + (port ? -7.6 : -3.2), p.z + ahead);
     this.rig.set(this.v1, this.v2, rate, 4);
   }
 
@@ -653,7 +659,10 @@ export class BattleView {
         break;
       case "flight":
         if (flying) {
-          this.v1.set(flying.p.x * 0.6, flying.p.y + (port ? 6 : 3.5), flying.p.z - (port ? 13 : 9));
+          // Behind the shell and off to the side at the aim view's angle, so the arc shows its curve.
+          const back = port ? 13 : 9;
+          const off = Math.tan((port ? AIM_VIEW_DEG_PORTRAIT : AIM_VIEW_DEG) * DEG) * (back + 6);
+          this.v1.set(flying.p.x * 0.6 - off, flying.p.y + (port ? 6 : 3.5), flying.p.z - back);
           this.v2.set(flying.p.x, flying.p.y - 1, flying.p.z + 6);
           this.rig.set(this.v1, this.v2, 5, 8);
         } else {
