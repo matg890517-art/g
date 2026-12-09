@@ -7,7 +7,8 @@ Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`.
 ## 0.7.0 — 9 Dec 2026 (owner's fixes: aim buttons on touch, camera too close)
 - **Aim buttons:** two round ▲ ▼ buttons in a column above the fire button raise and lower the cannon, the same as W / S (same speed and −10° to +45° limits). They show wherever the other on-screen controls show (touch, and mouse on desktop). Level 1: the touch hint says "The hill aims your cannon. The ▲ ▼ buttons raise and lower it!"; the W and S key caps now sit beside these buttons.
 - **Camera:** about 42 m of the level across in landscape (was 31) and 27 m in portrait (was 20); the height limit is 22 m (was 16), so tall screens zoom out too. Enemies still wake at 24 m, so they now come into view a little before they start fighting.
-- Not checked on a real phone or in a browser yet (owner playtests). 144 tests.
+- **Barrel above the turret** (owner's screenshot): the barrel was drawn behind the turret, so the turret's socket ring covered its base and the barrel looked stuck on beside it. Battle depths are now turret 14, barrel 15; the garage and map picture adds the barrel after the turret. Checked in a desktop browser on level 2 (player and enemy tank), no console errors.
+- Aim buttons and camera not checked on a real phone yet (owner playtests). 144 tests.
 
 ## 0.6.2 — 8 Dec 2026 (owner's fix: barrel recoil)
 - When a tank fires, its barrel slides back along itself by 30% of its length in about 2 frames, then eases back into place (0.32 s in all). Every tank, player and enemy, including the Iron Warden's rail shot. Drawing only: the shell still leaves from the full-length muzzle, and the hull still gets its recoil push as before.
