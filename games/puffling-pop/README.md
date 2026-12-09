@@ -2,7 +2,7 @@
 
 A bubble shooter for DareHop. Baby puffins are trapped in bubbles on a windy sea cliff: aim, bounce off the walls and match 3 of a colour to free every puffling before the shots run out. 40 levels in two chapters: "Cliffside" (stone and ice bubbles) and "Lighthouse Bay" (fire and fish bubbles).
 
-Version 1.1.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.0 · landscape and portrait.
+Version 1.2.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.0 · landscape and portrait.
 
 - Coin packs to enter in the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md)
@@ -70,9 +70,9 @@ pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire,
 
 ## Upload steps
 
-1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.1.0-darehop.zip`.
+1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.2.0-darehop.zip`.
 2. Developer console → New game → fill the form above → **Save and upload a build**.
-3. Upload `puffling-pop-1.1.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.1.0 is the first upload: New game.)
+3. Upload `puffling-pop-1.2.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.2.0 is the first upload: New game.)
 4. Coins tab: enter the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the game save.
 5. Open the preview, play a level, then send it to review.
 

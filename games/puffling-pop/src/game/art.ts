@@ -71,8 +71,6 @@ export function makeTextures(scene: Phaser.Scene): void {
   // Puffling face (laid over a colour bubble).
   drawPuffling(g, C, C + 4, 1);
   tex("puff", S, S);
-  drawPuffling(g, C, C, 1, true);
-  tex("puffFly", S, S);
 
   // Aim dot, ghost ring, sparkle, shard.
   g.fillStyle(0xffffff, 1).fillCircle(16, 16, 12);
@@ -108,13 +106,6 @@ export function makeTextures(scene: Phaser.Scene): void {
   g.fillStyle(0x7a5536, 1).fillRect(20, 168, 200, 22);
   g.fillStyle(0x8c99a6, 1).fillEllipse(120, 186, 240, 34);
   tex("launcher", 240, 200);
-
-  drawMama(g, 0);
-  tex("mama", 200, 280);
-  drawMama(g, 1);
-  tex("mamaHappy", 200, 280);
-  drawMama(g, 2);
-  tex("mamaSad", 200, 280);
 
   // Fallbacks for the SVG art (tools/make-svg-art.ts): fire, fish, rainbow, long-aim icon.
   g.fillStyle(0x1c1022, 1).fillCircle(C, C, R);
@@ -166,36 +157,4 @@ function drawPuffling(g: Phaser.GameObjects.Graphics, cx: number, cy: number, s:
   g.fillStyle(0xffffff, 1).fillCircle(cx - 9 * s, cy - 5 * s, 2.2 * s).fillCircle(cx + 13 * s, cy - 5 * s, 2.2 * s);
   g.fillStyle(0x2f2a2a, 1).fillTriangle(cx - 6 * s, cy + 8 * s, cx + 6 * s, cy + 8 * s, cx, cy + 18 * s);
   if (flying) g.fillStyle(0xff8f6b, 0.7).fillCircle(cx - 22 * s, cy + 8 * s, 5 * s).fillCircle(cx + 22 * s, cy + 8 * s, 5 * s);
-}
-
-/** mood: 0 idle, 1 happy (wings up), 2 sad. */
-function drawMama(g: Phaser.GameObjects.Graphics, mood: number): void {
-  const cx = 100;
-  // Feet.
-  g.fillStyle(0xf08a24, 1).fillEllipse(cx - 24, 268, 40, 14).fillEllipse(cx + 24, 268, 40, 14);
-  // Wings.
-  g.fillStyle(0x15171c, 1);
-  if (mood === 1) {
-    g.fillTriangle(cx - 52, 170, cx - 96, 70, cx - 40, 130);
-    g.fillTriangle(cx + 52, 170, cx + 96, 70, cx + 40, 130);
-  } else if (mood === 2) {
-    g.fillEllipse(cx - 56, 210, 26, 80).fillEllipse(cx + 56, 210, 26, 80);
-  } else {
-    g.fillEllipse(cx - 58, 190, 28, 90).fillEllipse(cx + 58, 190, 28, 90);
-  }
-  // Body and belly.
-  g.fillStyle(0x15171c, 1).fillEllipse(cx, 190, 120, 160);
-  g.fillStyle(0xffffff, 1).fillEllipse(cx, 205, 84, 120);
-  // Head.
-  g.fillStyle(0x15171c, 1).fillCircle(cx, 82, 52);
-  g.fillStyle(0xf1f1f1, 1).fillEllipse(cx - 18, 88, 46, 56).fillEllipse(cx + 18, 88, 46, 56);
-  // Beak: striped.
-  g.fillStyle(0xe8453c, 1).fillTriangle(cx - 2, 80, cx + 54, 104, cx - 2, 124);
-  g.fillStyle(0xf5c330, 1).fillTriangle(cx - 2, 86, cx + 22, 96, cx - 2, 118);
-  g.fillStyle(0x5c6778, 1).fillRect(cx - 6, 82, 8, 40);
-  // Eyes.
-  const eyeY = mood === 2 ? 78 : 74;
-  g.fillStyle(0x1d1d24, 1).fillCircle(cx - 22, eyeY, 7).fillCircle(cx + 14, eyeY, 7);
-  g.fillStyle(0xffffff, 1).fillCircle(cx - 20, eyeY - 2, 2.5).fillCircle(cx + 16, eyeY - 2, 2.5);
-  if (mood === 2) g.fillStyle(0x7fc7ff, 1).fillEllipse(cx - 28, eyeY + 14, 8, 12);
 }

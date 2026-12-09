@@ -10,6 +10,7 @@ import { switches } from "../platform/switches";
 import { platform } from "../platform/platform";
 import { openCoinsPopup, popupUnit } from "./popup";
 import { ART, ART_SVG, ART_SVG_SIZE } from "./art-files";
+import { RIG_FILES, Mama, Puff, Trapped } from "./characters";
 
 /** Restarts a menu scene when the window size changes (menus keep no state worth saving). */
 function restartOnResize(scene: Phaser.Scene): void {
@@ -24,6 +25,7 @@ export class BootScene extends Phaser.Scene {
     // ChatGPT art (when it arrives) is listed in ART and loaded under the code-art texture keys.
     for (const [key, file] of Object.entries(ART)) this.load.image(key, file);
     for (const [key, file] of Object.entries(ART_SVG)) this.load.svg(key, file, { width: ART_SVG_SIZE, height: ART_SVG_SIZE });
+    for (const [key, file] of Object.entries(RIG_FILES)) this.load.image(key, file);
   }
   create(): void {
     makeTextures(this);
@@ -110,25 +112,29 @@ export class HomeScene extends Phaser.Scene {
       img.setScale((d * u) / img.height);
       this.tweens.add({ targets: img, y: img.y - u * 0.3, duration: 1200 + delay, yoyo: true, repeat: -1, ease: "Sine.InOut" });
     };
+    const trapped = (fx: number, fy: number, d: number, delay: number) => {
+      const t = new Trapped(this, w * fx, h * fy, d * u);
+      this.tweens.add({ targets: t, y: t.y - u * 0.3, duration: 1200 + delay, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    };
     if (portrait) {
       float("b2", 0.22, 0.31, 1.0, 0); float("b4", 0.32, 0.36, 0.8, 200); float("b0", 0.85, 0.3, 1.0, 300);
       float("b3", 0.57, 0.43, 0.9, 100); float("b1", 0.8, 0.45, 0.7, 400);
-      float("trapped", 0.45, 0.39, 1.8, 250); float("trapped", 0.72, 0.38, 2.4, 50);
+      trapped(0.45, 0.39, 1.8, 250); trapped(0.72, 0.38, 2.4, 50);
     } else {
       float("b2", 0.3, 0.26, 0.9, 0); float("b4", 0.37, 0.33, 0.7, 200); float("b0", 0.7, 0.24, 0.9, 300);
       float("b3", 0.53, 0.42, 0.8, 100); float("b1", 0.7, 0.44, 0.7, 400);
-      float("trapped", 0.45, 0.38, 1.6, 250); float("trapped", 0.62, 0.36, 2.0, 50);
+      trapped(0.45, 0.38, 1.6, 250); trapped(0.62, 0.36, 2.0, 50);
     }
 
     // Mama and the shell on the rock.
     const groundY = portrait ? h * 0.76 : h * 0.77;
-    const mama = this.add.image(w / 2 - (portrait ? w * 0.2 : h * 0.17), groundY, "mamaHappy").setOrigin(0.5, 1);
-    mama.setScale((portrait ? u * 5.4 : h * 0.36) / mama.height);
+    const mama = new Mama(this, w / 2 - (portrait ? w * 0.2 : h * 0.17), groundY, portrait ? u * 5.4 : h * 0.36).setMood("happy");
+    // Now and then she hops and flaps.
+    this.time.addEvent({ delay: 3200, loop: true, callback: () => mama.cheer() });
     const shell = this.add.image(w / 2 + (portrait ? w * 0.12 : h * 0.12), groundY - u * 0.2, "launcher").setOrigin(0.5, 1);
     shell.setScale((portrait ? u * 3.4 : h * 0.22) / shell.height);
     const ball = this.add.image(shell.x, shell.y - shell.displayHeight * 0.4, "b0");
     ball.setScale((shell.displayHeight * 0.36) / ball.height);
-    this.tweens.add({ targets: mama, angle: { from: -2, to: 2 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.InOut" });
 
     new Button(this, w / 2, portrait ? h * 0.875 : h * 0.88, Math.min(w * 0.68, u * 7.5), u * 1.75, "Play", () => {
       const first = !store.done(1);
@@ -265,10 +271,11 @@ export class LevelsScene extends Phaser.Scene {
     });
 
     // Mama and a puffling cheer from the corner.
-    const mama = this.add.image(portrait ? w * 0.13 : w * 0.13, h - u * 0.2, "mamaHappy").setOrigin(0.5, 1);
-    mama.setScale((u * (portrait ? 3.0 : 4.2)) / mama.height);
-    const chick = this.add.image(mama.x + u * (portrait ? 1.6 : 2.2), h - u * 0.3, "puffling").setOrigin(0.5, 1);
-    chick.setScale((u * (portrait ? 1.4 : 2.0)) / chick.height);
+    const mama = new Mama(this, w * 0.13, h - u * 0.2, u * (portrait ? 3.0 : 4.2)).setMood("happy");
+    const ch = u * (portrait ? 1.4 : 2.0);
+    const chick = new Puff(this, mama.x + u * (portrait ? 1.6 : 2.2), h - u * 0.3 - ch / 2, ch).setMood("happy");
+    chick.flap(false);
     this.tweens.add({ targets: chick, y: chick.y - u * 0.25, duration: 500, yoyo: true, repeat: -1, ease: "Quad.Out" });
+    this.time.addEvent({ delay: 2600, loop: true, callback: () => mama.cheer() });
   }
 }

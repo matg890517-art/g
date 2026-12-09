@@ -16,6 +16,7 @@ import { BUBBLE_TEX, FONT, UI } from "./art";
 import { drawBackdrop } from "./backdrop";
 import { Button, text, fitText } from "./ui";
 import { openPopup, openCoinsPopup, popupUnit, Popup } from "./popup";
+import { Mama, Puff, Trapped } from "./characters";
 
 /** Local pixels per field unit inside the field container. */
 const UNIT = 32;
@@ -39,7 +40,7 @@ export class PlayScene extends Phaser.Scene {
   private launcher!: Phaser.GameObjects.Image;
   private currentS!: Phaser.GameObjects.Image;
   private nextS!: Phaser.GameObjects.Image;
-  private mama!: Phaser.GameObjects.Image;
+  private mama!: Mama;
   private hud!: Phaser.GameObjects.Container;
   private hudBg!: Phaser.GameObjects.Graphics;
   private levelT!: Phaser.GameObjects.Text;
@@ -107,8 +108,7 @@ export class PlayScene extends Phaser.Scene {
     this.ghost = this.add.image(0, 0, "ghost").setScale(BUBBLE_SCALE).setVisible(false).setAlpha(0.8);
     this.launcher = this.add.image(0, 0, "launcher").setOrigin(0.5, 0.55);
     this.fitUnits(this.launcher, 5.0);
-    this.mama = this.add.image(0, 0, "mama").setOrigin(0.5, 1);
-    this.setMama("mama");
+    this.mama = new Mama(this, 0, 0, 6.3 * UNIT);
     this.currentS = this.add.image(0, 0, "b0").setScale(BUBBLE_SCALE);
     this.nextS = this.add.image(0, 0, "b0").setScale(NEXT_SCALE);
     this.swapIcon = this.add.image(0, 0, "icSwap");
@@ -252,14 +252,13 @@ export class PlayScene extends Phaser.Scene {
     o.setScale((units * UNIT) / o.height);
   }
 
-  private setMama(key: "mama" | "mamaHappy" | "mamaSad"): void {
-    this.mama.setTexture(key);
-    this.fitUnits(this.mama, key === "mamaHappy" ? 5.6 : 6.3);
+  private setMama(mood: "idle" | "happy" | "sad"): void {
+    this.mama.setMood(mood);
   }
 
   private placeLauncher(animate: boolean): void {
     const lp = launchPoint(this.run.board);
-    const set = (o: Phaser.GameObjects.Image, x: number, y: number) =>
+    const set = (o: Phaser.GameObjects.Image | Mama, x: number, y: number) =>
       animate ? this.tweens.add({ targets: o, x, y, duration: 350 }) : o.setPosition(x, y);
     // The bubble sits in the shell's gold ring.
     set(this.launcher, lp.x * UNIT, (lp.y + 0.55) * UNIT);
@@ -476,7 +475,7 @@ export class PlayScene extends Phaser.Scene {
       const img = this.add.image(0, 0, "fish").setScale(BUBBLE_SCALE);
       s.add(img);
       this.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 700 + ((r * 7 + c * 11) % 5) * 80, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-    } else if (cell.creature) s.add(this.add.image(0, 0, "trapped").setScale(BUBBLE_SCALE).setName("puff"));
+    } else if (cell.creature) s.add(new Trapped(this, 0, 0, 2 * UNIT * 1.05).setName("puff"));
     else {
       // An iced bubble hides its colour until the ice cracks.
       s.add(this.add.image(0, 0, `b${cell.color}`).setScale(BUBBLE_SCALE).setName("col").setVisible(!cell.ice));
@@ -484,10 +483,6 @@ export class PlayScene extends Phaser.Scene {
     }
     this.field.addAt(s, 1);
     this.sprites.set(this.key(r, c), s);
-    if (cell.k === "c" && cell.creature) {
-      const puff = s.getByName("puff") as Phaser.GameObjects.Image;
-      this.tweens.add({ targets: puff, angle: { from: -5, to: 5 }, duration: 800 + ((r * 7 + c * 13) % 5) * 90, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-    }
     return s;
   }
 
@@ -560,6 +555,7 @@ export class PlayScene extends Phaser.Scene {
 
   private setAim(f: Point): void {
     this.aimAngle = angleTo(this.run.board, f);
+    this.mama.look(this.aimAngle);
     this.drawAim(this.run.aim(this.aimAngle), false);
   }
 
@@ -606,7 +602,7 @@ export class PlayScene extends Phaser.Scene {
     this.field.add(ball);
     this.currentS.setVisible(false);
     this.updateQueue();
-    this.tweens.add({ targets: this.mama, scaleY: this.mama.scaleY * 0.92, duration: 90, yoyo: true });
+    this.mama.shoot();
 
     const pts = out.path.points;
     const end = { x: cellX(out.path.cell.r, out.path.cell.c), y: cellY(out.path.cell.r) };
@@ -634,6 +630,11 @@ export class PlayScene extends Phaser.Scene {
     this.currentS.setVisible(true).setScale(0);
     this.tweens.add({ targets: this.currentS, scale: BUBBLE_SCALE, duration: 140 });
     const res = out.result;
+    // Trapped pufflings right next to the landing get a fright.
+    for (const [, s] of this.sprites) {
+      const t = s.getByName("puff") as Trapped | null;
+      if (t && Math.hypot(s.x - placed.x, s.y - placed.y) < UNIT * 2.3) t.fright();
+    }
     if (!res.popped.length) {
       sfx.play("stick");
       placed.setScale(1.12);
@@ -713,9 +714,9 @@ export class PlayScene extends Phaser.Scene {
       this.placeLauncher(true);
       this.drawFieldBg();
       this.refreshHud();
-      if (out.result.freed.length) {
-        this.setMama("mamaHappy");
-        this.time.delayedCall(600, () => { if (this.run.state === "play") this.setMama("mama"); });
+      if (out.result.freed.length && out.state === "play") {
+        this.mama.cheer();
+        this.time.delayedCall(900, () => { if (this.run.state === "play") this.setMama("idle"); });
       }
       this.busy = false;
       if (out.state === "won") this.onWin(out.bonus);
@@ -794,13 +795,35 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 650, onComplete: () => t.destroy() });
   }
 
+  /** The freed puffling pops out, flaps down to Mama in an arc and snuggles in. */
   private freePuff(x: number, y: number): void {
     sfx.play("free");
-    const p = this.add.image(x, y, "puffFly");
-    this.fitUnits(p, 2.3);
+    const h = 2.3 * UNIT;
+    const p = new Puff(this, x, y, h).setMood("happy");
     this.field.add(p);
-    this.tweens.add({ targets: p, y: y - 10 * UNIT, x: x + (x < (FIELD_W * UNIT) / 2 ? -3 : 3) * UNIT, duration: 1100, ease: "Sine.In", onComplete: () => p.destroy() });
-    this.tweens.add({ targets: p, angle: { from: -12, to: 12 }, duration: 150, yoyo: true, repeat: 3 });
+    p.flap(true);
+    const k = p.scale;
+    p.setScale(k * 0.5);
+    this.tweens.add({ targets: p, scale: k, duration: 220, ease: "Back.Out" });
+    const home = this.mama.homePoint;
+    const tx = home.x + Phaser.Math.Between(-12, 12), ty = home.y + Phaser.Math.Between(-10, 10);
+    const lift = 3 * UNIT;
+    const dur = 650 + Math.min(500, Math.hypot(tx - x, ty - y) * 1.2);
+    const fly = { t: 0 };
+    this.tweens.add({
+      targets: fly, t: 1, duration: dur, delay: 200, ease: "Sine.InOut",
+      onUpdate: () => {
+        const t = fly.t;
+        // Up a little first, then down to Mama.
+        p.setPosition(x + (tx - x) * t, y + (ty - y) * t - Math.sin(t * Math.PI) * lift);
+        p.setAngle((tx < x ? -1 : 1) * 10 * Math.sin(t * Math.PI));
+      },
+      onComplete: () => {
+        if (!this.mama.active) { p.destroy(); return; }
+        this.mama.hug();
+        this.tweens.add({ targets: p, scale: k * 0.4, alpha: 0, duration: 260, delay: 120, ease: "Quad.In", onComplete: () => p.destroy() });
+      },
+    });
   }
 
   // ---------------------------------------------------------------- rounds, win, lose
@@ -821,7 +844,7 @@ export class PlayScene extends Phaser.Scene {
   private onWin(bonus: number): void {
     this.ended = true;
     this.endRound();
-    this.setMama("mamaHappy");
+    this.mama.dance();
     sfx.play("win");
     const stars = this.run.stars();
     if (this.testDef) {
@@ -838,7 +861,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onLose(): void {
-    this.setMama("mamaSad");
+    this.setMama("sad");
     sfx.play("lose");
     if (this.testDef) { this.time.delayedCall(500, () => this.openTestEnd()); return; }
     platform.gameplayStop();
@@ -866,7 +889,7 @@ export class PlayScene extends Phaser.Scene {
       const more = new Button(this, 0, -u * 0.5, u * 5, u * 1.0, `+${HELP.reviveShots} shots`, () => {
         this.run.revive();
         this.closePopup();
-        this.setMama("mama");
+        this.setMama("idle");
         this.refreshHud();
       }, { color: UI.orange, icon: "plus", textSize: u * 0.42 });
       p.body.add(more);
@@ -905,7 +928,7 @@ export class PlayScene extends Phaser.Scene {
     const fails = (store.p.fails[this.levelId] ?? 0) + 1; // this try counts once the player leaves it
     const p = (this.popup = openPopup(this, "Out of shots!", 8.4, 10.4));
     const left = this.run.creaturesLeft;
-    p.body.add(this.add.image(0, -p.ph / 2 + u * 2.1, "mamaSad").setDisplaySize(u * 1.8, u * 2.5));
+    p.body.add(new Mama(this, 0, -p.ph / 2 + u * 3.35, u * 2.5).setMood("sad"));
     p.body.add(text(this, 0, -p.ph / 2 + u * 4.0, `${left} puffling${left === 1 ? "" : "s"} still trapped`, u * 0.5, "#24324a", 700));
     const price = this.run.revivePrice;
     const free = price === 0;
@@ -916,7 +939,7 @@ export class PlayScene extends Phaser.Scene {
       this.run.revive();
       platform.event("revive", { level: this.levelId, price });
       this.closePopup();
-      this.setMama("mama");
+      this.setMama("idle");
       this.refreshHud();
       platform.gameplayStart();
       this.scheduleAuto();
@@ -998,7 +1021,7 @@ export class PlayScene extends Phaser.Scene {
     this.popupKind = "tip";
     const u = popupUnit(this);
     const p = (this.popup = openPopup(this, this.run.def.name ?? `Level ${this.levelId}`, 8.4, 7));
-    p.body.add(this.add.image(-p.pw / 2 + u * 1.6, -u * 0.6, "mama").setDisplaySize(u * 1.8, u * 2.5));
+    p.body.add(new Mama(this, -p.pw / 2 + u * 1.6, u * 0.65, u * 2.5));
     const t = text(this, u * 0.9, -u * 0.6, tip, u * 0.46, "#24324a", 600).setWordWrapWidth(p.pw - u * 4);
     p.body.add(t);
     const ok = new Button(this, 0, p.ph / 2 - u * 1.3, u * 4, u * 1.25, "OK", () => { this.closePopup(); this.scheduleAuto(); }, { color: UI.green });
