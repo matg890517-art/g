@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parseLevel } from "../src/core/parse";
-import { LEVELS } from "../src/core/levels";
+import { LEVELS, LEVEL_TEXTS } from "../src/core/levels";
 import { move, startState, starsFor, swap, type State } from "../src/core/rules";
 import { replay, solve } from "../src/core/solver";
 
@@ -119,6 +119,52 @@ describe("split pad (case 6)", () => {
 describe("stars (case 9)", () => {
   it("≤ best = 3, ≤ best + 30% = 2, else 1", () => {
     expect([10, 13, 14].map((m) => starsFor(10, m))).toEqual([3, 2, 1]);
+  });
+});
+
+
+describe("campaign", () => {
+  it("contains 80 sequential levels", () => {
+    expect(LEVELS).toHaveLength(80);
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 80 }, (_, i) => i + 1));
+  });
+});
+
+
+describe("new campaign mechanics", () => {
+  it("every placed mechanic in levels 25–80 changes the shortest route", () => {
+    const shortest = (src: (typeof LEVEL_TEXTS)[number]) => solve(parseLevel(src))?.length ?? null;
+    for (const src of LEVEL_TEXTS.filter((l) => l.id >= 25)) {
+      const base = src.best;
+      for (const key of Object.keys(src.sw ?? {})) {
+        const without = { ...src, map: src.map.map((row) => row.split(key).join("o")), sw: { ...(src.sw ?? {}) } };
+        delete without.sw[key];
+        expect(shortest(without), `level ${src.id}: switch ${key}`).not.toBe(base);
+      }
+      const bridges = [...new Set(src.map.join("").split("").filter((ch) => /[a-h]/.test(ch)))];
+      for (const bridge of bridges) {
+        const sw = Object.fromEntries(Object.entries(src.sw ?? {}).map(([key, value]) => {
+          const parts = value.split(/\s+/);
+          if (parts[2]) parts[2] = parts[2].split(bridge).join("");
+          return [key, parts.slice(0, 2).concat(parts[2] ? [parts[2]] : []).join(" ")];
+        }));
+        const without = {
+          ...src,
+          map: src.map.map((row) => row.split(bridge).join(".")),
+          sw,
+          open: (src.open ?? "").split(bridge).join(""),
+        };
+        expect(shortest(without), `level ${src.id}: bridge ${bridge}`).not.toBe(base);
+      }
+      if (src.map.join("").includes("~")) {
+        const without = { ...src, map: src.map.map((row) => row.split("~").join("o")) };
+        expect(shortest(without), `level ${src.id}: ice`).not.toBe(base);
+      }
+      if (src.map.join("").includes("*")) {
+        const without = { ...src, map: src.map.map((row) => row.replace(/[ *uv]/g, (ch) => ch === " " ? " " : ".")) };
+        expect(shortest(without), `level ${src.id}: split pad`).not.toBe(base);
+      }
+    }
   });
 });
 

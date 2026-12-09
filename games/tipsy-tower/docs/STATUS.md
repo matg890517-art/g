@@ -4,6 +4,12 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.1.0 — 9 Dec 2026 (80 levels, owner's art, fall fix; waiting for owner play)
+- 80 levels = 4 worlds of 20 (Sky Temple, Frozen Steps, Twin Gardens, Starlight Summit; `src/core/worlds.ts`). Levels 25–80 taken from the owner's `tipsy-tower-1.1.0-80-levels-source.zip` (only `levels.ts` + its tests; the rest of that zip matched 1.0.0).
+- Art from the owner's sheets in `art/` (UI kit, block sheet; 4 screen mock-ups as the layout reference). `tools/cut-sprites.mjs` cuts them into WebP sprites in `src/assets/`. Title (no 3D board), level select pages, HUD, d-pad, popups, Shop (Coin packages) and Settings follow the mock-ups.
+- Bug fix: falls no longer clip through tiles.
+- Checks: `pnpm test` 110, tsc clean. Not checked: how it looks on screen (no browser run), phones, sound.
+
 ## 1.0.0 — 8 Dec 2026 (v1.0: the requirements doc's full scope, waiting for owner play)
 - 24 levels: 16–24 found with `scripts/gen.ts` and picked by hand (24–40 moves). The search now throws out decoration: in 13–24 every switch, bridge, ice field and split pad changes the shortest route (checked by taking each away). 16 two keys, 17 close-only button, 18 split + button, 19 toggle, 20 ice + plate, 21 split, 22 plate + close-only + ice, 23 two toggles, 24 everything (40 moves).
 - `?edit` level editor (`src/editor/`, loaded only with `?edit`): paint on a 2D grid, switches/bridges, live 3D preview, Solve (fills `best`), Play with the HUD (no save, Coins or DareHop round), Export/Import of the `levels.ts` text, undo, draft in the browser. `__blox.editor()`.
