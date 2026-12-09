@@ -35,9 +35,7 @@ add("buttons/tab_yellow.png", "buttons/tab_yellow_selected.svg");
 add("buttons/tab_blue.png", "buttons/tab_blue_idle.svg");
 
 // Panels. pill_wide has the yellow rim (Mission, Angle); pill_short the light-blue rim (Fuel);
-// pill_blue is pill_short with the blue rim of the design's Wind pill.
 for (const p of ["pill_wide", "pill_short", "coin_counter", "popup_cream", "upgrade_panel", "upgrade_row", "victory_banner"]) add(`panels/${p}.png`, `panels/${p}.svg`);
-add("panels/pill_blue.png", "panels/pill_short.svg", { scale: SCALE }, [["#B8DCFF", "#3FB0FF"]]);
 // panel_navy: the upgrade panel with a navy face, the Hangar design's frame around the cream list.
 add("panels/panel_navy.png", "panels/upgrade_panel.svg", { scale: SCALE }, [["#FFFAEC", "#4A5F93"], ["#FFEBC9", "#34477A"], ["#FFE0AD", "#2B3B66"], ["#BFA27D", "#1D2236"], ["#FFFFFF", "#9FB4E6"]]);
 

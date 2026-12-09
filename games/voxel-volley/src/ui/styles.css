@@ -826,15 +826,21 @@ button {
   font-size: calc(var(--s) * 2.6);
   min-width: calc(var(--s) * 33.5);
 }
-.wind-pill {
-  --bh: calc(var(--s) * 4.3);
-  font-size: calc(var(--s) * 2.35);
-  min-width: calc(var(--s) * 17.2);
+.wind-ind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  font-size: calc(var(--s) * 2.6);
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: var(--txt-out);
+  pointer-events: none;
 }
-.wind-pill .ico {
-  height: 1.05em;
+.wind-ind .ico {
+  height: 1.1em;
   width: auto;
   transition: transform 0.3s;
+  filter: drop-shadow(0 0 calc(var(--s) * 0.25) rgba(0, 0, 0, 0.6));
 }
 .hud .pause {
   --bh: calc(var(--s) * 6.1);
@@ -912,22 +918,17 @@ button {
 .angle-pill .sep {
   opacity: 0.9;
 }
+/* Perfect Shot: a square button the same size as Rocket and Cluster (.wbtn), two-line label. */
 .hintbtn {
   grid-area: 1 / 6;
-  --bh: calc(var(--s) * 6.1);
-  width: calc(var(--s) * 12.4);
-  font-size: calc(var(--s) * 2.6);
-  padding: 0;
-  margin-bottom: calc(var(--s) * 0.3);
 }
-.hintbtn .ico {
-  height: 1.3em;
+.wbtn.hintbtn .ico {
+  height: calc(var(--s) * 3.3);
 }
 .hint-label {
-  font-size: 0.74em;
-  margin-right: 0.2em;
-  line-height: 0.95;
-  text-align: left;
+  font-size: 0.82em;
+  line-height: 0.92;
+  text-align: center;
 }
 /* FREE / price tag sits above the button so it never covers "Hint". */
 .hintbtn .hb.tag {
@@ -1024,10 +1025,8 @@ button {
     font-size: calc(var(--s) * 5.3);
     min-width: calc(var(--s) * 69);
   }
-  .wind-pill {
-    --bh: calc(var(--s) * 9.4);
-    font-size: calc(var(--s) * 4.9);
-    min-width: calc(var(--s) * 35.7);
+  .wind-ind {
+    font-size: calc(var(--s) * 5.4);
   }
   .hud-bottom {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1047,13 +1046,13 @@ button {
   .fuelbar {
     --bh: calc(var(--s) * 5.6);
   }
+  /* Perfect Shot over Cluster, the same size as Rocket and Cluster. */
   .hintbtn {
-    grid-area: 1 / 3 / 2 / 5;
-    justify-self: end;
-    --bh: calc(var(--s) * 11.8);
-    width: calc(var(--s) * 25.7);
-    font-size: calc(var(--s) * 5.4);
+    grid-area: 1 / 4;
     margin: 0;
+  }
+  .wbtn.hintbtn .ico {
+    height: calc(var(--s) * 6.4);
   }
   .hud .drive,
   .wbtn {
