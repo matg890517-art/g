@@ -11,7 +11,8 @@
     "release": "vitest run && pnpm run build && vite-node scripts/release.ts",
     "levels": "vite-node scripts/gen-levels.ts",
     "art": "vite-node tools/make-svg-art.ts",
-    "rig": "vite-node tools/prep-rig.ts"
+    "rig": "vite-node tools/prep-rig.ts",
+    "levels-art": "vite-node tools/prep-levels.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
