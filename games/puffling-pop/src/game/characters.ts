@@ -85,10 +85,11 @@ export class Mama extends Character {
     this.headY = neck.y;
     this.head = scene.add.container(neck.x, neck.y);
     this.head.add(part(scene, hp, 0.5, 0.5, neck));
-    for (const k of ["mEyeSad", "mEyeHappy", "mEyeClosed", "mBeakOpen", "mBeakSad"]) {
-      this.face[k] = part(scene, P(k), 0.5, 0.5, neck).setVisible(false);
+    const addFace = (k: string, visible = false) => {
+      this.face[k] = part(scene, P(k), 0.5, 0.5, neck).setVisible(visible);
       this.head.add(this.face[k]);
-    }
+    };
+    for (const k of ["mEyeSad", "mEyeHappy", "mEyeClosed"]) addFace(k);
     // The far eye (behind the beak) blinks with a lid drawn here.
     const fe = MAMA_FAR_EYE;
     const fx = hp.x + fe.x - neck.x, fy = hp.y + fe.y - neck.y;
@@ -97,6 +98,10 @@ export class Mama extends Character {
     this.farLid.lineStyle(Math.max(2, fe.h * 0.1), 0x22161f, 1).beginPath();
     this.farLid.arc(fx, fy - fe.h * 0.15, fe.w * 0.45, Phaser.Math.DegToRad(20), Phaser.Math.DegToRad(160), false).strokePath();
     this.head.add(this.farLid);
+    // Beaks go over the eye patches (a patch's skin would otherwise cover the beak's base).
+    addFace("mBeakSmile", true);
+    addFace("mBeakOpen");
+    addFace("mBeakSad");
     this.wingR = part(scene, P("mWingR"), 0.18, 0.12);
     this.rig.add([this.wingL, ...this.feet, this.torso, this.head, this.wingR]);
     this.setScale(heightPx / MAMA_H);
@@ -134,6 +139,7 @@ export class Mama extends Character {
     this.face.mBeakOpen.setVisible(m === "happy");
     this.face.mEyeSad.setVisible(m === "sad");
     this.face.mBeakSad.setVisible(m === "sad");
+    this.face.mBeakSmile.setVisible(m === "idle");
     this.face.mEyeClosed.setVisible(false);
     this.farLid.setVisible(m === "happy");
     this.turnHead();

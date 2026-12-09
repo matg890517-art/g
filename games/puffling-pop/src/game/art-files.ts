@@ -35,6 +35,15 @@ export const ART: Record<string, string> = {
   icClose: "art/icClose.png",
   icLock: "art/icLock.png",
   icNext: "art/icNext.png",
+  // Owner's level select art, cut by tools/prep-levels.ts.
+  bg: "art/bg.png",
+  lv0: "art/lv0.png",
+  lv1: "art/lv1.png",
+  lv2: "art/lv2.png",
+  lv3: "art/lv3.png",
+  lvLock: "art/lvLock.png",
+  lvCrown: "art/lvCrown.png",
+  map: "art/map.png",
 };
 
 /**

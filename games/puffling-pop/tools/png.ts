@@ -90,3 +90,36 @@ export function flipX(im: Img): Img {
   for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) for (let k = 0; k < 4; k++) d[(y * im.w + x) * 4 + k] = im.d[(y * im.w + im.w - 1 - x) * 4 + k];
   return { w: im.w, h: im.h, d };
 }
+
+export interface Box { x: number; y: number; w: number; h: number }
+
+/** Separate blobs (alpha > 40) on a sheet, in reading order (rows, then left to right). */
+export function blobs(im: Img): Box[] {
+  const S = 4, gw = Math.ceil(im.w / S), gh = Math.ceil(im.h / S);
+  const on = new Uint8Array(gw * gh), lab = new Int32Array(gw * gh).fill(-1);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (im.d[(y * S * im.w + x * S) * 4 + 3] > 40) on[y * gw + x] = 1;
+  const found: (Box & { n: number })[] = [];
+  for (let i = 0; i < on.length; i++) {
+    if (!on[i] || lab[i] >= 0) continue;
+    let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0, n = 0;
+    const st = [i]; lab[i] = 0;
+    while (st.length) {
+      const j = st.pop()!, x = j % gw, y = (j / gw) | 0;
+      n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const k of [j + 1, j - 1, j + gw, j - gw]) {
+        const kx = k % gw;
+        if (k >= 0 && k < on.length && Math.abs(kx - x) <= 1 && on[k] && lab[k] < 0) { lab[k] = 0; st.push(k); }
+      }
+    }
+    if (n > 60) found.push({ x: x0 * S - 8, y: y0 * S - 8, w: (x1 - x0 + 1) * S + 16, h: (y1 - y0 + 1) * S + 16, n });
+  }
+  const rowOf = (b: Box) => Math.round((b.y + b.h / 2) / (im.h / 4));
+  return found.sort((a, b) => rowOf(a) - rowOf(b) || a.x - b.x);
+}
+
+/** Trims a part to its visible pixels. */
+export function trim(im: Img): { img: Img; x: number; y: number } {
+  let x0 = im.w, y0 = im.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.d[(y * im.w + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { img: crop(im, x0, y0, x1 - x0 + 1, y1 - y0 + 1), x: x0, y: y0 };
+}

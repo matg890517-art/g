@@ -95,6 +95,11 @@ function flowerDot(g: Pen, x: number, y: number, r: number): void {
  * standalone background). `kind` changes the foreground a little.
  */
 export function drawBackdrop(scene: Phaser.Scene, w: number, h: number, kind: "home" | "levels" | "play" = "home"): Phaser.GameObjects.GameObject {
+  // The owner's painted background (art/levels/background.png), scaled to cover the screen.
+  if (!switches.flat && scene.textures.exists("bg")) {
+    const img = scene.add.image(w / 2, h / 2, "bg").setDepth(-10);
+    return img.setScale(Math.max(w / img.width, h / img.height));
+  }
   // Drawn once into a texture: a Graphics with hundreds of shapes would be re-drawn every frame.
   const key = `backdrop-${kind}-${w}x${h}-${switches.flat ? 1 : 0}`;
   if (!scene.textures.exists(key)) {
