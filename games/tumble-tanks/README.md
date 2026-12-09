@@ -18,7 +18,8 @@ v0.7.0 adds on-screen ▲ ▼ buttons above the fire button to raise and lower t
 - Drawn in code on top of the art: the ground is baked per level from the dirt texture + grass strip + pebbles; the tank track band; reload and cooldown rings; sparks. Buttons, panels and cards are stretched from the kit images with 9-slices (works in Canvas and WebGL).
 - Tank parts come in mixed scales in the kit; each part is sized from the tank's physics in `src/art/tankRig.ts` (`TANK_ART`).
 - Map pack (9 Dec 2026): the owner's textless map assets and images (world panoramas, logo, nodes, counters, stars, padlock, skull, buttons), new turrets for the 4 player tanks and a new muzzle flash. Sources in `art/sources/2026-12-09/`; `tools/prep_map_assets.py` writes them to `public/assets/` and `src/data/art-sizes-extra.json` (run it after `prep_assets.py`).
-- Made in code until ChatGPT draws them (prompt 4 in docs/CHATGPT_PROMPTS.md): the 8 newer ability badges and 2 booster badges (`tools/make-svg-art.mjs` → `public/assets/icons/*.svg`, contact sheet `art/contact-sheet.png`); Sapper and Skyhook hulls, barrels and wheels, and the Iron Warden (kit parts recoloured when the game loads, `art.ts` TANK_RECOLOURS / WARDEN_PARTS); the desert and snow worlds (kit world art recoloured, `art.ts` THEME_FNS).
+- All 16 ability badges and 4 booster badges: the owner's ChatGPT sheet, cut by `tools/prep_map_assets.py` (contact sheet `art/contact-sheet.png`; code-drawn fallback `tools/make-svg-art.mjs` → `art/svg/`, not shipped).
+- Made in code until ChatGPT draws them (prompt 4 in docs/CHATGPT_PROMPTS.md): Sapper and Skyhook hulls, barrels and wheels, and the Iron Warden (kit parts recoloured when the game loads, `art.ts` TANK_RECOLOURS / WARDEN_PARTS); the desert and snow worlds (kit world art recoloured, `art.ts` THEME_FNS).
 
 ## Run it
 
@@ -71,7 +72,7 @@ The same values are in `darehop.json` (used by `pnpm check`).
 ### Upload
 
 1. Developer console → **New game** → fill the form above → **Save and upload a build**.
-2. Upload `release/tumble-tanks-<version>-darehop.zip` (index.html at the zip root, about 5.3 MB unpacked, 168 files).
+2. Upload `release/tumble-tanks-<version>-darehop.zip` (index.html at the zip root, about 5.7 MB unpacked, 168 files).
 3. Wait for the 6 automatic checks (all pass locally: `pnpm check`), open the **preview**, play a level, send to review.
 4. Coins: ask ops for `economy.balance.read` + `economy.exchange`, then enter the packages from [COIN_PACKS.md](COIN_PACKS.md) in the **Coins** tab. Without the grants the game keeps coins in its own save and hides "Get Coins".
 

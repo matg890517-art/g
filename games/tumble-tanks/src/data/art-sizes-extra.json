@@ -3,6 +3,86 @@
   160,
   146
  ],
+ "icons/airstrike": [
+  128,
+  128
+ ],
+ "icons/big_shell": [
+  128,
+  128
+ ],
+ "icons/drill_shell": [
+  128,
+  128
+ ],
+ "icons/featherweight": [
+  128,
+  128
+ ],
+ "icons/force_shield": [
+  128,
+  128
+ ],
+ "icons/hard_hitter": [
+  128,
+  128
+ ],
+ "icons/hot_shell": [
+  128,
+  128
+ ],
+ "icons/mine_drop": [
+  128,
+  128
+ ],
+ "icons/needle_shell": [
+  128,
+  128
+ ],
+ "icons/patch_up": [
+  128,
+  128
+ ],
+ "icons/quick_load": [
+  128,
+  128
+ ],
+ "icons/rebound": [
+  128,
+  128
+ ],
+ "icons/repair_kit": [
+  128,
+  128
+ ],
+ "icons/scrap_repair": [
+  128,
+  128
+ ],
+ "icons/second_wind": [
+  128,
+  128
+ ],
+ "icons/seeker": [
+  128,
+  128
+ ],
+ "icons/skip_shell": [
+  128,
+  128
+ ],
+ "icons/thick_armor": [
+  128,
+  128
+ ],
+ "icons/turbo": [
+  128,
+  128
+ ],
+ "icons/twin_shot": [
+  128,
+  128
+ ],
  "map/coin_counter": [
   399,
   110

@@ -2,8 +2,144 @@
   "made": "tools/make-svg-art.mjs",
   "assets": [
     {
+      "name": "icons/twin_shot",
+      "file": "art/svg/twin_shot.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Twin Shot (multishot)"
+    },
+    {
+      "name": "icons/big_shell",
+      "file": "art/svg/big_shell.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Big Shell (bigshell)"
+    },
+    {
+      "name": "icons/hard_hitter",
+      "file": "art/svg/hard_hitter.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Hard Hitter (hardhitter)"
+    },
+    {
+      "name": "icons/quick_load",
+      "file": "art/svg/quick_load.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Quick Load (quickload)"
+    },
+    {
+      "name": "icons/thick_armor",
+      "file": "art/svg/thick_armor.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Thick Armor (thickarmor)"
+    },
+    {
+      "name": "icons/patch_up",
+      "file": "art/svg/patch_up.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Patch Up (patchup)"
+    },
+    {
+      "name": "icons/turbo",
+      "file": "art/svg/turbo.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Turbo (turbo)"
+    },
+    {
+      "name": "icons/featherweight",
+      "file": "art/svg/featherweight.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "card Featherweight (featherweight)"
+    },
+    {
       "name": "icons/needle_shell",
-      "file": "public/assets/icons/needle_shell.svg",
+      "file": "art/svg/needle_shell.svg",
       "size": [
         96,
         96
@@ -20,7 +156,7 @@
     },
     {
       "name": "icons/drill_shell",
-      "file": "public/assets/icons/drill_shell.svg",
+      "file": "art/svg/drill_shell.svg",
       "size": [
         96,
         96
@@ -37,7 +173,7 @@
     },
     {
       "name": "icons/rebound",
-      "file": "public/assets/icons/rebound.svg",
+      "file": "art/svg/rebound.svg",
       "size": [
         96,
         96
@@ -54,7 +190,7 @@
     },
     {
       "name": "icons/skip_shell",
-      "file": "public/assets/icons/skip_shell.svg",
+      "file": "art/svg/skip_shell.svg",
       "size": [
         96,
         96
@@ -71,7 +207,7 @@
     },
     {
       "name": "icons/seeker",
-      "file": "public/assets/icons/seeker.svg",
+      "file": "art/svg/seeker.svg",
       "size": [
         96,
         96
@@ -88,7 +224,7 @@
     },
     {
       "name": "icons/hot_shell",
-      "file": "public/assets/icons/hot_shell.svg",
+      "file": "art/svg/hot_shell.svg",
       "size": [
         96,
         96
@@ -105,7 +241,7 @@
     },
     {
       "name": "icons/scrap_repair",
-      "file": "public/assets/icons/scrap_repair.svg",
+      "file": "art/svg/scrap_repair.svg",
       "size": [
         96,
         96
@@ -122,7 +258,7 @@
     },
     {
       "name": "icons/second_wind",
-      "file": "public/assets/icons/second_wind.svg",
+      "file": "art/svg/second_wind.svg",
       "size": [
         96,
         96
@@ -138,8 +274,8 @@
       "use": "card Second Wind (secondwind)"
     },
     {
-      "name": "icons/mine_drop",
-      "file": "public/assets/icons/mine_drop.svg",
+      "name": "icons/repair_kit",
+      "file": "art/svg/repair_kit.svg",
       "size": [
         96,
         96
@@ -152,11 +288,45 @@
         0.5,
         0.5
       ],
-      "use": "booster Mine (Sapper tank)"
+      "use": "booster Repair Kit (Rookie)"
+    },
+    {
+      "name": "icons/force_shield",
+      "file": "art/svg/force_shield.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "booster Force Shield (Bastion)"
+    },
+    {
+      "name": "icons/mine_drop",
+      "file": "art/svg/mine_drop.svg",
+      "size": [
+        96,
+        96
+      ],
+      "loadedAt": [
+        128,
+        128
+      ],
+      "origin": [
+        0.5,
+        0.5
+      ],
+      "use": "booster Mine Toss (Sapper)"
     },
     {
       "name": "icons/airstrike",
-      "file": "public/assets/icons/airstrike.svg",
+      "file": "art/svg/airstrike.svg",
       "size": [
         96,
         96
@@ -169,7 +339,7 @@
         0.5,
         0.5
       ],
-      "use": "booster Airstrike (Skyhook tank)"
+      "use": "booster Airstrike (Skyhook)"
     }
   ]
 }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs>
+<radialGradient id="g" cx="0.34" cy="0.28" r="0.78"><stop offset="0" stop-color="#c4adff"/><stop offset="0.55" stop-color="#7a56dc"/><stop offset="1" stop-color="#7a56dc"/></radialGradient>
+<clipPath id="c"><circle cx="48" cy="48" r="39"/></clipPath>
+</defs>
+<circle cx="48" cy="48" r="46" fill="#0b1a33"/>
+<circle cx="48" cy="48" r="39" fill="url(#g)"/>
+<g clip-path="url(#c)"><ellipse cx="48" cy="96" rx="52" ry="26" fill="#5234a8" opacity="0.55"/></g>
+<ellipse cx="30" cy="25" rx="9" ry="6.5" fill="#ffffff" opacity="0.75" transform="rotate(-30 30 25)"/>
+<g transform="rotate(35 48 48)"><path d="M48 14 C62 26 66 46 60 66 C56 76 52 80 48 82 C44 80 40 76 36 66 C30 46 34 26 48 14 Z" fill="#0b1a33" stroke="#0b1a33" stroke-width="8" stroke-linejoin="round"/><path d="M48 26 V88" fill="none" stroke="#0b1a33" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 46 L58 38 M48 60 L60 52 M48 46 L38 38 M48 60 L36 52" fill="none" stroke="#0b1a33" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 14 C62 26 66 46 60 66 C56 76 52 80 48 82 C44 80 40 76 36 66 C30 46 34 26 48 14 Z" fill="#ffffff"/><path d="M48 26 V88" fill="none" stroke="#5234a8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 46 L58 38 M48 60 L60 52 M48 46 L38 38 M48 60 L36 52" fill="none" stroke="#5234a8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
