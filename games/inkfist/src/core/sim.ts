@@ -5,7 +5,7 @@
 import * as pl from "planck";
 import { Rng } from "./rng";
 import { ABILITIES, ATTACKS, ENEMIES, HERO, PROPS, STAGES, TALENTS, WEAPONS, type AbilityDef, type AttackDef, type EnemyDef, type PropDef, type StageDef, type TalentLevels, type WeaponType } from "./data";
-import { ATTACK_POSE, POSE, copyPose, joints, unstretched, type Pose } from "./pose";
+import { ATTACK_POSE, POSE, copyPose, HERO_ARM_SCALE, joints, unstretched, type Pose } from "./pose";
 import { Blender, CLIPS, STRIDE, airPhase, attackTime, locoPose, runWeight, sampleClip, sampleMove, type AnimFace } from "./anim";
 
 export const DT = 1 / 60;
@@ -842,7 +842,9 @@ export class Sim {
   private meleeHit(f: Fighter, def: AttackDef, kind: string) {
     const fp = this.feet(f);
     const s = f.scale;
-    const x0 = fp.x + f.facing * 0.05, x1 = fp.x + f.facing * (def.reach ?? 1) * s;
+    const isHeroPunch = f.team === "hero" && (def === ATTACKS.air || ATTACKS.fist.includes(def));
+    const reach = (def.reach ?? 1) * (isHeroPunch ? HERO_ARM_SCALE : 1);
+    const x0 = fp.x + f.facing * 0.05, x1 = fp.x + f.facing * reach * s;
     const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
     const h = def.height ?? [0.5, 1.8];
     const minY = fp.y + h[0] * s, maxY = fp.y + h[1] * s;
@@ -1076,7 +1078,7 @@ export class Sim {
   private buildRagdoll(f: Fighter, vx: number, vy: number): Ragdoll {
     const fp = this.feet(f);
     const s = f.scale;
-    const J = joints(unstretched(f.pose), fp.x, fp.y, f.facing, s);
+    const J = joints(unstretched(f.pose), fp.x, fp.y, f.facing, s, f.team === "hero" ? HERO_ARM_SCALE : 1);
     const group = -(++this.ragGroup % 30000) - 1;
     const parts: RagPart[] = [];
     const filt = { filterCategoryBits: CAT_RAG, filterMaskBits: CAT_GROUND | CAT_PROP | CAT_WALL, filterGroupIndex: group };

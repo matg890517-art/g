@@ -7,7 +7,7 @@
  */
 import { disc, tube, type Pen, type View } from "./stickman";
 import { attackTime, CLIPS, STRIKE_LIMB } from "../core/anim";
-import { joints, type Joints, type P } from "../core/pose";
+import { HERO_ARM_SCALE, joints, type Joints, type P } from "../core/pose";
 import type { Fighter } from "../core/sim";
 
 type Kind = "drop" | "blot" | "dust" | "spark" | "stain";
@@ -165,5 +165,5 @@ export function swooshTip(id: string, ct: number, J: Joints, boss = false): P | 
 
 /** The fighter's joints right now (feet at fp). */
 export function fighterJoints(f: Fighter, fp: P): Joints {
-  return joints(f.pose, fp.x, fp.y, f.facing, f.scale);
+  return joints(f.pose, fp.x, fp.y, f.facing, f.scale, f.team === "hero" ? HERO_ARM_SCALE : 1);
 }
