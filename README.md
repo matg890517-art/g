@@ -17,7 +17,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Voxel Volley | `games/voxel-volley` | 0.20.0 |
 | Spin Rally | `games/spin-rally` | 0.10.0 |
 | Pip & Rumble | `games/pip-and-rumble` | 0.3.0 |
-| Tumble Tanks | `games/tumble-tanks` | 0.3.0 |
+| Tumble Tanks | `games/tumble-tanks` | 0.7.0 |
 | Inkfist | `games/inkfist` | 0.3.0 |
 | Zigzag Pilot | `games/zigzag-pilot` | 1.2.1 |
 | Mallow Meadow | `games/mallow-meadow` | 1.4.2 |

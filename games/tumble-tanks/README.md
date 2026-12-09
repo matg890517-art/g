@@ -1,4 +1,4 @@
-# Tumble Tanks (DareHop) — v0.6.2
+# Tumble Tanks (DareHop) — v0.7.0
 
 2D side-view tank brawler on bumpy hills: drive, let the slope aim your cannon, blast enemy tanks, pick 1 of 3 upgrades at every level-up, beat a boss every 5th level.
 Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 4 + TypeScript + Vite, physics with Planck.js.
@@ -9,7 +9,7 @@ Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 
 - Art prompts for ChatGPT: [docs/CHATGPT_PROMPTS.md](docs/CHATGPT_PROMPTS.md)
 - Status: [docs/STATUS.md](docs/STATUS.md) · versions: [CHANGELOG.md](CHANGELOG.md)
 
-v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
+v0.7.0 adds on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), and a wider camera (~42 m across in landscape, ~27 m in portrait). v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
 
 ## Art
 
@@ -41,7 +41,7 @@ pnpm sim           # balance table: every level × 3 seeds (add god=0 for real d
 | Title | `Tumble Tanks` |
 | Short description | `Drive over bumpy hills, aim with the slope and blast enemy tanks. Pick an upgrade every level-up!` (97 characters) |
 | Description | `Tumble Tanks is a physics tank brawler on rolling hills. Your cannon points where your tank points, so every bump and slope is your aim, and W and S fine-tune it. Drive, shoot, dodge the land mines, and watch tanks tip, flip and bounce. Every enemy you destroy fills your XP bar; each level-up lets you pick 1 of 3 upgrades for this level, from 16 such as Twin Shot, Big Shell, Seeker, Skip Shell, Hot Shell and Second Wind. Fight through 30 levels in 3 worlds (Green Ridge, Dust Flats and Frost Peaks) with a boss every 5th level: Old Tusk, the Magma King and the Iron Warden. Earn stars and coins to unlock 3 more tanks: the heavy Bastion with its Force Shield, the Sapper that tosses mines, and the fast Skyhook that calls an airstrike. Repair your tank once for free in every level.` |
-| Controls | `Keyboard: ← → or A D to drive, W S or ↑ ↓ to raise and lower the cannon, Space to fire, B for your booster, 1 2 3 to pick an upgrade, P or Esc to pause, M for sound. Touch or mouse: arrow buttons bottom-left to drive, big red button to fire, green button for the booster, tap a card to pick it.` |
+| Controls | `Keyboard: ← → or A D to drive, W S or ↑ ↓ to raise and lower the cannon, Space to fire, B for your booster, 1 2 3 to pick an upgrade, P or Esc to pause, M for sound. Touch or mouse: arrow buttons bottom-left to drive, big red button to fire, ▲ ▼ buttons above it to raise and lower the cannon, green button for the booster, tap a card to pick it.` |
 | Main category | Action |
 | Tags | `tanks, physics, shooting, hills, upgrades, boss, driving, 2d` |
 | More categories | Arcade, Casual |
@@ -51,7 +51,7 @@ pnpm sim           # balance table: every level × 3 seeds (add god=0 for real d
 | Field | Value |
 |---|---|
 | Orientation | Both |
-| Devices | Desktop, Mobile, Tablet *(tick only what was checked on real devices; v0.1.0 was checked in desktop Chrome at phone and desktop sizes, not on a real phone yet)* |
+| Devices | Desktop, Mobile, Tablet *(tick only what was checked on real devices; not checked on a real phone yet)* |
 | Languages in the game | en |
 
 **Card 3: Audience**

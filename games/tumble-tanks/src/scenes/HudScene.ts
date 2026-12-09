@@ -24,7 +24,7 @@ interface Control {
   x: number;
   y: number;
   r: number;
-  kind: "left" | "right" | "fire" | "booster";
+  kind: "left" | "right" | "fire" | "booster" | "aimUp" | "aimDown";
 }
 
 export class HudScene extends Phaser.Scene {
@@ -38,7 +38,7 @@ export class HudScene extends Phaser.Scene {
   private bossFrame!: Phaser.GameObjects.Image;
   private bossFill!: Phaser.GameObjects.Image;
   private bossSkull!: Phaser.GameObjects.Image;
-  private ctrlImgs!: Record<"left" | "right" | "fire" | "fireIcon" | "booster" | "boosterIcon", Phaser.GameObjects.Image>;
+  private ctrlImgs!: Record<"left" | "right" | "fire" | "fireIcon" | "booster" | "boosterIcon" | "aimUp" | "aimUpIcon" | "aimDown" | "aimDownIcon", Phaser.GameObjects.Image>;
   private ctrlG!: Phaser.GameObjects.Graphics;
   private levelText!: Phaser.GameObjects.Text;
   private leftText!: Phaser.GameObjects.Text;
@@ -105,6 +105,11 @@ export class HudScene extends Phaser.Scene {
       fireIcon: this.add.image(0, 0, "battle/player_shell").setDepth(3).setRotation(-Math.PI / 4),
       booster: this.add.image(0, 0, "ui/booster_button").setDepth(1),
       boosterIcon: this.add.image(0, 0, boosterIcon).setDepth(3),
+      // raise / lower the cannon (same as W / S): kit round button + arrow turned up / down
+      aimUp: this.add.image(0, 0, "ui/round_icon_button").setDepth(1),
+      aimUpIcon: this.add.image(0, 0, "ui/arrow_right").setDepth(3).setRotation(-Math.PI / 2),
+      aimDown: this.add.image(0, 0, "ui/round_icon_button").setDepth(1),
+      aimDownIcon: this.add.image(0, 0, "ui/arrow_right").setDepth(3).setRotation(Math.PI / 2),
     };
     this.levelText = text(this, 0, 0, "", { size: 26 });
     this.leftText = text(this, 0, 0, "", { size: 22 });
@@ -121,7 +126,7 @@ export class HudScene extends Phaser.Scene {
     const lv = LEVELS[this.bs.levelN - 1];
     this.levelText.setText(`Level ${lv.n} · ${lv.name}`);
     if (lv.n === 1) {
-      const line = this.showTouch ? "Your cannon points where your tank points: the hill is your aim!" : "The hill aims your cannon. W and S raise and lower it!";
+      const line = this.showTouch ? "The hill aims your cannon. The ▲ ▼ buttons raise and lower it!" : "The hill aims your cannon. W and S raise and lower it!";
       this.hint = text(this, 0, 0, line, { size: 20 });
       this.time.delayedCall(14000, () => {
         this.capsGone = true;
@@ -212,6 +217,14 @@ export class HudScene extends Phaser.Scene {
       { kind: "fire", x: W - m - big, y: H - m - big, r: big },
       { kind: "booster", x: W - m - big * 2 - mid - 18 * sc, y: H - m - mid * 0.9, r: mid },
     ];
+    // cannon up / down: a column above the fire button, in reach of the same thumb
+    const sm = 36 * sc;
+    const fc = this.controls[2];
+    const downY = fc.y - fc.r - 16 * sc - sm;
+    this.controls.push(
+      { kind: "aimDown", x: fc.x, y: downY, r: sm },
+      { kind: "aimUp", x: fc.x, y: downY - sm * 2 - 14 * sc, r: sm },
+    );
     const ci = this.ctrlImgs;
     for (const c of this.controls) {
       const im = ci[c.kind];
@@ -223,6 +236,10 @@ export class HudScene extends Phaser.Scene {
     ci.fireIcon.setPosition(f.x, f.y).setDisplaySize(f.r * 1.1, f.r * 1.1 * (49 / 96));
     const bo = this.controls[3];
     ci.boosterIcon.setPosition(bo.x, bo.y).setDisplaySize(bo.r * 1.3, bo.r * 1.3);
+    const au = this.controls[5];
+    const ad = this.controls[4];
+    ci.aimUpIcon.setPosition(au.x, au.y).setDisplaySize(au.r * 1.25, au.r * 1.25);
+    ci.aimDownIcon.setPosition(ad.x, ad.y).setDisplaySize(ad.r * 1.25, ad.r * 1.25);
     // keyboard players in level 1: key caps beside the on-screen buttons (like the reference's tutorial)
     this.ctrlTexts.forEach((t) => t.destroy());
     this.ctrlTexts = [];
@@ -235,8 +252,8 @@ export class HudScene extends Phaser.Scene {
       cap(R.x - 22 * sc, R.y - R.r - 24 * sc, "→");
       cap(R.x + 22 * sc, R.y - R.r - 24 * sc, "D");
       cap(f.x, f.y - f.r - 26 * sc, "SPACE");
-      cap(f.x - 22 * sc, f.y - f.r - 66 * sc, "W");
-      cap(f.x + 22 * sc, f.y - f.r - 66 * sc, "S");
+      cap(au.x - au.r - 30 * sc, au.y, "W");
+      cap(ad.x - ad.r - 30 * sc, ad.y, "S");
       cap(bo.x, bo.y - bo.r - 26 * sc, "B");
     }
     this.renderAbilities();
@@ -286,7 +303,7 @@ export class HudScene extends Phaser.Scene {
 
   private readControls(): void {
     const t = this.bs.touch;
-    t.left = t.right = t.fire = false;
+    t.left = t.right = t.fire = t.aimUp = t.aimDown = false;
     this.pressed.clear();
     if (this.popup || this.picker) {
       this.lastBoosterDown = false;
@@ -301,6 +318,8 @@ export class HudScene extends Phaser.Scene {
           if (c.kind === "left") t.left = true;
           if (c.kind === "right") t.right = true;
           if (c.kind === "fire") t.fire = true;
+          if (c.kind === "aimUp") t.aimUp = true;
+          if (c.kind === "aimDown") t.aimDown = true;
           if (c.kind === "booster") boosterDown = true;
         }
       }

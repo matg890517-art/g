@@ -24,7 +24,7 @@ export class BattleScene extends Phaser.Scene {
   /** Paused by the player (pause popup) — the HUD sets it. */
   userPaused = false;
   /** Touch/HUD input, merged with keys. */
-  touch = { left: false, right: false, fire: false };
+  touch = { left: false, right: false, fire: false, aimUp: false, aimDown: false };
   private bot: Bot | null = null;
   private acc = 0;
   private view!: BattleView;
@@ -47,7 +47,7 @@ export class BattleScene extends Phaser.Scene {
     this.userPaused = false;
     this.endHandled = false;
     this.acc = 0;
-    this.touch = { left: false, right: false, fire: false };
+    this.touch = { left: false, right: false, fire: false, aimUp: false, aimDown: false };
   }
 
   create(): void {
@@ -111,14 +111,14 @@ export class BattleScene extends Phaser.Scene {
     this.scene.bringToTop("hud");
   }
 
-  /** Zoom so ~26 m (landscape) or ~17 m (portrait) of the level is visible. */
+  /** Zoom so ~42 m (landscape) or ~27 m (portrait) of the level is visible, at most ~22 m tall. */
   private layoutCamera(): void {
     const W = this.scale.width;
     const H = this.scale.height;
     const portrait = H > W;
     // wide enough to see the next enemy coming (the original shows ~10 tank lengths across)
-    const widthM = portrait ? 20 : 31;
-    const z = Math.min(W / (widthM * PPM), H / (16 * PPM));
+    const widthM = portrait ? 27 : 42;
+    const z = Math.min(W / (widthM * PPM), H / (22 * PPM));
     this.cameras.main.setZoom(z);
     // screen-fixed layers are zoomed around the camera centre too: undo that
     this.backdrop.layout();
@@ -152,7 +152,7 @@ export class BattleScene extends Phaser.Scene {
       const right = k.right.isDown || k.d.isDown || this.touch.right;
       b.input.move = (right ? 1 : 0) - (left ? 1 : 0);
       b.input.fire = k.space.isDown || this.touch.fire;
-      b.input.aim = (k.w.isDown || k.up.isDown ? 1 : 0) - (k.s.isDown || k.down.isDown ? 1 : 0);
+      b.input.aim = (k.w.isDown || k.up.isDown || this.touch.aimUp ? 1 : 0) - (k.s.isDown || k.down.isDown || this.touch.aimDown ? 1 : 0);
     }
     let steps = 0;
     if (!paused && (b.state === "play" || b.state === "won")) {
