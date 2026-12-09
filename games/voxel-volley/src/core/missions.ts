@@ -196,7 +196,7 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Keep guard", hp: 36, difficulty: 0.12, moveChance: 0 },
-    boss: { name: "Boss · Magma Marshal", hp: 140, difficulty: 0.44, moveChance: 0.5, size: 1.3, boss: true },
+    boss: { name: "Boss · Magma Marshal", hp: 128, difficulty: 0.44, moveChance: 0.5, size: 1.3, boss: true },
   },
 
   // ---- Autumn Woods (11–15) ----
@@ -370,7 +370,7 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "barrel", x: 0, dz: 2.5 }],
     wind: true,
     enemy: { name: "Bastion guard", hp: 42, difficulty: 0.16, moveChance: 0 },
-    boss: { name: "Boss · Bog Juggernaut", hp: 160, difficulty: 0.48, moveChance: 0.55, size: 1.3, boss: true },
+    boss: { name: "Boss · Bog Juggernaut", hp: 138, difficulty: 0.48, moveChance: 0.55, size: 1.3, boss: true },
   },
 
   // ---- Crystal Peaks (21–25) ----
@@ -485,7 +485,7 @@ export const WORLDS: Record<ThemeId, string> = {
 
 export const MISSION_COUNT = MISSIONS.length;
 
-/** Walls get sturdier as the missions go on: brick (1 hit) to 5, stone (2) to 15, reinforced (3) after. */
+/** Walls get sturdier as the missions go on: brick (2 hits) to 5, stone (3) to 15, reinforced (4) after. */
 export function wallTierFor(n: number): WallTier {
   return n <= 5 ? 1 : n <= 15 ? 2 : 3;
 }

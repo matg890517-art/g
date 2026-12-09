@@ -38,15 +38,18 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --s: max(5px, min(1vw, 1.78vh));
-  --u: min(0.47vw, 0.84vh);
-  --pu: min(1vw, 0.6vh);
+  /* Owner (9 Dec): buttons and icons 20% smaller everywhere except FIRE, which keeps --s0. */
+  --ui-scale: 0.8;
+  --s0: max(5px, min(1vw, 1.78vh));
+  --s: calc(var(--s0) * var(--ui-scale));
+  --u: calc(min(0.47vw, 0.84vh) * var(--ui-scale));
+  --pu: calc(min(1vw, 0.6vh) * var(--ui-scale));
 }
 @media (orientation: portrait) {
   :root {
-    --s: min(1vw, 0.5625vh);
-    --u: min(1vw, 0.5vh);
-    --pu: min(1vw, 0.46vh);
+    --s0: min(1vw, 0.5625vh);
+    --u: calc(min(1vw, 0.5vh) * var(--ui-scale));
+    --pu: calc(min(1vw, 0.46vh) * var(--ui-scale));
   }
 }
 
@@ -284,6 +287,9 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: calc(var(--s) * 1);
+  /* Above the Home logo, whose starburst can reach the corner buttons on short screens. */
+  position: relative;
+  z-index: 4;
 }
 .topbar .b.ib {
   --bh: calc(var(--s) * 6.5);
@@ -311,7 +317,7 @@ button {
   width: calc(var(--s) * 48);
 }
 .home .logo {
-  width: calc(var(--s) * 42);
+  width: calc(var(--s) * 38);
   height: auto;
   margin-bottom: calc(var(--s) * 0.4);
   filter: drop-shadow(0 calc(var(--s) * 0.5) 0 rgba(0, 0, 0, 0.15));
@@ -958,6 +964,7 @@ button {
   opacity: 0.55;
 }
 .firebtn {
+  --s: var(--s0);
   grid-area: 2 / 6 / 3 / 9;
   justify-self: end;
   --bh: calc(var(--s) * 7.9);
@@ -1314,35 +1321,54 @@ button {
   height: calc(var(--pu) * 13);
   width: auto;
 }
+/* Coin shop: packs as a 2-column grid of cards (coin, amount, name, price). */
+.coins-pop .popup {
+  overflow-y: auto;
+}
+.popup p.coins-note {
+  font-size: calc(var(--pu) * 3.8);
+}
 .packs {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--pu) * 2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--pu) * 2.4);
+}
+.packs > p {
+  grid-column: 1 / -1;
 }
 .pack {
   --pw: calc(var(--pu) * 5);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--pu) * 2);
-  padding: calc(var(--pu) * 2) calc(var(--pu) * 3);
-  font-size: calc(var(--pu) * 4.4);
-  text-shadow: var(--txt-out);
+  gap: calc(var(--pu) * 0.8);
+  padding: calc(var(--pu) * 2.6) calc(var(--pu) * 2) calc(var(--pu) * 2.4);
   color: #fff;
+  text-shadow: var(--txt-out);
+  min-width: 0;
 }
-.pack .c {
-  font-size: calc(var(--pu) * 6);
-  display: flex;
-  align-items: center;
-  gap: calc(var(--pu) * 1);
-}
-.pack .c .coin {
-  height: 1.2em;
+.pack .coin {
+  height: calc(var(--pu) * 11);
   width: auto;
 }
+.pack .amt {
+  font-size: calc(var(--pu) * 6.4);
+  line-height: 1;
+}
+.pack .pt {
+  font-size: calc(var(--pu) * 3.4);
+  color: #8a6a44;
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
 .pack .b {
-  --bh: calc(var(--pu) * 11);
-  font-size: calc(var(--pu) * 4.6);
+  --bh: calc(var(--pu) * 10);
+  width: 100%;
+  font-size: calc(var(--pu) * 4);
+  margin-top: calc(var(--pu) * 0.6);
 }
 /* Daily chest: the week row (4 + 3, day 7 twice as wide), today's chest pulses, opened days fade. */
 .chest-week {

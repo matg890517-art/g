@@ -209,8 +209,8 @@ export class BattleView {
       }
       // A cracked cell (hit, not broken) darkens with each hit, with a few deeper cracks.
       const hp = tr.wallHpAtCell(i, j, k);
-      if (hp && hp < tr.wallTier) {
-        const lost = 1 - hp / tr.wallTier;
+      if (hp && hp < tr.wallHp) {
+        const lost = 1 - hp / tr.wallHp;
         out.multiplyScalar(1 - lost * 0.55 - (h < 0.3 ? 0.18 : 0));
       }
     }
