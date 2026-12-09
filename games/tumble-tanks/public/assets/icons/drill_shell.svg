@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-<defs><radialGradient id="g" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#c4cfdf"/><stop offset="1" stop-color="#6f7f98"/></radialGradient></defs>
-<circle cx="48" cy="50" r="44" fill="#000" opacity="0.22"/>
-<circle cx="48" cy="48" r="45" fill="#1a2240"/>
-<circle cx="48" cy="48" r="40.5" fill="#c4cfdf"/>
-<circle cx="48" cy="48" r="36.5" fill="url(#g)" stroke="#4a5870" stroke-width="2"/>
-<ellipse cx="40" cy="27" rx="19" ry="8" fill="#ffffff" opacity="0.3"/>
-<g><path d="M42 18 H56 V78 H42 Z" fill="#1a2240" stroke="#1a2240" stroke-width="6" stroke-linejoin="round"/><path d="M49 26 V36" fill="none" stroke="#1a2240" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M49 60 V70" fill="none" stroke="#1a2240" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 39 H64.2 Q84 42.6 84 48 Q84 53.4 64.2 57 H12 Z" fill="#1a2240" stroke="#1a2240" stroke-width="6" stroke-linejoin="round"/><path d="M42 18 H56 V78 H42 Z" fill="#ffd36a"/><path d="M49 26 V36" fill="none" stroke="#b98a1e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M49 60 V70" fill="none" stroke="#b98a1e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 39 H64.2 Q84 42.6 84 48 Q84 53.4 64.2 57 H12 Z" fill="#ffffff"/></g>
+<defs>
+<radialGradient id="g" cx="0.34" cy="0.28" r="0.78"><stop offset="0" stop-color="#cdd8e8"/><stop offset="0.55" stop-color="#7486a2"/><stop offset="1" stop-color="#7486a2"/></radialGradient>
+<clipPath id="c"><circle cx="48" cy="48" r="39"/></clipPath>
+</defs>
+<circle cx="48" cy="48" r="46" fill="#0b1a33"/>
+<circle cx="48" cy="48" r="39" fill="url(#g)"/>
+<g clip-path="url(#c)"><ellipse cx="48" cy="96" rx="52" ry="26" fill="#4c5a74" opacity="0.55"/></g>
+<ellipse cx="30" cy="25" rx="9" ry="6.5" fill="#ffffff" opacity="0.75" transform="rotate(-30 30 25)"/>
+<g><path d="M42 16 H56 V80 H42 Z" fill="#0b1a33" stroke="#0b1a33" stroke-width="8" stroke-linejoin="round"/><path d="M12 38 H65 Q86 41.5 86 48 Q86 54.5 65 58 H12 Z" fill="#0b1a33" stroke="#0b1a33" stroke-width="8" stroke-linejoin="round"/><path d="M15 38 h6 v20 h-6 Z" fill="#0b1a33" stroke="#0b1a33" stroke-width="8" stroke-linejoin="round"/><path d="M42 16 H56 V80 H42 Z" fill="#ffd23a"/><path d="M12 38 H65 Q86 41.5 86 48 Q86 54.5 65 58 H12 Z" fill="#ffffff"/><path d="M15 38 h6 v20 h-6 Z" fill="#ffd23a"/></g>
 </svg>

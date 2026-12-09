@@ -8,24 +8,18 @@ import EXTRA_SIZES from "../data/art-sizes-extra.json";
 
 /** Kit sizes (tools/prep_assets.py) overridden / extended by the 9 Dec map pack (tools/prep_map_assets.py). */
 const SIZES: Record<string, number[]> = { ...KIT_SIZES, ...EXTRA_SIZES };
-export const ART_KEYS = Object.keys(SIZES);
 
 /**
- * Badges drawn in code (tools/make-svg-art.mjs → public/assets/icons/*.svg), rasterised by Phaser at
- * SVG_PX. Kept out of art-sizes.json because tools/prep_assets.py rewrites that file from the kit.
+ * Round badges for every ability card and booster, drawn in code in the map pack's look
+ * (tools/make-svg-art.mjs → public/assets/icons/*.svg), rasterised by Phaser at SVG_PX. Since 9 Dec they
+ * replace the kit's PNG badges too, so those keys are skipped in ART_KEYS below.
  */
 export const SVG_KEYS = [
-  "icons/needle_shell",
-  "icons/drill_shell",
-  "icons/rebound",
-  "icons/skip_shell",
-  "icons/seeker",
-  "icons/hot_shell",
-  "icons/scrap_repair",
-  "icons/second_wind",
-  "icons/mine_drop",
-  "icons/airstrike",
-];
+  "twin_shot", "big_shell", "hard_hitter", "quick_load", "thick_armor", "patch_up", "turbo", "featherweight",
+  "needle_shell", "drill_shell", "rebound", "skip_shell", "seeker", "hot_shell", "scrap_repair", "second_wind",
+  "repair_kit", "force_shield", "mine_drop", "airstrike",
+].map((n) => "icons/" + n);
+export const ART_KEYS = Object.keys(SIZES).filter((k) => !SVG_KEYS.includes(k));
 const SVG_PX = 128;
 
 /** Sizes of textures made at run time (recolourTexture). */
