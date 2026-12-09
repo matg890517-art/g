@@ -48,8 +48,6 @@ if (left.length) { console.error("Outside URLs left in dist:\n" + left.join("\n"
 function rel(from: string, f: string): string {
   return relative(from, f).split("\\").join("/");
 }
-// Zip paths always use "/" (Windows' relative() gives "\", which DareHop's structure check refuses).
-const rel = (from: string, f: string) => relative(from, f).split("\\").join("/");
 
 function zipDir(dir: string, prefix = ""): Uint8Array {
   const files: Record<string, Uint8Array> = {};
@@ -80,9 +78,6 @@ for (const top of readdirSync(root).filter((t) => !skip.test(t))) {
     const r = rel(root, f);
     if (!skip.test(r)) src[`puffling-pop/${r}`] = readFileSync(f);
   }
-for (const f of walk(root)) {
-  const path = rel(root, f);
-  if (!skip.test(path)) src[`puffling-pop/${path}`] = readFileSync(f);
 }
 writeFileSync(join(out, `${name}-source.zip`), zipSync(src, { level: 9 }));
 const kb = (f: string) => Math.round(statSync(join(out, f)).size / 1024);

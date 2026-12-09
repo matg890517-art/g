@@ -1,7 +1,7 @@
 {
   "name": "puffling-pop",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "test": "vitest run",
     "release": "vitest run && pnpm run build && vite-node scripts/release.ts",
     "levels": "vite-node scripts/gen-levels.ts",
-    "art": "vite-node tools/make-svg-art.ts"
+    "art": "vite-node tools/make-svg-art.ts",
+    "rig": "vite-node tools/prep-rig.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
