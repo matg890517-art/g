@@ -9,7 +9,7 @@ Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 
 - Art prompts for ChatGPT: [docs/CHATGPT_PROMPTS.md](docs/CHATGPT_PROMPTS.md)
 - Status: [docs/STATUS.md](docs/STATUS.md) · versions: [CHANGELOG.md](CHANGELOG.md)
 
-v0.7.0 adds on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), and a wider camera (~42 m across in landscape, ~27 m in portrait). v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
+v0.7.0 adds on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), a wider camera (~42 m across in landscape, ~27 m in portrait), a journey map rebuilt on the owner's map pack, new player turrets and a new muzzle flash. v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
 
 ## Art
 
@@ -17,7 +17,8 @@ v0.7.0 adds on-screen ▲ ▼ buttons above the fire button to raise and lower t
 - Fixes made by the script (from the review): Lobber barrel stray line removed; Thick Armor badge recoloured gold (the kit's was the same shield as Force Shield); popup title bands made in green / red / orange / gold from the blue one; red health fills for the boss and enemy bars.
 - Drawn in code on top of the art: the ground is baked per level from the dirt texture + grass strip + pebbles; the tank track band; reload and cooldown rings; sparks. Buttons, panels and cards are stretched from the kit images with 9-slices (works in Canvas and WebGL).
 - Tank parts come in mixed scales in the kit; each part is sized from the tank's physics in `src/art/tankRig.ts` (`TANK_ART`).
-- Made in code until ChatGPT draws them (prompt 4 in docs/CHATGPT_PROMPTS.md): the 8 newer ability badges and 2 booster badges (`tools/make-svg-art.mjs` → `public/assets/icons/*.svg`, contact sheet `art/contact-sheet.png`); Sapper, Skyhook and the Iron Warden (kit parts recoloured when the game loads, `art.ts` TANK_RECOLOURS / WARDEN_PARTS); the desert and snow worlds (kit world art recoloured, `art.ts` THEME_FNS).
+- Map pack (9 Dec 2026): the owner's textless map assets and images (world panoramas, logo, nodes, counters, stars, padlock, skull, buttons), new turrets for the 4 player tanks and a new muzzle flash. Sources in `art/sources/2026-12-09/`; `tools/prep_map_assets.py` writes them to `public/assets/` and `src/data/art-sizes-extra.json` (run it after `prep_assets.py`).
+- Made in code until ChatGPT draws them (prompt 4 in docs/CHATGPT_PROMPTS.md): the 8 newer ability badges and 2 booster badges (`tools/make-svg-art.mjs` → `public/assets/icons/*.svg`, contact sheet `art/contact-sheet.png`); Sapper and Skyhook hulls, barrels and wheels, and the Iron Warden (kit parts recoloured when the game loads, `art.ts` TANK_RECOLOURS / WARDEN_PARTS); the desert and snow worlds (kit world art recoloured, `art.ts` THEME_FNS).
 
 ## Run it
 
@@ -70,7 +71,7 @@ The same values are in `darehop.json` (used by `pnpm check`).
 ### Upload
 
 1. Developer console → **New game** → fill the form above → **Save and upload a build**.
-2. Upload `release/tumble-tanks-<version>-darehop.zip` (index.html at the zip root, about 4.6 MB unpacked, 153 files).
+2. Upload `release/tumble-tanks-<version>-darehop.zip` (index.html at the zip root, about 5.3 MB unpacked, 168 files).
 3. Wait for the 6 automatic checks (all pass locally: `pnpm check`), open the **preview**, play a level, send to review.
 4. Coins: ask ops for `economy.balance.read` + `economy.exchange`, then enter the packages from [COIN_PACKS.md](COIN_PACKS.md) in the **Coins** tab. Without the grants the game keeps coins in its own save and hides "Get Coins".
 

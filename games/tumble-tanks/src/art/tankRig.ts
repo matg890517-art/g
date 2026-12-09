@@ -44,7 +44,7 @@ export const TANK_ART: Record<string, TankArt> = {
   rookie: A("rookie"),
   bastion: A("bastion", { turretW: 0.52 }),
   // kit parts recoloured at load time (art.ts TANK_RECOLOURS)
-  sapper: A("sapper", { turretW: 0.5, turretUp: 0.12, barrelThick: 0.55, tread: 0x3a3a1a }),
+  sapper: A("sapper", { turretW: 0.5, turretUp: 0.12, barrelThick: 0.55, tread: 0x4a2a14 }),
   skyhook: A("skyhook", { turretW: 0.5, turretUp: 0.16, hullW: 1.12, tread: 0x2e2450 }),
   scout: A("scout", { turretW: 0.52, turretUp: 0.18 }),
   dasher: A("dasher", { turretW: 0.6, turretUp: 0.2, hullW: 1.1 }),
@@ -84,12 +84,12 @@ export class TankRig {
     this.hull.setDisplaySize(hw, (hw * hs.h) / hs.w);
     const ts = size(k + "turret");
     const tw = s.w * art.turretW * PPM;
-    this.turret = scene.add.image(0, 0, k + "turret").setDepth(14).setFlipX(flip).setDisplaySize(tw, (tw * ts.h) / ts.w);
+    this.turret = scene.add.image(0, 0, k + "turret").setDepth(15).setFlipX(flip).setDisplaySize(tw, (tw * ts.h) / ts.w);
     const bs = size(k + "barrel");
     const blen = (tank.barrelLen * PPM) / 0.88; // image origin sits 12% in, at the pivot ring
     this.barrel = scene.add
       .image(0, 0, k + "barrel")
-      .setDepth(15) // above the turret: the barrel's pivot ring sits over the turret's socket
+      .setDepth(14)
       .setFlipX(flip)
       .setOrigin(flip ? 0.88 : 0.12, 0.5)
       .setDisplaySize(blen, art.barrelThick > 0 ? Math.max(8, s.h * art.barrelThick * PPM * 1.6) : (blen * bs.h) / bs.w);
@@ -178,9 +178,6 @@ export function tankPicture(scene: Phaser.Scene, artId: string, spec: TankSpec, 
   const pivX = -s.w * 0.04 * ppm;
   const pivY = (-s.h / 2 - s.h * 0.1) * ppm;
   const blen = (s.w * 0.42 * ppm) / 0.88;
-  const ts = size(k + "turret");
-  const tw = s.w * art.turretW * ppm;
-  c.add(scene.add.image(pivX - s.w * art.turretBack * ppm, pivY - s.h * art.turretUp * ppm, k + "turret").setDisplaySize(tw, (tw * ts.h) / ts.w));
   const bs = size(k + "barrel");
   const e = (-s.elevationDeg * Math.PI) / 180 - 0.12;
   c.add(
@@ -190,6 +187,9 @@ export function tankPicture(scene: Phaser.Scene, artId: string, spec: TankSpec, 
       .setDisplaySize(blen, art.barrelThick > 0 ? Math.max(8, s.h * art.barrelThick * ppm * 1.6) : (blen * bs.h) / bs.w)
       .setRotation(e),
   );
+  const ts = size(k + "turret");
+  const tw = s.w * art.turretW * ppm;
+  c.add(scene.add.image(pivX - s.w * art.turretBack * ppm, pivY - s.h * art.turretUp * ppm, k + "turret").setDisplaySize(tw, (tw * ts.h) / ts.w));
   if (locked) for (const o of c.list) if (o instanceof Phaser.GameObjects.Image) o.setTint(0x6a6f80);
   return c;
 }
