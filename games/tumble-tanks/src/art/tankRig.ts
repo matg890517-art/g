@@ -84,12 +84,12 @@ export class TankRig {
     this.hull.setDisplaySize(hw, (hw * hs.h) / hs.w);
     const ts = size(k + "turret");
     const tw = s.w * art.turretW * PPM;
-    this.turret = scene.add.image(0, 0, k + "turret").setDepth(15).setFlipX(flip).setDisplaySize(tw, (tw * ts.h) / ts.w);
+    this.turret = scene.add.image(0, 0, k + "turret").setDepth(14).setFlipX(flip).setDisplaySize(tw, (tw * ts.h) / ts.w);
     const bs = size(k + "barrel");
     const blen = (tank.barrelLen * PPM) / 0.88; // image origin sits 12% in, at the pivot ring
     this.barrel = scene.add
       .image(0, 0, k + "barrel")
-      .setDepth(14)
+      .setDepth(15) // above the turret: the barrel's pivot ring sits over the turret's socket
       .setFlipX(flip)
       .setOrigin(flip ? 0.88 : 0.12, 0.5)
       .setDisplaySize(blen, art.barrelThick > 0 ? Math.max(8, s.h * art.barrelThick * PPM * 1.6) : (blen * bs.h) / bs.w);
@@ -178,6 +178,9 @@ export function tankPicture(scene: Phaser.Scene, artId: string, spec: TankSpec, 
   const pivX = -s.w * 0.04 * ppm;
   const pivY = (-s.h / 2 - s.h * 0.1) * ppm;
   const blen = (s.w * 0.42 * ppm) / 0.88;
+  const ts = size(k + "turret");
+  const tw = s.w * art.turretW * ppm;
+  c.add(scene.add.image(pivX - s.w * art.turretBack * ppm, pivY - s.h * art.turretUp * ppm, k + "turret").setDisplaySize(tw, (tw * ts.h) / ts.w));
   const bs = size(k + "barrel");
   const e = (-s.elevationDeg * Math.PI) / 180 - 0.12;
   c.add(
@@ -187,9 +190,6 @@ export function tankPicture(scene: Phaser.Scene, artId: string, spec: TankSpec, 
       .setDisplaySize(blen, art.barrelThick > 0 ? Math.max(8, s.h * art.barrelThick * ppm * 1.6) : (blen * bs.h) / bs.w)
       .setRotation(e),
   );
-  const ts = size(k + "turret");
-  const tw = s.w * art.turretW * ppm;
-  c.add(scene.add.image(pivX - s.w * art.turretBack * ppm, pivY - s.h * art.turretUp * ppm, k + "turret").setDisplaySize(tw, (tw * ts.h) / ts.w));
   if (locked) for (const o of c.list) if (o instanceof Phaser.GameObjects.Image) o.setTint(0x6a6f80);
   return c;
 }
