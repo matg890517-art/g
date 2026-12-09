@@ -1,4 +1,4 @@
-# Tumble Tanks (DareHop) — v0.6.1
+# Tumble Tanks (DareHop) — v0.6.2
 
 2D side-view tank brawler on bumpy hills: drive, let the slope aim your cannon, blast enemy tanks, pick 1 of 3 upgrades at every level-up, beat a boss every 5th level.
 Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 4 + TypeScript + Vite, physics with Planck.js.
@@ -110,7 +110,7 @@ __tanks.app, __tanks.save  // the Phaser game and the save data
 
 **Reset the save:** `__tanks.resetSave()`, or delete the `tumble-tanks:progress` / `dh:debug:tumble-tanks:progress` keys in Local Storage.
 
-**What `pnpm test` checks** (143 tests): W / S cannon aim and its limits, every level 1–30 is finished by the bot with `god` on 3 seeds each inside 120 s of game time, all 4 tanks beat the level-10 boss, `?level=30&god` reaches the end (test case 13), each of the 16 abilities, Mine Toss and Airstrike, the Iron Warden's rail shot, shield and call for help, world structure and difficulty growth, old 10-level saves, and the rules from the doc's test cases — opening card pick, driving both ways, firing and reload, hits and XP, level-up cards, abilities changing the tank, auto-right in under 3 s, booster cooldown, repair → wreck → give up, win and stars, boss levels and the Magma King's call for help, god mode, mines going off and throwing a tank, Big Shell's trade-off, mines in every normal level, same seed = same game, saves surviving a reload, coins and `coinsDelta` sent once, save conflicts merged, tank buying, free skip after 5 fails, read-only test sessions.
+**What `pnpm test` checks** (144 tests): W / S cannon aim and its limits, barrel recoil, every level 1–30 is finished by the bot with `god` on 3 seeds each inside 120 s of game time, all 4 tanks beat the level-10 boss, `?level=30&god` reaches the end (test case 13), each of the 16 abilities, Mine Toss and Airstrike, the Iron Warden's rail shot, shield and call for help, world structure and difficulty growth, old 10-level saves, and the rules from the doc's test cases — opening card pick, driving both ways, firing and reload, hits and XP, level-up cards, abilities changing the tank, auto-right in under 3 s, booster cooldown, repair → wreck → give up, win and stars, boss levels and the Magma King's call for help, god mode, mines going off and throwing a tank, Big Shell's trade-off, mines in every normal level, same seed = same game, saves surviving a reload, coins and `coinsDelta` sent once, save conflicts merged, tank buying, free skip after 5 fails, read-only test sessions.
 **What it can't check:** whether it is fun, whether a level is too hard for a person (the bot doesn't dodge), touch feel on a real phone, sound. Those need a hand playtest — `pnpm sim god=0` gives a rough difficulty table.
 
 ## Code map

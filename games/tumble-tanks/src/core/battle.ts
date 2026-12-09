@@ -13,7 +13,7 @@ import { ABILITIES, type AbilityCtx } from "../data/abilities";
 import { BOOSTERS, ENEMIES, PLAYER_TANKS, type BoosterId, type EnemyDef, type EnemyKind, type PlayerTankId } from "../data/tanks";
 import { groundPoints, LEVEL_COUNT, WAKE_DIST, type LevelDef } from "../data/levels";
 import { applyAbilities } from "./stats";
-import { Tank, type Team } from "./tank";
+import { KICK_TIME, Tank, type Team } from "./tank";
 
 export const GRAVITY = 10;
 const BASE_Y = 20;
@@ -341,6 +341,7 @@ export class Battle {
     p.reloadLeft = Math.max(0, p.reloadLeft - dt);
     p.shield = Math.max(0, p.shield - dt);
     p.hitFlash = Math.max(0, p.hitFlash - dt);
+    p.kick = Math.max(0, p.kick - dt);
     if (this.input.fire && p.reloadLeft <= 0) this.fire(p, false);
     this.boosterLeft = Math.max(0, this.boosterLeft - dt);
     if (this.input.booster) {
@@ -461,6 +462,7 @@ export class Battle {
     const d0 = t.barrelDir();
     t.hull.applyLinearImpulse(new Vec2(-d0.x * s.recoil, -d0.y * s.recoil), new Vec2(piv.x, piv.y), true);
     t.reloadLeft = s.reload;
+    t.kick = KICK_TIME;
     this.events.push({ t: "shot", x: piv.x + d0.x * t.barrelLen, y: piv.y + d0.y * t.barrelLen, dx: d0.x, dy: d0.y, team: t.team, big });
   }
 
@@ -689,6 +691,7 @@ export class Battle {
     const p = this.player;
     t.reloadLeft = Math.max(0, t.reloadLeft - dt);
     t.hitFlash = Math.max(0, t.hitFlash - dt);
+    t.kick = Math.max(0, t.kick - dt);
     t.updateFlip(dt, GRAVITY);
     const dx = p.x - t.x;
     const dist = Math.abs(dx);
@@ -771,6 +774,7 @@ export class Battle {
     this.makeShell(t.team, mx, my, d.x * RAIL_SPEED, d.y * RAIL_SPEED, { dmg: t.spec.dmg * RAIL_DMG, r: 0.2, big: true, gravity: RAIL_GRAVITY });
     t.hull.applyLinearImpulse(new Vec2(-d.x * t.spec.recoil * 1.5, -d.y * t.spec.recoil * 1.5), new Vec2(piv.x, piv.y), true);
     t.reloadLeft = t.spec.reload;
+    t.kick = KICK_TIME;
     this.events.push({ t: "shot", x: mx, y: my, dx: d.x, dy: d.y, team: t.team, big: true });
   }
 

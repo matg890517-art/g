@@ -6,7 +6,7 @@
 import Phaser from "phaser";
 import { Vec2 } from "planck";
 import { PPM } from "../shared/physics/world";
-import type { Tank } from "../core/tank";
+import { KICK_TIME, type Tank } from "../core/tank";
 import type { TankSpec } from "../data/tanks";
 import { size } from "./art";
 
@@ -54,6 +54,9 @@ export const TANK_ART: Record<string, TankArt> = {
   boss_magma: A("magma_king", { hullW: 1.1, turretW: 0.42, turretUp: 0.14, barrelThick: 0.3, tread: 0x2a1512 }),
   boss_warden: A("iron_warden", { hullW: 1.16, turretW: 0.42, turretUp: 0.12, barrelThick: 0.3, tread: 0x1e2a3a }),
 };
+
+/** How far the barrel slides back when it fires (× barrel length). */
+const KICK_BACK = 0.3;
 
 /** Builds and updates the sprites for one tank. */
 export class TankRig {
@@ -116,7 +119,11 @@ export class TankRig {
     const tp = W(tl.x - dir * s.w * this.art.turretBack, tl.y - s.h * this.art.turretUp);
     this.turret.setPosition(tp.x, tp.y).setRotation(a);
     const d = t.barrelDir();
-    this.barrel.setPosition(piv.x * PPM, piv.y * PPM).setRotation(dir > 0 ? Math.atan2(d.y, d.x) : Math.atan2(-d.y, -d.x));
+    // recoil: the barrel slides back along itself in ~2 frames after a shot, then eases home
+    const u = 1 - t.kick / KICK_TIME;
+    const f = t.kick <= 0 ? 0 : u < 0.12 ? u / 0.12 : ((1 - u) / 0.88) ** 2;
+    const back = t.barrelLen * KICK_BACK * f;
+    this.barrel.setPosition((piv.x - d.x * back) * PPM, (piv.y - d.y * back) * PPM).setRotation(dir > 0 ? Math.atan2(d.y, d.x) : Math.atan2(-d.y, -d.x));
     t.wheels.forEach((w, i) => {
       const p = w.getPosition();
       this.wheels[i].setPosition(p.x * PPM, p.y * PPM).setRotation(w.getAngle());
