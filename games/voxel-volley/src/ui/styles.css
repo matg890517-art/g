@@ -311,7 +311,7 @@ button {
   width: calc(var(--s) * 48);
 }
 .home .logo {
-  width: calc(var(--s) * 46);
+  width: calc(var(--s) * 42);
   height: auto;
   margin-bottom: calc(var(--s) * 0.4);
   filter: drop-shadow(0 calc(var(--s) * 0.5) 0 rgba(0, 0, 0, 0.15));
@@ -371,8 +371,8 @@ button {
   .home .logo {
     position: fixed;
     top: calc(var(--s) * 20 + var(--safe-t));
-    left: calc(50% - var(--s) * 40);
-    width: calc(var(--s) * 80);
+    left: calc(50% - var(--s) * 36);
+    width: calc(var(--s) * 72);
   }
   .home .play {
     --bh: calc(var(--s) * 30);
@@ -1146,45 +1146,6 @@ button {
   0% { opacity: 0; margin-top: 10px; }
   15% { opacity: 1; }
   100% { opacity: 0; margin-top: -60px; }
-}
-/* Mission tip: low in the middle, over the ground between the controls, never over the shot
-   path or the target (those are in the top half). */
-.tip {
-  --bh: calc(var(--s) * 5);
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--s) * 18.5 + var(--safe-b));
-  transform: translateX(-50%);
-  max-width: calc(var(--s) * 52);
-  animation: tip-in 0.35s ease-out;
-  white-space: normal;
-  text-align: center;
-  font-size: calc(var(--s) * 2.4);
-  padding: calc(var(--s) * 0.6) calc(var(--s) * 3);
-  height: auto;
-  min-height: var(--bh);
-  pointer-events: none;
-  transition: opacity 0.5s;
-}
-@keyframes tip-in {
-  from {
-    opacity: 0;
-    margin-bottom: calc(var(--s) * -2);
-  }
-}
-@media (orientation: portrait) {
-  /* Portrait: the shot goes straight up the middle, so the tip sits mid-screen on the right,
-     above the tank and below the target. */
-  .tip {
-    --bh: calc(var(--s) * 10);
-    left: auto;
-    right: calc(var(--s) * 3 + var(--safe-r));
-    transform: none;
-    bottom: calc(var(--s) * 104 + var(--safe-b));
-    max-width: 42vw;
-    font-size: calc(var(--s) * 3.7);
-    padding: calc(var(--s) * 1.2) calc(var(--s) * 3);
-  }
 }
 
 /* ---------- Popups (6-victory.png), sized in --pu ---------- */

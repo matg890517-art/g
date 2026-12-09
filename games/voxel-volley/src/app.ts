@@ -153,7 +153,6 @@ export class App {
   private clear() {
     this.layer.innerHTML = "";
     this.fx.innerHTML = "";
-    this.tipEl = null;
     this.popupLayer.innerHTML = "";
     this.hud = {};
   }
@@ -453,7 +452,6 @@ export class App {
     void this.platform.roundStart();
     this.platform.gameplayStart();
     this.platform.event("mission_start", { mission: n });
-    this.showTip(m.tip);
   }
 
   private buildHud() {
@@ -614,7 +612,6 @@ export class App {
   private fire() {
     const b = this.battle;
     if (!b || this.userPaused) return;
-    this.hideTip();
     this.sfx.unlock();
     if (b.fire() && this.view) this.view.hint = false;
   }
@@ -668,31 +665,6 @@ export class App {
     d.style.top = at.y + "px";
     this.fx.append(d);
     setTimeout(() => d.remove(), 1200);
-  }
-
-  private tipEl: HTMLElement | null = null;
-
-  /** Mission tip: sits low, clear of the shot path and the target, and goes as soon as the player
-   *  starts aiming or fires (or after 9 s). */
-  private showTip(text: string) {
-    this.hideTip(true);
-    const t = el("div", "tip pill p-pill-short", text);
-    this.fx.append(t);
-    this.tipEl = t;
-    setTimeout(() => {
-      if (this.tipEl === t) this.hideTip();
-    }, 9000);
-  }
-
-  private hideTip(now = false) {
-    const t = this.tipEl;
-    if (!t) return;
-    this.tipEl = null;
-    if (now) t.remove();
-    else {
-      t.style.opacity = "0";
-      setTimeout(() => t.remove(), 450);
-    }
   }
 
   toast(text: string) {
@@ -922,8 +894,7 @@ export class App {
       this.sfx.unlock();
       const b = this.battle;
       if (!b || this.userPaused || !b.canAim()) return;
-      this.hideTip();
-      this.drag = { x: e.clientX, y: e.clientY, elev: b.player.elev, yaw: b.player.yaw, moved: false, id: e.pointerId };
+        this.drag = { x: e.clientX, y: e.clientY, elev: b.player.elev, yaw: b.player.yaw, moved: false, id: e.pointerId };
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener("pointermove", (e) => {

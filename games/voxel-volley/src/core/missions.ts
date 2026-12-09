@@ -5,7 +5,7 @@
  * stands in front of the player instead.
  * Add missions by appending to MISSIONS; nothing else needs to change.
  */
-import type { WallSpec } from "./terrain";
+import type { WallSpec, WallTier } from "./terrain";
 
 export type ThemeId = "meadow" | "canyon" | "snow" | "ember" | "autumn" | "marsh" | "crystal";
 
@@ -44,8 +44,6 @@ export interface MissionSpec {
   /** First enemy. With a boss, this is the guard. */
   enemy: EnemySpec;
   boss?: EnemySpec;
-  /** One-line tip shown on the mission card and at the start. */
-  tip: string;
 }
 
 export const MISSIONS: MissionSpec[] = [
@@ -61,7 +59,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [],
     wind: false,
     enemy: { name: "Practice target", hp: 36, difficulty: 0, moveChance: 0, dummy: true },
-    tip: "Drag up or down to aim, let go to fire. The dotted line shows the start of your shot.",
   },
   {
     n: 2,
@@ -75,7 +72,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [],
     wind: false,
     enemy: { name: "Bot · Scout", hp: 45, difficulty: 0.12, moveChance: 0 },
-    tip: "The enemy fires back now. The Rocket hits harder and is ready every 2nd turn.",
   },
   {
     n: 3,
@@ -89,7 +85,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [],
     wind: false,
     enemy: { name: "Bot · Ranger", hp: 55, difficulty: 0.16, moveChance: 0.3 },
-    tip: "Walls block shots. Blast a hole through, or aim higher.",
   },
   {
     n: 4,
@@ -103,7 +98,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "crate", x: 3, dz: 3 }],
     wind: false,
     enemy: { name: "Bot · Ranger", hp: 60, difficulty: 0.2, moveChance: 0.35 },
-    tip: "Red crates explode. Hit one next to the enemy for big damage.",
   },
   {
     n: 5,
@@ -121,7 +115,6 @@ export const MISSIONS: MissionSpec[] = [
     wind: false,
     enemy: { name: "Gate guard", hp: 32, difficulty: 0.1, moveChance: 0 },
     boss: { name: "Boss · Rampart Warden", hp: 120, difficulty: 0.36, moveChance: 0.4, size: 1.25, boss: true },
-    tip: "Boss mission: beat the guard first, then the Warden rolls in.",
   },
   {
     n: 6,
@@ -135,7 +128,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "crate", x: -3, dz: 2.5 }],
     wind: true,
     enemy: { name: "Bot · Frost", hp: 65, difficulty: 0.28, moveChance: 0.4 },
-    tip: "Wind! The arrow at the top shows which way it pushes your shell.",
   },
   {
     n: 7,
@@ -155,7 +147,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Frost", hp: 70, difficulty: 0.32, moveChance: 0.45 },
-    tip: "Two crates close together blow up one after the other.",
   },
   {
     n: 8,
@@ -169,7 +160,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "barrel", x: -2.5, dz: 3 }],
     wind: true,
     enemy: { name: "Bot · Lancer", hp: 75, difficulty: 0.36, moveChance: 0.45 },
-    tip: "Fuel barrels have the widest blast of all.",
   },
   {
     n: 9,
@@ -189,7 +179,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Lancer", hp: 80, difficulty: 0.4, moveChance: 0.5 },
-    tip: "The Cluster splits into bomblets at the top of its arc: good for hiding tanks.",
   },
   {
     n: 10,
@@ -208,7 +197,6 @@ export const MISSIONS: MissionSpec[] = [
     wind: true,
     enemy: { name: "Keep guard", hp: 36, difficulty: 0.12, moveChance: 0 },
     boss: { name: "Boss · Magma Marshal", hp: 140, difficulty: 0.44, moveChance: 0.5, size: 1.3, boss: true },
-    tip: "Boss mission: save your Rocket for when its wall is gone.",
   },
 
   // ---- Autumn Woods (11–15) ----
@@ -227,7 +215,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Hunter", hp: 82, difficulty: 0.42, moveChance: 0.5 },
-    tip: "Drive a few steps between shots: a tank that moves is harder to hit.",
   },
   {
     n: 12,
@@ -241,7 +228,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "barrel", x: 2.5, dz: 1.5 }],
     wind: true,
     enemy: { name: "Bot · Hunter", hp: 85, difficulty: 0.43, moveChance: 0.5 },
-    tip: "The enemy sits on a high ledge. Blast the ground under it and it sinks.",
   },
   {
     n: 13,
@@ -261,7 +247,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Woodsman", hp: 88, difficulty: 0.44, moveChance: 0.55 },
-    tip: "Two fuel barrels by the enemy: one hit sets off both.",
   },
   {
     n: 14,
@@ -278,7 +263,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "crate", x: -3.5, dz: 3 }],
     wind: true,
     enemy: { name: "Bot · Woodsman", hp: 90, difficulty: 0.45, moveChance: 0.55 },
-    tip: "Two walls in a row. Lob your shell high to drop it behind both.",
   },
   {
     n: 15,
@@ -300,7 +284,6 @@ export const MISSIONS: MissionSpec[] = [
     wind: true,
     enemy: { name: "Fort guard", hp: 40, difficulty: 0.14, moveChance: 0 },
     boss: { name: "Boss · Timber Tyrant", hp: 150, difficulty: 0.46, moveChance: 0.5, size: 1.3, boss: true },
-    tip: "Boss mission: the Tyrant hides behind three walls. Open a gap, then fire your Rocket.",
   },
 
   // ---- Misty Marsh (16–20) ----
@@ -316,7 +299,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "barrel", x: -3, dz: 3 }],
     wind: true,
     enemy: { name: "Bot · Wader", hp: 90, difficulty: 0.46, moveChance: 0.55 },
-    tip: "Marsh wind changes a lot. Check the arrow before every shot.",
   },
   {
     n: 17,
@@ -334,7 +316,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "crate", x: 3.5, dz: 3 }],
     wind: true,
     enemy: { name: "Bot · Wader", hp: 92, difficulty: 0.47, moveChance: 0.55 },
-    tip: "The walls are staggered. Turn left or right to find a clear line.",
   },
   {
     n: 18,
@@ -354,7 +335,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Mudder", hp: 95, difficulty: 0.48, moveChance: 0.6 },
-    tip: "A wall in front of you catches low enemy shells. Fire over it.",
   },
   {
     n: 19,
@@ -372,7 +352,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Mudder", hp: 98, difficulty: 0.49, moveChance: 0.6 },
-    tip: "Chain the crates: hit the near one and the blast walks to the enemy.",
   },
   {
     n: 20,
@@ -392,7 +371,6 @@ export const MISSIONS: MissionSpec[] = [
     wind: true,
     enemy: { name: "Bastion guard", hp: 42, difficulty: 0.16, moveChance: 0 },
     boss: { name: "Boss · Bog Juggernaut", hp: 160, difficulty: 0.48, moveChance: 0.55, size: 1.3, boss: true },
-    tip: "Boss mission: blow the barrel when the Juggernaut rolls in next to it.",
   },
 
   // ---- Crystal Peaks (21–25) ----
@@ -408,7 +386,6 @@ export const MISSIONS: MissionSpec[] = [
     props: [{ kind: "crate", x: -3, dz: 2.5 }],
     wind: true,
     enemy: { name: "Bot · Prism", hp: 98, difficulty: 0.49, moveChance: 0.6 },
-    tip: "The steps climb towards the enemy. Aim a little higher than you think.",
   },
   {
     n: 22,
@@ -429,7 +406,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Prism", hp: 100, difficulty: 0.5, moveChance: 0.6 },
-    tip: "A tall ridge in the middle. The Cluster bursts over it and rains down.",
   },
   {
     n: 23,
@@ -451,7 +427,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Shardback", hp: 102, difficulty: 0.5, moveChance: 0.65 },
-    tip: "Three crates in a row: one good hit sets off all three.",
   },
   {
     n: 24,
@@ -471,7 +446,6 @@ export const MISSIONS: MissionSpec[] = [
     ],
     wind: true,
     enemy: { name: "Bot · Shardback", hp: 105, difficulty: 0.51, moveChance: 0.65 },
-    tip: "Two full walls. Dig through, or use the hint to drop a shell behind them.",
   },
   {
     n: 25,
@@ -495,7 +469,6 @@ export const MISSIONS: MissionSpec[] = [
     wind: true,
     enemy: { name: "Citadel guard", hp: 45, difficulty: 0.18, moveChance: 0 },
     boss: { name: "Boss · Prism Overlord", hp: 175, difficulty: 0.5, moveChance: 0.6, size: 1.35, boss: true },
-    tip: "Final boss. Upgrade Armor and Firepower in the Hangar before you start.",
   },
 ];
 
@@ -511,6 +484,11 @@ export const WORLDS: Record<ThemeId, string> = {
 };
 
 export const MISSION_COUNT = MISSIONS.length;
+
+/** Walls get sturdier as the missions go on: brick (1 hit) to 5, stone (2) to 15, reinforced (3) after. */
+export function wallTierFor(n: number): WallTier {
+  return n <= 5 ? 1 : n <= 15 ? 2 : 3;
+}
 
 export function wallsFor(m: MissionSpec): WallSpec[] {
   return m.cover.map((c) => ({ x: c.x, z: m.distance - c.dz, w: c.w, d: c.d, h: c.h }));

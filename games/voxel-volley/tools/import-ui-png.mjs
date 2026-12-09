@@ -61,7 +61,10 @@ svgIcon("cluster", "icons/cluster_bomblets.svg", 192);
 // The Wind arrow is green in the HUD design.
 svgIcon("wind", "icons/wind.svg", 192, [["#9ae3ff", "#c4f774"], ["#74d8ff", "#6fdc2c"], ["#5dadcc", "#3c9d16"]]);
 
-add("branding/logo.png", "branding/logo.svg", { width: 1200 });
+// Logo: the owner's painted title (art/branding/logo.png, from voxel-volley-production-assets),
+// not the v3 SVG render.
+const LOGO_PNG = "art/branding/logo.png";
+if (!fs.existsSync(LOGO_PNG)) add("branding/logo.png", "branding/logo.svg", { width: 1200 });
 
 // Painted tanks: [output, v3 PNG, longest side in px].
 const TANKS = [
@@ -119,6 +122,8 @@ for (const s of SPRITES) {
   write(s.out, new Resvg(svg, { fitTo: fit }).render().asPng());
 }
 for (const [out, src, size] of TANKS) write(out, croppedPng(path.join(SRC, src), size));
+// Copied as it is: re-encoding it through resvg makes it about 25% bigger.
+if (fs.existsSync(LOGO_PNG)) write("branding/logo.png", fs.readFileSync(LOGO_PNG));
 for (const i of PNG_ICONS) write(`icons/${i}.png`, croppedPng(path.join(PNG_DIR, `${i}.png`), i.startsWith("star") ? 320 : 192));
 if (slateStar) write("icons/star_empty.png", croppedPng(path.join(PNG_DIR, "star_gold.png"), 320, SLATE));
-console.log(`imported ${SPRITES.length + TANKS.length + PNG_ICONS.length + (slateStar ? 1 : 0)} PNG sprites (${PNG_ICONS.length} icons from ${PNG_DIR}), ${(bytes / 1024).toFixed(0)} KB`);
+console.log(`imported ${SPRITES.length + TANKS.length + PNG_ICONS.length + (slateStar ? 1 : 0) + (fs.existsSync(LOGO_PNG) ? 1 : 0)} PNG sprites (${PNG_ICONS.length} icons from ${PNG_DIR}), ${(bytes / 1024).toFixed(0)} KB`);
