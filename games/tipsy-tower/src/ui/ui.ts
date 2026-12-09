@@ -1,8 +1,11 @@
 /*
- * ui.ts — the HTML overlay: title, level select, HUD, d-pad, tip, toast and popups.
- * It only shows things and reports taps; the game (game.ts) decides what happens.
+ * ui.ts — the HTML overlay: title, level select (worlds of 20 levels, one page each), HUD,
+ * d-pad, tip, toast and popups, laid out after the owner's screen mock-ups (art/*.png) and
+ * dressed with the UI kit sprites. It only shows things and reports taps; the game (game.ts)
+ * decides what happens.
  */
 import { ICONS } from "./icons";
+import { SPR, img } from "./sprites";
 
 export interface UIHandlers {
   play(): void;
@@ -23,95 +26,144 @@ export interface UIHandlers {
   levelsFromGame(): void;
   buy(id: string): void;
   closeCoins(): void;
+  shop(): void;
+  settings(on: boolean): void;
 }
 
+export interface LevelItem { n: number; name: string; open: boolean; stars: number; current: boolean }
+export interface WorldInfo { name: string; from: number; to: number }
+
+type Popup = "pause" | "win" | "coins" | "settings";
+const POPUPS: Popup[] = ["pause", "win", "coins", "settings"];
+
 const h = (html: string) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
-const stars = (n: number, cls = "") => [0, 1, 2].map((i) => (i < n ? ICONS.star : ICONS.starEmpty).replace("<svg", `<svg class="${cls}" style="animation-delay:${0.15 + i * 0.18}s"`)).join("");
+const starRow = (n: number, cls = "") => [0, 1, 2].map((i) => img(SPR.star, `${cls} ${i < n ? "" : "off"}`.trim()).replace("<img", `<img style="animation-delay:${0.15 + i * 0.18}s"`)).join("");
+const coinBar = () => `<div class="coinbar">${img(SPR.coin, "coin-ic")}<span class="coin-n">0</span><button class="plus" data-a="shop" aria-label="Get Coins">${img(SPR.plus)}</button></div>`;
+const laurel = (flip: boolean) => `<svg class="laurel${flip ? " r" : ""}" viewBox="0 0 12 28" aria-hidden="true"><path d="M9 27C3 22 2 12 7 3" fill="none" stroke="#3f8f2f" stroke-width="1.6" stroke-linecap="round"/>${[5, 10, 15, 20].map((y, i) => `<ellipse cx="${i % 2 ? 9.5 : 3.6}" cy="${y}" rx="2.6" ry="4.2" transform="rotate(${i % 2 ? 35 : -35} ${i % 2 ? 9.5 : 3.6} ${y})" fill="#7cc84a" stroke="#3f8f2f" stroke-width=".8"/>`).join("")}</svg>`;
 
 export class UI {
   root: HTMLElement;
   private q = <T extends HTMLElement = HTMLElement>(sel: string) => this.root.querySelector(sel) as T;
   private toastTimer = 0;
+  private levelItems: LevelItem[] = [];
+  private worlds: WorldInfo[] = [];
+  page = 0;
 
   constructor(private on: UIHandlers) {
     this.root = h(`<div class="layer" id="ui">
       <div class="screen" id="title">
-        <h1><span>Tipsy</span><span>Tower</span></h1>
-        <p>Tip the tower. Stand it in the glowing hole.</p>
-        <button class="btn primary big" data-a="play">${ICONS.play}<span>Play</span></button>
+        <div class="topbar"><span></span>${coinBar()}</div>
+        <div class="title-main">
+          ${img(SPR.tower, "hero")}
+          <div class="logo frame-big">
+            <h1><span>Tipsy</span><span>Tower</span></h1>
+            <p>Tip the tower. Stand it in the glowing hole.</p>
+          </div>
+        </div>
+        <button class="btn red big" data-a="play">${ICONS.play}<span>Play</span></button>
         <div class="row">
-          <button class="btn" data-a="levels">${ICONS.levels}<span class="label">Levels</span></button>
-          <button class="btn icon" data-a="sound" aria-label="Sound"></button>
+          <button class="btn tile" data-a="levels">${img(SPR.temple)}<span class="label">Levels</span></button>
+          <button class="btn tile" data-a="shop">${img(SPR.coin)}<span class="label">Shop</span></button>
+          <button class="btn tile" data-a="settings">${ICONS.gear}<span class="label">Settings</span></button>
         </div>
       </div>
       <div class="screen hidden" id="levels">
-        <header><button class="btn icon" data-a="home" aria-label="Back">${ICONS.home}</button><h2>Levels</h2><div class="pill" id="lv-coins"></div></header>
-        <div id="level-grid"></div>
+        <div class="topbar">
+          <button class="ibtn" data-a="home" aria-label="Back">${img(SPR.btnBack)}</button>
+          <div class="bar title-bar">${img(SPR.temple, "ic")}<span>Level Select</span></div>
+          <span class="grow"></span>
+          ${coinBar()}
+        </div>
+        <div class="bar world-bar">
+          <span class="wname">✦ <span id="world-name"></span> ✦</span>
+          <span class="sep"></span>
+          ${img(SPR.star, "ic")}<span id="world-stars"></span>
+          <span class="prog"><i id="world-prog"></i></span>
+        </div>
+        <div class="lv-body">
+          <button class="arrow" data-a="page-prev" aria-label="Previous world">${img(SPR.arrowLeft)}</button>
+          <div id="level-grid"></div>
+          <button class="arrow" data-a="page-next" aria-label="Next world">${img(SPR.arrowRight)}</button>
+        </div>
+        <div class="pager">${img(SPR.divider, "div l")}<div id="dots"></div>${img(SPR.divider, "div")}</div>
       </div>
       <div class="hidden" id="hud">
         <div id="hud-top">
-          <button class="btn icon" data-a="pause" aria-label="Pause">${ICONS.pause}</button>
-          <div class="pill" id="lvl-name"></div>
-          <div class="pill" id="moves"></div>
-          <div class="pill" id="coins"></div>
+          <button class="ibtn" data-a="pause" aria-label="Pause">${img(SPR.btnPause)}</button>
+          <div class="bar" id="lvl-name"></div>
+          <div class="bar" id="moves"></div>
+          ${coinBar()}
         </div>
         <div id="tip" class="hidden"></div>
         <div id="hud-bottom">
           <div id="actions">
-            <button class="btn" data-a="undo">${ICONS.undo}<span class="label">Undo</span></button>
-            <button class="btn" data-a="restart">${ICONS.restart}<span class="label">Restart</span></button>
-            <button class="btn" data-a="hint">${ICONS.hint}<span class="label">Hint</span><span id="hint-price"></span></button>
-            <button class="btn hidden" data-a="swap">${ICONS.swap}<span class="label">Swap</span></button>
-            <button class="btn hidden" data-a="skip">${ICONS.skip}<span class="label">Skip</span></button>
+            <button class="btn tile" data-a="undo">${ICONS.undo}<span class="label">Undo</span></button>
+            <button class="btn tile" data-a="restart">${ICONS.restart}<span class="label">Restart</span></button>
+            <button class="btn tile red" data-a="hint">${ICONS.hint}<span class="label">Hint</span><span id="hint-price"></span></button>
+            <button class="btn tile hidden" data-a="swap">${ICONS.swap}<span class="label">Swap</span></button>
+            <button class="btn tile hidden" data-a="skip">${ICONS.skip}<span class="label">Skip</span></button>
           </div>
           <div id="dpad">
-            ${(["U", "L", "D", "R"] as const).map((d) => `<button class="btn" data-d="${d}" aria-label="${d}">${ICONS.arrow}</button>`).join("")}
+            ${(["U", "L", "R", "D"] as const).map((d) => `<button data-d="${d}" aria-label="${{ U: "Up", D: "Down", L: "Left", R: "Right" }[d]}">${img({ U: SPR.arrowUp, D: SPR.arrowDown, L: SPR.arrowLeft, R: SPR.arrowRight }[d])}</button>`).join("")}
           </div>
         </div>
       </div>
       <div id="toast"></div>
-      <div class="modal hidden" id="pause-pop"><div class="card">
-        <h2>Paused</h2>
-        <button class="btn primary big" data-a="resume">${ICONS.play}<span>Resume</span></button>
-        <div class="row">
+      <div class="modal hidden" id="pause-pop"><div class="pop">
+        <div class="frame-small"><h2>Paused</h2><p>Take a breather. The tower will wait.</p></div>
+        <div class="row foot">
+          <button class="btn red" data-a="resume">${ICONS.play}<span>Resume</span></button>
           <button class="btn" data-a="restart-p">${ICONS.restart}<span>Restart</span></button>
-          <button class="btn" data-a="levels-g">${ICONS.levels}<span>Levels</span></button>
-          <button class="btn icon" data-a="sound" aria-label="Sound"></button>
+          <button class="btn" data-a="levels-g">${img(SPR.temple, "ic")}<span>Levels</span></button>
+          <button class="btn sq" data-a="sound" aria-label="Sound"></button>
         </div>
       </div></div>
-      <div class="modal hidden" id="win-pop"><div class="card">
-        <h2 id="win-title">Level clear!</h2>
-        <div class="stars-big" id="win-stars"></div>
-        <p id="win-moves"></p>
-        <div class="coins-line" id="win-coins"></div>
-        <div class="row">
-          <button class="btn" data-a="levels-g">${ICONS.levels}<span class="label">Levels</span></button>
+      <div class="modal hidden" id="win-pop"><div class="pop">
+        <div class="win-stars" id="win-stars"></div>
+        <div class="frame-big win-frame">
+          <div class="ribbon"><span id="win-title">Level clear!</span></div>
+          <p id="win-moves"></p>
+          <div class="coins-line" id="win-coins"></div>
+        </div>
+        <div class="row foot">
+          <button class="btn" data-a="levels-g">${img(SPR.temple, "ic")}<span class="label">Levels</span></button>
           <button class="btn" data-a="replay">${ICONS.restart}<span class="label">Replay</span></button>
-          <button class="btn primary" data-a="next" id="next-btn"><span>Next</span>${ICONS.next}</button>
+          <button class="btn red" data-a="next" id="next-btn">${ICONS.play}<span>Next</span></button>
         </div>
       </div></div>
-      <div class="modal hidden" id="coins-pop"><div class="card">
-        <h2>Need more Coins</h2>
-        <p id="coins-msg"></p>
-        <div id="packs" style="display:flex;flex-direction:column;gap:10px;width:100%"></div>
-        <button class="btn" data-a="close-coins">${ICONS.close}<span>Close</span></button>
+      <div class="modal hidden" id="coins-pop"><div class="pop">
+        <div class="frame-small">
+          <h2 id="coins-title">Shop</h2>
+          <p id="coins-msg"></p>
+          <div id="packs"></div>
+        </div>
+        <div class="row foot"><button class="btn" data-a="close-coins">${ICONS.close}<span>Close</span></button></div>
+      </div></div>
+      <div class="modal hidden" id="settings-pop"><div class="pop">
+        <div class="frame-small"><h2>Settings</h2>
+          <button class="btn sound-row" data-a="sound"></button>
+        </div>
+        <div class="row foot"><button class="btn" data-a="close-settings">${ICONS.close}<span>Close</span></button></div>
       </div></div>
     </div>`);
     this.root.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
       if (!b) return;
-      const a = b.dataset.a, d = b.dataset.d as any, lvl = b.dataset.level, pack = b.dataset.pack;
+      const a = b.dataset.a, d = b.dataset.d, lvl = b.dataset.level, pack = b.dataset.pack, page = b.dataset.page;
       if (d) return; // d-pad uses pointerdown for speed
       if (lvl) { this.on.pickLevel(Number(lvl)); return; }
       if (pack) { this.on.buy(pack); return; }
+      if (page) { this.setPage(Number(page)); return; }
       const map: Record<string, () => void> = {
         play: this.on.play, levels: this.on.openLevels, home: this.on.backToTitle, pause: this.on.pause, resume: this.on.resume,
         undo: this.on.undo, restart: this.on.restart, "restart-p": this.on.restart, hint: this.on.hint, swap: this.on.swap, skip: this.on.skip,
         sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins,
+        shop: this.on.shop, settings: () => this.on.settings(true), "close-settings": () => this.on.settings(false),
+        "page-prev": () => this.setPage(this.page - 1), "page-next": () => this.setPage(this.page + 1),
       };
       map[a ?? ""]?.();
     });
-    this.root.querySelectorAll<HTMLButtonElement>("#dpad button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); this.on.dir(b.dataset.d as any); }));
+    this.root.querySelectorAll<HTMLButtonElement>("#dpad button").forEach((b) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); this.on.dir(b.dataset.d as "U" | "D" | "L" | "R"); }));
     document.body.appendChild(this.root);
   }
 
@@ -122,29 +174,55 @@ export class UI {
     this.q("#hud").classList.toggle("hidden", screen !== "game");
     this.popup(null);
   }
-  popup(which: "pause" | "win" | "coins" | null) {
-    for (const p of ["pause", "win", "coins"]) this.q(`#${p}-pop`).classList.toggle("hidden", p !== which);
+  popup(which: Popup | null) {
+    for (const p of POPUPS) this.q(`#${p}-pop`).classList.toggle("hidden", p !== which);
   }
-  get popupOpen() { return ["pause", "win", "coins"].some((p) => !this.q(`#${p}-pop`).classList.contains("hidden")); }
+  get popupOpen() { return POPUPS.some((p) => !this.q(`#${p}-pop`).classList.contains("hidden")); }
+  isOpen(which: Popup) { return !this.q(`#${which}-pop`).classList.contains("hidden"); }
 
-  setSound(on: boolean) { this.root.querySelectorAll('[data-a="sound"]').forEach((b) => (b.innerHTML = on ? ICONS.soundOn : ICONS.soundOff)); }
-  setCoins(n: number) { const html = `${ICONS.coin}<span>${n.toLocaleString("en-US")}</span>`; this.q("#coins").innerHTML = html; this.q("#lv-coins").innerHTML = html; }
+  setSound(on: boolean) {
+    this.root.querySelectorAll('[data-a="sound"]').forEach((b) => (b.innerHTML = b.classList.contains("sound-row") ? `${on ? ICONS.soundOn : ICONS.soundOff}<span>Sound: ${on ? "on" : "off"}</span>` : on ? ICONS.soundOn : ICONS.soundOff));
+  }
+  setCoins(n: number) { this.root.querySelectorAll(".coin-n").forEach((s) => (s.textContent = n.toLocaleString("en-US"))); }
 
-  levelGrid(items: { n: number; name: string; open: boolean; stars: number; current: boolean }[]) {
+  // ---------- level select ----------
+  /** Shows the levels one world (page) at a time; opens on the page of the current level. */
+  levelGrid(items: LevelItem[], worlds: WorldInfo[]) {
+    this.levelItems = items; this.worlds = worlds;
+    const cur = items.find((i) => i.current)?.n ?? 1;
+    this.setPage(Math.max(0, worlds.findIndex((w) => cur >= w.from && cur <= w.to)));
+  }
+  setPage(p: number) {
+    if (!this.worlds.length) return;
+    this.page = Math.max(0, Math.min(this.worlds.length - 1, p));
+    const w = this.worlds[this.page];
+    const items = this.levelItems.filter((i) => i.n >= w.from && i.n <= w.to);
+    const got = items.reduce((s, i) => s + i.stars, 0), max = items.length * 3;
+    this.q("#world-name").textContent = `World ${this.page + 1} · ${w.name}`;
+    this.q("#world-stars").textContent = `${got} / ${max}`;
+    this.q("#world-prog").style.width = `${max ? (100 * got) / max : 0}%`;
     this.q("#level-grid").innerHTML = items.map((it) => it.open
-      ? `<button class="lvl${it.current ? " current" : ""}" data-level="${it.n}">${it.n}<span class="stars">${stars(it.stars)}</span><small>${it.name}</small></button>`
-      : `<button class="lvl locked" disabled>${ICONS.lock}<small>${it.n}</small></button>`).join("");
+      ? `<button class="lvl${it.current ? " current" : ""}" data-level="${it.n}" title="${it.name}">${laurel(false)}${laurel(true)}<span class="num">${it.n}</span><span class="plate">${starRow(it.stars)}</span></button>`
+      : `<button class="lvl locked" disabled aria-label="Level ${it.n} locked">${ICONS.lock}<span class="num">${it.n}</span></button>`).join("");
+    this.q("#dots").innerHTML = this.worlds.map((_, i) => `<button class="dot" data-page="${i}" aria-label="World ${i + 1}">${img(i === this.page ? SPR.dotGold : SPR.dotTeal)}</button>`).join("");
+    (this.q('[data-a="page-prev"]') as HTMLButtonElement).disabled = this.page === 0;
+    (this.q('[data-a="page-next"]') as HTMLButtonElement).disabled = this.page === this.worlds.length - 1;
   }
 
   // ---------- HUD ----------
-  setLevel(n: number | string, name: string) { this.q("#lvl-name").innerHTML = `${n} <small>· ${name}</small>`; }
-  setMoves(moves: number, best: number) { this.q("#moves").innerHTML = `<b>${moves}</b><span>moves</span><span class="bst">· best ${best}</span>`; }
-  setHintPrice(price: number) { this.q("#hint-price").innerHTML = price ? `<span class="price">${ICONS.coin}${price}</span>` : `<span class="free">free</span>`; }
+  setLevel(n: number | string, name: string) { this.q("#lvl-name").innerHTML = `${img(SPR.temple, "ic")}<span>Level ${n}</span><small>· ${name}</small>`; }
+  setMoves(moves: number, best: number) { this.q("#moves").innerHTML = `<b>${moves}</b><span>Moves</span><span class="bst">· Best <b>${best}</b></span>`; }
+  setHintPrice(price: number) { this.q("#hint-price").innerHTML = price ? `<span class="price">${img(SPR.coin)}${price}</span>` : `<span class="free">Free</span>`; }
   setSplit(on: boolean) { this.q('[data-a="swap"]').classList.toggle("hidden", !on); }
   setSkip(on: boolean) { this.q('[data-a="skip"]').classList.toggle("hidden", !on); }
   setUndo(on: boolean) { (this.q('[data-a="undo"]') as HTMLButtonElement).disabled = !on; }
   setDpad(on: boolean) { document.body.classList.toggle("no-dpad", !on); }
-  tip(text: string | null) { const t = this.q("#tip"); t.classList.toggle("hidden", !text); if (text) t.textContent = text; }
+  tip(text: string | null) {
+    const t = this.q("#tip");
+    t.classList.toggle("hidden", !text);
+    if (!text) return;
+    t.textContent = text;
+  }
   toast(text: string, ms = 1100) {
     const t = this.q("#toast"); t.textContent = text; t.classList.add("show");
     clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => t.classList.remove("show"), ms);
@@ -161,9 +239,6 @@ export class UI {
     if (hud.classList.contains("hidden")) return { top: 0, bottom: 0, left: 0, right: 0 };
     const top = this.q("#hud-top").getBoundingClientRect().bottom + 8;
     const bottomEl = this.q("#hud-bottom").getBoundingClientRect();
-    const portrait = innerHeight > innerWidth;
-    if (portrait) return { top, bottom: innerHeight - bottomEl.top + 8, left: 0, right: 0 };
-    // landscape: actions bottom-left, d-pad bottom-right: keep the bottom strip as tall as the taller one
     const tip = this.q("#tip");
     const tipH = tip.classList.contains("hidden") ? 0 : tip.getBoundingClientRect().height + 6;
     return { top: top + tipH, bottom: innerHeight - bottomEl.top + 6, left: 0, right: 0 };
@@ -172,17 +247,16 @@ export class UI {
   // ---------- popups ----------
   win(o: { stars: number; moves: number; best: number; coins: number; last: boolean; newBest: boolean; title?: string }) {
     this.q("#win-title").textContent = o.title ?? (o.last ? "Summit reached!" : o.stars === 3 ? "Perfect!" : "Level clear!");
-    this.q("#win-stars").innerHTML = stars(o.stars, "pop");
-    this.q("#win-moves").textContent = `${o.moves} moves · best ${o.best}${o.newBest ? " · new record!" : ""}`;
-    this.q("#win-coins").innerHTML = o.coins ? `+${o.coins} ${ICONS.coin}` : "";
+    this.q("#win-stars").innerHTML = starRow(o.stars, "pop");
+    this.q("#win-moves").innerHTML = `<b>${o.moves}</b> moves · best <b>${o.best}</b>${o.newBest ? " · new record!" : ""}`;
+    this.q("#win-coins").innerHTML = o.coins ? `+${o.coins} ${img(SPR.coin)}` : "";
     this.q("#next-btn").classList.toggle("hidden", o.last);
     this.popup("win");
   }
-  coins(msg: string, packs: { id: string; title: string; coins: number }[]) {
+  coins(title: string, msg: string, packs: { id: string; title: string; coins: number }[]) {
+    this.q("#coins-title").textContent = title;
     this.q("#coins-msg").textContent = msg;
-    this.q("#packs").innerHTML = packs.length
-      ? packs.map((p) => `<button class="btn pack" data-pack="${p.id}"><span>${p.title}</span><span class="price">${ICONS.coin}${p.coins.toLocaleString("en-US")}</span></button>`).join("")
-      : "";
+    this.q("#packs").innerHTML = packs.map((p) => `<button class="btn gold pack" data-pack="${p.id}"><span>${p.title}</span><span class="price">${img(SPR.coin)}${p.coins.toLocaleString("en-US")}</span></button>`).join("");
     this.popup("coins");
   }
 }
