@@ -1,5 +1,6 @@
 """
-Map UI pack and art fixes of 9 Dec 2026 (owner's ChatGPT images + "tumble_tanks_textless_map_assets").
+Map UI pack and art fixes of 9 Dec 2026 (owner's ChatGPT images + "tumble_tanks_textless_map_assets"),
+including the 20 ability / booster badges (badges.webp).
 
 Sources are kept in art/sources/2026-12-09/ (not shipped). This writes runtime images into public/assets/
 and their sizes into src/data/art-sizes-extra.json, which overrides src/data/art-sizes.json.
@@ -116,6 +117,59 @@ for (y0, y1), name in zip(bands, ["green", "desert", "snow"]):
     inset = 14
     pic = worlds.crop((cols[0] + inset, y0 + inset, cols[-1] - inset, y1 - inset))
     save(f"map/world_{name}", pic, jpg=True)
+
+# ── ability and booster badges: the owner's 5 x 4 sheet, in the game's order (art.ts ICON)
+BADGES = [
+    "twin_shot", "big_shell", "hard_hitter", "quick_load", "thick_armor",
+    "patch_up", "turbo", "featherweight", "needle_shell", "drill_shell",
+    "rebound", "skip_shell", "seeker", "hot_shell", "scrap_repair",
+    "second_wind", "repair_kit", "force_shield", "mine_drop", "airstrike",
+]
+sheet = load("badges.webp")
+alpha = sheet.getchannel("A")
+
+
+def runs(counts: list[int]) -> list[tuple[int, int]]:
+    out, start = [], None
+    for i, c in enumerate(counts + [0]):
+        if c and start is None:
+            start = i
+        elif not c and start is not None:
+            out.append((start, i))
+            start = None
+    return out
+
+
+cols = runs([sum(1 for y in range(0, sheet.height, 4) if alpha.getpixel((x, y)) > 40) for x in range(sheet.width)])
+rows = runs([sum(1 for x in range(0, sheet.width, 4) if alpha.getpixel((x, y)) > 40) for y in range(sheet.height)])
+assert len(cols) == 5 and len(rows) == 4, (cols, rows)
+for i, name in enumerate(BADGES):
+    x0, x1 = cols[i % 5]
+    y0, _ = rows[i // 5]
+    # some badges come with the bottom of the circle cut flat: take the circle from the full width,
+    # mask every badge to it and redraw the navy ring, so all 20 have the same clean edge
+    r = (x1 - x0) / 2
+    cx, cy = x0 + r, y0 + r
+    S = 4  # supersampled mask for a smooth edge
+    size = round(2 * r)
+    cell = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    cell.paste(sheet.crop((x0, y0, x0 + size, y0 + size)), (0, 0))
+    ink = sheet.getpixel((round(cx), y0 + 4))[:3]
+    mask = Image.new("L", (size * S, size * S), 0)
+    md = ImageDraw.Draw(mask)
+    edge = 7  # px trimmed off the sheet's own (sometimes cut) outline
+    ring = 13  # navy ring width
+    md.ellipse((edge * S, edge * S, (size - edge) * S, (size - edge) * S), fill=255)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(cell, (0, 0), mask)
+    ringl = Image.new("L", (size * S, size * S), 0)
+    rd = ImageDraw.Draw(ringl)
+    rd.ellipse((edge * S, edge * S, (size - edge) * S, (size - edge) * S), fill=255)
+    rd.ellipse(((edge + ring) * S, (edge + ring) * S, (size - edge - ring) * S, (size - edge - ring) * S), fill=0)
+    ringl = ringl.resize((size, size), Image.LANCZOS)
+    out.paste(Image.new("RGBA", (size, size), ink + (255,)), (0, 0), ringl)
+    save(f"icons/{name}", fit(trim(out), 128))
 
 with open(SIZES_OUT, "w") as f:
     json.dump(dict(sorted(sizes.items())), f, indent=1)

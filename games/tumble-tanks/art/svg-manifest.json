@@ -3,7 +3,7 @@
   "assets": [
     {
       "name": "icons/twin_shot",
-      "file": "public/assets/icons/twin_shot.svg",
+      "file": "art/svg/twin_shot.svg",
       "size": [
         96,
         96
@@ -20,7 +20,7 @@
     },
     {
       "name": "icons/big_shell",
-      "file": "public/assets/icons/big_shell.svg",
+      "file": "art/svg/big_shell.svg",
       "size": [
         96,
         96
@@ -37,7 +37,7 @@
     },
     {
       "name": "icons/hard_hitter",
-      "file": "public/assets/icons/hard_hitter.svg",
+      "file": "art/svg/hard_hitter.svg",
       "size": [
         96,
         96
@@ -54,7 +54,7 @@
     },
     {
       "name": "icons/quick_load",
-      "file": "public/assets/icons/quick_load.svg",
+      "file": "art/svg/quick_load.svg",
       "size": [
         96,
         96
@@ -71,7 +71,7 @@
     },
     {
       "name": "icons/thick_armor",
-      "file": "public/assets/icons/thick_armor.svg",
+      "file": "art/svg/thick_armor.svg",
       "size": [
         96,
         96
@@ -88,7 +88,7 @@
     },
     {
       "name": "icons/patch_up",
-      "file": "public/assets/icons/patch_up.svg",
+      "file": "art/svg/patch_up.svg",
       "size": [
         96,
         96
@@ -105,7 +105,7 @@
     },
     {
       "name": "icons/turbo",
-      "file": "public/assets/icons/turbo.svg",
+      "file": "art/svg/turbo.svg",
       "size": [
         96,
         96
@@ -122,7 +122,7 @@
     },
     {
       "name": "icons/featherweight",
-      "file": "public/assets/icons/featherweight.svg",
+      "file": "art/svg/featherweight.svg",
       "size": [
         96,
         96
@@ -139,7 +139,7 @@
     },
     {
       "name": "icons/needle_shell",
-      "file": "public/assets/icons/needle_shell.svg",
+      "file": "art/svg/needle_shell.svg",
       "size": [
         96,
         96
@@ -156,7 +156,7 @@
     },
     {
       "name": "icons/drill_shell",
-      "file": "public/assets/icons/drill_shell.svg",
+      "file": "art/svg/drill_shell.svg",
       "size": [
         96,
         96
@@ -173,7 +173,7 @@
     },
     {
       "name": "icons/rebound",
-      "file": "public/assets/icons/rebound.svg",
+      "file": "art/svg/rebound.svg",
       "size": [
         96,
         96
@@ -190,7 +190,7 @@
     },
     {
       "name": "icons/skip_shell",
-      "file": "public/assets/icons/skip_shell.svg",
+      "file": "art/svg/skip_shell.svg",
       "size": [
         96,
         96
@@ -207,7 +207,7 @@
     },
     {
       "name": "icons/seeker",
-      "file": "public/assets/icons/seeker.svg",
+      "file": "art/svg/seeker.svg",
       "size": [
         96,
         96
@@ -224,7 +224,7 @@
     },
     {
       "name": "icons/hot_shell",
-      "file": "public/assets/icons/hot_shell.svg",
+      "file": "art/svg/hot_shell.svg",
       "size": [
         96,
         96
@@ -241,7 +241,7 @@
     },
     {
       "name": "icons/scrap_repair",
-      "file": "public/assets/icons/scrap_repair.svg",
+      "file": "art/svg/scrap_repair.svg",
       "size": [
         96,
         96
@@ -258,7 +258,7 @@
     },
     {
       "name": "icons/second_wind",
-      "file": "public/assets/icons/second_wind.svg",
+      "file": "art/svg/second_wind.svg",
       "size": [
         96,
         96
@@ -275,7 +275,7 @@
     },
     {
       "name": "icons/repair_kit",
-      "file": "public/assets/icons/repair_kit.svg",
+      "file": "art/svg/repair_kit.svg",
       "size": [
         96,
         96
@@ -292,7 +292,7 @@
     },
     {
       "name": "icons/force_shield",
-      "file": "public/assets/icons/force_shield.svg",
+      "file": "art/svg/force_shield.svg",
       "size": [
         96,
         96
@@ -309,7 +309,7 @@
     },
     {
       "name": "icons/mine_drop",
-      "file": "public/assets/icons/mine_drop.svg",
+      "file": "art/svg/mine_drop.svg",
       "size": [
         96,
         96
@@ -326,7 +326,7 @@
     },
     {
       "name": "icons/airstrike",
-      "file": "public/assets/icons/airstrike.svg",
+      "file": "art/svg/airstrike.svg",
       "size": [
         96,
         96

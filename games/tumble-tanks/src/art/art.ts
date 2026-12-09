@@ -10,15 +10,11 @@ import EXTRA_SIZES from "../data/art-sizes-extra.json";
 const SIZES: Record<string, number[]> = { ...KIT_SIZES, ...EXTRA_SIZES };
 
 /**
- * Round badges for every ability card and booster, drawn in code in the map pack's look
- * (tools/make-svg-art.mjs → public/assets/icons/*.svg), rasterised by Phaser at SVG_PX. Since 9 Dec they
- * replace the kit's PNG badges too, so those keys are skipped in ART_KEYS below.
+ * Badges loaded as SVG (rasterised by Phaser at SVG_PX). Empty since 9 Dec: the 20 ability / booster badges
+ * are the owner's ChatGPT sheet, cut by tools/prep_map_assets.py into icons/*.png. The code-drawn
+ * fallback (tools/make-svg-art.mjs) now writes to art/svg/ and is not shipped.
  */
-export const SVG_KEYS = [
-  "twin_shot", "big_shell", "hard_hitter", "quick_load", "thick_armor", "patch_up", "turbo", "featherweight",
-  "needle_shell", "drill_shell", "rebound", "skip_shell", "seeker", "hot_shell", "scrap_repair", "second_wind",
-  "repair_kit", "force_shield", "mine_drop", "airstrike",
-].map((n) => "icons/" + n);
+export const SVG_KEYS: string[] = [];
 export const ART_KEYS = Object.keys(SIZES).filter((k) => !SVG_KEYS.includes(k));
 const SVG_PX = 128;
 

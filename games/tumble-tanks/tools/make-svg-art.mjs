@@ -7,15 +7,15 @@
  *
  *   node tools/make-svg-art.mjs
  *
- * Writes public/assets/icons/<name>.svg (loaded by Phaser with load.svg at 128 px, art.ts SVG_KEYS) and
- * art/svg-manifest.json. Never hand-edit the SVGs: change this script and run it again.
+ * Since 9 Dec the game ships the owner's ChatGPT badges instead (tools/prep_map_assets.py); this fallback
+ * writes art/svg/<name>.svg and art/svg-manifest.json, not shipped. Never hand-edit the SVGs: change this script and run it again.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "public", "assets", "icons");
+const OUT = join(ROOT, "art", "svg"); // fallback only since 9 Dec: the game ships the ChatGPT badges (prep_map_assets.py)
 const INK = "#0b1a33"; // the map pack's outline navy
 const WHITE = "#ffffff";
 const GOLD = "#ffd23a";
@@ -254,8 +254,8 @@ mkdirSync(OUT, { recursive: true });
 const manifest = [];
 for (const [name, def] of Object.entries(ICONS)) {
   writeFileSync(join(OUT, `${name}.svg`), badge(def));
-  manifest.push({ name: `icons/${name}`, file: `public/assets/icons/${name}.svg`, size: [96, 96], loadedAt: [128, 128], origin: [0.5, 0.5], use: def.use });
+  manifest.push({ name: `icons/${name}`, file: `art/svg/${name}.svg`, size: [96, 96], loadedAt: [128, 128], origin: [0.5, 0.5], use: def.use });
 }
 mkdirSync(join(ROOT, "art"), { recursive: true });
 writeFileSync(join(ROOT, "art", "svg-manifest.json"), JSON.stringify({ made: "tools/make-svg-art.mjs", assets: manifest }, null, 2) + "\n");
-console.log(`wrote ${manifest.length} badges to public/assets/icons/`);
+console.log(`wrote ${manifest.length} fallback badges to art/svg/`);
