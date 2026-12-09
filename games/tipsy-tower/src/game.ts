@@ -5,6 +5,7 @@
 import { LEVELS } from "./core/levels";
 import { move, startState, starsFor, swap, type Dir, type Level, type Move, type State } from "./core/rules";
 import { solve } from "./core/solver";
+import { worldsFor } from "./core/worlds";
 import { LevelHelp, canSkip, DEFAULT_HELP, type Shell, Sfx } from "./darehop";
 import { World } from "./render/world";
 import { UI } from "./ui/ui";
@@ -57,6 +58,8 @@ export class Game {
       levelsFromGame: () => g.leaveLevel(() => (g.test ? g.exitTest() : g.openLevels())),
       buy: (id) => void g.buy(id),
       closeCoins: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); },
+      shop: () => void g.openCoins(true),
+      settings: (on) => g.ui.popup(on ? "settings" : null),
     });
     this.ui.setSound(shell.save.data.sound);
     shell.save.onCoins((c) => this.ui.setCoins(c));
@@ -72,26 +75,22 @@ export class Game {
   firstUnfinished() { for (const l of LEVELS) if (!this.data.stars[l.id]) return Math.min(l.id, this.data.unlocked); return this.data.unlocked; }
 
   // ---------- screens ----------
+  /** Title as in the owner's mock-up: logo frame, Play, Levels / Shop / Settings over the sky scenery (no 3D board). */
   showTitle() {
     this.screen = "title";
     this.ui.show("title");
-    // The board sits under the title: below the buttons in portrait, low behind them in landscape.
-    this.world.setVisible(true);
-    const portrait = innerHeight > innerWidth;
-    const below = (document.querySelector("#title .row") as HTMLElement | null)?.getBoundingClientRect().bottom ?? innerHeight * 0.6;
-    this.world.setInsets({ top: portrait ? below + 12 : innerHeight * 0.42, bottom: portrait ? 24 : 0, left: 0, right: 0 });
-    this.world.loadLevel(LEVELS[0], startState(LEVELS[0]), false);
+    this.world.hideHint();
+    this.world.setVisible(false);
   }
   toTitle() { this.showTitle(); }
   openLevels() {
     this.screen = "levels";
-    this.ui.levelGrid(LEVELS.map((l) => ({ n: l.id, name: l.name, open: this.isOpen(l.id), stars: this.data.stars[l.id] ?? 0, current: l.id === this.firstUnfinished() })));
+    this.ui.levelGrid(LEVELS.map((l) => ({ n: l.id, name: l.name, open: this.isOpen(l.id), stars: this.data.stars[l.id] ?? 0, current: l.id === this.firstUnfinished() })), worldsFor(LEVELS.length));
     this.ui.show("levels");
     this.world.setVisible(false);
   }
   private layout() {
     if (this.screen === "game") requestAnimationFrame(() => this.world.setInsets(this.ui.insets()));
-    else if (this.screen === "title") requestAnimationFrame(() => this.showTitle());
   }
 
   /** `force` (test switches, console) opens a level even if it is locked; the save is not changed. */
@@ -177,7 +176,16 @@ export class Game {
   private bindInput() {
     const keys: Record<string, Dir> = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", KeyW: "U", KeyS: "D", KeyA: "L", KeyD: "R" };
     addEventListener("keydown", (e) => {
-      if (this.screen !== "game") { if (this.screen === "title" && (e.code === "Enter" || e.code === "Space")) this.startLevel(this.firstUnfinished()); return; }
+      if (this.screen !== "game") {
+        if (this.ui.popupOpen) { if (e.code === "Escape") { this.ui.popup(null); this.shell.platform.setMenuPause(false); } return; }
+        if (this.screen === "title" && (e.code === "Enter" || e.code === "Space")) this.startLevel(this.firstUnfinished());
+        if (this.screen === "levels") {
+          if (e.code === "ArrowLeft") this.ui.setPage(this.ui.page - 1);
+          else if (e.code === "ArrowRight") this.ui.setPage(this.ui.page + 1);
+          else if (e.code === "Escape") this.toTitle();
+        }
+        return;
+      }
       if (this.ui.popupOpen) {
         if (e.code === "Escape" || e.code === "KeyP") { if (!this.won) this.pause(false); }
         if (e.code === "Enter" && this.won) this.next();
@@ -294,10 +302,13 @@ export class Game {
     this.sfx.play({ f: 988, t: 0.06 }, { f: 1319, t: 0.1 });
   }
 
-  async openCoins() {
+  /** The Coins popup: from the Shop / + buttons, or when a hint costs more than the player has. */
+  async openCoins(shop = false) {
     this.shell.platform.setMenuPause(true);
     const packs = await this.shell.save.packages();
-    this.ui.coins(packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. Earn ${COINS.firstClear} for each new level and ${COINS.threeStars} more for 3 stars.`, packs);
+    const earn = `Earn ${COINS.firstClear} Coins for each new level and ${COINS.threeStars} more for 3 stars.`;
+    if (shop) this.ui.coins("Shop", packs.length ? "Coins pay for hints when a level gets tricky." : `Coins pay for hints. ${earn}`, packs);
+    else this.ui.coins("Need more Coins", packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. ${earn}`, packs);
   }
 
   async buy(id: string) {

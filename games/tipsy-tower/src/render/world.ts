@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { T, type Dir, type Level, type Move, type Piece, type Result, type State, tileAt } from "../core/rules";
+import { T, blockCells, type Dir, type Level, type Move, type Piece, type Result, type State, tileAt } from "../core/rules";
 import { PAL } from "./palette";
 import { textures } from "./textures";
 import { Tweens, ease } from "./tween";
@@ -16,6 +16,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const DIRV: Record<Dir, THREE.Vector3> = { U: new THREE.Vector3(0, 0, -1), D: new THREE.Vector3(0, 0, 1), L: new THREE.Vector3(-1, 0, 0), R: new THREE.Vector3(1, 0, 0) };
 /** Camera looks from the front, a little from the left, high up. */
 const VIEW = new THREE.Vector3(-0.38, 1.25, 1.0).normalize();
+/** Tile thickness (tile tops are at y = 0). */
+const TILE_H = 0.44;
 
 export interface Insets { top: number; bottom: number; left: number; right: number }
 
@@ -41,15 +43,15 @@ let shared: ReturnType<typeof makeShared> | null = null;
 function makeShared() {
   const tx = textures();
   const lam = (o: THREE.MeshLambertMaterialParameters) => new THREE.MeshLambertMaterial(o);
-  const tileGeo6 = new RoundedBoxGeometry(0.96, 0.34, 0.96, 2, 0.06);
-  tileGeo6.translate(0, -0.17, 0);
+  const tileGeo6 = new RoundedBoxGeometry(0.96, TILE_H, 0.96, 2, 0.05);
+  tileGeo6.translate(0, -TILE_H / 2, 0);
   const tileGeo = topAndSides(tileGeo6);
-  const side = lam({ color: PAL.stoneSide });
+  const side = lam({ map: tx.side });
   const stoneTop = lam({ map: tx.stone });
-  const iceTop = lam({ map: tx.ice, transparent: true, opacity: 0.92 });
-  const iceSide = lam({ color: PAL.iceSide, transparent: true, opacity: 0.85 });
+  const iceTop = lam({ map: tx.ice });
+  const iceSide = lam({ map: tx.iceSide });
   const plankTop = lam({ map: tx.plank });
-  const plankSide = lam({ color: PAL.plankSide });
+  const plankSide = lam({ map: tx.plankSide });
   const mats = { stone: [stoneTop, side], ice: [iceTop, iceSide], plank: [plankTop, plankSide] };
   const switchMats = PAL.switchColors.map((c) => lam({ color: c }));
   const towerGeo = new RoundedBoxGeometry(0.94, 1.94, 0.94, 3, 0.1);
@@ -67,7 +69,7 @@ function makeShared() {
     barGeo: new THREE.BoxGeometry(0.62, 0.05, 0.12),
     ringGeo: new THREE.TorusGeometry(0.15, 0.045, 10, 24),
     stripGeo: new THREE.BoxGeometry(0.96, 0.03, 0.14),
-    rimGeo: new THREE.BoxGeometry(0.96, 0.34, 0.16),
+    rimGeo: new THREE.BoxGeometry(0.96, TILE_H, 0.16),
     goldGeo: new THREE.RingGeometry(0.33 * Math.SQRT2, 0.43 * Math.SQRT2, 4, 1, Math.PI / 4),
     holeGeo: new THREE.PlaneGeometry(0.66, 0.66),
     glowGeo: new THREE.PlaneGeometry(1.7, 1.7),
@@ -90,6 +92,8 @@ function makeShared() {
     ghostGeo: new THREE.RingGeometry(0.36 * Math.SQRT2, 0.46 * Math.SQRT2, 4, 1, Math.PI / 4),
     ghostMats: PAL.switchColors.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.45, depthWrite: false })),
     hintMat: new THREE.MeshBasicMaterial({ color: PAL.hint }),
+    sparkleMat: new THREE.SpriteMaterial({ map: tx.fx.sparkles, transparent: true, depthWrite: false }),
+    fx: tx.fx,
     darkMat: lam({ color: PAL.stoneDark }),
   };
 }
@@ -133,6 +137,9 @@ export class World {
   private hint: { dir: THREE.Vector3; base: THREE.Vector3 } | null = null;
   private shake = 0;
   private camTarget = new THREE.Vector3();
+  /** Short-lived effect sprites (dust, shards, star burst); their own tweens so they never hold up a move. */
+  private fxGroup = new THREE.Group();
+  private fxTweens = new Tweens();
 
   constructor(private container: HTMLElement, private flat: boolean) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -160,7 +167,7 @@ export class World {
     this.sel.visible = false;
     this.arrow = new THREE.Mesh(this.sh.arrowGeo, this.sh.hintMat);
     this.arrow.visible = false;
-    this.scene.add(this.tower, ...this.cubes, this.sel, this.arrow);
+    this.scene.add(this.tower, ...this.cubes, this.sel, this.arrow, this.fxGroup);
 
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
@@ -236,6 +243,26 @@ export class World {
     this.instanced = [];
     this.board.clear();
     this.tiles = []; this.bridgeViews = []; this.switchViews = []; this.glow = null;
+    this.fxTweens.clear();
+    for (const s of [...this.fxGroup.children] as THREE.Sprite[]) { s.material.dispose(); this.fxGroup.remove(s); }
+  }
+
+  /** One effect sprite: grows, rises and fades out. */
+  private puff(map: THREE.Texture, at: THREE.Vector3, size: number, dur: number, rise = 0.35, delay = 0) {
+    if (this.flat) return;
+    const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0 });
+    const s = new THREE.Sprite(m);
+    const img = map.image as { width: number; height: number } | undefined;
+    const asp = img?.width ? img.height / img.width : 0.75;
+    s.position.copy(at);
+    s.scale.set(0.01, 0.01, 1);
+    this.fxGroup.add(s);
+    this.fxTweens.add(dur, (k) => {
+      const sc = size * (0.55 + 0.45 * k);
+      s.scale.set(sc, sc * asp, 1);
+      s.position.y = at.y + rise * k;
+      m.opacity = k < 0.15 ? k / 0.15 : 1 - ((k - 0.15) / 0.85) ** 2;
+    }, { delay, ease: ease.out, done: () => { this.fxGroup.remove(s); m.dispose(); } });
   }
 
   private makeTile(l: Level, x: number, y: number, slots: Map<T, { im: THREE.InstancedMesh; n: number }>): TileView | null {
@@ -250,18 +277,19 @@ export class World {
       for (let k = 0; k < 4; k++) {
         const rim = new THREE.Mesh(sh.rimGeo, sh.mats.stone[1]);
         rim.receiveShadow = !this.flat;
-        rim.position.y = -0.17;
+        rim.position.y = -TILE_H / 2;
         if (k < 2) rim.position.z = k ? 0.4 : -0.4; else { rim.rotation.y = Math.PI / 2; rim.position.x = k === 3 ? 0.4 : -0.4; }
         g.add(rim);
       }
       const gold = new THREE.Mesh(sh.goldGeo, sh.rimMat);
       gold.rotation.x = -Math.PI / 2; gold.position.y = 0.006; g.add(gold);
       const hole = new THREE.Mesh(sh.holeGeo, sh.holeMat);
-      hole.rotation.x = -Math.PI / 2; hole.position.y = -0.3; g.add(hole);
+      hole.rotation.x = -Math.PI / 2; hole.position.y = -TILE_H + 0.06; g.add(hole);
       const glow = new THREE.Mesh(sh.glowGeo, sh.glowMat);
       glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02;
       g.add(glow); this.glow = glow;
       const beam = new THREE.Mesh(sh.beamGeo, sh.beamMat); beam.position.y = 0.8; g.add(beam);
+      const sparkle = new THREE.Sprite(sh.sparkleMat); sparkle.scale.set(1.1, 0.92, 1); sparkle.position.y = 1.35; g.add(sparkle);
     } else {
       const slotKind = kind === T.Ice ? T.Ice : kind === T.Bridge ? T.Bridge : T.Floor;
       const slot = slots.get(slotKind)!;
@@ -423,6 +451,8 @@ export class World {
       if (r.outcome === "win") { this.sinkWin(done); return; }
       if (r.split) { this.splitAnim(r.state.p, done); return; }
       if (r.merged) { this.mergeAnim(r.state.p, done); return; }
+      const np = r.state.p;
+      if (np.t === "block" && np.o === "S") this.puff(this.sh.fx.dust, new THREE.Vector3(np.x + 0.5, 0.15, np.y + 0.75), 0.8, 0.45, 0.25);
       this.setPieceKeepTowerSpin(r.state.p);
       done();
     };
@@ -479,28 +509,49 @@ export class World {
     }
   }
 
-  private fall(r: Result, d: Dir, done: () => void) {
+  /**
+   * A fall never passes through a tile: with nothing under it the piece drops straight down
+   * through its own empty cells; a lying tower with one end still on a tile first tips over
+   * that tile's edge (the held end swings up, away from the tile) and then drops through the
+   * empty cell.
+   */
+  private fall(r: Result, _d: Dir, done: () => void) {
     const l = this.level!;
-    const obj = r.state.p.t === "block" ? this.tower : this.cubes[r.state.p.active];
+    const p = r.state.p;
+    const obj = p.t === "block" ? this.tower : this.cubes[p.active];
     // Ice that broke drops first.
     for (const i of r.breaks) {
       const t = this.tiles.find((v) => v.y * l.w + v.x === i);
       if (t) this.tweens.add(0.6, (k) => { t.h = -8 * k; t.rx = k * 1.2; this.dirty = true; }, { ease: ease.in });
+      this.puff(this.sh.fx.shards, new THREE.Vector3((i % l.w) + 0.5, 0.25, Math.floor(i / l.w) + 0.5), 1.1, 0.55, 0.2);
     }
-    const dv = DIRV[d];
-    const axis = new THREE.Vector3().crossVectors(UP, dv).normalize();
-    const p0 = obj.position.clone(), q0 = obj.quaternion.clone();
-    const qr = new THREE.Quaternion();
+    const gone = new Set([...r.unsupported, ...r.breaks]);
+    const cells = p.t === "block" ? blockCells(p.x, p.y, p.o) : [p.c[p.active]];
+    const held = cells.filter(([x, y]) => !gone.has(y * l.w + x));
+    const free = cells.filter(([x, y]) => gone.has(y * l.w + x));
     this.shake = 0.15;
-    this.tweens.add(0.75, (k) => {
-      obj.position.set(p0.x + dv.x * 0.6 * k, p0.y - 9 * k * k, p0.z + dv.z * 0.6 * k);
-      qr.setFromAxisAngle(axis, 2.2 * k);
+    const drop = () => {
+      const y0 = obj.position.y;
+      this.tweens.add(0.6, (k) => { obj.position.y = y0 - 10 * k * k; }, { ease: ease.linear, done });
+    };
+    if (!held.length || !free.length) { drop(); return; }
+    // Tip over the shared edge of the held cell and the empty one.
+    const [hx, hy] = held[0], [fx, fy] = free[0];
+    const out = new THREE.Vector3(fx - hx, 0, fy - hy);
+    const pivot = new THREE.Vector3((hx + fx) / 2 + 0.5, 0, (hy + fy) / 2 + 0.5);
+    const axis = new THREE.Vector3().crossVectors(UP, out).normalize();
+    const rel = obj.position.clone().sub(pivot), q0 = obj.quaternion.clone();
+    const qr = new THREE.Quaternion();
+    this.tweens.add(0.3, (k) => {
+      qr.setFromAxisAngle(axis, (Math.PI / 2) * k);
+      obj.position.copy(pivot).add(rel.clone().applyQuaternion(qr));
       obj.quaternion.copy(qr).multiply(q0);
-    }, { ease: ease.linear, done });
+    }, { ease: ease.in, done: drop });
   }
 
   private sinkWin(done: () => void) {
     const p0 = this.tower.position.clone();
+    this.puff(this.sh.fx.starburst, new THREE.Vector3(p0.x, 1.2, p0.z), 1.9, 0.9, 0.5, 0.35);
     this.tweens.add(0.6, (k) => { this.tower.position.y = p0.y - 2.6 * k; }, { ease: ease.in, done: () => { this.tower.visible = false; done(); } });
   }
 
@@ -550,8 +601,10 @@ export class World {
   update(dt: number) {
     this.time += dt;
     this.tweens.update(dt);
+    this.fxTweens.update(dt);
     this.applyTiles();
     if (this.glow) { const s = 1 + 0.08 * Math.sin(this.time * 3); this.glow.scale.set(s, s, 1); }
+    this.sh.sparkleMat.opacity = 0.65 + 0.35 * Math.sin(this.time * 2.4);
     if (this.sel.visible) { this.sel.scale.setScalar(1 + 0.06 * Math.sin(this.time * 5)); }
     if (this.hint) { const k = 0.12 * (0.5 + 0.5 * Math.sin(this.time * 7)); this.arrow.position.copy(this.hint.base).addScaledVector(this.hint.dir, k); }
     if (this.shake > 0) {

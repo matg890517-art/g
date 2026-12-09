@@ -1,12 +1,19 @@
 /*
- * icons.ts — every UI icon, drawn in code as SVG (24×24 view box, light from the top-left,
- * 2.2 px outline = 9% of the width, round caps). No text inside icons.
- * tools/make-art.ts exports them to art/svg/ with a manifest and a contact sheet.
+ * icons.ts — the line icons drawn in code as SVG (24×24 view box, 2.2 px outline, round caps),
+ * cream on the teal and coral buttons of the owner's UI kit (art/58dd051e…png). The coin, star,
+ * temple, square buttons and panels are sprites from the kit (src/assets/ui, see sprites.ts).
+ * tools/make-art.ts exports these to art/svg/ with a manifest and a contact sheet.
  */
-export const ICON_PAL = { ink: "#2b2440", inkLight: "#5b5372", coral: "#ff6b6b", coralDark: "#d94e5a", gold: "#f5b700", goldLight: "#ffd24a", goldDark: "#c98a00", white: "#ffffff", teal: "#2fb6a2", grey: "#c9c2d6" };
+export const ICON_PAL = { ink: "#fbf1dc", inkLight: "#d7e6e1", coral: "#ef6a50", coralDark: "#c9472f", gold: "#f3c241", goldLight: "#ffd866", goldDark: "#b7841f", white: "#ffffff", teal: "#1f8577", grey: "#9fb8b2" };
 
 const P = ICON_PAL;
 const svg = (body: string, vb = 24) => `<svg viewBox="0 0 ${vb} ${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
+/** 8 teeth, 4 points each. */
+function gearPath() {
+  const pts: string[] = [];
+  for (let i = 0; i < 32; i++) { const a = ((i - 0.5) / 32) * Math.PI * 2, r = i % 4 < 2 ? 10 : 7.4; pts.push(`${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`); }
+  return "M" + pts.join("L") + "Z";
+}
 const stroke = (c = P.ink, w = 2.2) => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 
 export const ICONS: Record<string, string> = {
@@ -28,4 +35,5 @@ export const ICONS: Record<string, string> = {
   arrow: svg(`<path d="M12 4.5l7 8h-4.2V19.5H9.2V12.5H5z" fill="${P.white}" stroke="${P.ink}" stroke-width="1.8" stroke-linejoin="round"/>`),
   close: svg(`<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" ${stroke()}/>`),
   next: svg(`<path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" ${stroke(P.white, 2.6)}/>`),
+  gear: svg(`<path d="${gearPath()}" fill="${P.ink}" stroke="${P.ink}" stroke-width="1" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.3" fill="${P.teal}"/>`),
 };

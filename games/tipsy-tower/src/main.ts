@@ -9,22 +9,23 @@ import { LEVELS, LEVEL_TEXTS } from "./core/levels";
 import { solve } from "./core/solver";
 import type { Dir } from "./core/rules";
 import { World } from "./render/world";
+import { SPR } from "./ui/sprites";
 import { Game, type Progress } from "./game";
 
 function webglOk() {
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
 }
 
-function clouds() {
+/** The sky behind the board (art sheet sprites): drifting clouds, floating islands, a temple ruin and flowers on the edges. */
+function scenery() {
   const box = document.createElement("div");
-  box.className = "clouds";
-  for (let i = 0; i < 6; i++) {
-    const c = document.createElement("div");
-    c.className = "cloud";
-    const w = 90 + ((i * 53) % 120);
-    c.style.cssText = `width:${w}px;height:${w * 0.32}px;top:${8 + ((i * 37) % 70)}%;animation-duration:${60 + i * 17}s;animation-delay:-${i * 19}s;opacity:${0.45 + (i % 3) * 0.15}`;
-    box.appendChild(c);
-  }
+  box.className = "scenery";
+  const clouds = [0, 1, 2, 3, 4, 5].map((i) => `<img class="cloud" src="${i % 2 ? SPR.cloudSmall : SPR.cloudBig}" style="width:${14 + ((i * 7) % 12)}vmax;top:${4 + ((i * 29) % 72)}%;animation-duration:${70 + i * 19}s;animation-delay:-${i * 23}s;opacity:${0.55 + (i % 3) * 0.15}" alt="">`).join("");
+  box.innerHTML = `${clouds}
+    <img class="isle i1" src="${SPR.island}" alt=""><img class="isle i2" src="${SPR.island}" alt=""><img class="isle i3" src="${SPR.island}" alt=""><img class="isle i4" src="${SPR.arch}" alt="">
+    <div class="ruin"><img class="pillar" src="${SPR.pillar}" alt=""><img class="banner" src="${SPR.banner}" alt=""><img class="vine" src="${SPR.vine}" alt=""></div>
+    <img class="flowers fl" src="${SPR.flowers}" alt=""><img class="flowers fr" src="${SPR.flowers}" alt="">`;
+  box.querySelectorAll("img").forEach((i) => { i.draggable = false; i.setAttribute("aria-hidden", "true"); });
   document.body.prepend(box);
 }
 
@@ -48,7 +49,7 @@ async function main() {
     },
   });
   const flat = shell.switches.flatBg;
-  if (flat) document.body.classList.add("flat"); else clouds();
+  if (flat) document.body.classList.add("flat"); else scenery();
   const container = document.getElementById("game")!;
   if (!webglOk()) {
     container.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 22px Fredoka,system-ui,sans-serif;color:#2b2440">Tipsy Tower needs WebGL. Please turn on hardware acceleration or try another browser.</div>`;
