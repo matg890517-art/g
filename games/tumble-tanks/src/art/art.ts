@@ -3,9 +3,12 @@
  * Keys are the kit paths without ".png", e.g. "tanks/rookie/hull", "ui/buttons/green_normal".
  */
 import Phaser from "phaser";
-import SIZES from "../data/art-sizes.json";
+import KIT_SIZES from "../data/art-sizes.json";
+import EXTRA_SIZES from "../data/art-sizes-extra.json";
 
-export const ART_KEYS = Object.keys(SIZES as Record<string, number[]>);
+/** Kit sizes (tools/prep_assets.py) overridden / extended by the 9 Dec map pack (tools/prep_map_assets.py). */
+const SIZES: Record<string, number[]> = { ...KIT_SIZES, ...EXTRA_SIZES };
+export const ART_KEYS = Object.keys(SIZES);
 
 /**
  * Badges drawn in code (tools/make-svg-art.mjs → public/assets/icons/*.svg), rasterised by Phaser at
@@ -32,12 +35,12 @@ export function size(key: string): { w: number; h: number } {
   if (SVG_KEYS.includes(key)) return { w: SVG_PX, h: SVG_PX };
   const r = RUNTIME_SIZES[key];
   if (r) return { w: r[0], h: r[1] };
-  const s = (SIZES as Record<string, number[]>)[key];
+  const s = SIZES[key];
   return { w: s?.[0] ?? 1, h: s?.[1] ?? 1 };
 }
 
 /** Opaque pictures shipped as JPEG (see tools/prep_assets.py). */
-const JPG_KEYS = new Set(["world/sky_day", "world/sky_night"]);
+const JPG_KEYS = new Set(["world/sky_day", "world/sky_night", "map/world_green", "map/world_desert", "map/world_snow"]);
 
 export function loadArt(scene: Phaser.Scene): void {
   for (const k of ART_KEYS) scene.load.image(k, `assets/${k}.${JPG_KEYS.has(k) ? "jpg" : "png"}`);
@@ -109,12 +112,11 @@ export const toHue =
 
 /** Tanks built from kit parts in new colours: [new tank, part, source tank folder, hue, sat ×, light ×]. */
 const TANK_RECOLOURS: [string, string, string, number, number, number][] = [
-  ["sapper", "hull", "brute", 66, 0.6, 0.82],
-  ["sapper", "turret", "bastion", 66, 0.6, 0.82],
-  ["sapper", "barrel", "lobber", 66, 0.6, 0.82],
-  ["sapper", "wheel", "brute", 66, 0.6, 0.82],
+  // turrets of both have their own art since 9 Dec (tools/prep_map_assets.py); the Sapper is orange to match its turret
+  ["sapper", "hull", "brute", 28, 0.85, 0.95],
+  ["sapper", "barrel", "lobber", 28, 0.85, 0.95],
+  ["sapper", "wheel", "brute", 28, 0.6, 0.82],
   ["skyhook", "hull", "dasher", 272, 0.85, 1.05],
-  ["skyhook", "turret", "rookie", 272, 0.85, 1.05],
   ["skyhook", "barrel", "scout", 272, 0.85, 1.05],
   ["skyhook", "wheel", "dasher", 272, 0.85, 1.05],
 ];

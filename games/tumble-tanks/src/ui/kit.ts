@@ -234,5 +234,5 @@ export function popIn(s: Phaser.Scene, o: Phaser.GameObjects.Container | Phaser.
 
 /** Kit star (filled or empty), r = half its width. */
 export function starImg(s: Phaser.Scene, x: number, y: number, r: number, filled: boolean): Phaser.GameObjects.Image {
-  return s.add.image(x, y, filled ? "ui/star_filled" : "ui/star_empty").setDisplaySize(r * 2.1, r * 2.05);
+  return s.add.image(x, y, filled ? "ui/star_filled" : "ui/star_empty").setDisplaySize(r * 2.15, r * 2.0);
 }

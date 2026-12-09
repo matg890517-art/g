@@ -1,7 +1,8 @@
 /**
  * Journey map: one world per page (10 level nodes on a winding road, boss nodes on 5 and 10 of each),
  * ◀ ▶ beside the title to turn pages, stars under cleared nodes, Play for the next level, Garage,
- * coins and sound. Kit art; worlds 2–3 use its pictures recoloured (art.ts themes).
+ * coins and stars counters, sound. Art: the textless map pack of 9 Dec (tools/prep_map_assets.py), one
+ * panorama per world; level numbers and names are drawn here.
  */
 import Phaser from "phaser";
 import { LEVELS, LEVEL_COUNT, WORLDS, worldOf } from "../data/levels";
@@ -10,7 +11,7 @@ import { isMuted, store, toggleMute } from "../game/app";
 import { platform } from "../platform/platform";
 import { totalStars } from "../core/progress";
 import { button, C, iconButton, starImg, text, uiScale } from "../ui/kit";
-import { ensureTheme, size, themed, themedColor, themeHaze } from "../art/art";
+import { size } from "../art/art";
 import { tankPicture } from "../art/tankRig";
 import { PLAYER_TANKS } from "../data/tanks";
 
@@ -63,53 +64,64 @@ export class MapScene extends Phaser.Scene {
     const next = this.nextLevel();
     const world = WORLDS[(this.world || worldOf(next).n) - 1];
     const theme = world.theme;
-    ensureTheme(this, theme);
     const levels = LEVELS.filter((L) => L.world === world.n);
 
-    // backdrop: sky, two hill strips, meadow (recoloured for desert and snow)
-    const sk = size("world/sky_day");
-    this.add.image(W / 2, H / 2, "world/sky_day").setScale(Math.max(W / sk.w, H / sk.h));
-    const haze = themeHaze(theme, false);
-    if (haze) this.add.rectangle(0, 0, W, H, haze[0], haze[1]).setOrigin(0, 0);
-    const strip = (base: string, y: number, k: number, fill: number) => {
-      const key = themed(base, theme);
-      const s = size(key);
-      this.add.rectangle(0, y - 1, W, H - y + 1, themedColor(fill, base, theme)).setOrigin(0, 0);
-      for (let x = 0; x < W; x += s.w * k - 1) this.add.image(x, y + 1, key).setOrigin(0, 1).setScale(k);
-    };
-    strip("world/far_hills_day", H * (portrait ? 0.3 : 0.34), Math.max(1.4, H / 380), 0x17b7a7);
-    strip("world/near_hills_day", H * (portrait ? 0.38 : 0.44), Math.max(1.6, H / 330), 0x4fa30f);
-    const meadow = this.add.graphics();
-    meadow.fillStyle(themedColor(0x6bc04a, "world/near_hills_day", theme), 1).fillRect(0, H * (portrait ? 0.38 : 0.44), W, H);
-    meadow.fillStyle(themedColor(0x5aae3c, "world/near_hills_day", theme), 1);
-    for (let i = 0; i < 40; i++) meadow.fillEllipse((i * 173.3) % W, H * (portrait ? 0.42 : 0.5) + ((i * 97) % (H * 0.5)), 60 * sc, 16 * sc);
+    // backdrop: the world's panorama (map pack, 9 Dec) with its sky colour above and its ground colour below
+    const pano = `map/world_${theme}`;
+    const ps = size(pano);
+    const k = Math.max(W / ps.w, (H * (portrait ? 0.42 : 0.5)) / ps.h);
+    const panoBottom = H * (portrait ? 0.52 : 0.6);
+    const sky = this.textures.getPixel(Math.floor(ps.w / 2), 2, pano);
+    const ground = this.textures.getPixel(Math.floor(ps.w / 2), ps.h - 3, pano);
+    const skyC = sky ? sky.color : 0x4ab4f0;
+    const groundC = ground ? ground.color : 0x6bc04a;
+    this.add.rectangle(0, 0, W, panoBottom, skyC).setOrigin(0, 0);
+    this.add.rectangle(0, panoBottom - 2, W, H - panoBottom + 2, groundC).setOrigin(0, 0);
+    this.add.image(W / 2, panoBottom, pano).setOrigin(0.5, 1).setScale(k);
+    // fade the panorama's bottom edge into the ground colour
+    const fade = this.add.graphics();
+    fade.fillGradientStyle(groundC, groundC, groundC, groundC, 0, 0, 1, 1).fillRect(0, panoBottom - 36 * sc, W, 38 * sc);
+    const tuft = this.add.graphics();
+    tuft.fillStyle(Phaser.Display.Color.ValueToColor(groundC).darken(8).color, 1);
+    for (let i = 0; i < 30; i++) tuft.fillEllipse((i * 173.3) % W, panoBottom + 24 * sc + ((i * 97) % Math.max(1, H - panoBottom)), 56 * sc, 14 * sc);
 
-    // header
-    const ls = size("branding/logo");
-    const lw = Math.min(portrait ? W * 0.56 : 300 * sc, 340);
-    const logoBottom = (portrait ? 18 * sc : 12 * sc) + (lw * ls.h) / ls.w;
-    this.add.image(portrait ? W / 2 : 24 * sc + lw / 2, (portrait ? 18 * sc : 12 * sc) + (lw * ls.h) / ls.w / 2, "branding/logo").setDisplaySize(lw, (lw * ls.h) / ls.w);
-    const tx = portrait ? W / 2 : 24 * sc + lw / 2;
-    const ty = (portrait ? 30 * sc : 24 * sc) + (lw * ls.h) / ls.w;
-    const title = this.add.text(tx, ty, `World ${world.n} · ${world.name}`, { fontFamily: "'Baloo 2', sans-serif", fontSize: `${Math.round(22 * sc)}px`, fontStyle: "800", color: "#ffffff" }).setOrigin(0.5).setStroke(C.inkS, 5);
+    // header: logo, world title bar with ◀ ▶, coin and star counters, sound
+    const ls = size("map/logo");
+    const lw = portrait ? Math.min(W * 0.64, 420 * sc) : Math.min(300 * sc, W * 0.3);
+    const lh = (lw * ls.h) / ls.w;
+    const lx = portrait ? W / 2 : 20 * sc + lw / 2;
+    const ly = (portrait ? 14 * sc : 8 * sc) + lh / 2;
+    this.add.image(lx, ly, "map/logo").setDisplaySize(lw, lh);
+    const logoBottom = ly + lh / 2;
+    const tx = lx;
+    const ty = logoBottom + 22 * sc;
+    const title = this.add.text(tx, ty, `World ${world.n} · ${world.name}`, { fontFamily: "'Baloo 2', sans-serif", fontSize: `${Math.round(21 * sc)}px`, fontStyle: "800", color: C.inkS }).setOrigin(0.5).setDepth(1);
+    const tb = size("map/title_bar");
+    const tbw = title.width + 56 * sc;
+    this.add.image(tx, ty, "map/title_bar").setDisplaySize(tbw, Math.min(46 * sc, (tbw * tb.h) / tb.w));
     // world pages
-    const ax = title.width / 2 + 26 * sc;
+    const ax = tbw / 2 + 24 * sc;
     if (world.n > 1) iconButton(this, tx - ax, ty, "ui/arrow_left_badge", () => this.page(-1), 18 * sc);
     if (world.n < WORLDS.length) iconButton(this, tx + ax, ty, "ui/arrow_right_badge", () => this.page(1), 18 * sc);
-    iconButton(this, W - 44 * sc, 44 * sc, isMuted() ? "ui/sound_off_badge" : "ui/sound_on_badge", () => {
+    iconButton(this, W - 42 * sc, 42 * sc, isMuted() ? "ui/sound_off_badge" : "ui/sound_on_badge", () => {
       toggleMute();
       this.build();
-    }, 30 * sc);
-    // coins chip + stars
-    const chipX = W - (portrait ? 96 : 190) * sc;
-    const chipY = portrait ? logoBottom + 52 * sc : 44 * sc;
-    const cg = this.add.graphics();
-    cg.fillStyle(C.ink, 0.85).fillRoundedRect(chipX - 72 * sc, chipY - 22 * sc, 144 * sc, 44 * sc, 22 * sc);
-    this.add.image(chipX - 50 * sc, chipY, "ui/coin").setDisplaySize(38 * sc, 39 * sc);
-    this.coinText = text(this, chipX + 12 * sc, chipY - 1, `${store.coins}`, { size: Math.round(24 * sc) });
-    if (platform.shopEnabled) iconButton(this, chipX + 90 * sc, chipY, "+", () => this.scene.start("garage", { coins: true }), 18 * sc);
-    starImg(this, chipX - 40 * sc, chipY + 42 * sc, 13 * sc, true);
-    text(this, chipX + 12 * sc, chipY + 42 * sc, `${totalStars(store.data)} / ${LEVEL_COUNT * 3}`, { size: Math.round(20 * sc), color: "#ffe066" });
+    }, 28 * sc);
+    // counters: a coin / star at the left end of a dark bar, the number on the bar
+    const cw = 176 * sc;
+    const counter = (key: string, cx: number, cy: number, value: string, color: string) => {
+      const cs = size(key);
+      this.add.image(cx, cy, key).setDisplaySize(cw, (cw * cs.h) / cs.w);
+      return text(this, cx + cw * 0.09, cy - 1, value, { size: Math.round(22 * sc), color });
+    };
+    const chipX = portrait ? W / 2 : W - 100 * sc - cw / 2;
+    const chipY = portrait ? ty + 54 * sc : 42 * sc;
+    this.coinText = counter("map/coin_counter", chipX, chipY, `${store.coins}`, "#ffffff");
+    if (platform.shopEnabled) {
+      const plus = this.add.image(chipX + cw * 0.43, chipY, "map/plus").setDisplaySize(30 * sc, 30 * sc).setInteractive({ useHandCursor: true });
+      plus.on("pointerup", () => this.scene.start("garage", { coins: true }));
+    }
+    counter("map/star_counter", chipX, chipY + 54 * sc, `${totalStars(store.data)} / ${LEVEL_COUNT * 3}`, "#ffe066");
 
     // node positions
     const nodes: { x: number; y: number }[] = [];
@@ -120,18 +132,17 @@ export class MapScene extends Phaser.Scene {
         const y = H * 0.63 + (i % 2 === 0 ? -1 : 1) * H * 0.09 + Math.sin(i * 1.3) * H * 0.015;
         nodes.push({ x, y });
       } else {
-        const row = Math.floor(i / 2);
-        const left = row % 2 === 0 ? i % 2 === 0 : i % 2 === 1;
-        nodes.push({ x: W * (left ? 0.28 : 0.72), y: H * 0.8 - (H * 0.5 * i) / (per - 1) });
+        // zigzag left / right so neighbouring nodes (and their stars) never overlap
+        nodes.push({ x: W * (i % 2 === 0 ? 0.3 : 0.7), y: H * 0.8 - (H * 0.5 * i) / (per - 1) });
       }
     }
     const road = this.add.graphics();
     road.lineStyle(30 * sc, C.ink, 1).strokePoints(nodes, false);
-    road.lineStyle(22 * sc, 0xf0dca0, 1).strokePoints(nodes, false);
+    road.lineStyle(22 * sc, 0xf6e6c2, 1).strokePoints(nodes, false);
     for (let i = 0; i < nodes.length - 1; i++) {
       const a = nodes[i];
       const b = nodes[i + 1];
-      for (let k = 1; k < 4; k++) road.fillStyle(0xc9ad6c, 1).fillCircle(a.x + ((b.x - a.x) * k) / 4, a.y + ((b.y - a.y) * k) / 4, 3.5 * sc);
+      for (let k = 1; k < 4; k++) road.fillStyle(0xc49a62, 1).fillCircle(a.x + ((b.x - a.x) * k) / 4, a.y + ((b.y - a.y) * k) / 4, 3.5 * sc);
     }
 
     levels.forEach((L, i) => {
@@ -142,14 +153,21 @@ export class MapScene extends Phaser.Scene {
       const current = L.n === next;
       const r = (L.boss ? 44 : 36) * sc;
       const c = this.add.container(p.x, p.y);
-      const key = !open ? "ui/map_node_locked" : L.boss ? "ui/map_node_boss" : current ? "ui/map_node_current" : done ? "ui/map_node_cleared" : "ui/round_icon_button";
-      c.add(this.add.image(0, 0, key).setDisplaySize(r * 2.2, r * 2.2));
-      if (open && !L.boss) c.add(text(this, 0, -2, String(L.n), { size: Math.round(30 * sc), color: done || current ? "#ffffff" : C.inkS, stroke: done || current ? undefined : 0 }));
+      // map pack nodes (textless): number drawn here; boss levels get the skull badge on top
+      const key = !open ? "map/node_locked" : done ? "map/node_cleared" : current ? "map/node_current" : L.boss ? "map/node_boss" : "map/node_plain";
+      const ns = size(key);
+      const nw = r * 2.25;
+      const nh = (nw * ns.h) / ns.w;
+      // the boss node has its skull above the ball: keep the ball centred on the road
+      const ballY = key === "map/node_boss" ? -nh * 0.06 : 0;
+      c.add(this.add.image(0, ballY, key).setDisplaySize(nw, nh));
+      if (open) {
+        const light = done || current;
+        c.add(text(this, 0, -2 * sc, String(L.n), { size: Math.round(30 * sc), color: light ? "#ffffff" : C.inkS, stroke: light ? undefined : 0 }));
+      }
       if (L.boss) {
-        // the open boss node has its skull built in; a locked one gets a small skull on top
-        if (open) c.add(text(this, 0, 8 * sc, String(L.n), { size: Math.round(30 * sc) }));
-        else c.add(this.add.image(0, -r * 0.95, "ui/skull_boss_badge").setDisplaySize(r * 0.8, r * 0.75));
-        c.add(text(this, 0, -r - 26 * sc, "BOSS", { size: Math.round(16 * sc), color: "#ff8a6a" }));
+        if (key !== "map/node_boss") c.add(this.add.image(0, -r * 1.02, "ui/skull_boss_badge").setDisplaySize(r * 1.15, r * 0.7));
+        c.add(text(this, 0, -r - 30 * sc, "BOSS", { size: Math.round(16 * sc), color: "#ff8a6a" }));
       }
       if (done || stars > 0) for (let s = 0; s < 3; s++) c.add(starImg(this, (s - 1) * 22 * sc, r + 14 * sc, 11 * sc, s < stars));
       if (current) {

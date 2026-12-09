@@ -289,11 +289,12 @@ export class Fx {
   /** Muzzle flash along the barrel direction. */
   muzzle(xm: number, ym: number, dx = 1, dy = 0): void {
     const len = 1.1 * PPM;
+    const fs = size("battle/muzzle_flash");
     const f = this.s.add
       .image(xm * PPM, ym * PPM, "battle/muzzle_flash")
       .setDepth(48)
-      .setOrigin(0.12, 0.5)
-      .setDisplaySize(len, len * 0.71)
+      .setOrigin(0.04, 0.53) // the bright core sits at the muzzle
+      .setDisplaySize(len, (len * fs.h) / fs.w)
       .setRotation(Math.atan2(dy, dx));
     this.s.tweens.add({ targets: f, alpha: 0, duration: 110, delay: 40, onComplete: () => f.destroy() });
     this.smoke(xm * PPM + dx * len * 0.6, ym * PPM + dy * len * 0.6, 0.6 * PPM, 0.02);

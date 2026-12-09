@@ -1,0 +1,114 @@
+{
+ "battle/muzzle_flash": [
+  160,
+  146
+ ],
+ "map/coin_counter": [
+  399,
+  110
+ ],
+ "map/logo": [
+  900,
+  349
+ ],
+ "map/node_boss": [
+  128,
+  144
+ ],
+ "map/node_cleared": [
+  128,
+  127
+ ],
+ "map/node_current": [
+  128,
+  126
+ ],
+ "map/node_locked": [
+  128,
+  128
+ ],
+ "map/node_plain": [
+  128,
+  126
+ ],
+ "map/plus": [
+  64,
+  64
+ ],
+ "map/star_counter": [
+  393,
+  110
+ ],
+ "map/title_bar": [
+  332,
+  66
+ ],
+ "map/world_desert": [
+  1391,
+  312
+ ],
+ "map/world_green": [
+  1391,
+  311
+ ],
+ "map/world_snow": [
+  1391,
+  311
+ ],
+ "tanks/bastion/turret": [
+  240,
+  198
+ ],
+ "tanks/rookie/turret": [
+  240,
+  198
+ ],
+ "tanks/sapper/turret": [
+  240,
+  198
+ ],
+ "tanks/skyhook/turret": [
+  240,
+  198
+ ],
+ "ui/arrow_left_badge": [
+  96,
+  94
+ ],
+ "ui/arrow_right_badge": [
+  96,
+  94
+ ],
+ "ui/coin": [
+  96,
+  95
+ ],
+ "ui/padlock": [
+  128,
+  155
+ ],
+ "ui/pause_badge": [
+  96,
+  95
+ ],
+ "ui/skull_boss_badge": [
+  160,
+  97
+ ],
+ "ui/sound_off_badge": [
+  96,
+  94
+ ],
+ "ui/sound_on_badge": [
+  96,
+  94
+ ],
+ "ui/star_empty": [
+  128,
+  123
+ ],
+ "ui/star_filled": [
+  128,
+  120
+ ]
+}

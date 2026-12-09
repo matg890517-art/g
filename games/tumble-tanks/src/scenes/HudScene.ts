@@ -204,7 +204,7 @@ export class HudScene extends Phaser.Scene {
     const bh = bw * (44 / 320);
     this.bossFrame.setPosition(W / 2 - bw / 2, bby).setDisplaySize(bw, bh);
     this.bossFill.setPosition(W / 2 - bw / 2 + bw * (18 / 640), bby + bh * (18 / 88)).setDisplaySize(bw * (604 / 640), bh * (52 / 88));
-    this.bossSkull.setPosition(W / 2 - bw / 2 - 6 * sc, bby + bh / 2).setDisplaySize(44 * sc, 41 * sc);
+    this.bossSkull.setPosition(W / 2 - bw / 2 - 6 * sc, bby + bh / 2).setDisplaySize(58 * sc, 35 * sc);
     this.bossText.setPosition(W / 2, bby - 14 * sc).setScale(sc);
     this.hint?.setPosition(W / 2, portrait ? H * 0.3 : (portrait ? 186 : 122) * sc).setScale(Math.min(sc, (W * 0.9) / 760));
     // touch controls

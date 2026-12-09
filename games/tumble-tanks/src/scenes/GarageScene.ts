@@ -65,7 +65,7 @@ export class GarageScene extends Phaser.Scene {
     const ty = floorY - (t.spec.h / 2 + t.spec.wheelR * 1.6) * ppm;
     tankPicture(this, t.id, t.spec, tx, ty, ppm, !owned);
     if (!owned) {
-      this.add.image(tx, ty - t.spec.h * ppm * 1.7, "ui/padlock").setDisplaySize(48 * sc, 56 * sc);
+      this.add.image(tx, ty - t.spec.h * ppm * 1.7, "ui/padlock").setDisplaySize(46 * sc, 56 * sc);
     }
     iconButton(this, tx - (portrait ? W * 0.4 : W * 0.2), ty, "ui/arrow_left_badge", () => this.browse(-1), 30 * sc);
     iconButton(this, tx + (portrait ? W * 0.4 : W * 0.2), ty, "ui/arrow_right_badge", () => this.browse(1), 30 * sc);
