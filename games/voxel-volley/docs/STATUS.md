@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.23.0 — 9 Dec 2026 (owner: logo starburst over the corner buttons; "each part should rotate other direction when tank rotate"; "more strong block"; coin shop "so poor UI"; "all buttons and icons are too big … but fire button is not")
+- Walls: `Terrain.wallHp` = tier + 1 (2 / 3 / 4 hits). Balance: m10 75%, m20 85% after boss HP 140→128 and 160→138; m25 65%.
+- Tracks: `animate(dt, speed, turn)` runs left / right tracks and wheels separately; Home stand passes its yaw rate.
+- UI: `--ui-scale: 0.8` on `--s` / `--u` / `--pu`; `.firebtn` uses `--s0`. `.topbar` z-index above the Home logo; logo 38 units. Coin shop: `.packs` grid, cards with coin, amount, name, full-width price. Not checked in a browser.
+
 ## 0.22.0 — 8 Dec 2026 (owner, on a battle screenshot: "perfect shot button's height should be same as the other buttons", "wind should be simply icon and number, no back", "change camera's position and rotation … 20 or 15 angle")
 - Perfect Shot: `wbtn` square blue, same size as Rocket / Cluster; landscape over the left of FIRE as before, portrait in row 1 over Cluster.
 - Wind: `.wind-ind` arrow + number with the text outline, no pill (`pill_blue` sprite dropped).

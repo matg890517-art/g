@@ -838,9 +838,8 @@ export class App {
       box.classList.add("has-ribbon");
       box.append(this.ribbon(notEnough ? "NEED COINS" : "COINS"), el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt coin-val">${fmt(this.save.coins)}</span>`));
       box.append(iconBtn("close", "red", () => wrap.remove(), "close"));
-      box.append(el("p", "", "Win missions to earn Coins: 70–160 per win, plus a free daily chest. Spend them on Perfect Shots, repairs and the Hangar."));
+      box.append(el("p", "coins-note", "Win missions for 70–160 Coins, plus a free daily chest."));
       const packs = el("div", "packs");
-      packs.textContent = "";
       box.append(packs);
       const btns = el("div", "btns");
       btns.append(btn("Close", "white", "wide", () => wrap.remove()));
@@ -861,7 +860,7 @@ export class App {
       return;
     }
     for (const p of list) {
-      const row = el("div", "pack p-up-row", `<div class="c">${coinIcon()}${fmt(p.coins)}</div><div>${p.title}</div>`);
+      const row = el("div", "pack p-up-row", `${coinIcon()}<div class="amt">${fmt(p.coins)}</div><div class="pt">${p.title}</div>`);
       row.append(
         btn(`${fmt(p.credits)} Credits`, "green", "compact", async () => {
           const r = await this.platform.buyPackage(p.id);

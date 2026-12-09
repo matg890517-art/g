@@ -81,8 +81,9 @@ export interface TankView {
   gun: Group;
   materials: MeshLambertMaterial[];
   flashMat: MeshLambertMaterial[];
-  /** Runs the tracks and wheels and the hull springs; `speed` is units/s forward (negative = reverse). */
-  animate(dt: number, speed: number): void;
+  /** Runs the tracks and wheels and the hull springs; `speed` is units/s forward (negative = reverse),
+   *  `turn` the yaw rate (rad/s, + = left): turning on the spot runs the two tracks opposite ways. */
+  animate(dt: number, speed: number, turn?: number): void;
   /** Firing kick: the hull rocks back, the antenna whips. */
   kick(strength?: number): void;
   /** A hit at a world point (power 0…1): scorches the blocks around it and knocks some off.
@@ -535,11 +536,12 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
     o.rotation.set(a, 0, 0);
   };
 
-  let travel = 0;
+  // Distance each track has run: [left (-x), right (+x)].
+  const travel = [0, 0];
   const place = () => {
     for (let side = 0; side < 2; side++) {
       for (let i = 0; i < N; i++) {
-        trackPose(travel + i * pitch);
+        trackPose(travel[side] + i * pitch);
         o.position.x = side ? X : -X;
         o.scale.set(4 * U, 0.1, pitch * 0.86);
         o.updateMatrix();
@@ -551,7 +553,7 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
     for (const s of [-1, 1]) {
       const x = s * (9 * U + 0.05);
       for (const [z, y, r] of wheels) {
-        const ang = travel / r;
+        const ang = travel[s < 0 ? 0 : 1] / r;
         // Two crossed plates make an eight-sided wheel; the hub is a dark square in the middle.
         for (let k = 0; k < 2; k++) {
           o.position.set(x, y, z);
@@ -589,10 +591,12 @@ export function buildTank(c: TankColors, opts: { boss?: boolean; dummy?: boolean
     slide = Math.max(slide, 0.1 * strength);
     swayV -= 6 * strength;
   };
-  const animate = (dt: number, speed: number) => {
+  const animate = (dt: number, speed: number, turn = 0) => {
     if (dt <= 0) return;
-    if (Math.abs(speed) > 1e-4) {
-      travel += speed * dt;
+    if (Math.abs(speed) > 1e-4 || Math.abs(turn) > 1e-4) {
+      // A left turn (+y) pushes the right track back and the left one forward.
+      travel[0] += (speed + turn * X) * dt;
+      travel[1] += (speed - turn * X) * dt;
       place();
     }
     // Starting or stopping tips the hull on its springs (nose up when speeding up).

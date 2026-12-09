@@ -28,7 +28,7 @@ export const enum Mat {
   Steel = 6,
 }
 
-/** Wall build quality: 1 brick, 2 stone, 3 reinforced. A wall cell takes this many hits. */
+/** Wall build quality: 1 brick, 2 stone, 3 reinforced. A wall cell takes tier + 1 hits (wallHp). */
 export type WallTier = 1 | 2 | 3;
 
 export interface WallSpec {
@@ -64,6 +64,8 @@ export class Terrain {
   /** Hits left per wall cell (0 where there is no wall). */
   readonly whp: Uint8Array;
   readonly wallTier: WallTier;
+  /** Hits a fresh wall cell takes: 2 brick, 3 stone, 4 reinforced. */
+  readonly wallHp: number;
   /** Bumped every time cells change, so the renderer knows when to rebuild. */
   version = 0;
   wallVersion = 0;
@@ -79,6 +81,7 @@ export class Terrain {
     this.wcells = new Uint8Array(this.nx * this.nz * this.ny);
     this.whp = new Uint8Array(this.nx * this.nz * this.ny);
     this.wallTier = spec.wallTier ?? 1;
+    this.wallHp = this.wallTier + 1;
     this.generate(seed);
   }
 
@@ -153,7 +156,7 @@ export class Terrain {
             const brick = ((i + (j & 2 ? 1 : 0)) >> 1) + j + k;
             this.wcells[n] = brick % 3 === 0 ? Mat.BrickDark : Mat.Brick;
           }
-          this.whp[n] = this.wallTier;
+          this.whp[n] = this.wallHp;
         }
     this.wallVersion++;
     this.markDirty(k0, k1);
@@ -227,7 +230,7 @@ export class Terrain {
   /**
    * Removes every ground cell whose centre lies within r of (x, y, z) (bedrock, j = 0, stays).
    * Wall cells there take `power` hits, one more in the inner half of the crater, and go when
-   * they run out (a brick wall cell always goes; stone and reinforced ones can crack and stay).
+   * they run out (the edge of the crater mostly cracks; the middle breaks).
    */
   carve(x: number, y: number, z: number, r: number, power = 1): number {
     let removed = 0;
