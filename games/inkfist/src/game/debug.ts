@@ -2,7 +2,8 @@
 import type Phaser from "phaser";
 import { platform } from "./platform";
 import { SW } from "./switches";
-import { STAGES, PROPS, TALENTS, talentMax } from "../core/data";
+import { STAGES, PROPS, TALENTS, WEAPONS, talentMax, type WeaponType } from "../core/data";
+import { GEAR, gearDef, itemStats } from "../core/gear";
 import type { PlayScene } from "./scenes/PlayScene";
 
 export function installDebug(game: Phaser.Game) {
@@ -20,7 +21,7 @@ export function installDebug(game: Phaser.Game) {
     get save() { return platform.save; },
     get sim() { return playing() ? play().sim : null; },
     help() {
-      return "stage(n) / goto(n) · win() · lose() / die() · xp(n) · give('sword'|'bow'|'crate'|'bench'…) · coins / setCoins(n) · talent('health'|'power'|'healing'|'block', n) · talents · unlockAll() · god(on) · state() · resetSave()";
+      return "stage(n) / goto(n) · win() · lose() / die() · xp(n) · give('sword'|'axe'|'bow'|'crate'|'bench'…) · coins / setCoins(n) · talent('health'|'power'|'healing'|'block'|'recovery'|'stash'|'stuff'|'stature', n) · talents · gear · giveGear('strawhat'|'knuckles'…, rarity 0–4, level) · unlockAll() · god(on) · state() · resetSave()";
     },
     stage: startStage,
     goto: startStage,
@@ -44,7 +45,7 @@ export function installDebug(game: Phaser.Game) {
       if (!playing()) return "not in a stage";
       const s = play().sim;
       if (!PROPS[item]) return `unknown item; try ${Object.keys(PROPS).join(", ")}`;
-      if (item === "sword" || item === "bow") { s.hero.held = null; s.hero.weapon = item; return `holding a ${item}`; }
+      if ((WEAPONS as string[]).includes(item)) { s.hero.held = null; s.hero.weapon = item as WeaponType; return `holding a ${item}`; }
       const p = (s as any).makeProp(item, s.feet(s.hero).x + s.hero.facing * 0.9, s.feet(s.hero).y + 1.5);
       void p;
       return `${item} dropped next to the hero (press E)`;
@@ -65,6 +66,16 @@ export function installDebug(game: Phaser.Game) {
       if (game.scene.isActive("menu")) game.scene.getScene("menu").scene.restart();
       return { ...platform.save.talents };
     },
+    get gear() { return platform.save.gear.items.map((it) => ({ ...it, name: gearDef(it.id)?.name, worn: it.u === platform.save.gear.head || it.u === platform.save.gear.hands, ...itemStats(it) })); },
+    /** Puts a gear piece in the bag (rarity 0 Plain … 4 Legendary), no stage needed. Applies from the next run. */
+    giveGear(id = "strawhat", rarity = 0, level = 1) {
+      if (!gearDef(id)) return `unknown gear; try ${GEAR.items.map((g) => g.id).join(", ")}`;
+      const r = Math.max(0, Math.min(GEAR.rarities.length - 1, Math.floor(rarity)));
+      const { item, scrap } = platform.findGear({ id, r, lv: Math.max(1, Math.min(GEAR.rarities[r].max, Math.floor(level))) });
+      platform.persist();
+      if (game.scene.isActive("menu")) game.scene.getScene("menu").scene.restart();
+      return item ? { ...item, ...itemStats(item) } : `bag full: broken down for ${scrap} Coins`;
+    },
     unlockAll() { SW.unlock = true; if (game.scene.isActive("menu")) game.scene.getScene("menu").scene.restart(); return "all stages open (this session; save not changed)"; },
     god(on = true) { SW.god = on; if (playing()) (play().sim as any).god = on; return `god ${on}`; },
     state() {
@@ -72,7 +83,7 @@ export function installDebug(game: Phaser.Game) {
       const s = play().sim;
       return {
         stage: s.stageIndex + 1, status: s.status, time: +s.time.toFixed(1), hp: Math.round(s.hero.hp), hpMax: s.hero.hpMax, x: +s.feet(s.hero).x.toFixed(2),
-        level: s.level, xp: s.xp, abilities: s.abilities, talents: s.talents, atk: +s.hero.atk.toFixed(1), kills: s.kills, runCoins: s.runCoins, enemies: s.enemiesAlive(), portal: s.portalOpen, revives: s.revivesUsed,
+        level: s.level, xp: s.xp, abilities: s.abilities, talents: s.talents, gear: s.gear, weapon: s.hero.weapon, atk: +s.hero.atk.toFixed(1), kills: s.kills, runCoins: s.runCoins, enemies: s.enemiesAlive(), portal: s.portalOpen, revives: s.revivesUsed,
       };
     },
     async resetSave() { await platform.resetSave(); return "save reset"; },

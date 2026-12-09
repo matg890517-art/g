@@ -1,5 +1,7 @@
 import Phaser from "phaser";
-import { STAGES, TALENTS, talentCost } from "../../core/data";
+import { STAGES, TALENTS, talentCost, talentMax } from "../../core/data";
+import { GEAR, GEAR_SLOTS, gearDef, gearTotals, itemStats, rarityOf, scrapValue, upgradeCost, type GearItem } from "../../core/gear";
+import { drawGearIcon } from "../drawn";
 import { idlePose, joints, type Pose } from "../../core/pose";
 import { COL, drawMenuHero } from "../draw";
 import { button, coinIcon, dimmer, isTouch, panel, txt, type Button } from "../ui";
@@ -20,6 +22,10 @@ export class MenuScene extends Phaser.Scene {
   private popup: Phaser.GameObjects.Container | null = null;
   private muteBtn!: Button;
   private t0 = 0;
+  /** The gear piece open in the Gear screen (its save id). */
+  private gearSel = 0;
+  /** The piece whose Break button was tapped once (a second tap breaks it). */
+  private gearBreak = 0;
 
   constructor() {
     super("menu");
@@ -110,11 +116,15 @@ export class MenuScene extends Phaser.Scene {
     this.muteBtn = button(this, W - 40 * sc, by, 56 * sc, 50 * sc, "♪", () => { platform.save.muted = !platform.save.muted; platform.persist(); this.applyMute(); }, { size: 24 * sc });
     const dw = 130 * sc;
     const canTrain = TALENTS.some((t) => { const c = talentCost(t.id, platform.save.talents[t.id] ?? 0); return c !== null && c <= platform.coins(); });
-    button(this, W - 40 * sc - 28 * sc - 16 * sc - dw / 2, by, dw, 50 * sc, canTrain ? "Dojo ●" : "Dojo", () => this.openDojo(), { size: 21 * sc, fill: canTrain ? 0xfde7a8 : COL.paper });
+    const dx = W - 40 * sc - 28 * sc - 16 * sc - dw / 2;
+    button(this, dx, by, dw, 50 * sc, canTrain ? "Dojo ●" : "Dojo", () => this.openDojo(), { size: 21 * sc, fill: canTrain ? 0xfde7a8 : COL.paper });
+    // Gear: beside the Dojo (above it on a narrow phone, where the bar is full)
+    const newGear = platform.save.gear.items.length > 0 && GEAR_SLOTS.some((s) => !platform.save.gear[s] && platform.save.gear.items.some((it) => gearDef(it.id)?.slot === s));
+    button(this, portrait ? dx : dx - dw - 12 * sc, portrait ? by - 58 * sc : by, dw, 50 * sc, newGear ? "Gear ●" : "Gear", () => this.openGear(), { size: 21 * sc, fill: newGear ? 0xfde7a8 : COL.paper });
     this.applyMute();
     const help = isTouch()
-      ? "Stick: move · ⤒ jump · ✊ attack · ✋ lift / throw"
-      : "A D move · W jump · click or J attack · S + attack sweep · E lift / throw";
+      ? "Stick: move · ⤒ jump · ✊ punch · 🦶 kick · ✋ lift / throw"
+      : "A D move · W jump · J / click punch · K kick · S + K sweep · jump + K dive kick · E lift / throw";
     const helpY = listBottom + 26 * sc;
     if (helpY < GY - 12 * sc) txt(this, W / 2, helpY, help, 17 * sc, "#1d1b22", "600").setOrigin(0.5).setWordWrapWidth(W - 40);
     if (!platform.live) {
@@ -144,34 +154,39 @@ export class MenuScene extends Phaser.Scene {
     fillShop(this, c, info, W / 2, H / 2 - ph / 2 + 140 * sc, pw, sc, () => {});
   }
 
-  /** The Dojo: Coins buy permanent talents (health, power, kit healing, block); they apply from the next run. */
+  /** The Dojo: Coins buy permanent talents (8 of them); they apply from the next run. Two columns when the screen is wide. */
   private openDojo() {
     const W = this.scale.width, H = this.scale.height;
     const sc = Math.max(0.7, Math.min(1.3, Math.min(W, H) / 560));
     const c = this.add.container(0, 0).setDepth(100);
     this.popup = c;
     c.add(dimmer(this, W, H));
-    const pw = Math.min(W - 24, 560 * sc), ph = Math.min(H - 20, 480 * sc);
+    const cols = W > H ? 2 : 1;
+    const perCol = Math.ceil(TALENTS.length / cols);
+    const pw = Math.min(W - 24, (cols === 2 ? 1040 : 560) * sc), ph = Math.min(H - 20, (cols === 2 ? 520 : 820) * sc);
     const L = W / 2 - pw / 2, T = H / 2 - ph / 2;
     c.add(panel(this, W / 2, H / 2, pw, ph));
     c.add(txt(this, W / 2, T + 34 * sc, "Dojo", 34 * sc, "#1d1b22", "800").setOrigin(0.5));
     const coins = platform.coins();
     const sub = SW.unlock ? "?unlock is on: every talent counts as maxed in runs (save unchanged)" : `You have ${coins} Coins · talents last forever and apply from your next run`;
     c.add(txt(this, W / 2, T + 68 * sc, sub, 15 * sc, SW.unlock ? "#d6402f" : "#4a4550", "600").setOrigin(0.5).setWordWrapWidth(pw - 40));
-    const rowTop = T + 96 * sc, rowH = (ph - 96 * sc - 76 * sc) / TALENTS.length;
+    const rowTop = T + 96 * sc, rowH = (ph - 96 * sc - 76 * sc) / perCol;
+    const colW = pw / cols;
     TALENTS.forEach((t, i) => {
       const lv = platform.save.talents[t.id] ?? 0;
       const max = t.costs.length;
       const cost = talentCost(t.id, lv);
-      const y = rowTop + rowH * (i + 0.5);
-      const ix = L + 40 * sc, is = Math.min(50 * sc, rowH * 0.8);
+      const col = Math.floor(i / perCol), row = i % perCol;
+      const CL = L + col * colW;
+      const y = rowTop + rowH * (row + 0.5);
+      const ix = CL + 40 * sc, is = Math.min(50 * sc, rowH * 0.8);
       if (this.textures.exists(t.icon)) c.add(this.add.image(ix, y, t.icon).setDisplaySize(is, is));
       else { const g = this.add.graphics(); g.fillStyle(COL.red, 1); g.fillCircle(ix, y, is / 2); c.add(g); }
       const tx = ix + is / 2 + 14 * sc;
       c.add(txt(this, tx, y - 11 * sc, `${t.name}`, 21 * sc, "#1d1b22", "800").setOrigin(0, 0.5));
-      const now = Math.round(lv * t.value * 1000) / 10;
-      const bx = L + pw - 72 * sc, bw = 110 * sc, bh = Math.min(46 * sc, rowH * 0.62);
-      const info = txt(this, tx, y + 13 * sc, `${t.text} a level · now +${now}%`, 14 * sc, "#4a4550", "600").setOrigin(0, 0.5);
+      const now = Math.round(lv * t.value * 10000) / 100;
+      const bx = CL + colW - 72 * sc, bw = 110 * sc, bh = Math.min(46 * sc, rowH * 0.62);
+      const info = txt(this, tx, y + 13 * sc, `${t.text} (a level) · now +${now}%`, 14 * sc, "#4a4550", "600").setOrigin(0, 0.5);
       info.setWordWrapWidth(bx - bw / 2 - 10 * sc - tx).setAlign("left");
       c.add(info);
       // level pips above the buy button
@@ -190,6 +205,114 @@ export class MenuScene extends Phaser.Scene {
       c.add(b);
     });
     c.add(button(this, W / 2, T + ph - 40 * sc, 180 * sc, 48 * sc, "Back", () => this.rebuild(), { size: 20 * sc }));
+  }
+
+  /**
+   * Gear: the two worn pieces (head, hands) on top, the bag below; tap a piece to see it,
+   * then wear it, raise its level with Coins, or break it down for Coins.
+   */
+  private openGear() {
+    const W = this.scale.width, H = this.scale.height;
+    const portrait = H > W;
+    const sc = Math.max(0.7, Math.min(1.3, Math.min(W, H) / 560));
+    const c = this.add.container(0, 0).setDepth(100);
+    this.popup = c;
+    c.add(dimmer(this, W, H));
+    const pw = Math.min(W - 24, 640 * sc), ph = Math.min(H - 20, (portrait ? 760 : 560) * sc);
+    const L = W / 2 - pw / 2, T = H / 2 - ph / 2;
+    c.add(panel(this, W / 2, H / 2, pw, ph));
+    c.add(txt(this, W / 2, T + 32 * sc, "Gear", 32 * sc, "#1d1b22", "800").setOrigin(0.5));
+    const g = platform.save.gear;
+    const craft = 1 + (Math.min(talentMax("stuff"), platform.save.talents.stuff ?? 0)) * (TALENTS.find((t) => t.id === "stuff")?.value ?? 0);
+    const tot = gearTotals(g);
+    const sub = `Worn: +${Math.round(tot.hp * craft)} health · +${Math.round(tot.atk * craft * 10) / 10} damage · You have ${platform.coins()} Coins`;
+    c.add(txt(this, W / 2, T + 62 * sc, sub, 15 * sc, "#4a4550", "600").setOrigin(0.5).setWordWrapWidth(pw - 30));
+
+    const color = (it: GearItem) => Phaser.Display.Color.HexStringToColor(rarityOf(it).color).color;
+    if (!g.items.some((x) => x.u === this.gearSel)) this.gearSel = g.items[0]?.u ?? 0;
+    const select = (u: number) => {
+      if (u !== this.gearBreak) this.gearBreak = 0;
+      this.gearSel = u;
+      this.rebuild();
+      this.openGear();
+    };
+
+    // the two worn slots
+    const sy = T + 112 * sc, sw = (pw - 48 * sc) / 2, sh = 74 * sc;
+    GEAR_SLOTS.forEach((slot, i) => {
+      const x = L + 16 * sc + i * (sw + 16 * sc);
+      const box = this.add.graphics();
+      box.fillStyle(0xf6efdf, 1); box.fillRoundedRect(x, sy - sh / 2, sw, sh, 12);
+      box.lineStyle(2.5, COL.ink, 0.5); box.strokeRoundedRect(x, sy - sh / 2, sw, sh, 12);
+      c.add(box);
+      const it = g.items.find((x2) => x2.u === g[slot]);
+      const label = slot === "head" ? "Head" : "Hands";
+      if (!it) {
+        c.add(txt(this, x + sw / 2, sy, `${label}: empty`, 17 * sc, "#8a8478", "700").setOrigin(0.5));
+        return;
+      }
+      const ig = this.add.graphics();
+      drawGearIcon(ig, x + 36 * sc, sy, 52 * sc, slot, color(it));
+      c.add(ig);
+      const s = itemStats(it);
+      c.add(txt(this, x + 70 * sc, sy - 12 * sc, `${gearDef(it.id)?.name} · Lv ${it.lv}`, 16 * sc, rarityOf(it).color, "800").setOrigin(0, 0.5));
+      c.add(txt(this, x + 70 * sc, sy + 12 * sc, `+${s.hp} health  +${s.atk} damage`, 14 * sc, "#4a4550", "600").setOrigin(0, 0.5));
+      const hit = this.add.zone(x + sw / 2, sy, sw, sh).setInteractive({ useHandCursor: true });
+      hit.on("pointerdown", () => select(it.u));
+      c.add(hit);
+    });
+
+    // the bag
+    const detailH = 150 * sc;
+    const gy0 = sy + sh / 2 + 16 * sc, gy1 = T + ph - detailH - 10 * sc;
+    const ts = 56 * sc, gap = 8 * sc;
+    const cols = Math.max(1, Math.floor((pw - 32 * sc + gap) / (ts + gap)));
+    const rows = Math.max(1, Math.floor((gy1 - gy0 + gap) / (ts + gap)));
+    const gx0 = W / 2 - (cols * (ts + gap) - gap) / 2;
+    if (g.items.length === 0) {
+      c.add(txt(this, W / 2, (gy0 + gy1) / 2, "No gear yet. Every first clear of a stage gives a piece;\nreplays and the Warlord can give more.", 17 * sc, "#4a4550", "600").setOrigin(0.5).setWordWrapWidth(pw - 40));
+    }
+    const shown = g.items.slice(0, cols * rows);
+    shown.forEach((it, i) => {
+      const x = gx0 + (i % cols) * (ts + gap) + ts / 2, y = gy0 + Math.floor(i / cols) * (ts + gap) + ts / 2;
+      const ig = this.add.graphics();
+      if (it.u === this.gearSel) { ig.fillStyle(COL.red, 1); ig.fillRoundedRect(x - ts / 2 - 4, y - ts / 2 - 4, ts + 8, ts + 8, 14); }
+      drawGearIcon(ig, x, y, ts, gearDef(it.id)!.slot, color(it));
+      c.add(ig);
+      c.add(txt(this, x + ts / 2 - 4, y + ts / 2 - 4, String(it.lv), 13 * sc, "#1d1b22", "800").setOrigin(1, 1));
+      if (it.u === g.head || it.u === g.hands) c.add(txt(this, x - ts / 2 + 4, y - ts / 2 + 2, "✓", 14 * sc, "#3c7a46", "800").setOrigin(0, 0));
+      const hit = this.add.zone(x, y, ts, ts).setInteractive({ useHandCursor: true });
+      hit.on("pointerdown", () => select(it.u));
+      c.add(hit);
+    });
+    c.add(txt(this, L + pw - 18 * sc, gy1 + 2 * sc, `${g.items.length}/${GEAR.slots}`, 13 * sc, "#8a8478", "700").setOrigin(1, 0));
+
+    // the selected piece
+    const sel = g.items.find((x) => x.u === this.gearSel);
+    const dy = T + ph - detailH + 10 * sc;
+    if (sel) {
+      const d = gearDef(sel.id)!, r = rarityOf(sel), s = itemStats(sel);
+      const cost = upgradeCost(sel), worn = sel.u === g[d.slot];
+      c.add(txt(this, W / 2, dy, `${r.name} ${d.name}`, 20 * sc, r.color, "800").setOrigin(0.5));
+      c.add(txt(this, W / 2, dy + 24 * sc, `${d.slot === "head" ? "Head" : "Hands"} · Level ${sel.lv}/${r.max} · +${s.hp} health · +${s.atk} damage`, 14 * sc, "#4a4550", "600").setOrigin(0.5).setWordWrapWidth(pw - 30));
+      const bw = Math.min(150 * sc, (pw - 60 * sc) / 3), bh = 42 * sc, by = dy + 62 * sc;
+      const wear = button(this, W / 2 - bw - 10 * sc, by, bw, bh, worn ? "Worn" : "Wear", () => { if (platform.equipGear(sel.u)) { sfx.coin(); select(sel.u); } }, { size: 17 * sc, fill: worn ? COL.paper : 0xfde7a8 });
+      if (worn) wear.setEnabled(false);
+      c.add(wear);
+      const up = button(this, W / 2, by, bw, bh, cost === null ? "Max level" : `Up · ${cost}`, () => { if (platform.upgradeGear(sel.u)) { sfx.coin(); select(sel.u); } }, { size: 17 * sc, fill: cost !== null && cost <= platform.coins() ? 0xfde7a8 : COL.paper });
+      if (cost === null || cost > platform.coins()) up.setEnabled(false);
+      c.add(up);
+      // breaking a piece down asks once more (a second tap on the same button)
+      const sure = this.gearBreak === sel.u;
+      c.add(button(this, W / 2 + bw + 10 * sc, by, bw, bh, sure ? `Sure? +${scrapValue(sel)}` : `Break · +${scrapValue(sel)}`, () => {
+        if (!sure) { this.gearBreak = sel.u; select(sel.u); return; }
+        platform.scrapGear(sel.u);
+        sfx.coin();
+        this.gearBreak = 0;
+        select(0);
+      }, { size: 16 * sc, fill: sure ? 0xf6d6cf : COL.paper }));
+    }
+    c.add(button(this, W / 2, T + ph - 28 * sc, 150 * sc, 40 * sc, "Back", () => this.rebuild(), { size: 18 * sc }));
   }
 
   /** Test tools for the playable test link (same as the URL switches; hidden for real DareHop players). */

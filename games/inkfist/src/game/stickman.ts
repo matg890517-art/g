@@ -414,6 +414,21 @@ export function drawBow(pen: Pen, v: View, hand: P, f: number, pull: number, sc:
   tube(pen, pts, w, 0x8c5a2b);
 }
 
+/** An axe in the near hand (test pages): haft along the forearm, the head past the hand with its edge on the striking side. */
+export function drawAxe(pen: Pen, v: View, hand: P, elbow: P, sc: number) {
+  const k = v.k;
+  const S = (p: P): V => ({ x: v.ox + p.x * k, y: v.oy - p.y * k });
+  const dx = hand.x - elbow.x, dy = hand.y - elbow.y, l = Math.hypot(dx, dy) || 1;
+  const ux = dx / l, uy = dy / l, nx = uy, ny = -ux;
+  const at = (t: number, n = 0): P => ({ x: hand.x + (ux * t + nx * n) * sc, y: hand.y + (uy * t + ny * n) * sc });
+  const haft = [S(at(-0.1)), S(at(0.8))];
+  tube(pen, haft, [0.05 * sc * k + 4, 0.05 * sc * k + 4], INK);
+  tube(pen, haft, [0.05 * sc * k, 0.05 * sc * k], 0x8a5a33);
+  const head = [S(at(0.66, 0.02)), S(at(0.66, 0.3))];
+  tube(pen, head, [0.13 * sc * k + 4, 0.26 * sc * k + 4], INK);
+  tube(pen, head, [0.13 * sc * k, 0.26 * sc * k], 0xcfd6dc);
+}
+
 /** Fallback sword when the sword picture is missing. */
 export function drawSword(pen: Pen, v: View, hand: P, elbow: P, len: number, sc: number) {
   const k = v.k;

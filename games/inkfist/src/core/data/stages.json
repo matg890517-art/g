@@ -124,15 +124,15 @@
         "at": 11,
         "until": 20,
         "text": "punch",
-        "desk": "Click or J to punch · keep clicking for a combo",
-        "touch": "Tap ✊ to punch · keep tapping for a combo"
+        "desk": "J or click to punch · K to kick · keep pressing for a combo",
+        "touch": "Tap ✊ to punch · 🦶 to kick · keep tapping for a combo"
       },
       {
         "at": 20,
         "until": 30,
         "text": "kick",
-        "desk": "Hold S and click for a low sweep that knocks down",
-        "touch": "Hold the stick down and tap ✊ for a low sweep"
+        "desk": "S + K for a low sweep · jump and press K to dive-kick down at them",
+        "touch": "Stick down + 🦶 for a low sweep · jump and tap 🦶 to dive-kick"
       },
       {
         "at": 38,
@@ -394,7 +394,7 @@
         "x": 46
       },
       {
-        "type": "sword",
+        "type": "axe",
         "x": 55
       },
       {
@@ -985,7 +985,7 @@
         "x": 45
       },
       {
-        "type": "vase",
+        "type": "axe",
         "x": 55
       },
       {

@@ -11,8 +11,8 @@
         1.7
       ],
       "push": [
-        3.0,
-        1.0
+        3,
+        1
       ],
       "lunge": 0.8
     },
@@ -21,7 +21,7 @@
       "dmg": 0.7,
       "dur": 0.28,
       "hit": 0.4,
-      "reach": 1.0,
+      "reach": 1,
       "height": [
         0.9,
         1.7
@@ -43,11 +43,45 @@
         1.9
       ],
       "push": [
-        3.0,
+        3,
         7.5
       ],
       "knockdown": true,
-      "lunge": 1.0
+      "lunge": 1
+    }
+  ],
+  "kick": [
+    {
+      "id": "lowkick",
+      "dmg": 0.55,
+      "dur": 0.3,
+      "hit": 0.45,
+      "reach": 1.1,
+      "height": [
+        0.1,
+        0.9
+      ],
+      "push": [
+        3.5,
+        0.5
+      ],
+      "lunge": 0.8
+    },
+    {
+      "id": "highkick",
+      "dmg": 0.85,
+      "dur": 0.36,
+      "hit": 0.45,
+      "reach": 1.15,
+      "height": [
+        1.1,
+        2
+      ],
+      "push": [
+        4.5,
+        2.5
+      ],
+      "lunge": 1
     },
     {
       "id": "spin",
@@ -75,33 +109,51 @@
     "hit": 0.45,
     "reach": 1.2,
     "height": [
-      0.0,
+      0,
       0.8
     ],
     "push": [
-      2.0,
+      2,
       2.5
     ],
     "knockdown": true,
     "guardBreak": true,
-    "lunge": 1.0
+    "lunge": 1
   },
   "air": {
-    "id": "airkick",
-    "dmg": 0.75,
-    "dur": 0.35,
-    "hit": 0.3,
-    "reach": 1.05,
+    "id": "airpunch",
+    "dmg": 0.6,
+    "dur": 0.3,
+    "hit": 0.4,
+    "reach": 1,
     "height": [
-      0.0,
-      1.6
+      0.5,
+      1.8
     ],
     "push": [
-      6.0,
-      -1.0
+      4,
+      0.5
     ],
-    "guardBreak": true,
     "lunge": 0
+  },
+  "dive": {
+    "id": "divekick",
+    "dmg": 0.9,
+    "dur": 1.2,
+    "hit": 0.06,
+    "reach": 0.95,
+    "height": [
+      -0.4,
+      1
+    ],
+    "push": [
+      6,
+      -1.5
+    ],
+    "knockdown": true,
+    "guardBreak": true,
+    "lunge": 0,
+    "speed": 11
   },
   "prop": {
     "id": "swing",
@@ -111,11 +163,11 @@
     "reach": 1.35,
     "height": [
       0.3,
-      2.0
+      2
     ],
     "push": [
-      7.0,
-      3.0
+      7,
+      3
     ],
     "knockdown": true,
     "guardBreak": true,
@@ -130,11 +182,11 @@
       "reach": 1.45,
       "height": [
         0.5,
-        2.0
+        2
       ],
       "push": [
         3.5,
-        1.0
+        1
       ],
       "lunge": 1.6
     },
@@ -146,13 +198,13 @@
       "reach": 1.45,
       "height": [
         0.5,
-        2.0
+        2
       ],
       "push": [
         3.5,
         1.5
       ],
-      "lunge": 1.0
+      "lunge": 1
     },
     {
       "id": "slash3",
@@ -165,12 +217,49 @@
         2.1
       ],
       "push": [
-        7.0,
-        4.0
+        7,
+        4
       ],
       "knockdown": true,
       "guardBreak": true,
       "lunge": 3.6
+    }
+  ],
+  "axe": [
+    {
+      "id": "axe1",
+      "dmg": 1.05,
+      "dur": 0.5,
+      "hit": 0.55,
+      "reach": 1.5,
+      "height": [
+        0.3,
+        2
+      ],
+      "push": [
+        5,
+        2
+      ],
+      "guardBreak": true,
+      "lunge": 1.4
+    },
+    {
+      "id": "axe2",
+      "dmg": 1.6,
+      "dur": 0.68,
+      "hit": 0.6,
+      "reach": 1.6,
+      "height": [
+        0,
+        2.1
+      ],
+      "push": [
+        8,
+        4.5
+      ],
+      "knockdown": true,
+      "guardBreak": true,
+      "lunge": 2.4
     }
   ],
   "bow": {
@@ -180,8 +269,8 @@
     "hit": 0.55,
     "arrowSpeed": 20,
     "push": [
-      3.0,
-      1.0
+      3,
+      1
     ],
     "lunge": 0
   }

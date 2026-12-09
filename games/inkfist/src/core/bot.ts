@@ -2,7 +2,7 @@
 import type { Fighter, Input, Sim } from "./sim";
 import { HERO, type TalentLevels } from "./data";
 
-const CARD_ORDER = ["toughskin", "lifesteal", "ironfists", "weapons", "guardup", "quick", "thrower", "lucky"];
+const CARD_ORDER = ["toughskin", "lifesteal", "ironfists", "weapons", "guardup", "quick", "thrower", "twin", "scholar", "lucky"];
 
 export class Bot {
   private tick = 0;
@@ -15,7 +15,7 @@ export class Bot {
   input(sim: Sim): Input {
     this.tick++;
     this.grabCd = Math.max(0, this.grabCd - 1);
-    const inp: Input = { left: false, right: false, up: false, down: false, attack: false, grab: false };
+    const inp: Input = { left: false, right: false, up: false, down: false, attack: false, kick: false, grab: false };
     const h = sim.hero;
     if (!h.alive || h.ragdoll || sim.status !== "play") return inp;
     const hp = sim.feet(h);
@@ -153,7 +153,7 @@ export class Bot {
       return inp;
     }
 
-    const reach = h.weapon === "sword" ? 1.25 : 0.85;
+    const reach = h.weapon === "sword" ? 1.25 : h.weapon === "axe" ? 1.3 : 0.85;
     const isGuard = target.def?.ai === "guard" && !target.ragdoll;
     if (dist > reach) {
       move(dir);
@@ -166,8 +166,9 @@ export class Bot {
       return inp;
     }
     if (press) {
-      inp.attack = true;
-      if (isGuard && target.facing === -dir && !h.weapon) inp.down = true;
+      if (isGuard && target.facing === -dir && !h.weapon) { inp.kick = true; inp.down = true; } // S + K sweeps under the shield
+      else if (!h.weapon && !h.held && (target.def?.armor || this.tick % 12 >= 8)) inp.kick = true; // kicks knock Brutes down; mix them in
+      else inp.attack = true;
     }
     return inp;
   }
