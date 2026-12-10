@@ -211,7 +211,7 @@ export class LevelsScene extends Phaser.Scene {
     this.events.once("shutdown", () => this.scale.off("resize", handler));
 
     // Badges on the gold pads, level 1 on the first pad of the path.
-    const size = MAP_W * 0.04 * k;
+    const size = MAP_W * 0.03 * k;
     const current = LEVELS.find((l) => !store.done(l.id))?.id ?? 0;
     let moved = 0;
     LEVELS.forEach((lv, i) => {
@@ -246,7 +246,7 @@ export class LevelsScene extends Phaser.Scene {
 
     // Mama waits beside the level to play next and cheers now and then.
     const mp = padAt(Math.min(MAP_PADS.length, current || LEVELS.length) - 1);
-    const mama = new Mama(this, mp.x - size * 0.95, mp.y + size * 0.35, size * 1.5).setMood("happy");
+    const mama = new Mama(this, mp.x - size * 0.95, mp.y + size * 0.35, size * 1.25).setMood("happy");
     this.time.addEvent({ delay: 2600, loop: true, callback: () => mama.cheer() });
 
     // Start on the focus level (or where the map was before a resize).

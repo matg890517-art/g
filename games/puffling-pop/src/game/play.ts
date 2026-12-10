@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { LEVELS } from "../levels/levels";
 import { chapterOf } from "../levels/chapters";
 import { LevelRun, ShotOutcome, HELP, BOOSTS } from "../logic/game";
-import { Cell, FISH_SHOTS, RAINBOW } from "../logic/board";
+import { Cell, FISH_SHOTS, RAINBOW, SCORE } from "../logic/board";
 import type { LevelDef } from "../logic/level";
 import { cellX, cellY, BASE_LAUNCH_Y, FIELD_W, LAUNCH_X } from "../logic/hex";
 import { angleTo, launchPoint, MIN_ANGLE, MAX_ANGLE, Point, ShotPath } from "../logic/shot";
@@ -58,6 +58,7 @@ export class PlayScene extends Phaser.Scene {
   private oy = 0;
   private viewTop = 0;
   private busy = false;
+  private unscoredShots = 0;
   private aiming = false;
   private swapPress = false;
   private aimAngle = 90;
@@ -83,6 +84,7 @@ export class PlayScene extends Phaser.Scene {
     this.dots = [];
     this.popup = null;
     this.busy = false;
+    this.unscoredShots = 0;
     this.aiming = false;
     this.hintPath = null;
     this.ended = false;
@@ -428,7 +430,7 @@ export class PlayScene extends Phaser.Scene {
     g.clear();
     // Stars sit at 1/3, 2/3 and the end; the fill reaches 2/3 at the star-2 target and the end at star 3.
     const [s2, s3] = this.run.def.stars;
-    const sc = this.run.score;
+    const sc = this.run.score - this.unscoredShots * SCORE.shotLeft;
     const f = sc >= s3 ? 1 : sc >= s2 ? 2 / 3 + ((sc - s2) / (s3 - s2)) / 3 : (sc / s2) * (2 / 3);
     g.fillStyle(0x1f4f8c, 1).fillRoundedRect(x - 3, y - h / 2 - 3, w + 6, h + 6, (h + 6) / 2);
     g.fillStyle(0x0f2c55, 1).fillRoundedRect(x, y - h / 2, w, h, h / 2);
@@ -449,8 +451,8 @@ export class PlayScene extends Phaser.Scene {
     if (!this.hud?.active) return;
     const run = this.run;
     this.puffT.setText(`${run.creaturesStart - run.creaturesLeft} / ${run.creaturesStart}`);
-    this.scoreT.setText(run.score.toLocaleString());
-    const shots = Math.max(0, run.shotsLeft - this.pendingBonus);
+    this.scoreT.setText((run.score - this.unscoredShots * SCORE.shotLeft).toLocaleString());
+    const shots = Math.max(0, (run.state === "won" ? this.unscoredShots : run.shotsLeft) - this.pendingBonus);
     this.shotsT.setText(String(shots));
     this.shotsT.setColor(shots <= 3 ? "#ff8a80" : "#ffffff");
     const price = run.hintPrice;
@@ -545,12 +547,43 @@ export class PlayScene extends Phaser.Scene {
       this.tweens.add({ targets: this.currentS, x: this.currentS.x + 6, duration: 50, yoyo: true, repeat: 2 });
       return;
     }
-    this.run.swap();
-    sfx.play("swap");
-    this.tweens.add({ targets: this.currentS, scale: BUBBLE_SCALE * 0.6, duration: 80, yoyo: true, onYoyo: () => this.updateQueue() });
-    this.tweens.add({ targets: this.nextS, scale: NEXT_SCALE * 0.6, duration: 80, yoyo: true });
-    this.tweens.add({ targets: this.swapIcon, angle: this.swapIcon.angle + 180, duration: 160 });
+    this.animateSwap();
     if (this.hintPath) this.hideAim();
+  }
+
+  private animateSwap(): void {
+    if (this.run.current === RAINBOW) return;
+    this.busy = true;
+    const outgoing = this.add.image(this.currentS.x, this.currentS.y, this.currentS.texture.key).setScale(BUBBLE_SCALE);
+    const incoming = this.add.image(this.nextS.x, this.nextS.y, this.nextS.texture.key).setScale(NEXT_SCALE);
+    this.field.add([outgoing, incoming]);
+    this.currentS.setVisible(false);
+    this.nextS.setVisible(false);
+    this.run.swap();
+    this.updateQueue();
+    sfx.play("swap");
+
+    const lerp = Phaser.Math.Linear;
+    const from = this.currentS, to = this.nextS;
+    this.tweens.addCounter({
+      from: 0, to: 1, duration: 190, ease: "Sine.InOut",
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        const arc = Math.sin(t * Math.PI) * UNIT;
+        outgoing.setPosition(lerp(from.x, to.x, t), lerp(from.y, to.y, t) + arc)
+          .setScale(lerp(BUBBLE_SCALE, NEXT_SCALE, t));
+        incoming.setPosition(lerp(to.x, from.x, t), lerp(to.y, from.y, t) - arc)
+          .setScale(lerp(NEXT_SCALE, BUBBLE_SCALE, t));
+      },
+      onComplete: () => {
+        outgoing.destroy();
+        incoming.destroy();
+        from.setVisible(true);
+        to.setVisible(true);
+        this.busy = false;
+      },
+    });
+    this.tweens.add({ targets: this.swapIcon, angle: this.swapIcon.angle + 180, duration: 190 });
   }
 
   private setAim(f: Point): void {
@@ -596,6 +629,7 @@ export class PlayScene extends Phaser.Scene {
     this.hideAim();
     sfx.play(this.run.current === RAINBOW ? "rainbow" : "shoot");
     const out = this.run.shoot(Math.min(MAX_ANGLE, Math.max(MIN_ANGLE, angle)));
+    this.unscoredShots = out.bonus / SCORE.shotLeft;
     this.pendingBonus = out.result.bonusShots; // shown when the fish is caught on screen
     this.refreshHud();
     const ball = this.add.image(this.currentS.x, this.currentS.y, `b${out.color}`).setScale(BUBBLE_SCALE);
@@ -624,11 +658,25 @@ export class PlayScene extends Phaser.Scene {
     step(0);
   }
 
+  /** Fade in from inside the shell while keeping the bubble at its normal size. */
+  private loadBubble(): void {
+    const sprite = this.currentS;
+    const offset = 1.55 * UNIT / sprite.displayHeight;
+    sprite.setVisible(true).setAlpha(0).setOrigin(0.5, 0.5 - offset);
+    this.tweens.addCounter({
+      from: 0, to: 1, duration: 145, ease: "Sine.Out",
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        sprite.setOrigin(0.5, 0.5 - offset * (1 - t)).setAlpha(t);
+      },
+      onComplete: () => sprite.setOrigin(0.5).setAlpha(1),
+    });
+  }
+
   private land(out: ShotOutcome): void {
     const { cell } = out.path;
     const placed = this.addBubble(cell.r, cell.c, { k: "c", color: out.color, creature: false, ice: false });
-    this.currentS.setVisible(true).setScale(0);
-    this.tweens.add({ targets: this.currentS, scale: BUBBLE_SCALE, duration: 140 });
+    if (out.state !== "won") this.loadBubble();
     const res = out.result;
     // Trapped pufflings right next to the landing get a fright.
     for (const [, s] of this.sprites) {
@@ -843,9 +891,28 @@ export class PlayScene extends Phaser.Scene {
 
   private onWin(bonus: number): void {
     this.ended = true;
+    this.currentS.setVisible(false);
+    this.nextS.setVisible(false);
     this.endRound();
     this.mama.dance();
     sfx.play("win");
+    if (bonus > 0) {
+      const unused = bonus / SCORE.shotLeft;
+      this.pendingBonus = 0;
+      this.tweens.addCounter({
+        from: unused, to: 0, duration: Math.min(720, Math.max(220, unused * 75)),
+        onUpdate: (tween) => {
+          const remaining = Math.ceil(tween.getValue() ?? 0);
+          if (remaining === this.unscoredShots) return;
+          this.unscoredShots = remaining;
+          this.refreshHud();
+        },
+        onComplete: () => {
+          this.unscoredShots = 0;
+          this.refreshHud();
+        },
+      });
+    }
     const stars = this.run.stars();
     if (this.testDef) {
       for (const [, s] of this.sprites) this.tweens.add({ targets: s, y: s.y + 16 * UNIT, alpha: 0, duration: 800, ease: "Quad.In" });
@@ -907,7 +974,10 @@ export class PlayScene extends Phaser.Scene {
       p.body.add(st);
       if (i < stars) { st.setScale(0); this.tweens.add({ targets: st, scale: (u * 1.9) / 128, delay: 200 + i * 220, duration: 260, ease: "Back.Out", onStart: () => sfx.play("coin") }); }
     }
-    p.body.add(text(this, 0, -u * 0.3, this.run.score.toLocaleString(), u * 1.0));
+    p.body.add(text(this, 0, -u * 0.45, this.run.score.toLocaleString(), u * 1.0));
+    const unused = this.run.shotsLeft;
+    const bonusLabel = `${unused} unused shot${unused === 1 ? "" : "s"} · +${(unused * SCORE.shotLeft).toLocaleString()} points`;
+    p.body.add(text(this, 0, u * 0.23, bonusLabel, u * 0.35, "#24324a", 700));
     const coin = this.add.image(-u * 0.9, u * 0.9, "coin").setDisplaySize(u * 0.8, u * 0.8);
     p.body.add([coin, text(this, u * 0.4, u * 0.9, `+${earned}`, u * 0.7, "#c98a12", 800)]);
     const last = this.levelId >= LEVELS.length;
@@ -1038,7 +1108,7 @@ export class PlayScene extends Phaser.Scene {
     this.run.hintsUsed++;
     platform.event("hint", { level: this.levelId, price });
     const m = bestMove(this.run);
-    if (m.swap) { this.run.swap(); this.updateQueue(); sfx.play("swap"); }
+    if (m.swap) this.animateSwap();
     this.hintPath = this.run.aim(m.angle);
     this.aimAngle = m.angle;
     this.drawAim(this.hintPath, true);
@@ -1074,7 +1144,7 @@ export class PlayScene extends Phaser.Scene {
     this.autoTimer = this.time.delayedCall(350, () => {
       if (this.busy || this.popup || this.run.state !== "play") return;
       const m = bestMove(this.run);
-      if (m.swap) { this.run.swap(); this.updateQueue(); }
+      if (m.swap) this.animateSwap();
       this.drawAim(this.run.aim(m.angle), false);
       this.time.delayedCall(250, () => this.shoot(m.angle));
     });
@@ -1083,10 +1153,13 @@ export class PlayScene extends Phaser.Scene {
   // ---------------------------------------------------------------- console helpers
   forceWin(): void {
     if (this.ended) return;
+    const previousScore = this.run.score;
     this.run.forceWin();
+    const bonus = this.run.score - previousScore;
+    this.unscoredShots = bonus / SCORE.shotLeft;
     this.syncSprites();
     this.refreshHud();
-    this.onWin(0);
+    this.onWin(bonus);
   }
 
   forceLose(): void {
