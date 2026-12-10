@@ -116,7 +116,7 @@ export function buildEnv(g: Group, theme: Theme, flat: boolean) {
 }
 
 const BUILDERS: Record<Theme, Builder> = {
-  garden: (g, c, r, shadow) => buildClassic(g, 'garden', c, r, shadow),
+  garden: buildGarden,
   pier: (g, c, r, shadow) => buildClassic(g, 'pier', c, r, shadow),
   rooftop: (g, c, r, shadow) => buildClassic(g, 'rooftop', c, r, shadow),
   snow: (g, c, r, shadow) => buildSnow(g, c, r, shadow),
@@ -128,34 +128,81 @@ const BUILDERS: Record<Theme, Builder> = {
   stadium: (g, c, r, shadow) => buildStadium(g, c, r, shadow),
 };
 
-/** The first three worlds (0.10.0 scenery). */
-function buildClassic(g: Group, theme: 'garden' | 'pier' | 'rooftop', c: ThemeColors, r: () => number, shadow: boolean) {
-  if (theme === 'garden') {
-    const grass = canvasTex(64, 64, (x) => { x.fillStyle = c.floor; x.fillRect(0, 0, 64, 64); x.fillStyle = '#7abd63'; x.fillRect(0, 0, 32, 64); }, [20, 20]);
-    const floor = new Mesh(new PlaneGeometry(90, 90), new MeshLambertMaterial({ map: grass }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = shadow;
-    g.add(floor);
-    const court = new Mesh(new PlaneGeometry(4.6, 7.4), new MeshLambertMaterial({ color: '#e3cfa2' }));
-    court.rotation.x = -Math.PI / 2; court.position.y = 0.002; court.receiveShadow = shadow;
-    g.add(court);
-    const trees: { x: number; y: number; z: number; s: number }[] = [];
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * Math.PI * 2 + r() * 0.3;
-      const d = 5.5 + r() * 7;
-      const x = Math.cos(a) * d * 1.25, z = Math.sin(a) * d - 2.5;
-      if (z > 3.2 && Math.abs(x) < 4) continue; // keep the camera side open
-      trees.push({ x, y: 0, z, s: 0.8 + r() * 0.7 });
+function buildGarden(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
+  addFloor(g, new MeshLambertMaterial({ color: c.floor }), 85, 85, shadow);
+  const paving = canvasTex(128, 128, (x) => {
+    x.fillStyle = '#d8c6b3'; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#ad9f92'; x.fillRect(0, 0, 128, 2); x.fillRect(0, 0, 2, 128);
+    for (let i = 0; i < 850; i++) {
+      x.fillStyle = i % 2 ? '#705a3815' : '#ffffff26';
+      x.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1);
     }
-    scatter(g, new CylinderGeometry(0.12, 0.16, 1.4, 7).translate(0, 0.7, 0), new MeshLambertMaterial({ color: '#7a5230' }), trees, shadow);
-    scatter(g, new IcosahedronGeometry(0.9, 0).translate(0, 2.0, 0), new MeshLambertMaterial({ color: '#4caf50', flatShading: true }), trees, shadow);
-    const hedges = [-3, -1, 1, 3].map((x) => ({ x, y: 0, z: -4.8, s: 1 }));
-    scatter(g, new BoxGeometry(1.8, 0.7, 0.6).translate(0, 0.35, 0), new MeshLambertMaterial({ color: '#2f8a3e', flatShading: true }), hedges, shadow);
-    const flowers = Array.from({ length: 40 }, () => ({ x: (r() - 0.5) * 9, y: 0.05, z: -5.3 + r() * 0.4, s: 1 }));
-    scatter(g, new SphereGeometry(0.07, 6, 5), new MeshLambertMaterial({ color: '#ff8fab' }), flowers, false);
-    hills(g, r, '#8cc79a', -42, 9, 7);
-    clouds(g, r, 9, '#ffffff', 5.5, -32);
-  } else if (theme === 'pier') {
+  }, [9, 10]);
+  addFloor(g, new MeshLambertMaterial({ map: paving }), 6.6, 7.6, shadow, 0, 0.003, -0.8);
+
+  const kit = new Kit();
+  const box = new BoxGeometry(1, 1, 1);
+  const concrete = '#b9b5b0', steel = '#24485a';
+  kit.add(box, concrete, 0, .37, -3.28, [6.35, .74, .18]);
+  kit.add(box, '#e0d8c9', 0, .755, -3.28, [6.4, .04, .24]);
+  for (const side of [-1, 1]) {
+    kit.add(box, concrete, side * 3.09, .35, -.98, [.2, .7, 4.7]);
+    kit.add(box, '#e0d8c9', side * 3.09, .715, -.98, [.25, .04, 4.7]);
+    kit.add(box, concrete, side * 2.66, .27, -.64, [.67, .54, .76]);
+    kit.add(box, '#ef711d', side * 2.66, .24, -.252, [.15, .5, .013], 0, 0, -.27);
+    bench(kit, side * 2.1, -2.62, side * -.22);
+    for (let j = 0; j < 43; j++) {
+      kit.add(box, steel, side * 3.08, 1.09, -3.27 + j * .107, [.017, .69, .017]);
+    }
+    for (let j = 0; j < 8; j++) {
+      kit.add(box, steel, side * 3.08, .76 + j * .098, -.99, [.02, .021, 4.58]);
+    }
+  }
+  for (let j = 0; j < 60; j++) kit.add(box, steel, -3.13 + j * .106, 1.09, -3.27, [.019, .69, .018]);
+  for (let j = 0; j < 8; j++) kit.add(box, steel, 0, .76 + j * .098, -3.27, [6.3, .024, .023]);
+  for (const x of [-3.1, -1.6, 0, 1.6, 3.1]) kit.add(box, steel, x, 1.11, -3.26, [.062, .8, .062]);
+
+  rod(kit, [2.05, 0, -2.72], [2.05, 2.04, -2.72], .026, '#273b45');
+  const banner = new PlaneGeometry(.46, 1.03);
+  const flag = canvasTex(64, 128, (x) => {
+    x.fillStyle = '#ef580b'; x.fillRect(0, 0, 64, 128);
+    x.fillStyle = '#ff7825'; x.fillRect(0, 0, 12, 128);
+    x.fillStyle = '#fff1d8';
+    x.save(); x.translate(32, 66); x.rotate(.42);
+    x.beginPath(); x.ellipse(0, -7, 13, 17, 0, 0, Math.PI * 2); x.fill();
+    x.fillRect(-3, 5, 6, 19); x.restore();
+    x.beginPath(); x.arc(47, 37, 4, 0, Math.PI * 2); x.fill();
+  });
+  const flagMesh = new Mesh(banner, new MeshLambertMaterial({ map: flag, side: DoubleSide }));
+  flagMesh.position.set(1.81, 1.48, -2.72);
+  g.add(flagMesh);
+  kit.mesh(g, litVC(), shadow).receiveShadow = shadow;
+  box.dispose();
+
+  const trees: Item[] = [{x: -3.48, y: 0, z: -2.4, s: 1.7}, {x: 3.35, y: 0, z: -2.65, s: 1.6}];
+  for (let i = 0; i < 26; i++) trees.push({ x: (r() - .5) * 20, y: 0, z: -4.5 - r() * 11, s: .55 + r() * .78 });
+  scatter(g, new CylinderGeometry(.095, .15, 1.65, 7).translate(0, .825, 0), new MeshLambertMaterial({ color: '#775037' }), trees, shadow);
+  const canopy = trees.flatMap((t) => Array.from({length: 6}, () => ({
+    x: t.x + (r() - .5) * t.s * 1.3, y: t.s * (1.55 + r() * .45), z: t.z + (r() - .5) * t.s, s: t.s * (.4 + r() * .4),
+  })));
+  tint(scatter(g, new IcosahedronGeometry(.83, 1), new MeshLambertMaterial({ flatShading: true }), canopy, shadow), ['#457736', '#6b902f', '#81a83a', '#96b347'], r);
+  const leaves: Item[] = [];
+  for (const [x, y, z] of [[-2.67, .57, -.66], [2.67, .57, -.66], [-1.03, .76, -3.18], [1.15, .76, -3.18], [-2.58, .76, -3.19], [2.62, .76, -3.19]]) {
+    for (let i = 0; i < 26; i++) leaves.push({ x: x + (r() - .5) * .63, y: y - .12 + r() * .34, z: z + (r() - .5) * .42, s: .7 + r() * .56, ry: r() * Math.PI });
+  }
+  tint(scatter(g, new IcosahedronGeometry(.13, 0).scale(.85, 1.5, .7), new MeshLambertMaterial({ flatShading: true }), leaves, shadow), ['#49762a', '#759b31', '#a1b642'], r);
+  const skyline = new Kit();
+  for (let i = 0; i < 19; i++) {
+    const h = 1.3 + r() * 3.5;
+    skyline.add(new BoxGeometry(.6 + r() * .85, h, .75), i % 2 ? '#a3b8cd' : '#bccdde', -14 + i * 1.55, h / 2, -19 - r() * 4);
+  }
+  skyline.mesh(g, litVC());
+  clouds(g, r, 9, '#ffffff', 4.6, -28);
+}
+
+/** Harbour Pier and Night Rooftop scenery. */
+function buildClassic(g: Group, theme: 'pier' | 'rooftop', c: ThemeColors, r: () => number, shadow: boolean) {
+  if (theme === 'pier') {
     const planks = canvasTex(128, 128, (x) => {
       x.fillStyle = c.floor; x.fillRect(0, 0, 128, 128);
       x.fillStyle = '#a86f3e'; for (let i = 0; i < 128; i += 16) x.fillRect(0, i, 128, 2);

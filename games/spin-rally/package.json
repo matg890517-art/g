@@ -1,6 +1,6 @@
 {
   "name": "spin-rally",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "private": true,
   "type": "module",
   "description": "Spin Rally — one-finger 3D table tennis for DareHop",

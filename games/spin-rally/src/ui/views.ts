@@ -21,6 +21,7 @@ const MEDAL_SVG = `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path
 /** Round buttons: the PNGs carry their own white disc and shadow. Muted adds a slash over the speaker. */
 export const ICONS = {
   pause: img('ui/pause.png'),
+  matchLogo: img('ui/match-logo.webp'),
   soundOn: img('ui/sound.png'),
   soundOff: `${img('ui/sound.png')}<i class="slash"></i>`,
   back: img('ui/back.png'),
@@ -50,7 +51,7 @@ export const ART_FILES = [
   ...Object.values(WORLD_ICON).map((w) => `icons/${w}.png`),
   'icons/coin.png', 'icons/rally-button.png',
   'ui/pause.png', 'ui/sound.png', 'ui/back.png', 'ui/star-on.png', 'ui/star-off.png',
-  'ui/start-art.webp',
+  'ui/start-art.webp', 'ui/match-logo.webp',
   ...['play', 'levels', 'modes', 'bats', 'awards', 'settings'].map((icon) => `ui/start-${icon}.png`),
 ].map((p) => ART + p);
 

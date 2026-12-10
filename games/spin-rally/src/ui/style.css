@@ -553,3 +553,95 @@ html, body { touch-action: manipulation; }
   .onboarding-steps img { grid-area: 1 / 2 / 3; margin: 0; }
   .onboarding footer { margin-top: 10px; }
 }
+
+/* Match graphics are layered over the live court. */
+.hud:has(.match-pause) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+}
+.match-logo {
+  width: clamp(74px, 17vw, 260px);
+  margin-top: clamp(15px, 8vh, 75px);
+  margin-left: 1vw;
+  filter: drop-shadow(0 3px 4px #041b4b77);
+}
+.match-logo img { display: block; width: 100%; }
+#ui .match-pause {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 5.4vw, 82px);
+  aspect-ratio: 1.08;
+  padding: 0;
+  border: clamp(2px, .26vw, 4px) solid #fff1d7;
+  border-radius: 20%;
+  transform: skewX(-11deg);
+  background: linear-gradient(#ffad16, #ef6207);
+  box-shadow: inset 0 -4px #b74504, 0 3px 5px #052047a8;
+}
+#ui .match-pause span {
+  display: block;
+  width: 40%;
+  height: 55%;
+  border-inline: clamp(4px, .62vw, 10px) solid #fff;
+  border-radius: 12%;
+  filter: drop-shadow(0 2px #b74704);
+}
+.arcade-board {
+  --hud-accent: #ff831b;
+  gap: 0;
+  isolation: isolate;
+  color: #fff;
+  font: italic 900 clamp(17px, 3.15vw, 49px)/1.02 Arial, sans-serif;
+  text-transform: uppercase;
+  text-align: center;
+}
+.arcade-level {
+  display: block;
+  width: 100%;
+  padding: .14em 1.16em;
+  border-radius: .45em .45em .15em .15em;
+  border-inline: .23em solid var(--hud-accent);
+  background: linear-gradient(#092a55, #03142f);
+  text-shadow: 0 2px #000;
+}
+.arcade-world {
+  min-width: 110%;
+  padding: .14em 1.12em;
+  background: linear-gradient(115deg, #ff7010 0 9%, #fff2df 9% 91%, #ff7010 91%);
+  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+  color: #09214a;
+  font-size: .55em;
+  white-space: nowrap;
+}
+.arcade-board .stars {
+  border: 0;
+  border-radius: 0 0 .5em .5em;
+  padding: .13em .43em .18em;
+  background: linear-gradient(#0c355ada, #173c64da);
+  gap: .12em;
+}
+.arcade-board .star { width: .95em; height: .95em; }
+.hint {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .42em;
+  border: 0;
+  border-block: 1px solid #f6a73c8c;
+  border-radius: 0;
+  padding: .25em .75em;
+  background: linear-gradient(90deg, transparent, #10172ee8 17% 83%, transparent);
+  font: italic 900 clamp(16px, 3vw, 40px)/1 Arial, sans-serif;
+  text-transform: uppercase;
+}
+.hint::before, .hint::after { color: #ff851d; font-size: 1.3em; line-height: .65; }
+.hint::before { content: '»'; }
+.hint::after { content: '«'; }
+@media (orientation: portrait) {
+  .match-logo { width: clamp(30px, 15vw, 75px); margin: 2px 0; }
+  .arcade-board { font-size: clamp(18px, 5vw, 32px); }
+  .hud:has(.match-pause) .score { gap: 3px; padding-inline: 5px; }
+  .hud:has(.match-pause) .score .who { max-width: 85px; white-space: normal; }
+}

@@ -1,5 +1,7 @@
 # Spin Rally — versions
 
+- 0.12.2 — 10 Dec 2026: rebuilt the live Garden Court, match camera, blue table and net, paddles, and arcade HUD from the gameplay reference.
+
 - 0.12.1 — 10 Dec 2026: rebuilt the opening menu and first-match tutorial to match the supplied designs.
 
 - 0.12.0 — 10 Dec 2026: blue-and-orange UI redesign with original home illustration, color-coded Arcade worlds, refreshed menus, collection, HUD, and match results.

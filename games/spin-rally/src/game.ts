@@ -511,7 +511,7 @@ export class Game {
     if (mode.kind === 'arcade') {
       const target = starTarget(mode.level);
       const stars = Array.from({ length: target }, (_, i) => V.starSvg(i < m.stars, starDelta > 0 && i === m.stars - 1 ? 'pop' : starDelta < 0 && i === m.stars ? 'drop' : '')).join('');
-      center = `<div class="hud-center"><div class="stars">${stars}</div><div class="pill">Level ${mode.level} · ${worldOf(mode.level).name}</div></div>`;
+      center = `<div class="hud-center arcade-board"><strong class="arcade-level">Level ${mode.level}</strong><span class="arcade-world">${worldOf(mode.level).name}</span><div class="stars" role="img" aria-label="${m.stars} of ${target} stars">${stars}</div></div>`;
     } else if (mode.kind === 'target') {
       center = `<div class="hud-center"><div class="score drill"><span class="who">Targets</span><span class="n">${m.targetScore}</span></div><div class="pill small">Best ${this.save.best.target}</div></div>`;
     } else if (mode.kind === 'bugs') {
@@ -525,8 +525,8 @@ export class Game {
       const who = mode.kind === 'classic' ? `CPU · ${cap(mode.diff)}` : `CPU · ${mode.opp.name} #${mode.opp.rank}`;
       center = `<div class="hud-center"><div class="score"><div><div class="who">You</div>${dots(m.gamesYou)}</div>${srv('you')}<span class="n">${m.you}</span><span>–</span><span class="n">${m.cpu}</span>${srv('cpu')}<div><div class="who">${who}</div>${dots(m.gamesCpu)}</div></div></div>`;
     }
-    this.hudEl.innerHTML = `<button class="round-btn" data-a="pause" aria-label="Pause">${V.ICONS.pause}</button>${center}${mute}`;
-    this.hintEl.innerHTML = '<span class="hand">☝</span> Swipe up through the ball to serve';
+    this.hudEl.innerHTML = `<div class="match-logo" aria-hidden="true">${V.ICONS.matchLogo}</div>${center}<button class="match-pause" data-a="pause" aria-label="Pause"><span aria-hidden="true"></span></button>`;
+    this.hintEl.textContent = 'Swipe up to serve';
   }
 
   /** Bug Squash clock: only the number changes, once a second. */

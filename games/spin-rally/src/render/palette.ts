@@ -18,7 +18,7 @@ import type { ThemeId } from '../core/content';
 
 export const THEMES: Record<ThemeId, ThemeColors> = {
   garden: {
-    sky: '#d8f1ff', skyTop: '#7cc6f5', fog: [10, 30], floor: '#86c96f', table: '#2f63b5', tableSide: '#234b8a', line: '#ffffff', legs: '#2b2f3a',
+    sky: '#b8e3ff', skyTop: '#369fea', fog: [9, 35], floor: '#719c54', table: '#145bc5', tableSide: '#222b42', line: '#ffffff', legs: '#2b2f3a',
     hemiSky: '#e8f6ff', hemiGround: '#5d8f4a', sun: '#fff4d6', sunI: 2.2,
   },
   pier: {
@@ -61,4 +61,4 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
 };
 
 export const BALL_COLOR = '#ff8a1f';
-export const CPU_BAT = { face: '#262a33', edge: '#e03131', handle: '#868e96' };
+export const CPU_BAT = { face: '#182d58', edge: '#b97640', handle: '#ce9a66' };

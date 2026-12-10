@@ -99,7 +99,7 @@ export class Stage {
     this.scene.add(this.env, this.tableGroup);
 
     // Ball, its shadow and a short trail.
-    this.ball = new Mesh(new SphereGeometry(BALL_VIS_R, 20, 14), new MeshStandardMaterial({ color: BALL_COLOR, roughness: 0.45, emissive: new Color(BALL_COLOR), emissiveIntensity: 0.18 }));
+    this.ball = new Mesh(new SphereGeometry(BALL_VIS_R, 20, 14), new MeshStandardMaterial({ color: BALL_COLOR, roughness: 0.23, emissive: new Color(BALL_COLOR), emissiveIntensity: 0.18 }));
     this.scene.add(this.ball);
     this.ballShadow = new Mesh(new CircleGeometry(BALL_VIS_R * 1.1, 20), new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
     this.ballShadow.rotation.x = -Math.PI / 2;
@@ -151,15 +151,15 @@ export class Stage {
 
   setYourBat(def: BatDef) {
     const old = this.yourFace.map;
-    this.yourFace.map = faceTexture(def, `./art/bats/${def.id}.png`);
+    this.yourFace.map = faceTexture(def, def.id === 'starter' ? undefined : `./art/bats/${def.id}.png`);
     this.yourFace.color.set(0xffffff);
     this.yourFace.needsUpdate = true;
     old?.dispose();
     const g = this.yourBat;
-    ((g.userData.edge as Mesh).material as MeshStandardMaterial).color.set(def.edge);
+    ((g.userData.edge as Mesh).material as MeshStandardMaterial).color.set(def.id === 'starter' ? '#e9bf84' : def.edge);
     const hm = (g.userData.handle as Mesh).material as MeshStandardMaterial;
     hm.map?.dispose();
-    hm.map = woodTexture(def.handle);
+    hm.map = woodTexture(def.id === 'starter' ? '#e8ad65' : def.handle, def.id === 'starter');
     hm.needsUpdate = true;
   }
 
@@ -175,19 +175,26 @@ export class Stage {
 
   private buildTable() {
     const t = this.tableGroup;
-    const top = new Mesh(new BoxGeometry(C.HALF_W * 2, 0.03, C.HALF_L * 2), [
-      new MeshStandardMaterial({ roughness: 0.7 }), new MeshStandardMaterial({ roughness: 0.7 }),
-      new MeshStandardMaterial({ roughness: 0.55 }), new MeshStandardMaterial({ roughness: 0.7 }),
-      new MeshStandardMaterial({ roughness: 0.7 }), new MeshStandardMaterial({ roughness: 0.7 }),
-    ]);
-    top.position.y = C.TABLE_Y - 0.015;
+    const grain = canvasTex(128, 128, (g) => {
+      g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+        const shade = 224 + ((x * 163 ^ y * 317 ^ x * y) & 31);
+        g.fillStyle = `rgb(${shade} ${shade} ${shade})`;
+        g.fillRect(x, y, 1, 1);
+      }
+    }, [7, 11]);
+    grain.anisotropy = 4;
+    const edge = new MeshStandardMaterial({ roughness: 0.54 });
+    const surface = new MeshStandardMaterial({ roughness: 0.39, map: grain });
+    const top = new Mesh(new BoxGeometry(C.HALF_W * 2, 0.055, C.HALF_L * 2), [edge, edge, surface, edge, edge, edge]);
+    top.position.y = C.TABLE_Y - 0.0275;
     top.receiveShadow = !this.flat;
     top.castShadow = !this.flat;
     top.name = 'top';
     t.add(top);
     const lineMat = new MeshBasicMaterial({ color: 0xffffff });
     lineMat.name = 'line';
-    const lw = 0.02;
+    const lw = 0.013;
     const y = C.TABLE_Y + 0.001;
     const addLine = (w: number, l: number, x: number, z: number) => {
       const m = new Mesh(new PlaneGeometry(w, l), lineMat);
@@ -199,31 +206,46 @@ export class Stage {
     addLine(lw, C.HALF_L * 2, C.HALF_W - lw / 2, 0);
     addLine(C.HALF_W * 2, lw, 0, -C.HALF_L + lw / 2);
     addLine(C.HALF_W * 2, lw, 0, C.HALF_L - lw / 2);
-    addLine(0.006, C.HALF_L * 2, 0, 0);
+    addLine(0.004, C.HALF_L * 2, 0, 0);
     // Net.
     const netW = (C.HALF_W + C.NET_OVERHANG) * 2;
     const netTex = canvasTex(512, 32, (g) => {
-      g.fillStyle = 'rgba(22,28,44,0.55)';
-      g.fillRect(0, 0, 512, 32);
-      g.strokeStyle = 'rgba(255,255,255,0.55)';
-      g.lineWidth = 1.5;
+      g.strokeStyle = '#101e31';
+      g.lineWidth = 2.6;
       for (let x = 0; x <= 512; x += 9) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 32); g.stroke(); }
       for (let y = 0; y <= 32; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
     });
     const net = new Mesh(new PlaneGeometry(netW, C.NET_H), new MeshBasicMaterial({ map: netTex, transparent: true, side: DoubleSide, depthWrite: false }));
     net.position.set(0, C.TABLE_Y + C.NET_H / 2, 0);
     t.add(net);
-    const band = new Mesh(new BoxGeometry(netW, 0.018, 0.006), new MeshBasicMaterial({ color: 0xffffff }));
-    band.position.set(0, C.TABLE_Y + C.NET_H - 0.009, 0);
+    const band = new Mesh(new BoxGeometry(netW, 0.014, 0.012), new MeshBasicMaterial({ color: 0xffffff }));
+    band.position.set(0, C.TABLE_Y + C.NET_H - 0.007, 0);
     t.add(band);
     const legMat = new MeshStandardMaterial({ color: 0x222222 });
     legMat.name = 'legs';
+    const orange = new MeshStandardMaterial({ color: '#ff600a', roughness: .52 });
+    const decals = canvasTex(128, 32, (g) => {
+      g.fillStyle = '#ff6209';
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(113, 0); g.lineTo(88, 32); g.lineTo(0, 32); g.fill();
+      g.beginPath(); g.moveTo(121, 0); g.lineTo(128, 0); g.lineTo(103, 32); g.lineTo(96, 32); g.fill();
+    });
+    const decalMat = new MeshBasicMaterial({ map: decals, transparent: true, side: DoubleSide });
     for (const sx of [-1, 1]) {
-      const post = new Mesh(new BoxGeometry(0.02, C.NET_H + 0.03, 0.03), legMat);
+      const decal = new Mesh(new PlaneGeometry(.22, .041), decalMat);
+      decal.position.set(sx * (C.HALF_W - .12), C.TABLE_Y - .029, C.HALF_L + .001);
+      decal.scale.x = -sx;
+      t.add(decal);
+      const post = new Mesh(new BoxGeometry(0.036, C.NET_H + 0.052, 0.043), legMat);
       post.position.set(sx * (netW / 2), C.TABLE_Y + C.NET_H / 2 - 0.01, 0);
       t.add(post);
+      for (const y of [0.022, 0.038]) {
+        const stripe = new Mesh(new BoxGeometry(0.037, 0.008, 0.044), orange);
+        stripe.position.copy(post.position);
+        stripe.position.y += y;
+        t.add(stripe);
+      }
       for (const sz of [-1, 1]) {
-        const leg = new Mesh(new BoxGeometry(0.06, C.TABLE_Y - 0.03, 0.06), legMat);
+        const leg = new Mesh(new BoxGeometry(0.079, C.TABLE_Y - 0.03, 0.073), legMat);
         leg.position.set(sx * (C.HALF_W - 0.15), (C.TABLE_Y - 0.03) / 2, sz * (C.HALF_L - 0.3));
         leg.castShadow = !this.flat;
         t.add(leg);
@@ -274,19 +296,19 @@ export class Stage {
 
   /**
    * Frames the table like the screen designs: camera low behind your end, horizon in the top third,
-   * the near edge about 60% of the width in landscape and 90% in portrait. The CPU's bat and your
-   * bat zone always stay on screen.
+   * with the near edge up to 87% of the width in landscape and 90% in portrait.
+   * Reserve room for the opponent and the player serve.
    */
   private fit() {
     const cam = this.camera;
     const aspect = this.width / this.height;
     const portrait = aspect < 1;
     cam.aspect = aspect;
-    cam.fov = portrait ? 60 : 40;
+    cam.fov = portrait ? 60 : 32;
     cam.updateProjectionMatrix();
-    const target = new Vector3(0, C.TABLE_Y, portrait ? -0.7 : -0.9);
-    const dir = new Vector3(0, portrait ? 0.4 : 0.24, 1).normalize();
-    const nearW = portrait ? 0.9 : Math.min(0.62, 0.62 * (1.78 / Math.max(aspect, 1.2)) ** 0.5);
+    const target = new Vector3(0, C.TABLE_Y, portrait ? -0.7 : 0.18);
+    const dir = new Vector3(0, portrait ? 0.4 : 0.27, 1).normalize();
+    const nearW = portrait ? 0.9 : Math.min(0.87, 0.87 * (1.78 / Math.max(aspect, 1.2)) ** 0.5);
     const corners = [new Vector3(-C.HALF_W, C.TABLE_Y, C.HALF_L), new Vector3(C.HALF_W, C.TABLE_Y, C.HALF_L)];
     const must = [
       new Vector3(-0.85, C.TABLE_Y + 0.35, -C.HALF_L - 0.5), new Vector3(0.85, C.TABLE_Y + 0.35, -C.HALF_L - 0.5),
@@ -349,7 +371,7 @@ export class Stage {
     const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
     const y = m.yourBat;
     this.placeBat(this.yourBat, this.yourPose, y.x, y.y + 0.03, y.z, -0.25 + clamp(y.vz * 0.05, 0.4), 0,
-      -clamp(y.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(-y.vx * 0.03, 0.2), -1, dt);
+      -0.18 - clamp(y.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(-y.vx * 0.03, 0.2), -1, dt);
     const c = m.cpuBat;
     this.placeBat(this.cpuBat, this.cpuPose, c.x, c.y + 0.03, c.z, 0.25, Math.PI,
       clamp(c.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(c.vx * 0.03, 0.2), 1, dt);
@@ -660,12 +682,14 @@ function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?:
   shade.addColorStop(1, 'rgba(0,0,0,0.22)');
   g.fillStyle = shade;
   g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(255,255,255,0.45)';
-  g.lineWidth = 9;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.arc(128, 128, 104, -2.45, -1.2);
-  g.stroke();
+  if (!picture) {
+    for (let y = 2; y < 256; y += 5) for (let x = 2 + (y % 2) * 2; x < 256; x += 5) {
+      g.fillStyle = '#070b282e';
+      g.fillRect(x, y, 2, 2);
+      g.fillStyle = '#fff2c831';
+      g.fillRect(x, y + 2, 2, 1);
+    }
+  }
   const t = new CanvasTexture(cv);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 4;
@@ -688,7 +712,7 @@ function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?:
 }
 
 /** Turned-wood handle: the bat's handle colour with darker grain running along it. */
-function woodTexture(color: string): CanvasTexture {
+function woodTexture(color: string, gripStripe = false): CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = 64;
   cv.height = 128;
@@ -705,6 +729,12 @@ function woodTexture(color: string): CanvasTexture {
     g.moveTo(x0, 0);
     g.bezierCurveTo(x0 + (rnd() - 0.5) * 10, 40, x0 + (rnd() - 0.5) * 10, 90, x0 + (rnd() - 0.5) * 6, 128);
     g.stroke();
+  }
+  if (gripStripe) {
+    for (const x of [12, 44]) {
+      g.fillStyle = '#f2d297'; g.fillRect(x - 3, 4, 13, 124);
+      g.fillStyle = '#d84a20'; g.fillRect(x, 7, 7, 121);
+    }
   }
   const sh = g.createLinearGradient(0, 0, 0, 128);
   sh.addColorStop(0, 'rgba(255,255,255,0.06)'); // canvas top = the neck end (textures are flipped: v = 1)

@@ -1,5 +1,8 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.12.2 — 10 Dec 2026
+- Matched the reference with a landscaped 3D Garden Court, a wider landscape table view, textured paddles, and a new match HUD. The court and equipment remain live Three.js objects.
+
 ## 0.12.1 — 10 Dec 2026
 - Rebuilt the opening menu and first-match tutorial using the supplied artwork and live controls.
 
