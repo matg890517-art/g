@@ -61,6 +61,7 @@ export class Game {
   private hintEl: HTMLElement;
   private popEl: HTMLElement;
   private returnTo: string = 'home';
+  private batFilter: V.BatFilter = 'all';
   private matchSeed = 1;
   private hudSecs = -1;
 
@@ -316,7 +317,7 @@ export class Game {
     if (this.mode.kind === 'menu') return;
     this.stepping = false;
     this.platform.gameplay(false);
-    this.popup(V.pauseView(this.save.muted, this.mode.kind));
+    this.popup(V.pauseView(this.save.muted), false);
   }
 
   private leaveToMenu(view: string) {
@@ -573,9 +574,9 @@ export class Game {
     else if (view === 'levels') this.popup(V.levelsView(s, coins, this.unlockAll));
     else if (view === 'modes') this.popup(V.modesView(s, coins));
     else if (view === 'classic-setup') this.popup(V.classicView(s));
-    else if (view === 'career') this.popup(V.careerView(s, careerOpponent(s.career.season, s.career.round, s.career.seasonRank)));
-    else if (view === 'bats') this.popup(V.batsView(s, coins));
-    else if (view === 'awards') this.popup(V.awardsView(s));
+    else if (view === 'career') this.popup(V.careerView(s, careerOpponent(s.career.season, s.career.round, s.career.seasonRank), coins));
+    else if (view === 'bats') this.popup(V.batsView(s, coins, [], this.batFilter));
+    else if (view === 'awards') this.popup(V.awardsView(s, coins));
     else if (view === 'settings') this.popup(V.settingsView(s));
     else if (view === 'help') this.popup(V.helpView(false));
   }
@@ -598,7 +599,7 @@ export class Game {
         void this.platform.save(s);
         this.renderHud();
         if (this.screen && el.closest('#pop')) {
-          if (this.mode.kind !== 'menu' && !this.stepping) this.popup(V.pauseView(s.muted, this.mode.kind));
+          if (this.mode.kind !== 'menu' && !this.stepping) this.popup(V.pauseView(s.muted), false);
           else if (this.returnTo === 'settings') this.show('settings');
         }
         break;
@@ -606,8 +607,11 @@ export class Game {
         s.muted = v === 'off';
         this.sound.setMuted(s.muted || this.platform.muted);
         void this.platform.save(s);
-        this.show('settings');
+        if (this.mode.kind === 'menu') this.show('settings');
+        else this.popup(V.settingsView(s, true), false);
         break;
+      case 'pause-settings': this.popup(V.settingsView(s, true), false); break;
+      case 'pause-help': this.popup(V.helpView(false, 'pause'), false); break;
       case 'pause': this.pause(); break;
       case 'resume': this.play(); break;
       case 'restart':
@@ -658,7 +662,12 @@ export class Game {
       case 'career-map': this.show('career'); break;
       case 'target-start': this.startTarget(); break;
       case 'bugs-start': this.startBugs(); break;
-      case 'sens': s.sensitivity = Math.max(0, Math.min(SENSITIVITY.length - 1, Number(v))); void this.platform.save(s); this.show('settings'); break;
+      case 'sens':
+        s.sensitivity = Math.max(0, Math.min(SENSITIVITY.length - 1, Number(v)));
+        void this.platform.save(s);
+        if (this.mode.kind === 'menu') this.show('settings');
+        else this.popup(V.settingsView(s, true), false);
+        break;
       case 'second-chance': {
         const price = secondChancePrice(this.chancesUsed);
         if (price > 0 && !this.platform.spend(s, price)) { void this.openCoins(); break; }
@@ -671,6 +680,9 @@ export class Game {
         this.play();
         break;
       }
+      case 'bat-filter':
+        if (v === 'all' || v === 'coins' || v === 'world') { this.batFilter = v; this.show('bats'); }
+        break;
       case 'bat': {
         const def = BATS.find((b) => b.id === v);
         if (!def) break;
@@ -691,7 +703,10 @@ export class Game {
           } else { void this.openCoins(); break; }
         }
         this.returnTo = 'bats';
-        this.popup(V.batsView(s, this.platform.coins(s), awards));
+        const scroll = this.popEl.querySelector('.bats-library')?.scrollTop ?? 0;
+        this.popup(V.batsView(s, this.platform.coins(s), awards, this.batFilter));
+        const list = this.popEl.querySelector('.bats-library');
+        if (list) list.scrollTop = scroll;
         break;
       }
       case 'equip-new':

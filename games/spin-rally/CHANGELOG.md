@@ -1,5 +1,7 @@
 # Spin Rally — versions
 
+- 0.13.1 — 10 Dec 2026: rebuilt Career, Awards, Arcade selection, Bats, Settings, Coin Shop and Pause around the reference layouts, with beveled quadrilateral controls across the UI.
+
 - 0.13.0 — 10 Dec 2026: applied the v2 design assets across the game and rebuilt Quick Match setup and results with live match statistics.
 
 - 0.12.3 — 10 Dec 2026: redesigned Level Complete and World Reward using the supplied artwork, live Coin breakdown, and Equip Now or Later actions.

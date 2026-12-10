@@ -1,5 +1,8 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.13.1 — 10 Dec 2026
+- Applied the shared slanted controls to the original home, menus and result screens. Career shows live opponent, round, and rank details. Awards and Bats have scrollable galleries, and Bats has All, Coin and World filters.
+
 ## 0.13.0 — 10 Dec 2026
 - Quick Match now uses the reference setup and result layouts. The v2 sprite sheets supply game-wide branding, controls, world tiles, paddle finishes, and reward art. All 30 bat slots and 50 levels keep their existing progression.
 
