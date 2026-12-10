@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CRASH_REVEAL_SECONDS } from './crash.ts';
 import { createStage } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
@@ -43,13 +44,16 @@ async function boot() {
   let lastStatus = '';
   let lastQueue = -1;
   let outcomeHandled = false;
+  let crashElapsed = 0;
   const running = () => !hostPaused && !userPaused && !document.hidden && traffic.state === 'playing';
 
   const sync = () => {
-    const screen = traffic.state !== 'playing' ? traffic.state : (hostPaused || userPaused ? 'paused' : '');
+    const revealingCrash = traffic.state === 'failed' && crashElapsed < CRASH_REVEAL_SECONDS;
+    const screen = revealingCrash ? '' : traffic.state !== 'playing' ? traffic.state : (hostPaused || userPaused ? 'paused' : '');
     if (screen !== lastScreen) {
       lastScreen = screen;
       overlay.hidden = !screen;
+      overlay.dataset.screen = screen;
       if (screen) {
         const [icon, title, detail, button] = screen === 'complete'
           ? ['✓', 'Loop complete', 'All seven cars merged safely.', 'Play again']
@@ -71,14 +75,14 @@ async function boot() {
     const playable = running();
     platform.gameplay(playable);
     launch.disabled = !playable || !traffic.queue.length;
-    pause.disabled = !!screen;
+    pause.disabled = !playable;
     board.dataset.playing = String(playable);
     if (lastQueue !== traffic.queue.length) {
       lastQueue = traffic.queue.length;
       count.textContent = String(lastQueue);
       dots.forEach((dot, i) => dot.toggleAttribute('data-sent', i >= lastQueue));
     }
-    const state = screen || traffic.feedback?.kind || (traffic.safe ? 'safe' : traffic.ready ? 'wait' : 'merging');
+    const state = (revealingCrash ? 'failed' : screen) || traffic.feedback?.kind || (traffic.safe ? 'safe' : traffic.ready ? 'wait' : 'merging');
     if (lastStatus !== state) {
       lastStatus = state;
       const labels: Record<string, string> = {
@@ -112,6 +116,7 @@ async function boot() {
       userPaused = false;
     } else {
       traffic.reset();
+      crashElapsed = 0;
       stage.reset();
       outcomeHandled = false;
       platform.start();
@@ -136,7 +141,7 @@ async function boot() {
       value: {
         traffic, retry,
         collide() {
-          if (traffic.state === 'playing') traffic.loop[1].distance = traffic.loop[0].distance;
+          if (traffic.state === 'playing') traffic.loop[1].distance = traffic.loop[0].distance + 0.95;
         },
       },
     });
@@ -157,8 +162,11 @@ async function boot() {
         for (let i = 0; i < speed; i++) traffic.update(dt * Math.min(1, speed - i));
         if (autoplay && traffic.safe) traffic.request();
       }
+      if (traffic.state === 'failed' && !hostPaused && !document.hidden) {
+        crashElapsed += Math.min(delta / 1000, 0.05);
+      }
       sync();
-      stage.render();
+      stage.render(crashElapsed);
     }
   }
 

@@ -131,3 +131,18 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   .canvas { inset: 0; }
   .primary { min-height: 37px; }
 }
+
+.overlay[data-screen="failed"] { place-items: start center; background: #20382c20; }
+.overlay[data-screen="failed"] .dialog {
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+}
+.overlay[data-screen="failed"] :is(.result-icon, p) { display: none; }
+.overlay[data-screen="failed"] h2 { margin: 0; font-size: 22px; }
+.overlay[data-screen="failed"] .primary { margin: 0; min-width: 0; min-height: 37px; }
+@media (max-width: 600px) {
+  .overlay[data-screen="failed"] { place-items: end center; }
+}

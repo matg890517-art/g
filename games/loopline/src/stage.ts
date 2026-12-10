@@ -1,5 +1,6 @@
+import { createCrashEffect } from './crash.ts';
 import * as T from 'three';
-import { angleDelta, circle, entry, RADIUS, ROAD_WIDTH, ROAD_Y, STOP_LINE, type TrackPath } from './paths.ts';
+import { angleDelta, circle, entry, RADIUS, ROAD_WIDTH, ROAD_Y, STOP_LINE, wrap, LOOP_LENGTH, type TrackPath } from './paths.ts';
 import type { Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 
@@ -127,7 +128,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   }
   const stop = ribbon(entry, ROAD_WIDTH - 0.34, 0xffdb92, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
   scene.add(stop);
-  for (const distance of [STOP_LINE + 0.72, STOP_LINE + 1.18]) {
+  for (const distance of [STOP_LINE - 0.96, STOP_LINE - 0.50]) {
     entry.sample(distance, position, tangent);
     const cone = assets.cone.clone(true);
     cone.scale.setScalar(3.45);
@@ -164,6 +165,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   }
   scene.add(islandMark);
 
+  const crash = createCrashEffect();
+  scene.add(crash.root);
   const vehicles = new Map<number, Vehicle>();
   const headings = new Map<number, number>();
 
@@ -187,7 +190,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     reset() {
       headings.clear();
     },
-    render() {
+    render(crashElapsed = 0) {
       for (const car of traffic.cars) {
         let vehicle = vehicles.get(car.id);
         if (!vehicle) {
@@ -202,8 +205,15 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         const heading = previous + angleDelta(previous, desired);
         headings.set(car.id, heading);
         vehicle.root.position.copy(position);
-        vehicle.root.rotation.y = heading;
+        vehicle.root.rotation.set(0, heading, 0);
+        vehicle.root.scale.setScalar(1);
         vehicle.roll(car.travelled);
+      }
+      crash.root.visible = false;
+      if (traffic.crash) {
+        const [first, second] = traffic.crash;
+        crash.draw(vehicles.get(first.id)!.root, vehicles.get(second.id)!.root, crashElapsed,
+          wrap(second.distance - first.distance) < LOOP_LENGTH / 2);
       }
       renderer.render(scene, camera);
     },

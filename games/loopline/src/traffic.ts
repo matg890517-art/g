@@ -2,7 +2,7 @@ import { CAR_LENGTH, LOOP_LENGTH, MERGE_RUN, QUEUE_SPACING, STOP_LINE, gap, wrap
 
 export const SPEED = 4.05;
 export const CONTACT = CAR_LENGTH + 0.10;
-export const SAFE_GAP = CAR_LENGTH + 0.69;
+export const SAFE_GAP = CAR_LENGTH + 0.51;
 export const BUFFER_LIMIT = 2;
 export const QUEUE_MODELS = ['taxi', 'sedan', 'suv', 'police', 'taxi', 'suv', 'sedan'] as const;
 export type Model = typeof QUEUE_MODELS[number];

@@ -166,3 +166,18 @@ test('large frame deltas are clamped after a suspended frame', () => {
   traffic.update(10);
   assert.equal(traffic.loop[0].travelled, SPEED * 0.05);
 });
+
+test('a buffered launch starts in about 0.42 seconds when the next gap is safe', () => {
+  const traffic = new Traffic();
+  traffic.request();
+  traffic.request();
+  const dt = 1 / 120;
+  let elapsed = 0;
+  while (traffic.queue.length === QUEUE_MODELS.length - 1 && elapsed < 1) {
+    traffic.update(dt);
+    elapsed += dt;
+  }
+  assert.equal(traffic.queue.length, QUEUE_MODELS.length - 2);
+  assert.ok(elapsed >= 0.41 && elapsed <= 0.43, `release took ${elapsed} seconds`);
+  assert.equal(traffic.state, 'playing');
+});
