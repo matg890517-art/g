@@ -1,0 +1,29 @@
+{
+  "name": "tile-harbor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "test": "tsc --noEmit && node --test tests/*.test.ts",
+    "release": "pnpm test && pnpm build && node build.mjs"
+  },
+  "darehop": {
+    "title": "Tile Harbor",
+    "short": "Drag cargo crates onto the dock, clear rows and columns, and chain combos.",
+    "category": "Puzzle",
+    "orientation": "portrait",
+    "cover": "art/source/target-menu.webp",
+    "switches": []
+  },
+  "dependencies": {
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

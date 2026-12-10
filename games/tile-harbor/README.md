@@ -1,0 +1,76 @@
+# Tile Harbor
+
+A block-puzzle game for DareHop with a harbor theme. Drag cargo crates from the tray onto the dock. Fill a row or a column to clear it, and clear again within three moves to build a combo.
+
+Vite builds the TypeScript game. A Phaser 4 scene loads the sprite sheets, updates the game, and renders the board, tray, and effects on its Canvas renderer. The menus and HUD use HTML and CSS.
+
+## Modes
+
+| Mode | Board | Rules |
+|---|---|---|
+| Classic: Free Harbor | 8×8 | Endless. Score milestones (1,000 / 2,500 / 4,000 …) each give +1 Replace, up to 5. Every 3rd tray is a "smart" tray: all three pieces can be placed, and the set favours line clears. |
+| Adventure: Harbor Journey | 8×8 | 36 levels in 4 harbors (Sunny Cove, Coral Sunset, Misty Isles, Moonlit Port). Goals are a target score, plus crates of a given colour to collect from level 3. Pre-placed cargo appears from level 4. 1–3 stars by pieces used. Finishing a harbor unlocks the next harbor and its environment. |
+| Rush: Cargo Rush | 8×8 | 120-second timer. A combo of x2 or more adds 2–5 s. When no piece fits, the tray is replaced and 10 s are lost. |
+| Daily: Captain's Challenge | 8×8 | The same seed for everyone on a given day. Reach the day's target to keep the streak. The reward is 100 coins, plus 50 per streak day up to +300. |
+| Mini: Little Dock | 6×6 | Short sessions. The piece pool has nothing longer than 3 cells. |
+| Zen: Peaceful Harbor | 10×10 | No game over. Every piece dealt fits the board. Replace is free. |
+
+Also included:
+
+- **Stash.** It holds one piece. Drag a tray piece onto it to store the piece; if the stash is full, the two pieces swap.
+- **Replace.** It deals new pieces into the tray slots that are still full.
+- **Continue.** Once per run (not in Zen), a rewarded ad clears the middle rows.
+- **Menus.** Daily login Rewards (7 days, coins), Themes (harbor environments bought with coins or unlocked in Adventure), Ranking (your top 10 runs per mode), Stats, Settings (music, sound, vibration), How to Play.
+
+Coins are in-game only. They never turn into DareHop credits.
+
+## Art
+
+Every sprite is drawn straight from the sheets in `src/assets/`. Nothing is cut out of them.
+
+- `bg-menu.webp` and `bg-game.webp` are the two backgrounds, used whole. The 8×8 board is part of `bg-game.webp`. The 6×6 and 10×10 boards draw their cells from that same image.
+- `sheet-*.webp` are the transparent sprite sheets. `src/atlas.ts` lists where each sprite sits on its sheet. `tools/atlas.py` produced that file by measuring the sheets; run it again only if a sheet is replaced: `python3 games/tile-harbor/tools/atlas.py`.
+- `art/source/` keeps the original images, including the two target mockups (`target-menu.webp`, `target-game.webp`).
+- Some things have no sprite: the in-game "Tile Harbor" title, popup buttons, toggles and the score pill. These are text or CSS styled to match. The text font is Fredoka (SIL Open Font License, `public/fonts/OFL-Fredoka.txt`).
+
+## Layout
+
+The game screen is a portrait stage of 941×1672 design pixels, with the same coordinates as `bg-game.webp`. On a wide frame it sits centred over a blurred harbor. The menu is a 1672×941 landscape stage on wide frames and a 941×1672 portrait stage on tall ones.
+
+## SDK use
+
+| Call | When |
+|---|---|
+| `DareHop.init()`, `DareHop.loading()` | On load |
+| `DareHop.sessionStart()` | At the start of each run |
+| `DareHop.sessionEnd({ score })` | When a run ends: game over, level complete, or leaving or restarting a run |
+| `DareHop.save.get/set("profile")` | Best scores, coins, Adventure stars, streaks, settings (for signed-in players; local storage otherwise) |
+| `DareHop.ad({ kind: "rewarded" })` | Continue after game over |
+| `DareHop.event(...)` | `run_start`, `game_over`, `daily_complete`, `daily_reward` |
+| `DareHop.on("pause" / "resume" / "mute")` | Pause veil, audio suspend, mute |
+
+## Run locally and build
+
+```bash
+pnpm dev tile-harbor
+pnpm --filter tile-harbor test
+pnpm --filter tile-harbor build:pages
+pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.0.0-darehop.zip
+```
+
+Manifest values for the developer console:
+
+- Title: `Tile Harbor`
+- Short description: `Drag cargo crates onto the dock, clear rows and columns, chain combos.`
+- Controls: `Drag pieces with the mouse or your finger.`
+- Category: `puzzle`
+- Tags: `blocks`, `puzzle`, `relaxing`
+- Orientation: `portrait`
+- Devices: `desktop`, `mobile`, `tablet`
+- Languages: `en`
+- Age rating: `everyone`
+- SDK version: `1.0`
+
+## Versions
+
+- 2026-12-10 · 1.0.0 · Migrated Tile Harbor to Vite, Phaser 4 and TypeScript for the DareHop games workspace.
