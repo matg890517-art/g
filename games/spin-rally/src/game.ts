@@ -580,8 +580,9 @@ export class Game {
     const coins = this.platform.coins(this.save);
     this.popup(V.coinsView(coins, null, this.platform.canBuy));
     if (!this.platform.canBuy) return;
+    const shop = this.popEl.firstElementChild;
     const packs = await this.platform.packages();
-    if (this.screen === 'popup') this.popup(V.coinsView(this.platform.coins(this.save), packs, true));
+    if (this.popEl.firstElementChild === shop) this.popup(V.coinsView(this.platform.coins(this.save), packs, true));
   }
 
   private action(a: string, v: string | undefined, el: HTMLElement) {

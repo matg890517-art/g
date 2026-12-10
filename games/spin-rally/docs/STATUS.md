@@ -4,6 +4,9 @@
 
 Our own one-finger 3D table tennis. Three.js + TypeScript + Vite, own ball math in metres. Week-1 cut: Arcade 3 worlds × 5 levels + Classic, 8 bats. Design package `spin-rally-design-and-assets.zip` is in `art/source/`. Test site: https://matg890517-art.github.io/g/play.html?g=spin-rally
 
+## 0.12.0 — 10 Dec 2026
+- Updated the responsive UI from the blue-and-orange design references, including Home, Arcade, Career, Quick Match, Bats, Awards, Settings, Coin Shop, and in-match overlays.
+
 ## 0.11.1 — 8 Dec 2026 (bat fix and look)
 - Owner: "the paddle is hitting the board"; lean with the left/right position; paddle look from the reference pack.
 - Fix (drawing only, rules unchanged): over the table a bat tilts its face open, then lifts just enough that no part of the blade or handle goes into the table. Off the table it stays where the game puts it.
