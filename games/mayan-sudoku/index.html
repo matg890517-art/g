@@ -7,7 +7,9 @@
 <title>Mayan Sudoku</title>
 <link rel="icon" href="assets/emblem.webp">
 <link rel="stylesheet" href="style.css">
-<script src="game.js" defer></script>
+<!-- DareHop injects its SDK in packaged builds. -->
+<script src="platform.js" defer></script>
+<script src="game.js" type="module"></script>
 </head>
 <body class="in-menu">
 <section id="landing" class="landing" aria-label="Main menu">
@@ -24,6 +26,7 @@
     <button id="menu-daily" class="stone"><img src="assets/calendar.webp" alt=""><span>Daily Challenge</span></button>
     <button id="continue" class="stone" aria-haspopup="dialog" disabled><img src="assets/play.webp" alt=""><span>Continue<small id="continue-detail">No saved puzzle yet</small></span></button>
   </div>
+  <p id="platform-message" class="menu-notice" role="status" hidden></p>
   <img class="altar" src="assets/altar.webp" alt="">
   <nav id="menu-dock" class="menu-dock" aria-label="Collection and settings">
     <button id="relics" aria-haspopup="dialog"><img src="assets/mask.webp" alt="">Relics</button>

@@ -87,8 +87,33 @@ function createState(level, date, first = false) {
   };
 }
 
+let appReady = false;
+let hostPaused = false;
+let hostNotice = '';
+function platformNotice(message) {
+  hostNotice = message;
+  $('platform-message').textContent = message;
+  $('platform-message').hidden = !message;
+  if (!$('game-screen').hidden) say(message);
+}
+const remoteRecords = await mayanPlatform.init({
+  pause() {
+    hostPaused = true;
+    for (const id of ['landing', 'game-screen', 'modal']) $(id).inert = true;
+    syncGameplay();
+  },
+  resume() {
+    hostPaused = false;
+    for (const id of ['landing', 'game-screen', 'modal']) $(id).inert = false;
+    syncGameplay();
+  },
+  player: () => platformNotice('Reload to switch to the current DareHop account.'),
+  saveError: platformNotice
+});
+const localSaveKey = mayanPlatform.playerId ? saves + ':' + mayanPlatform.playerId : saves;
 let records = {};
-try { records = JSON.parse(localStorage.getItem(saves)) || {}; } catch {}
+try { records = JSON.parse(localStorage.getItem(localSaveKey)) || {}; } catch {}
+if (remoteRecords) records = remoteRecords;
 const stats = records.stats ?? {solved: 0, daily: 0, expert: 0, best: null};
 const settings = records.settings ??= {peers: true, conflicts: true};
 const shop = records.shop ??= {coinAdjustment: 0, reserveHints: 0, lastClaim: null};
@@ -125,7 +150,9 @@ function save() {
 }
 function persist() {
   try {
-    localStorage.setItem(saves, JSON.stringify(records));
+    const snapshot = JSON.stringify(records);
+    localStorage.setItem(localSaveKey, snapshot);
+    mayanPlatform.save(JSON.parse(snapshot));
     return true;
   } catch {
     return false;
@@ -229,6 +256,7 @@ function edit(change, hint = false) {
   if (state.complete) {
     state.history = [];
     recordCompletion(state);
+    mayanPlatform.roundEnd(81);
   }
   save();
   render();
@@ -300,6 +328,7 @@ function openModal(type, title, content) {
   $('modal-title').textContent = title;
   $('modal-body').innerHTML = content;
   if (!$('modal').open) $('modal').showModal();
+  syncGameplay();
   $('modal').scrollTop = 0;
 }
 function newMenu() {
@@ -377,6 +406,8 @@ function showLanding(moveFocus = true) {
     : games.length ? 'View completed puzzles' : 'No saved puzzle yet';
   $('landing').hidden = false;
   $('game-screen').hidden = true;
+  syncGameplay();
+  if (hostNotice) platformNotice(hostNotice);
   renderMenuHeader();
   document.body.classList.add('in-menu');
   window.scrollTo(0, 0);
@@ -501,6 +532,7 @@ $('continue').onclick = showSavedGames;
 $('main-menu').onclick = () => {
   updateTime();
   save();
+  mayanPlatform.roundEnd();
   showLanding();
 };
 
@@ -512,6 +544,7 @@ function showGame() {
 }
 function switchTo(next) {
   const fromMenu = $('game-screen').hidden;
+  mayanPlatform.roundEnd();
   showGame();
   state = next;
   if (!games.includes(state)) {
@@ -527,6 +560,8 @@ function switchTo(next) {
   say(state.complete ? 'Puzzle complete!' : selected >= 0 ? 'Choose a number.' : intro);
   save();
   render();
+  if (!state.complete) mayanPlatform.roundStart();
+  syncGameplay();
   if (fromMenu) {
     window.scrollTo(0, 0);
     $('puzzle-controls').focus({preventScroll: true});
@@ -560,6 +595,7 @@ $('modal').addEventListener('cancel', event => {
 });
 $('modal').addEventListener('close', () => {
   if (modalType === 'pause') paused = false;
+  syncGameplay();
 });
 $('modal-body').addEventListener('click', event => {
   const button = event.target.closest('button');
@@ -583,7 +619,7 @@ $('modal-body').addEventListener('click', event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if ($('modal').open || event.altKey) return;
+  if (hostPaused || $('modal').open || event.altKey) return;
   if ($('game-screen').hidden) return;
   const key = event.key.toLowerCase();
   if ((event.metaKey || event.ctrlKey) && key === 'z') {
@@ -610,9 +646,14 @@ document.addEventListener('keydown', event => {
     select(selected < 0 ? 0 : next[key], true);
   }
 });
+function syncGameplay() {
+  if (!appReady) return;
+  mayanPlatform.gameplay(!$('game-screen').hidden && !hostPaused && !paused &&
+    !$('modal').open && !document.hidden && !state.complete);
+}
 function updateTime() {
   const now = performance.now();
-  if (!$('game-screen').hidden && state.started && !state.complete && !paused && !$('modal').open && !document.hidden) {
+  if (!$('game-screen').hidden && !hostPaused && state.started && !state.complete && !paused && !$('modal').open && !document.hidden) {
     state.seconds += Math.min((now - tick) / 1000, 1);
     clock();
     save();
@@ -620,7 +661,11 @@ function updateTime() {
   tick = now;
 }
 setInterval(updateTime, 500);
-document.addEventListener('visibilitychange', () => { tick = performance.now(); });
+document.addEventListener('visibilitychange', () => {
+  tick = performance.now();
+  syncGameplay();
+});
 if (state.complete) say('Puzzle complete!');
+appReady = true;
 render();
 showLanding(false);
