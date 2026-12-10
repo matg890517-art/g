@@ -1,0 +1,31 @@
+{
+  "name": "loopline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "test": "node --test tests/*.test.ts",
+    "release": "pnpm test && pnpm build && node scripts/zip.mjs"
+  },
+  "darehop": {
+    "title": "LOOPLINE",
+    "short": "Time each release and merge the whole queue into a moving traffic loop.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "cover.webp",
+    "switches": ["autoplay", "speed"]
+  },
+  "dependencies": {
+    "phaser": "4.3.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "fflate": "^0.8.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
