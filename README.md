@@ -24,7 +24,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Ludo | `games/ludo` | 1.0.4 |
 | 2048 | `games/2048` | 1.8.0 |
 | Nuts & Bolts | `games/nuts-bolts` | 1.0.9 |
-| Mayan Sudoku | `games/mayan-sudoku` | 0.1.1 |
+| Mayan Sudoku | `games/mayan-sudoku` | 0.1.2 |
 
 ## Setup (once)
 
