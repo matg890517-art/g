@@ -1,7 +1,7 @@
 import { Autoplay } from './core/autoplay';
 import * as C from './core/constants';
 import {
-  AwardDef, BATS, CAREER_ROUNDS, careerOpponent, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, Opponent, RANK_START, rankLoss,
+  AwardDef, BATS, CAREER_ROUNDS, careerOpponent, COINS, LEVEL_COUNT, Opponent, RANK_START, rankLoss,
   secondChancePrice, SENSITIVITY, starTarget, ThemeId, worldOf, WORLDS,
 } from './core/content';
 import { arcadeCpu, classicCpu, CpuProfile, Difficulty } from './core/cpu';
@@ -55,6 +55,7 @@ export class Game {
   private overTimer = -1;
   private chancesUsed = 0;
   private screen = '';
+  private pendingWorldReward: { batId: string; result: string } | null = null;
   private toastEl: HTMLElement;
   private hudEl: HTMLElement;
   private hintEl: HTMLElement;
@@ -410,13 +411,15 @@ export class Game {
       void this.platform.endRound(level);
       void this.platform.save(this.save);
       this.platform.event('level_complete', { level, perfect, coins: r.coins });
-      const w = worldOf(level).id;
       this.sound.coin();
-      this.popup(V.levelDoneView({
-        level, target: starTarget(level), coins: r.coins, perfect, firstClear: r.firstClear,
-        worldCleared: this.save.cleared.filter((l) => Math.ceil(l / LEVELS_PER_WORLD) === w),
-        newBat: r.newBat ? BATS.find((b) => b.id === r.newBat)! : null, next: r.nextLevel, awards,
-      }));
+      const result = V.levelDoneView({
+        level, stars: m.stars, coins: r.coins, baseCoins: r.baseCoins, perfect,
+        firstClear: r.firstClear, next: r.nextLevel, awards,
+      });
+      const bat = BATS.find((b) => b.id === r.newBat);
+      this.pendingWorldReward = bat ? { batId: bat.id, result } : null;
+      this.popup(bat ? V.worldRewardView(level, bat) : result, false);
+      this.popEl.querySelector<HTMLElement>('h1')?.focus();
       return;
     }
     if (mode.kind === 'classic' || mode.kind === 'career') {
@@ -549,13 +552,14 @@ export class Game {
     t.className = `toast show${good ? ' good' : ''}`;
   }
 
-  private popup(html: string) {
+  private popup(html: string, showHud = this.mode.kind !== 'menu') {
     this.popEl.innerHTML = html;
     this.screen = 'popup';
-    this.hudEl.style.visibility = this.mode.kind === 'menu' ? 'hidden' : 'visible';
+    this.hudEl.style.visibility = showHud ? 'visible' : 'hidden';
   }
 
   private closePopup() {
+    this.pendingWorldReward = null;
     this.popEl.innerHTML = '';
     this.screen = '';
     this.hudEl.style.visibility = 'visible';
@@ -690,10 +694,19 @@ export class Game {
         this.popup(V.batsView(s, this.platform.coins(s), awards));
         break;
       }
-      case 'equip-new': {
-        const def = BATS.find((b) => b.id === v);
-        if (def && s.bats.includes(def.id)) { s.bat = def.id; this.stage.setYourBat(def); void this.platform.save(s); }
-        el.remove();
+      case 'equip-new':
+      case 'reward-later': {
+        const reward = this.pendingWorldReward;
+        if (!reward) break;
+        const def = BATS.find((b) => b.id === reward.batId);
+        if (a === 'equip-new' && def && s.bats.includes(def.id)) {
+          s.bat = def.id;
+          this.stage.setYourBat(def);
+          void this.platform.save(s);
+        }
+        this.pendingWorldReward = null;
+        this.popup(reward.result, false);
+        this.popEl.querySelector<HTMLElement>('h1')?.focus();
         break;
       }
       case 'coins-popup': void this.openCoins(); break;

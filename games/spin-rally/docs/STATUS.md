@@ -1,5 +1,8 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.12.3 — 10 Dec 2026
+- World Reward appears on the first clear that unlocks a bat, followed by Level Complete with the actual score reward and any Perfect Rally bonus.
+
 ## 0.12.2 — 10 Dec 2026
 - Matched the reference with a landscaped 3D Garden Court, a wider landscape table view, textured paddles, and a new match HUD. The court and equipment remain live Three.js objects.
 

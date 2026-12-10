@@ -108,12 +108,13 @@ export function loadSave(raw: unknown): SaveData {
 
 export const REPLAY_REWARD = 5;
 
-export interface LevelResult { coins: number; firstClear: boolean; newBat: string | null; nextLevel: number | null }
+export interface LevelResult { coins: number; baseCoins: number; firstClear: boolean; newBat: string | null; nextLevel: number | null }
 
 /** Applies an arcade win. Coins are returned, not added: the caller adds them through the wallet. */
 export function completeLevel(s: SaveData, level: number, perfect: boolean): LevelResult {
   const firstClear = !s.cleared.includes(level);
-  let coins = firstClear ? levelReward(level, perfect) : REPLAY_REWARD;
+  const baseCoins = firstClear ? levelReward(level, false) : REPLAY_REWARD;
+  let coins = firstClear ? levelReward(level, perfect) : baseCoins;
   if (!firstClear && perfect && !s.perfect.includes(level)) coins += Math.round(levelReward(level, false) * 0.5);
   if (firstClear) s.cleared.push(level);
   if (perfect && !s.perfect.includes(level)) s.perfect.push(level);
@@ -128,7 +129,7 @@ export function completeLevel(s: SaveData, level: number, perfect: boolean): Lev
   }
   const next = level < LEVEL_COUNT ? level + 1 : null;
   if (next && s.unlocked < next) s.unlocked = next;
-  return { coins, firstClear, newBat, nextLevel: next };
+  return { coins, baseCoins, firstClear, newBat, nextLevel: next };
 }
 
 // ---------- career ----------

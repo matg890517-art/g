@@ -52,6 +52,8 @@ export const ART_FILES = [
   'icons/coin.png', 'icons/rally-button.png',
   'ui/pause.png', 'ui/sound.png', 'ui/back.png', 'ui/star-on.png', 'ui/star-off.png',
   'ui/start-art.webp', 'ui/match-logo.webp',
+  'ui/result-star-on.webp', 'ui/result-star-off.webp', 'ui/result-laurel.webp',
+  'ui/result-home.png', 'ui/result-replay.png', 'ui/reward-clover.webp',
   ...['play', 'levels', 'modes', 'bats', 'awards', 'settings'].map((icon) => `ui/start-${icon}.png`),
 ].map((p) => ART + p);
 
@@ -342,24 +344,59 @@ export function pauseView(muted: boolean, mode: PlayKind) {
 </div></div>`;
 }
 
-export function levelDoneView(o: { level: number; target: number; coins: number; perfect: boolean; firstClear: boolean; worldCleared: number[]; newBat: BatDef | null; next: number | null; awards: AwardDef[] }) {
-  const w = worldOf(o.level);
-  const trophies = Array.from({ length: LEVELS_PER_WORLD }, (_, i) => `<span class="${o.worldCleared.includes((w.id - 1) * LEVELS_PER_WORLD + i + 1) ? 'on' : ''}"></span>`).join('');
-  const stars = Array.from({ length: o.target }, () => starSvg(true)).join('');
-  const nextBtn = o.next
-    ? `<button class="btn" data-a="arcade" data-v="${o.next}">Next level<small>Level ${o.next} · ${worldOf(o.next).name}</small></button>`
-    : `<p><b>All ${LEVEL_COUNT} levels cleared!</b> Try Career or the challenges in Game modes.</p>`;
-  return `<div class="screen dim"><div class="panel">
-  ${worldBadge(w.theme, 'wbadge big')}
-  <h1>Level ${o.level} complete!</h1>
-  <div class="big-stars">${stars}</div>
-  <div class="trophies">${trophies}</div>
-  <div class="reward">${coinChip(o.coins, '+')}${o.perfect ? '<span class="perfect-tag">Perfect!</span>' : ''}${!o.firstClear ? '<span class="replay-tag">replay</span>' : ''}</div>
-  ${o.newBat ? `<div class="new-bat">${batSvg(o.newBat)}<div><b>World reward unlocked!<br>${esc(o.newBat.name)}</b></div></div>` : ''}
-  ${awardsBanner(o.awards)}
-  ${nextBtn}
-  <div class="row">${o.newBat ? '<button class="btn plain" data-a="equip-new" data-v="' + o.newBat.id + '">Equip now</button>' : ''}<button class="btn plain" data-a="levels">Levels</button><button class="btn plain" data-a="home">Home</button></div>
-</div></div>`;
+function arcadeResultScreen(title: string, body: string, cls = '') {
+  return `<div class="screen start-screen result-screen" style="--result-laurel: url(./art/ui/result-laurel.webp)">
+    <section class="arcade-result ${cls}" aria-labelledby="arcade-result-title">
+      <header>
+        ${img('ui/match-logo.webp', 'result-logo')}
+        <h1 id="arcade-result-title" tabindex="-1"><span>${title}</span></h1>
+      </header>
+      ${body}
+    </section>
+  </div>`;
+}
+
+export function levelDoneView(o: { level: number; stars: number; coins: number; baseCoins: number; perfect: boolean; firstClear: boolean; next: number | null; awards: AwardDef[] }) {
+  const world = worldOf(o.level);
+  const stars = Array.from({ length: Math.max(3, o.stars) }, (_, i) => img(`ui/result-star-${i < o.stars ? 'on' : 'off'}.webp`)).join('');
+  const bonus = o.coins - o.baseCoins;
+  const row = (label: string, coins: number, cls = '') =>
+    `<div class="result-coins ${cls}">${img('icons/coin.png')}<dt>${label}</dt><dd>+${fmt(coins)}</dd></div>`;
+  return arcadeResultScreen('Level complete!', `
+    <p class="result-subtitle">World ${world.id} · Level ${o.level}</p>
+    <div class="result-center">
+      <div class="result-stars" role="img" aria-label="${o.stars} stars earned">${stars}</div>
+      <dl class="result-breakdown">
+        ${row(o.firstClear ? 'Score reward' : 'Replay reward', o.baseCoins)}
+        ${bonus > 0 ? row('Perfect rally bonus', bonus) : ''}
+        ${row('Total coins', o.coins, 'result-total')}
+      </dl>
+    </div>
+    ${o.perfect && bonus === 0 ? '<p class="result-note">Perfect rally!</p>' : ''}
+    ${awardsBanner(o.awards)}
+    ${o.next === null ? '<p class="result-note">All Arcade levels cleared!</p>' : ''}
+    <footer class="result-actions">
+      <button class="start-button" data-a="home"><span>${img('ui/result-home.png')} Home</span></button>
+      <button class="start-button" data-a="arcade" data-v="${o.level}"><span>${img('ui/result-replay.png')} Replay</span></button>
+      ${o.next === null ? '' : `<button class="start-button start-primary" data-a="arcade" data-v="${o.next}"><span>${img('ui/start-play.png')} Next level</span></button>`}
+    </footer>`);
+}
+
+export function worldRewardView(level: number, bat: BatDef) {
+  const art = bat.id === 'clover' ? img('ui/reward-clover.webp', 'reward-bat') : img(`bats/${bat.id}.png`, 'reward-bat');
+  return arcadeResultScreen('World reward<br>unlocked!', `
+    <p class="result-subtitle">You cleared ${esc(worldOf(level).name)}</p>
+    <div class="result-center">
+      <div class="reward-card">
+        <h2>${esc(bat.name)}</h2>
+        ${art}
+        <span>New bat</span>
+      </div>
+    </div>
+    <footer class="result-actions">
+      <button class="start-button start-primary" data-a="equip-new">Equip now</button>
+      <button class="start-button" data-a="reward-later">Later</button>
+    </footer>`, 'world-reward');
 }
 
 function chanceBtn(price: number, canAfford: boolean) {
