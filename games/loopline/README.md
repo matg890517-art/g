@@ -19,7 +19,7 @@ Open the URL printed by Vite. The production build goes to `dist/`, the GitHub P
 
 ## Controls
 
-Tap or click the board, use the **Release car** button, or press **Space** or **Enter** to release the first car. When a gap is too small, the car waits at the stop line. Up to two extra taps are held while a car is merging. Use the pause button to stop traffic temporarily. A collision freezes the round and offers Retry. All seven cars must merge before the completion screen appears.
+Tap or click the board, use the **Release car** button, or press **Space** or **Enter** to release the first car. When a gap is too small, the car waits at the stop line. Up to two extra taps are held while a car is merging. Use the pause button to stop traffic temporarily. A collision freezes traffic and shows both wrecks before offering Retry. In an open gap, the next release can start after about 0.41 seconds. All seven cars must merge before the completion screen appears.
 
 ## Assets
 
@@ -48,4 +48,4 @@ The test suite covers arc-length motion and heading through ten laps, tangent al
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the game |
 
-Use the DareHop developer console to create the draft, upload `release/loopline-0.1.0-darehop.zip`, and run the build checks before submitting for review.
+Use the DareHop developer console to create the draft, upload `release/loopline-0.2.0-darehop.zip`, and run the build checks before submitting for review.

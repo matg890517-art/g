@@ -5,7 +5,7 @@ export const LOOP_LENGTH = 2 * Math.PI * RADIUS;
 export const ROAD_WIDTH = 1.86;
 export const CAR_LENGTH = 1.14;
 export const QUEUE_SPACING = 1.32;
-export const MERGE_RUN = 3.35;
+export const MERGE_RUN = 1.675;
 export const ROAD_Y = 0.19;
 
 export function wrap(distance: number, length = LOOP_LENGTH) {
@@ -39,7 +39,7 @@ const start = new Vector3(-12.5, ROAD_Y, 8.1);
 const bend = new Vector3(-5.8, ROAD_Y, 8.1);
 const curve = new CubicBezierCurve3(
   bend, new Vector3(-3.9, ROAD_Y, 8.1),
-  new Vector3(-2.35, ROAD_Y, RADIUS), new Vector3(0, ROAD_Y, RADIUS),
+  new Vector3(-1.25, ROAD_Y, RADIUS), new Vector3(0, ROAD_Y, RADIUS),
 );
 curve.arcLengthDivisions = 512;
 const lane = new CurvePath<Vector3>();
