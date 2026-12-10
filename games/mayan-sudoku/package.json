@@ -1,0 +1,19 @@
+{
+  "name": "mayan-sudoku",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:pages": "node build-pages.mjs",
+    "test": "node --check game.js && node --test game.test.mjs",
+    "release": "node -e \"console.error('Mayan Sudoku needs DareHop SDK integration before a platform release. Use build:pages for the browser game.'); process.exitCode = 1\""
+  },
+  "darehop": {
+    "title": "Mayan Sudoku",
+    "short": "Solve temple-themed Sudoku puzzles at four difficulty levels, or try the daily challenge.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "assets/logo.webp",
+    "switches": []
+  }
+}

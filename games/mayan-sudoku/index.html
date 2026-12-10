@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111f18">
+<title>Mayan Sudoku</title>
+<link rel="icon" href="assets/emblem.webp">
+<link rel="stylesheet" href="style.css">
+<script src="game.js" defer></script>
+</head>
+<body class="in-menu">
+<section id="landing" class="landing" aria-label="Main menu">
+  <div class="menu-header">
+    <button id="player-profile" class="player-badge" aria-haspopup="dialog" aria-label="Player profile"><span id="player-name">Player</span></button>
+    <div class="coin-badge">
+      <span id="coin-total"></span>
+      <button id="coin-counter" class="coin-shop-trigger" aria-haspopup="dialog" aria-label="Open Coin Shop"></button>
+    </div>
+  </div>
+  <h1><img class="menu-logo" src="assets/logo.webp" alt="Mayan Sudoku"></h1>
+  <div id="menu-actions" class="menu-actions">
+    <button id="play" class="stone" aria-haspopup="dialog"><img src="assets/sun.webp" alt=""><span>Play</span></button>
+    <button id="menu-daily" class="stone"><img src="assets/calendar.webp" alt=""><span>Daily Challenge</span></button>
+    <button id="continue" class="stone" aria-haspopup="dialog" disabled><img src="assets/play.webp" alt=""><span>Continue<small id="continue-detail">No saved puzzle yet</small></span></button>
+  </div>
+  <img class="altar" src="assets/altar.webp" alt="">
+  <nav id="menu-dock" class="menu-dock" aria-label="Collection and settings">
+    <button id="relics" aria-haspopup="dialog"><img src="assets/mask.webp" alt="">Relics</button>
+    <button id="stats" aria-haspopup="dialog"><img src="assets/stats.webp" alt="">Stats</button>
+    <button id="settings" aria-haspopup="dialog"><img src="assets/settings.webp" alt="">Settings</button>
+  </nav>
+</section>
+<div id="game-screen" hidden>
+<header class="top">
+  <div class="top-inner">
+    <nav aria-label="Game options">
+      <button id="main-menu" class="quiet"><img src="assets/home.webp" alt="">Main Menu</button>
+      <button id="daily" class="quiet"><img src="assets/calendar.webp" alt="">Daily Challenge</button>
+      <button id="help" class="quiet">How to Play</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="hero"><h1><img src="assets/logo.webp" alt="Mayan Sudoku"></h1></div>
+  <div class="layout">
+    <section class="stage" aria-label="Sudoku puzzle">
+      <div class="board-status"><span id="notes-status" role="status"></span></div>
+      <div class="carving">
+        <img class="frame" src="assets/frame.webp" alt="">
+        <div id="board" class="board" role="group" aria-label="Sudoku board"></div>
+      </div>
+    </section>
+    <section class="panel" aria-label="Puzzle controls" tabindex="-1" id="puzzle-controls">
+      <h2 class="daily-heading" id="puzzle-title" hidden>Daily Challenge</h2>
+      <div class="eyebrow" id="mode" hidden></div>
+      <div class="stats">
+        <div class="hud">
+          <div><span>Difficulty</span><strong id="difficulty">Easy</strong></div>
+          <div class="time-tile"><span>Time</span><strong id="timer">00:00</strong>
+            <button class="pause" id="pause" aria-label="Pause game"><img src="assets/pause.webp" alt=""></button>
+          </div>
+          <div><span>Filled</span><strong id="filled">0 / 81</strong></div>
+        </div>
+      </div>
+      <div class="actions" role="group" aria-label="Puzzle actions">
+        <button id="undo"><img src="assets/undo.webp" alt=""><span>Undo</span></button>
+        <button id="erase"><span class="erase-icon" aria-hidden="true">⌫</span><span>Erase</span></button>
+        <button id="notes" aria-pressed="false"><img src="assets/notes.webp" alt=""><span>Notes</span></button>
+        <button id="hint"><img src="assets/hint.webp" alt=""><span>Hint</span> <span id="hint-count" class="count" aria-hidden="true">3</span></button>
+      </div>
+      <div id="keypad" class="keys" role="group" aria-label="Number keypad"></div>
+      <p class="message" id="message" role="status">Select a square, then choose a number.</p>
+      <button id="new" class="primary" aria-haspopup="dialog"><img src="assets/temple.webp" alt="">New Puzzle</button>
+    </section>
+  </div>
+</main>
+</div>
+<dialog id="modal" aria-labelledby="modal-title">
+  <header class="modal-header">
+    <h2 id="modal-title"></h2>
+    <form method="dialog"><button class="close" aria-label="Close"><span class="close-mark" aria-hidden="true"></span></button></form>
+  </header>
+  <div id="modal-body"></div>
+</dialog>
+</body>
+</html>
