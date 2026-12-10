@@ -263,6 +263,22 @@ importers:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@26.6.11)(lightningcss@1.33.0)(tsx@4.23.15)
 
+  games/tile-harbor:
+    dependencies:
+      phaser:
+        specifier: 4.3.0
+        version: 4.3.0
+    devDependencies:
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.4
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
+
   games/tipsy-tower:
     dependencies:
       '@fontsource/fredoka':

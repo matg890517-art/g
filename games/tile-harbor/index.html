@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tile Harbor</title>
+<link rel="preload" href="./src/fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="backdrop" class="env"></div>
+
+  <div id="stage">
+    <!-- ================= Menu ================= -->
+    <section id="menu" class="screen">
+      <div class="scene menu-bg env"></div>
+
+      <div class="m-best">
+        <i class="spr m-best-pill" data-s="pill-blue"></i>
+        <i class="spr m-best-trophy" data-s="trophy"></i>
+        <div class="m-best-label">Best Score</div>
+        <div class="digits m-best-num" id="menuBest"></div>
+      </div>
+      <button class="spr-btn m-stats" data-act="stats" aria-label="Stats"><i class="spr" data-s="btn-stats"></i></button>
+      <button class="spr-btn m-settings" data-act="settings" aria-label="Settings"><i class="spr" data-s="btn-settings"></i></button>
+
+      <i class="spr m-logo" data-s="logo"></i>
+
+      <div class="m-modes">
+        <button class="spr-btn m-mode" data-mode="classic" aria-label="Classic — Free Harbor"><i class="spr" data-s="mode-classic"></i></button>
+        <button class="spr-btn m-mode" data-mode="adventure" aria-label="Adventure — Harbor Journey"><i class="spr" data-s="mode-adventure"></i></button>
+        <button class="spr-btn m-mode" data-mode="rush" aria-label="Rush — Cargo Rush"><i class="spr" data-s="mode-rush"></i></button>
+        <button class="spr-btn m-mode" data-mode="daily" aria-label="Daily — Captain's Challenge"><i class="spr" data-s="mode-daily"></i><span class="m-dot" id="dailyDot"></span></button>
+        <button class="spr-btn m-mode" data-mode="mini" aria-label="Mini — Little Dock"><i class="spr" data-s="mode-mini"></i></button>
+        <button class="spr-btn m-mode" data-mode="zen" aria-label="Zen — Peaceful Harbor"><i class="spr" data-s="mode-zen"></i></button>
+      </div>
+
+      <div class="m-nav">
+        <div class="m-plank"></div>
+        <button class="spr-btn m-navbtn" data-act="themes" aria-label="Themes"><i class="spr" data-s="nav-themes"></i></button>
+        <button class="spr-btn m-navbtn" data-act="ranking" aria-label="Ranking"><i class="spr" data-s="nav-ranking"></i></button>
+        <button class="spr-btn m-navbtn" data-act="stats" aria-label="Stats"><i class="spr" data-s="nav-stats"></i></button>
+        <button class="spr-btn m-navbtn" data-act="rewards" aria-label="Rewards"><i class="spr" data-s="nav-rewards"></i><span class="m-dot" id="rewardDot"></span></button>
+      </div>
+    </section>
+
+    <!-- ================= Adventure map ================= -->
+    <section id="levels" class="screen">
+      <div class="scene menu-bg env" id="levelsBg"></div>
+      <div class="lv-top">
+        <button class="rb rb-back" data-act="home" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg></button>
+        <div class="title-pill">Harbor Journey</div>
+        <div class="lv-stars"><i class="spr" data-s="star" data-w="46"></i><span id="lvStars">0</span></div>
+      </div>
+      <div class="lv-scroll" id="lvScroll"></div>
+    </section>
+
+    <!-- ================= Game ================= -->
+    <section id="game" class="screen">
+      <div class="scene game-bg env"></div>
+      <canvas id="boardBg" class="env"></canvas>
+
+      <div class="g-best"><div class="g-best-label">BEST</div><div class="digits" id="gBest"></div></div>
+      <div class="g-title"><span class="t1">Tile</span><span class="t2">Harbor</span></div>
+      <button class="spr-btn g-wheel" data-act="pause" aria-label="Pause"><i class="spr" data-s="btn-wheel"></i></button>
+      <button class="spr-btn g-gear" data-act="settings" aria-label="Settings"><i class="spr" data-s="btn-gear"></i></button>
+
+      <div class="digits g-score" id="gScore"></div>
+      <div class="g-bar"><div class="g-fill" id="gFill"><i class="spr" data-s="bar-fill"></i></div></div>
+      <div class="g-progress" id="gProgress"></div>
+      <div class="g-mode" id="gMode"></div>
+
+      <i class="spr g-tray" data-s="tray"></i>
+      <i class="spr g-stash-empty" data-s="stash-empty"></i>
+      <i class="spr g-stash-bag" id="gStashBag" data-s="stash-bag"></i>
+
+      <button class="g-replace" data-act="replace" aria-label="Replace pieces"><span>Replace</span><b class="badge" id="gReplaces">3</b></button>
+
+      <div id="play" aria-hidden="true"></div>
+      <div class="g-float" id="gFloat"></div>
+    </section>
+
+    <!-- ================= Popups ================= -->
+    <div id="popups"></div>
+    <div id="toast"></div>
+    <div id="veil">Paused</div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
