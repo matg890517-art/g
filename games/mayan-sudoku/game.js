@@ -304,10 +304,14 @@ function openModal(type, title, content) {
 }
 function newMenu() {
   updateTime();
-  const buttons = Object.keys(levels).map((level, i) =>
-    '<button class="stone" data-level="' + level + '">' +
-    '<img src="assets/' + difficultyIcons[i] + '.webp" alt="">' +
-    '<span>' + level + '<small>' + difficultyText[i] + '</small></span></button>').join('');
+  const buttons = Object.keys(levels).map((level, i) => {
+    const rating = Array.from({length: 4}, (_, step) =>
+      '<img src="assets/difficulty-' + (step <= i ? 'filled' : 'empty') + '.webp" alt="">').join('');
+    return '<button class="stone" data-level="' + level + '">' +
+      '<span class="difficulty-icon"><img src="assets/' + difficultyIcons[i] + '.webp" alt=""></span>' +
+      '<span class="difficulty-copy">' + level + '<small>' + difficultyText[i] + '</small></span>' +
+      '<span class="difficulty-rating" aria-hidden="true">' + rating + '</span></button>';
+  }).join('');
   openModal('difficulty', 'Select Difficulty', '<div class="puzzle-choices">' + buttons + '</div>');
 }
 
