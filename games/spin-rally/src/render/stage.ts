@@ -9,7 +9,6 @@ import * as C from '../core/constants';
 import type { BatDef } from '../core/content';
 import type { Match } from '../core/match';
 import { buildEnv, canvasTex, disposeTree, Theme } from './envs';
-import { V2_BATS } from './design-art';
 import { BALL_COLOR, CPU_BAT, THEMES } from './palette';
 const BALL_VIS_R = 0.03; // drawn a little bigger than the real 2 cm so it reads on a phone
 
@@ -64,6 +63,7 @@ export class Stage {
   private theme: Theme | null = null;
   private ray = new Raycaster();
   private batPlane = new Plane(new Vector3(0, 1, 0), -(C.TABLE_Y + C.BAT_AIM_HEIGHT)); // where balls are usually hit
+  private gripOffset = new Vector3();
   private tmpM = new Matrix4();
   private tmpQ = new Quaternion();
   private tmpV = new Vector3();
@@ -115,7 +115,7 @@ export class Stage {
     }
 
     // Serve hint: a soft ring under the ball while it waits for your serve.
-    this.serveHint = new Mesh(new RingGeometry(0.05, 0.065, 32), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide }));
+    this.serveHint = new Mesh(new RingGeometry(0.05, 0.065, 32), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, side: DoubleSide }));
     this.serveHint.visible = false;
     this.scene.add(this.serveHint);
 
@@ -152,8 +152,7 @@ export class Stage {
 
   setYourBat(def: BatDef) {
     const old = this.yourFace.map;
-    const v2 = V2_BATS.has(def.id);
-    this.yourFace.map = faceTexture(def, v2 ? `./art/v2/rubber-${def.id}.webp` : `./art/bats/${def.id}.png`, v2);
+    this.yourFace.map = faceTexture(def, `./art/bat-pack/faces/${def.id}.png`);
     this.yourFace.color.set(0xffffff);
     this.yourFace.needsUpdate = true;
     old?.dispose();
@@ -211,13 +210,16 @@ export class Stage {
     addLine(0.004, C.HALF_L * 2, 0, 0);
     // Net.
     const netW = (C.HALF_W + C.NET_OVERHANG) * 2;
-    const netTex = canvasTex(512, 32, (g) => {
+    const netTex = canvasTex(1024, 96, (g) => {
       g.strokeStyle = '#101e31';
-      g.lineWidth = 2.6;
-      for (let x = 0; x <= 512; x += 9) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 32); g.stroke(); }
-      for (let y = 0; y <= 32; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+      g.lineWidth = 2;
+      for (let x = 0; x <= 1024; x += 12) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 96); g.stroke(); }
+      for (let y = 12; y < 96; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(1024, y); g.stroke(); }
+      g.fillStyle = '#101e31';
+      g.fillRect(0, 93, 1024, 3);
     });
-    const net = new Mesh(new PlaneGeometry(netW, C.NET_H), new MeshBasicMaterial({ map: netTex, transparent: true, side: DoubleSide, depthWrite: false }));
+    netTex.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    const net = new Mesh(new PlaneGeometry(netW, C.NET_H), new MeshBasicMaterial({ map: netTex, alphaTest: 0.35, side: DoubleSide }));
     net.position.set(0, C.TABLE_Y + C.NET_H / 2, 0);
     t.add(net);
     const band = new Mesh(new BoxGeometry(netW, 0.014, 0.012), new MeshBasicMaterial({ color: 0xffffff }));
@@ -240,6 +242,11 @@ export class Stage {
       const post = new Mesh(new BoxGeometry(0.036, C.NET_H + 0.052, 0.043), legMat);
       post.position.set(sx * (netW / 2), C.TABLE_Y + C.NET_H / 2 - 0.01, 0);
       t.add(post);
+      // The support runs from the apron to the bottom of the overhanging post.
+      const armLength = C.NET_OVERHANG + 0.028;
+      const arm = new Mesh(new BoxGeometry(armLength, 0.025, 0.05), legMat);
+      arm.position.set(sx * (netW / 2 - armLength / 2 + 0.012), C.TABLE_Y - 0.028, 0);
+      t.add(arm);
       for (const y of [0.022, 0.038]) {
         const stripe = new Mesh(new BoxGeometry(0.037, 0.008, 0.044), orange);
         stripe.position.copy(post.position);
@@ -314,7 +321,7 @@ export class Stage {
     const corners = [new Vector3(-C.HALF_W, C.TABLE_Y, C.HALF_L), new Vector3(C.HALF_W, C.TABLE_Y, C.HALF_L)];
     const must = [
       new Vector3(-0.85, C.TABLE_Y + 0.35, -C.HALF_L - 0.5), new Vector3(0.85, C.TABLE_Y + 0.35, -C.HALF_L - 0.5),
-      new Vector3(0, C.TABLE_Y, C.HALF_L + 0.25),
+      new Vector3(0, C.TABLE_Y - 0.10, C.SERVE_Z + 0.23), // leave room for a mouse windup at grip height
     ];
     const top = portrait ? 0.66 : 0.76; // room for the HUD
     const ok = (d: number) => {
@@ -335,15 +342,19 @@ export class Stage {
     this.camTarget.copy(target);
   }
 
-  /** Pointer (client px) to bat position on the bat plane. */
+  /** Project the pointer onto the grip plane, then recover the blade centre. */
   screenToBat(clientX: number, clientY: number, touch: boolean): { x: number; z: number } {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const y = clientY - (touch ? this.height * 0.07 : 0);
     const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
+    // Touch keeps its raised aiming point. Mouse follows the actual rendered hand grip.
+    const grip = this.gripOffset.set(0, 0, 0);
+    if (!touch) grip.set(0, NECK_Y + 0.004 - HANDLE_LEN / 2, 0).applyQuaternion(this.yourBat.quaternion);
+    this.batPlane.constant = -(touch ? C.TABLE_Y + C.BAT_AIM_HEIGHT : Math.max(0.15, this.yourBat.position.y + grip.y));
     this.ray.setFromCamera(ndc, this.camera);
     const hit = this.ray.ray.intersectPlane(this.batPlane, this.tmpV);
     if (!hit) return { x: Math.max(-1.3, Math.min(1.3, ndc.x * 1.5)), z: C.BAT_MIN_Z };
-    return { x: hit.x, z: hit.z };
+    return { x: hit.x - grip.x, z: hit.z - grip.z };
   }
 
   // ---------- per frame ----------
@@ -372,10 +383,10 @@ export class Stage {
     // Bats lean with their side position (plus a little with sideways speed) and never go into the table.
     const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
     const y = m.yourBat;
-    this.placeBat(this.yourBat, this.yourPose, y.x, y.y + 0.03, y.z, -0.25 + clamp(y.vz * 0.05, 0.4), 0,
+    this.placeBat(this.yourBat, this.yourPose, y.x, y.y + C.BAT_FACE_Y_OFFSET, y.z, -0.25 + clamp(y.vz * 0.05, 0.4), 0,
       -0.18 - clamp(y.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(-y.vx * 0.03, 0.2), -1, dt);
     const c = m.cpuBat;
-    this.placeBat(this.cpuBat, this.cpuPose, c.x, c.y + 0.03, c.z, 0.25, Math.PI,
+    this.placeBat(this.cpuBat, this.cpuPose, c.x, c.y + C.BAT_FACE_Y_OFFSET, c.z, 0.25, Math.PI,
       clamp(c.x * BAT_ROLL_PER_M, BAT_ROLL_MAX) + clamp(c.vx * 0.03, 0.2), 1, dt);
     this.syncDrill(m);
     this.stepFx(dt);
@@ -615,14 +626,12 @@ export function batParts() {
   return batGeo;
 }
 
-/**
- * The bat's face: its menu picture (public/art/bats/<id>.png, blade centre 128,88 and face radius 64 in the 256 px file),
- * drawn over a pattern made in code so the face is never blank while the picture loads.
- */
-function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?: string }, picture?: string, swatch = false): CanvasTexture {
+/** Procedural fallback or full-bleed artwork mapped directly to the blade UVs. */
+function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?: string }, picture?: string): CanvasTexture {
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
+  cv.width = cv.height = picture ? 512 : 256;
   const g = cv.getContext('2d')!;
+  g.scale(cv.width / 256, cv.height / 256);
   g.fillStyle = def.face;
   g.fillRect(0, 0, 256, 256);
   g.save();
@@ -698,15 +707,8 @@ function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?:
   if (picture) {
     const im = new Image();
     im.onload = () => {
-      g.fillStyle = def.face;
-      g.fillRect(0, 0, 256, 256);
-      g.save();
-      g.beginPath();
-      g.arc(128, 128, 127, 0, Math.PI * 2);
-      g.clip();
-      if (swatch) g.drawImage(im, 0, 0, 256, 256);
-      else g.drawImage(im, 128 - 64, 88 - 64, 128, 128, 0, 0, 256, 256);
-      g.restore();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(im, 0, 0, cv.width, cv.height);
       t.needsUpdate = true;
     };
     im.src = picture;

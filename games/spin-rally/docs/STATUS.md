@@ -1,5 +1,8 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.13.2 — 10 Dec 2026
+- Added swept 3D blade contact, mouse grip anchoring and serve framing, the 30-bat UV pack, a compact Home screen, and staggered menu entrances.
+
 ## 0.13.1 — 10 Dec 2026
 - Applied the shared slanted controls to the original home, menus and result screens. Career shows live opponent, round, and rank details. Awards and Bats have scrollable galleries, and Bats has All, Coin and World filters.
 

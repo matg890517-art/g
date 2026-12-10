@@ -48,7 +48,7 @@ export class Game {
   private loopOn = false;
   private acc = 0;
   private last = 0;
-  private pointer: { x: number; z: number } | null = null;
+  private pointer: { x: number; y: number; touch: boolean } | null = null;
   /** Recent pointer samples, for swing speed measured on the screen (same feel in every orientation). */
   private trail: { y: number; x: number; t: number }[] = [];
   private lastSwing = { vx: 0, vz: 0, t: -1e9 };
@@ -123,7 +123,10 @@ export class Game {
     let input = null;
     if (this.mode.kind === 'menu') input = this.demoAp.input(m);
     else if (this.autoplay && this.ap) input = this.ap.input(m);
-    else if (this.pointer) input = { x: this.pointer.x, z: this.pointer.z, ...this.swing() };
+    else if (this.pointer) {
+      const { x, y, touch } = this.pointer;
+      input = { ...this.stage.screenToBat(x, y, touch), ...this.swing() };
+    }
     m.step(input);
     for (const e of m.events) this.onEvent(e);
     m.events.length = 0;
@@ -168,9 +171,10 @@ export class Game {
     const el = this.root;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' && e.buttons === 0 && e.type === 'pointermove') return;
-      this.pointer = this.stage.screenToBat(e.clientX, e.clientY, e.pointerType !== 'mouse');
+      this.pointer = { x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' };
+      const bat = this.stage.screenToBat(this.pointer.x, this.pointer.y, this.pointer.touch);
       const now = e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 1000 ? e.timeStamp : performance.now(); // when the finger was really there
-      this.trail.push({ x: this.pointer.x, y: e.clientY, t: now });
+      this.trail.push({ x: bat.x, y: e.clientY, t: now });
       while (this.trail.length > 2 && now - this.trail[0].t > 300) this.trail.shift();
       this.lastSwing = { ...this.swingAt(now), t: now };
     };
@@ -529,7 +533,7 @@ export class Game {
       const who = mode.kind === 'classic' ? `CPU · ${cap(mode.diff)}` : `CPU · ${mode.opp.name} #${mode.opp.rank}`;
       center = `<div class="hud-center"><div class="score"><div><div class="who">You</div>${dots(m.gamesYou)}</div>${srv('you')}<span class="n">${m.you}</span><span>–</span><span class="n">${m.cpu}</span>${srv('cpu')}<div><div class="who">${who}</div>${dots(m.gamesCpu)}</div></div></div>`;
     }
-    this.hudEl.innerHTML = `<div class="match-logo" aria-hidden="true">${V.ICONS.matchLogo}</div>${center}<button class="match-pause" data-a="pause" aria-label="Pause">${V.ICONS.pause}</button>`;
+    this.hudEl.innerHTML = `<div class="match-logo" aria-hidden="true">${V.ICONS.matchLogo}</div>${center}<button class="match-pause" data-a="pause" aria-label="Pause"><span class="pause-mark" aria-hidden="true"></span></button>`;
     this.hintEl.textContent = 'Swipe up to serve';
   }
 
@@ -554,7 +558,23 @@ export class Game {
   }
 
   private popup(html: string, showHud = this.mode.kind !== 'menu') {
+    const screenName = () => this.popEl.querySelector('h1, h2')?.textContent?.trim()
+      || this.popEl.querySelector('main')?.getAttribute('aria-label');
+    const previous = screenName();
     this.popEl.innerHTML = html;
+    if (screenName() !== previous && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const components = this.popEl.querySelectorAll<HTMLElement>(
+        '.topbar, .home-logo, .home-bat, .home-ball, .start-controls button, .onboarding header, .onboarding-steps li, ' +
+        '.onboarding footer, .mode-card, .world, .career-board > section, .award-tile, .bats-board > *, .settings-board > *, ' +
+        '.coin-pack, .pause-grid > *, .arcade-result > *, .quick-grid > *, .quick-layout > footer, .panel:not(:has(.topbar)) > *',
+      );
+      const origin = [...components].map((element) => ({ element, rect: element.getBoundingClientRect() }));
+      origin.sort((a, b) => Math.round(a.rect.left / 24) - Math.round(b.rect.left / 24) || a.rect.top - b.rect.top);
+      origin.forEach(({ element }, i) => {
+        element.style.setProperty('--entry-delay', `${Math.min(i, 8) * 40}ms`);
+        element.classList.add('screen-enter');
+      });
+    }
     this.screen = 'popup';
     this.hudEl.style.visibility = showHud ? 'visible' : 'hidden';
   }

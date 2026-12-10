@@ -5,7 +5,6 @@ import {
 } from '../core/content';
 import { awardStat, type SaveData } from '../core/save';
 import type { MatchStats } from '../core/match';
-import { V2_BATS } from '../render/design-art';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -37,7 +36,7 @@ export function starSvg(on: boolean, cls = '') {
 }
 
 export function batSvg(b: BatDef) {
-  return V2_BATS.has(b.id) ? v2Art(`bat-${b.id}`, 'bat-img', b.name) : img(`bats/${b.id}.png`, 'bat-img', b.name);
+  return img(`bat-pack/previews/${b.id}.webp`, 'bat-img', b.name);
 }
 
 const WORLD_ART = { garden: 'garden', pier: 'beach', rooftop: 'neon', snow: 'snow', desert: 'desert',
@@ -51,9 +50,8 @@ function worldPicture(theme: keyof typeof WORLD_ART) {
 }
 
 export const ART_FILES = [
-  ...BATS.map((b) => V2_BATS.has(b.id) ? `v2/bat-${b.id}.webp` : `bats/${b.id}.png`),
+  ...BATS.map((b) => `bat-pack/previews/${b.id}.webp`),
   ...['logo', 'coin', 'star-on', 'star-off', 'icon-pause', 'icon-back', 'icon-sound', 'icon-muted'].map((name) => `v2/${name}.webp`),
-  'ui/start-art.webp',
 ].map((p) => ART + p);
 
 export const coinChip = (n: number, plus = '') => `<span class="coins">${coinArt('coin-i')}${plus}${fmt(n)}</span>`;
@@ -72,9 +70,13 @@ export function awardsBanner(awards: AwardDef[] = []) {
 export function homeView(save: SaveData, coins: number) {
   const next = Math.min(save.unlocked, LEVEL_COUNT);
   const allDone = save.cleared.length >= LEVEL_COUNT;
-  return `<div class="screen start-screen">
+  return `<div class="screen start-screen home-screen">
   <main class="start-layout" aria-label="Spin Rally">
-    <div class="start-art">${img('ui/start-art.webp', 'start-court', 'Spin Rally · One-finger table tennis')}</div>
+    <div class="start-art">
+      ${v2Art('logo', 'home-logo', 'Spin Rally')}
+      ${img('bat-pack/previews/starter.webp', 'home-bat')}
+      <span class="home-ball" aria-hidden="true"></span>
+    </div>
     <div class="start-controls">
       <button class="coins coins-btn start-coins" data-a="coins-popup" aria-label="Coin shop · ${fmt(coins)} Coins">${coinArt('coin-i')}${fmt(coins)}</button>
       <button class="start-button start-primary" data-a="arcade" data-v="${next}">
@@ -365,7 +367,7 @@ export function pauseView(muted: boolean) {
     <header class="topbar"><div class="branded-heading">${v2Art('logo')}<h2>Paused</h2></div>
       <button class="round-btn pause-sound" data-a="mute" aria-label="Sound effects" aria-pressed="${!muted}">${muted ? ICONS.soundOff : ICONS.soundOn}</button></header>
     <div class="pause-grid">
-      ${v2Art('bat-starter', 'pause-bat')}
+      ${img('bat-pack/previews/starter.webp', 'pause-bat')}
       <div class="pause-actions">
         <button class="start-button start-primary" data-a="resume"><span>${img('ui/start-play.png', 'ico')} Resume</span></button>
         <button class="start-button" data-a="restart"><span>${img('ui/result-replay.png', 'ico')} Restart</span></button>
@@ -416,7 +418,7 @@ export function levelDoneView(o: { level: number; stars: number; coins: number; 
 }
 
 export function worldRewardView(level: number, bat: BatDef) {
-  const art = V2_BATS.has(bat.id) ? v2Art(`bat-${bat.id}`, 'reward-bat') : img(`bats/${bat.id}.png`, 'reward-bat');
+  const art = img(`bat-pack/previews/${bat.id}.webp`, 'reward-bat');
   return arcadeResultScreen('World reward<br>unlocked!', `
     <p class="result-subtitle">You cleared ${esc(worldOf(level).name)}</p>
     <div class="result-center">

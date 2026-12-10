@@ -1,4 +1,4 @@
-import { aimShot, Ball, BallEvent, newBall, predict, stepBall } from './ball';
+import { aimShot, Ball, BallEvent, newBall, predict, stepBall, Vec3 } from './ball';
 import * as C from './constants';
 import { CpuProfile, rubberBand, withAdjust } from './cpu';
 import { Rng } from './rng';
@@ -53,17 +53,21 @@ export interface MatchStats { longestRally: number; aces: number; mistakes: numb
 
 interface Snapshot { stats: MatchStats; you: number; cpu: number; gamesYou: number; gamesCpu: number; stars: number; adj: number; pointsPlayed: number; server: Side; gameFirstServer: Side }
 
-/**
- * Distance from a point to the bat's path since the last step (so a fast swipe between two frames still
- * meets the ball). Front-to-back distance counts BAT_REACH_DEPTH.
- */
-export function sweptDistance(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
-  const k = C.BAT_REACH_DEPTH;
-  const dx = bx - ax, dz = (bz - az) * k;
-  const qx = px - ax, qz = (pz - az) * k;
-  const len2 = dx * dx + dz * dz;
-  const t = len2 > 1e-9 ? Math.max(0, Math.min(1, (qx * dx + qz * dz) / len2)) : 0;
-  return Math.hypot(qx - dx * t, qz - dz * t);
+/** Sweep the ball and the blade over the same interval, in blade-relative coordinates. */
+function bladeContact(ballStart: Vec3, ballEnd: Vec3, bladeStart: Vec3, bladeEnd: Vec3): boolean {
+  const width = 0.104 + C.BALL_R;
+  const height = 0.114 + C.BALL_R;
+  // The thin blade pitches and leans as it moves. Allow a little depth for that tilt.
+  const depth = 0.08 + C.BALL_R;
+  const x = (ballStart.x - bladeStart.x) / width;
+  const y = (ballStart.y - bladeStart.y - C.BAT_FACE_Y_OFFSET) / height;
+  const z = (ballStart.z - bladeStart.z) / depth;
+  const dx = (ballEnd.x - bladeEnd.x) / width - x;
+  const dy = (ballEnd.y - bladeEnd.y - C.BAT_FACE_Y_OFFSET) / height - y;
+  const dz = (ballEnd.z - bladeEnd.z) / depth - z;
+  const travel = dx * dx + dy * dy + dz * dz;
+  const t = travel > 0 ? Math.max(0, Math.min(1, -(x * dx + y * dy + z * dz) / travel)) : 0;
+  return (x + dx * t) ** 2 + (y + dy * t) ** 2 + (z + dz * t) ** 2 <= 1;
 }
 
 /** Landing x from the ball's x and your sideways bat speed; past HALF_W it is out. */
@@ -122,7 +126,7 @@ export class Match {
 
   // Bats.
   yourBat: Bat = { x: 0, y: C.TABLE_Y + 0.12, z: C.HALF_L + 0.45, vx: 0, vz: 0 };
-  private prevBat = { x: 0, z: C.HALF_L + 0.45 };
+  private prevBat = { x: 0, y: C.TABLE_Y + 0.12, z: C.HALF_L + 0.45 };
   cpuBat: Bat = { x: 0, y: C.TABLE_Y + 0.12, z: C.CPU_HIT_Z, vx: 0, vz: 0 };
   private batHist: { x: number; z: number; t: number }[] = [];
   private cpuPlan: { x: number; z: number; react: number; planned: boolean; missed: boolean } = { x: 0, z: C.CPU_HIT_Z, react: 0, planned: false, missed: false };
@@ -265,12 +269,6 @@ export class Match {
     return 1 + Math.min(this.hits * C.RALLY_SPEEDUP, C.RALLY_SPEEDUP_MAX);
   }
 
-  /** Reach grows with bat speed. */
-  reach(): number {
-    const sp = Math.hypot(this.yourBat.vx, this.yourBat.vz);
-    return C.BAT_REACH * (1 + C.BAT_REACH_SPREAD * Math.min(sp / C.BAT_SPREAD_SPEED, 1));
-  }
-
   /** One fixed step. `input` is where your bat should be. */
   step(input: BatInput | null): void {
     const dt = C.STEP;
@@ -299,6 +297,10 @@ export class Match {
       if (this.phaseT >= (this.isDrill ? C.DRILL_PAUSE : C.POINT_PAUSE)) this.afterPoint();
       return;
     }
+    // A bounce arms the receiver at the end of this integration step.
+    const armedBefore = this.armedFor;
+    const ballStart = { ...this.ball.p };
+    const cpuStart = { ...this.cpuBat };
     // Rally.
     if (this.isDrill) this.stepCpuIdle(dt); else this.stepCpu(dt);
     this.stepEv.length = 0;
@@ -308,9 +310,10 @@ export class Match {
       this.onBallEvent(e);
     }
     if (this.phase !== 'rally') return;
-    this.tryYourHit();
+    const wasArmed = armedBefore !== null && armedBefore === this.armedFor && this.stepEv.length === 0;
+    this.tryYourHit(wasArmed ? ballStart : this.ball.p, wasArmed ? this.prevBat : this.yourBat);
     if (this.phase !== 'rally') return;
-    this.tryCpuHit();
+    this.tryCpuHit(wasArmed ? ballStart : this.ball.p, wasArmed ? cpuStart : this.cpuBat);
     // Dead ball.
     const b = this.ball;
     const below = b.p.y < C.DEAD_Y && !(Math.abs(b.p.x) <= C.HALF_W && Math.abs(b.p.z) <= C.HALF_L);
@@ -324,6 +327,7 @@ export class Match {
   private moveYourBat(input: BatInput | null, dt: number) {
     const bat = this.yourBat;
     this.prevBat.x = bat.x;
+    this.prevBat.y = bat.y;
     this.prevBat.z = bat.z;
     if (input) {
       bat.x = Math.max(C.BAT_MIN_X, Math.min(C.BAT_MAX_X, input.x));
@@ -378,8 +382,7 @@ export class Match {
       const sp = this.serveSpot();
       this.ball.p = { ...sp };
       const bat = this.yourBat;
-      const d = sweptDistance(sp.x, sp.z, this.prevBat.x, this.prevBat.z, bat.x, bat.z);
-      if (this.phaseT > 0.25 && d <= this.reach() && bat.vz < -0.6) {
+      if (this.phaseT > 0.25 && bat.vz < -0.6 && bladeContact(sp, sp, this.prevBat, bat)) {
         const power = Math.max(0, Math.min(1, -bat.vz / C.SWING_FULL_SPEED));
         this.serve('you', power, bat.vx);
       }
@@ -466,14 +469,13 @@ export class Match {
     else this.point(this.hitter, 'double');
   }
 
-  private tryYourHit() {
+  private tryYourHit(ballStart: Vec3, bladeStart: Vec3) {
     if (this.armedFor !== 'you') return;
     const b = this.ball;
     const bat = this.yourBat;
     if (b.p.y > C.TABLE_Y + C.BAT_HIT_MAX_HEIGHT || b.p.y < C.DEAD_Y) return;
     if (b.v.z < -0.5) return; // ball moving away (net bounce-back)
-    const d = sweptDistance(b.p.x, b.p.z, this.prevBat.x, this.prevBat.z, bat.x, bat.z);
-    if (d > this.reach()) return;
+    if (!bladeContact(ballStart, b.p, bladeStart, bat)) return;
     const s = yourShot(bat.vz, b.p.x, bat.vx, this.rallyMul);
     this.hit('you', s.tx, s.tz, s.speed, 0, s.power);
   }
@@ -571,16 +573,13 @@ export class Match {
     bat.y += (C.TABLE_Y + 0.12 - bat.y) * Math.min(1, dt * 6);
   }
 
-  private tryCpuHit() {
+  private tryCpuHit(ballStart: Vec3, bladeStart: Vec3) {
     if (this.isDrill || !this.cpuEnabled || this.armedFor !== 'cpu' || this.cpuPlan.missed) return;
     const b = this.ball;
     const bat = this.cpuBat;
     const atDepth = b.p.z <= this.cpuPlan.z + 0.02 || (b.v.y < 0 && b.p.y <= C.TABLE_Y + 0.09 && b.p.z < 0);
     if (!atDepth) return;
-    if (Math.abs(b.p.x - bat.x) > C.CPU_REACH || Math.abs(b.p.z - bat.z) > 0.3) {
-      this.cpuPlan.missed = true;
-      return;
-    }
+    if (!bladeContact(ballStart, b.p, bladeStart, bat)) return;
     const p = this.profile;
     const w = C.CPU_WIDTH_MIN + p.skill * C.CPU_WIDTH_SKILL;
     let tx: number;
