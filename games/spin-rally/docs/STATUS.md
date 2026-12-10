@@ -1,5 +1,8 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.12.1 — 10 Dec 2026
+- Rebuilt the opening menu and first-match tutorial using the supplied artwork and live controls.
+
 > Copied from the claude.ai project "Game EcoSystem" (claude/spin-rally-status.md) on 2026-12-08. This repo copy is now the source of truth. Other project docs: claude/spin-rally-chatgpt-prompts.md, claude/ping-pong-go-reference-analysis.md. Requirements: https://claude.ai/artifact/8mvQNvbLA59JtjDmCeTGoX
 
 Our own one-finger 3D table tennis. Three.js + TypeScript + Vite, own ball math in metres. Week-1 cut: Arcade 3 worlds × 5 levels + Classic, 8 bats. Design package `spin-rally-design-and-assets.zip` is in `art/source/`. Test site: https://matg890517-art.github.io/g/play.html?g=spin-rally

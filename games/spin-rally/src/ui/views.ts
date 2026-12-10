@@ -50,6 +50,8 @@ export const ART_FILES = [
   ...Object.values(WORLD_ICON).map((w) => `icons/${w}.png`),
   'icons/coin.png', 'icons/rally-button.png',
   'ui/pause.png', 'ui/sound.png', 'ui/back.png', 'ui/star-on.png', 'ui/star-off.png',
+  'ui/start-art.webp',
+  ...['play', 'levels', 'modes', 'bats', 'awards', 'settings'].map((icon) => `ui/start-${icon}.png`),
 ].map((p) => ART + p);
 
 export const coinChip = (n: number, plus = '') => `<span class="coins">${img('icons/coin.png', 'coin-i')}${plus}${fmt(n)}</span>`;
@@ -67,31 +69,24 @@ export function awardsBanner(awards: AwardDef[] = []) {
 export function homeView(save: SaveData, coins: number) {
   const next = Math.min(save.unlocked, LEVEL_COUNT);
   const allDone = save.cleared.length >= LEVEL_COUNT;
-  const got = save.awards.length;
-  return `<div class="screen menu home">
-  <div class="panel home-panel">
-    <div class="home-hero">${img('ui/home-hero.webp')}</div>
-    <div class="home-main">
-      <div class="home-tools">
-        <button class="coins coins-btn" data-a="coins-popup" aria-label="Coin shop · ${fmt(coins)} Coins">${img('icons/coin.png', 'coin-i')}${fmt(coins)}<b class="plus">+</b></button>
-      </div>
-      <h1 class="title-logo">Spin <span>Rally</span></h1>
-      <p class="subtitle">One-finger table tennis</p>
-      <button class="btn play" data-a="arcade" data-v="${next}">
-        <span aria-hidden="true">▶</span> ${allDone ? 'Play again' : save.cleared.length ? 'Continue' : 'Play'}
-        <small>Arcade · Level ${next} · ${worldOf(next).name}</small>
+  return `<div class="screen start-screen">
+  <main class="start-layout" aria-label="Spin Rally">
+    <div class="start-art">${img('ui/start-art.webp', '', 'Spin Rally · One-finger table tennis')}</div>
+    <div class="start-controls">
+      <button class="coins coins-btn start-coins" data-a="coins-popup" aria-label="Coin shop · ${fmt(coins)} Coins">${img('icons/coin.png', 'coin-i')}${fmt(coins)}</button>
+      <button class="start-button start-primary" data-a="arcade" data-v="${next}">
+        <span>${img('ui/start-play.png')} ${allDone ? 'Play again' : save.cleared.length ? 'Continue' : 'Play'}</span>
+        <small>Arcade · Level ${next}</small>
       </button>
-      <div class="row">
-        <button class="btn blue" data-a="levels">Levels</button>
-        <button class="btn blue" data-a="modes">Game modes</button>
-      </div>
-      <div class="row">
-        <button class="btn plain" data-a="bats">Bats</button>
-        <button class="btn plain" data-a="awards">Awards <span class="tag">${got}/${AWARDS.length}</span></button>
-        <button class="btn plain" data-a="settings">Settings</button>
+      <button class="start-button start-wide" data-a="levels">${img('ui/start-levels.png')} Levels</button>
+      <button class="start-button start-wide" data-a="modes">${img('ui/start-modes.png')} Game modes</button>
+      <div class="start-shortcuts">
+        <button class="start-button" data-a="bats">${img('ui/start-bats.png')} Bats</button>
+        <button class="start-button" data-a="awards">${img('ui/start-awards.png')} Awards</button>
+        <button class="start-button" data-a="settings">${img('ui/start-settings.png')} Settings</button>
       </div>
     </div>
-  </div>
+  </main>
 </div>`;
 }
 
@@ -291,17 +286,27 @@ export function batsView(save: SaveData, coins: number, awards: AwardDef[] = [])
 }
 
 export function helpView(first: boolean) {
-  return `<div class="screen menu"><div class="panel">
-  <h2>How to play</h2>
-  <ul class="help-steps">
-    <li><b>☝</b>Move your bat with your finger or the mouse.</li>
-    <li><b>⇡</b>The bat hits by itself when the ball is close. Swipe up as it arrives: a faster swipe sends it deeper.</li>
-    <li><b>⇆</b>Swipe sideways while you hit to aim left or right — too far and it goes out.</li>
-    <li><b>●</b>Let the ball bounce once on your side, then hit it.</li>
-    <li><b>★</b>Arcade: win a point +1 star, lose one −1 star. Reach the target to win.</li>
-  </ul>
-  <button class="btn" data-a="${first ? 'help-ok' : 'settings'}">${first ? 'Let’s play' : 'Got it'}</button>
-</div></div>`;
+  const steps = [
+    ['move', 'Swipe to move bat', 'Move with your finger or mouse. Let the ball bounce once on your side before returning it.'],
+    ['timing', 'Time your swing', 'Swipe up as the ball arrives to hit deeper. Swipe sideways to aim and add spin.'],
+    ['score', 'Reach the target', 'In Arcade, win a point to gain a star. Lose a point and you lose a star.'],
+  ];
+  return `<div class="screen start-screen">
+  <section class="onboarding" aria-labelledby="help-title">
+    <header>${first ? '' : backBtn('settings')}<h1 id="help-title">How to play</h1></header>
+    <ol class="onboarding-steps">
+      ${steps.map(([art, title, description], i) => `<li>
+        <h2><span>${i + 1}</span> ${title}</h2>
+        <p>${description}</p>
+        ${img(`ui/help-${art}.webp`)}
+      </li>`).join('')}
+    </ol>
+    <footer>
+      <p>In Quick Match and Career, serve changes every two points until deuce. Win by two.</p>
+      <button class="start-button start-primary" data-a="${first ? 'help-ok' : 'settings'}"><span>${img('ui/start-play.png')} Got it</span></button>
+    </footer>
+  </section>
+</div>`;
 }
 
 export function confirmResetView() {

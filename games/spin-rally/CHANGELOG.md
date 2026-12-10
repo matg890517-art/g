@@ -1,5 +1,7 @@
 # Spin Rally — versions
 
+- 0.12.1 — 10 Dec 2026: rebuilt the opening menu and first-match tutorial to match the supplied designs.
+
 - 0.12.0 — 10 Dec 2026: blue-and-orange UI redesign with original home illustration, color-coded Arcade worlds, refreshed menus, collection, HUD, and match results.
 - 0.11.1 — 8 Dec 2026: bats no longer go through the table (over the table a bat tilts open, then lifts); both bats lean outward with their side position; new 3D bat: egg-shaped blade, dark outline, edge ring, glossy face showing the bat's menu picture, flared wooden handle. 102 tests (new: every vertex of both bats stays above the table at every spot, height and lean).
 - 0.11.0 — 8 Dec 2026: full v1 scope — Arcade 10 worlds × 5 levels (7 new 3D worlds and badges), Career (rank from #500, 6-round seasons), Quick match, Target challenge, Bug Squash, 30 bats, 16 awards, swing sensitivity; Coin packs resized (150 / 825 / 1,900 / 4,250). 98 tests, DareHop checks 6/6 (2.3 MB, 58 files). Not uploaded yet.
