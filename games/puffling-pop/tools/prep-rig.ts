@@ -163,8 +163,6 @@ const mamaFace: Placed[] = [
   onHeadEye("mEyeClosed", mEyeClosed, 1.0, 0.18),
   onHeadEye("mEyeHappy", mEyeHappy, 1.0, 0.0),
 ];
-/** Mama's far eye (behind the beak), in head px: the game blinks it with a lid drawn in code. */
-const mFarEye = featureBox(head.img, DARK, { x: head.img.w * 0.72, y: head.img.h * 0.15, w: head.img.w * 0.28, h: head.img.h * 0.4 })!;
 
 // ------------------------------------------------------------------ Puffling
 const puffPose = trim(readPng(join(src, "puff-pose.png"))).img;
@@ -243,6 +241,32 @@ function emit(parts: Placed[], F: number, ax: number, ay: number): OutPart[] {
 
 // Mama's anchor: bottom centre of the pose (between her feet). Puffling's: pose centre.
 const mamaOut = emit([...mama, ...mamaFace], MAMA_F, (mamaPose.w * MAMA_F) / 2, mamaPose.h * MAMA_F);
+// The far eye touches the head silhouette. Replace it in the head texture so the
+// open eye's lashes cannot stick out behind a closed eyelid.
+const openHead = mamaOut.find((p) => p.key === "mHead")!;
+const closedHead = readPng(join(out, "mHead.png"));
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const lidSkin = [248, 225, 216];
+const lidInk = [39, 24, 35];
+// These coordinates refer to the 233 × 214 head texture emitted above.
+for (let y = 56; y < 110; y++) {
+  const edge = y < 75 ? 207 + (y - 60) * 0.42 : 213.3 + (y - 75) * 0.37;
+  for (let x = 186; x < closedHead.w; x++) {
+    const weight = clamp01((x - 186) / 5) * clamp01((y - 56) / 4) * clamp01((110 - y) / 7);
+    if (weight === 0) continue;
+    const i = (y * closedHead.w + x) * 4;
+    const lid = 67 + 0.045 * (x - 198) ** 2 + 0.47 * (x - 198);
+    const stroke = clamp01(2.7 - Math.abs(y - lid)) * clamp01((x - 190) / 3) * clamp01((213 - x) / 3);
+    for (let c = 0; c < 3; c++) {
+      const color = lidSkin[c] + (lidInk[c] - lidSkin[c]) * stroke;
+      closedHead.d[i + c] = Math.round(closedHead.d[i + c] * (1 - weight) + color * weight);
+    }
+    closedHead.d[i + 3] = Math.round(closedHead.d[i + 3] * (1 - weight) + 255 * clamp01(edge - x) * weight);
+  }
+}
+writePng(join(out, "mHeadClosed.png"), closedHead);
+mamaOut.push({ ...openHead, key: "mHeadClosed" });
+
 const puffOut = emit([...puff, ...puffFace], PUFF_F, (puffPose.w * PUFF_F) / 2, (puffPose.h * PUFF_F) / 2);
 
 const bubble = trim(readPng(join(src, "bubble-empty.png"))).img;
@@ -255,11 +279,6 @@ export const MAMA_RIG: RigPart[] = ${JSON.stringify(mamaOut)};
 export const MAMA_H = ${Math.round(mamaPose.h * MAMA_F)};
 export const PUFF_RIG: RigPart[] = ${JSON.stringify(puffOut)};
 export const PUFF_H = ${Math.round(puffPose.h * PUFF_F)};
-/** Mama's far eye (behind the beak) relative to the head part's centre, texture px: blinked with a lid drawn in code. */
-export const MAMA_FAR_EYE = ${JSON.stringify((() => {
-  const hp = mamaOut.find((p) => p.key === "mHead")!, k = (head.s * MAMA_F);
-  return { x: Math.round((mFarEye.x + mFarEye.w / 2) * k - hp.w / 2), y: Math.round((mFarEye.y + mFarEye.h / 2) * k - hp.h / 2), w: Math.round(mFarEye.w * k), h: Math.round(mFarEye.h * k) };
-})())};
 `;
 writeFileSync(join(root, "src", "game", "rig-data.ts"), ts);
 
@@ -286,7 +305,10 @@ const mBase = ["mWingL", "mFootL", "mFootR", "mBody", "mHead", "mWingR"];
 const mAx = (mamaPose.w * MAMA_F) / 2, mAy = mamaPose.h * MAMA_F;
 rebuilt(mamaOut, mBase, mAx, mAy, prev, cellW + 10, 10);
 ["mEyeClosed", "mEyeHappy", "mEyeSad", "mBeakOpen", "mBeakSad", "mBeakSmile"].forEach((k, i) => {
-  rebuilt(mamaOut, [...mBase, k], mAx, mAy, prev, cellW * (2 + i) + 10, 10);
+  const base = k === "mEyeClosed" || k === "mEyeHappy"
+    ? mBase.map((part) => part === "mHead" ? "mHeadClosed" : part)
+    : mBase;
+  rebuilt(mamaOut, [...base, k], mAx, mAy, prev, cellW * (2 + i) + 10, 10);
 });
 const pAx = (puffPose.w * PUFF_F) / 2, pAy = (puffPose.h * PUFF_F) / 2;
 over(prev, resize(puffPose, Math.round(puffPose.w * PUFF_F), Math.round(puffPose.h * PUFF_F)), 10, cellH + 10);

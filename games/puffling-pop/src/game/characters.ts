@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { MAMA_RIG, MAMA_H, MAMA_FAR_EYE, PUFF_RIG, PUFF_H, RigPart } from "./rig-data";
+import { MAMA_RIG, MAMA_H, PUFF_RIG, PUFF_H, RigPart } from "./rig-data";
 
 /**
  * Mama and the pufflings built from separate parts (art/rig, cut by tools/prep-rig.ts), so wings flap,
@@ -68,7 +68,9 @@ export class Mama extends Character {
   private wingR!: Phaser.GameObjects.Image;
   private feet: Phaser.GameObjects.Image[] = [];
   private face: Record<string, Phaser.GameObjects.Image> = {};
-  private farLid!: Phaser.GameObjects.Graphics;
+  private openHead!: Phaser.GameObjects.Image;
+  private closedHead!: Phaser.GameObjects.Image;
+  private blinking = false;
   private mood: MamaMood = "idle";
   private tilt = 0;
   private headY = 0;
@@ -84,20 +86,14 @@ export class Mama extends Character {
     const neck = { x: hp.x, y: hp.y + hp.h * 0.38 };
     this.headY = neck.y;
     this.head = scene.add.container(neck.x, neck.y);
-    this.head.add(part(scene, hp, 0.5, 0.5, neck));
+    this.openHead = part(scene, hp, 0.5, 0.5, neck);
+    this.closedHead = part(scene, P("mHeadClosed"), 0.5, 0.5, neck).setVisible(false);
+    this.head.add([this.openHead, this.closedHead]);
     const addFace = (k: string, visible = false) => {
       this.face[k] = part(scene, P(k), 0.5, 0.5, neck).setVisible(visible);
       this.head.add(this.face[k]);
     };
     for (const k of ["mEyeSad", "mEyeHappy", "mEyeClosed"]) addFace(k);
-    // The far eye (behind the beak) blinks with a lid drawn here.
-    const fe = MAMA_FAR_EYE;
-    const fx = hp.x + fe.x - neck.x, fy = hp.y + fe.y - neck.y;
-    this.farLid = scene.add.graphics().setVisible(false);
-    this.farLid.fillStyle(0xf4e6ea, 1).fillEllipse(fx, fy, fe.w * 1.15, fe.h * 1.1);
-    this.farLid.lineStyle(Math.max(2, fe.h * 0.1), 0x22161f, 1).beginPath();
-    this.farLid.arc(fx, fy - fe.h * 0.15, fe.w * 0.45, Phaser.Math.DegToRad(20), Phaser.Math.DegToRad(160), false).strokePath();
-    this.head.add(this.farLid);
     // Beaks go over the eye patches (a patch's skin would otherwise cover the beak's base).
     addFace("mBeakSmile", true);
     addFace("mBeakOpen");
@@ -110,7 +106,7 @@ export class Mama extends Character {
   }
 
   protected animated(): Phaser.GameObjects.GameObject[] {
-    return [this.torso, this.head, this.wingL, this.wingR, ...this.feet, ...Object.values(this.face), this.farLid];
+    return [this.torso, this.head, this.wingL, this.wingR, ...this.feet, ...Object.values(this.face)];
   }
 
   /** Breathing and a slow wing sway, forever. */
@@ -125,23 +121,33 @@ export class Mama extends Character {
   private blinkLoop(): void {
     this.later(rnd(1800, 4500), () => {
       if (this.mood !== "happy") {
-        this.face.mEyeClosed.setVisible(true);
-        this.farLid.setVisible(true);
-        this.later(120, () => { this.face.mEyeClosed.setVisible(false); this.farLid.setVisible(false); });
+        this.blinking = true;
+        this.updateEyes();
+        this.later(120, () => {
+          this.blinking = false;
+          this.updateEyes();
+        });
       }
       this.blinkLoop();
     });
   }
 
+  private updateEyes(): void {
+    const happy = this.mood === "happy";
+    this.openHead.setVisible(!happy && !this.blinking);
+    this.closedHead.setVisible(happy || this.blinking);
+    this.face.mEyeHappy.setVisible(happy);
+    this.face.mEyeSad.setVisible(this.mood === "sad" && !this.blinking);
+    this.face.mEyeClosed.setVisible(!happy && this.blinking);
+  }
+
   setMood(m: MamaMood): this {
     this.mood = m;
-    this.face.mEyeHappy.setVisible(m === "happy");
+    this.blinking = false;
+    this.updateEyes();
     this.face.mBeakOpen.setVisible(m === "happy");
-    this.face.mEyeSad.setVisible(m === "sad");
     this.face.mBeakSad.setVisible(m === "sad");
     this.face.mBeakSmile.setVisible(m === "idle");
-    this.face.mEyeClosed.setVisible(false);
-    this.farLid.setVisible(m === "happy");
     this.turnHead();
     // Sad: wings hang a little lower and the whole body sinks.
     this.scene.tweens.add({ targets: this.rig, y: m === "sad" ? MAMA_H * 0.015 : 0, duration: 250 });
