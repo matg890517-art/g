@@ -9,6 +9,7 @@ import * as C from '../core/constants';
 import type { BatDef } from '../core/content';
 import type { Match } from '../core/match';
 import { buildEnv, canvasTex, disposeTree, Theme } from './envs';
+import { V2_BATS } from './design-art';
 import { BALL_COLOR, CPU_BAT, THEMES } from './palette';
 const BALL_VIS_R = 0.03; // drawn a little bigger than the real 2 cm so it reads on a phone
 
@@ -151,7 +152,8 @@ export class Stage {
 
   setYourBat(def: BatDef) {
     const old = this.yourFace.map;
-    this.yourFace.map = faceTexture(def, def.id === 'starter' ? undefined : `./art/bats/${def.id}.png`);
+    const v2 = V2_BATS.has(def.id);
+    this.yourFace.map = faceTexture(def, v2 ? `./art/v2/rubber-${def.id}.webp` : `./art/bats/${def.id}.png`, v2);
     this.yourFace.color.set(0xffffff);
     this.yourFace.needsUpdate = true;
     old?.dispose();
@@ -617,7 +619,7 @@ export function batParts() {
  * The bat's face: its menu picture (public/art/bats/<id>.png, blade centre 128,88 and face radius 64 in the 256 px file),
  * drawn over a pattern made in code so the face is never blank while the picture loads.
  */
-function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?: string }, picture?: string): CanvasTexture {
+function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?: string }, picture?: string, swatch = false): CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
   const g = cv.getContext('2d')!;
@@ -702,7 +704,8 @@ function faceTexture(def: Pick<BatDef, 'face' | 'edge' | 'pattern'> & { accent?:
       g.beginPath();
       g.arc(128, 128, 127, 0, Math.PI * 2);
       g.clip();
-      g.drawImage(im, 128 - 64, 88 - 64, 128, 128, 0, 0, 256, 256);
+      if (swatch) g.drawImage(im, 0, 0, 256, 256);
+      else g.drawImage(im, 128 - 64, 88 - 64, 128, 128, 0, 0, 256, 256);
       g.restore();
       t.needsUpdate = true;
     };
@@ -744,6 +747,16 @@ function woodTexture(color: string, gripStripe = false): CanvasTexture {
   g.fillRect(0, 0, 64, 128);
   const t = new CanvasTexture(cv);
   t.colorSpace = SRGBColorSpace;
+  if (gripStripe) {
+    const grain = new Image();
+    grain.onload = () => {
+      g.globalAlpha = 0.4;
+      g.drawImage(grain, 0, 0, 64, 128);
+      g.globalAlpha = 1;
+      t.needsUpdate = true;
+    };
+    grain.src = './art/v2/grip-maple.webp';
+  }
   return t;
 }
 

@@ -49,7 +49,9 @@ export interface Bat { x: number; y: number; z: number; vx: number; vz: number }
 
 export type Phase = 'serve' | 'rally' | 'point' | 'over';
 
-interface Snapshot { you: number; cpu: number; gamesYou: number; gamesCpu: number; stars: number; adj: number; pointsPlayed: number; server: Side; gameFirstServer: Side }
+export interface MatchStats { longestRally: number; aces: number; mistakes: number }
+
+interface Snapshot { stats: MatchStats; you: number; cpu: number; gamesYou: number; gamesCpu: number; stars: number; adj: number; pointsPlayed: number; server: Side; gameFirstServer: Side }
 
 /**
  * Distance from a point to the bat's path since the last step (so a fast swipe between two frames still
@@ -110,6 +112,7 @@ export class Match {
   private bouncesAtReceiver = 0;
   private netTouched = false;
   hits = 0;
+  stats: MatchStats = { longestRally: 0, aces: 0, mistakes: 0 };
   /** Every hit and serve of the match, never reset (autoplay plans once per shot). */
   shots = 0;
   /** Tests: false makes the CPU never return the ball. */
@@ -607,7 +610,7 @@ export class Match {
   }
 
   private takeSnapshot(): Snapshot {
-    return { you: this.you, cpu: this.cpu, gamesYou: this.gamesYou, gamesCpu: this.gamesCpu, stars: this.stars, adj: this.adj, pointsPlayed: this.pointsPlayed, server: this.server, gameFirstServer: this.gameFirstServer };
+    return { stats: { ...this.stats }, you: this.you, cpu: this.cpu, gamesYou: this.gamesYou, gamesCpu: this.gamesCpu, stars: this.stars, adj: this.adj, pointsPlayed: this.pointsPlayed, server: this.server, gameFirstServer: this.gameFirstServer };
   }
 
   /** Ends the rally. Public so tests and the console helper can award points. */
@@ -622,6 +625,10 @@ export class Match {
       return;
     }
     this.snapshot = this.takeSnapshot();
+    this.stats.longestRally = Math.max(this.stats.longestRally, this.hits);
+    const unreturnedServe = this.hits === 1 && winner === this.server && (reason === 'missed' || reason === 'double');
+    if (winner === 'you' && unreturnedServe) this.stats.aces++;
+    if (winner === 'cpu' && !unreturnedServe) this.stats.mistakes++;
     this.lastPoint = { winner, reason };
     this.events.push({ t: 'point', winner, reason });
     this.adj = rubberBand(this.adj, winner === 'you');
@@ -699,6 +706,7 @@ export class Match {
   secondChance(): boolean {
     if (this.phase !== 'over' || this.won !== false || !this.snapshot) return false;
     const s = this.snapshot;
+    this.stats = s.stats;
     this.you = s.you; this.cpu = s.cpu; this.gamesYou = s.gamesYou; this.gamesCpu = s.gamesCpu;
     this.stars = s.stars; this.adj = s.adj; this.pointsPlayed = s.pointsPlayed; this.gameFirstServer = s.gameFirstServer;
     this.won = null;

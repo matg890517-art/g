@@ -1,5 +1,7 @@
 # Spin Rally — versions
 
+- 0.13.0 — 10 Dec 2026: applied the v2 design assets across the game and rebuilt Quick Match setup and results with live match statistics.
+
 - 0.12.3 — 10 Dec 2026: redesigned Level Complete and World Reward using the supplied artwork, live Coin breakdown, and Equip Now or Later actions.
 
 - 0.12.2 — 10 Dec 2026: rebuilt the live Garden Court, match camera, blue table and net, paddles, and arcade HUD from the gameplay reference.

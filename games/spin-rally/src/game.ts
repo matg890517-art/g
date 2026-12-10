@@ -438,7 +438,7 @@ export class Game {
           void this.platform.save(this.save);
         }
         this.platform.event('classic_end', { won, difficulty: mode.diff });
-        this.popup(V.classicDoneView({ ...score, ...chance, coins, diff: mode.diff }));
+        this.popup(V.classicDoneView({ ...score, ...chance, coins, balance: this.platform.coins(this.save), stats: m.stats }), false);
         return;
       }
       // Career: a win counts now; a loss counts when you move on (so a second chance can still save it).
@@ -528,7 +528,7 @@ export class Game {
       const who = mode.kind === 'classic' ? `CPU · ${cap(mode.diff)}` : `CPU · ${mode.opp.name} #${mode.opp.rank}`;
       center = `<div class="hud-center"><div class="score"><div><div class="who">You</div>${dots(m.gamesYou)}</div>${srv('you')}<span class="n">${m.you}</span><span>–</span><span class="n">${m.cpu}</span>${srv('cpu')}<div><div class="who">${who}</div>${dots(m.gamesCpu)}</div></div></div>`;
     }
-    this.hudEl.innerHTML = `<div class="match-logo" aria-hidden="true">${V.ICONS.matchLogo}</div>${center}<button class="match-pause" data-a="pause" aria-label="Pause"><span aria-hidden="true"></span></button>`;
+    this.hudEl.innerHTML = `<div class="match-logo" aria-hidden="true">${V.ICONS.matchLogo}</div>${center}<button class="match-pause" data-a="pause" aria-label="Pause">${V.ICONS.pause}</button>`;
     this.hintEl.textContent = 'Swipe up to serve';
   }
 

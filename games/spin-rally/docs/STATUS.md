@@ -1,5 +1,8 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.13.0 — 10 Dec 2026
+- Quick Match now uses the reference setup and result layouts. The v2 sprite sheets supply game-wide branding, controls, world tiles, paddle finishes, and reward art. All 30 bat slots and 50 levels keep their existing progression.
+
 ## 0.12.3 — 10 Dec 2026
 - World Reward appears on the first clear that unlocks a bat, followed by Level Complete with the actual score reward and any Perfect Rally bonus.
 

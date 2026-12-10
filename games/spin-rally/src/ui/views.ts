@@ -1,10 +1,11 @@
 // HTML for screens and popups. Text is English only in v1.0. Buttons carry data-a (action) and data-v (value).
 import {
   AwardDef, AWARDS, BATS, BatDef, CAREER_ROUNDS, careerWinCoins, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, Opponent, rankGain, rankLoss,
-  SENSITIVITY_NAMES, THEME_IDS, WORLDS, worldOf,
+  SENSITIVITY_NAMES, WORLDS, worldOf,
 } from '../core/content';
 import { awardStat, type SaveData } from '../core/save';
-import type { Difficulty } from '../core/cpu';
+import type { MatchStats } from '../core/match';
+import { V2_BATS } from '../render/design-art';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -15,53 +16,50 @@ const img = (path: string, cls = '', alt = '') => `<img class="${cls}" src="${AR
 /** Small flat icons drawn inline (no file to load). */
 const BUG_SVG = `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 9 6 5M22 9l4-4M8 16H3M24 16h5M9 22l-4 4M23 22l4 4" stroke="#1d2140" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="16" cy="18" rx="8.5" ry="9.5" fill="#e03131" stroke="#1d2140" stroke-width="2"/><path d="M16 9v18" stroke="#1d2140" stroke-width="2"/><circle cx="16" cy="9.5" r="4.6" fill="#1d2140"/><circle cx="12" cy="17" r="1.8" fill="#1d2140"/><circle cx="20" cy="21" r="1.8" fill="#1d2140"/><circle cx="12.5" cy="23" r="1.4" fill="#1d2140"/></svg>`;
 const TARGET_SVG = `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#fff" stroke="#1d2140" stroke-width="2"/><circle cx="16" cy="16" r="9.5" fill="#ff8a1f"/><circle cx="16" cy="16" r="6" fill="#fff"/><circle cx="16" cy="16" r="3" fill="#ff8a1f"/></svg>`;
-const TROPHY_SVG = `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 6h14v6a7 7 0 0 1-14 0z" fill="#ffc531" stroke="#1d2140" stroke-width="2" stroke-linejoin="round"/><path d="M9 8H5a4 4 0 0 0 4 6M23 8h4a4 4 0 0 1-4 6" fill="none" stroke="#1d2140" stroke-width="2"/><path d="M16 19v5M11 27h10" stroke="#1d2140" stroke-width="2.4" stroke-linecap="round"/><path d="M12 24h8v3h-8z" fill="#ffc531" stroke="#1d2140" stroke-width="2" stroke-linejoin="round"/></svg>`;
-const MEDAL_SVG = `<svg class="ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3h5l2 9h-5zM22 3h-5l-2 9h5z" fill="#4c7ce0" stroke="#1d2140" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="20" r="8.5" fill="#ffc531" stroke="#1d2140" stroke-width="2"/><path d="m16 15 1.6 3.2 3.4.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#fff4c2"/></svg>`;
+const v2Art = (name: string, cls = '', alt = '') => img(`v2/${name}.webp`, cls, alt);
+const v2Icon = (name: string, cls = 'ico') => v2Art(`icon-${name}`, cls);
+const coinArt = (cls = '') => v2Art('coin', cls);
 
-/** Round buttons: the PNGs carry their own white disc and shadow. Muted adds a slash over the speaker. */
 export const ICONS = {
-  pause: img('ui/pause.png'),
-  matchLogo: img('ui/match-logo.webp'),
-  soundOn: img('ui/sound.png'),
-  soundOff: `${img('ui/sound.png')}<i class="slash"></i>`,
-  back: img('ui/back.png'),
+  pause: v2Icon('pause'),
+  matchLogo: v2Art('logo'),
+  soundOn: v2Icon('sound'),
+  soundOff: v2Icon('muted'),
+  back: v2Icon('back'),
   bug: BUG_SVG,
   target: TARGET_SVG,
-  trophy: TROPHY_SVG,
-  medal: MEDAL_SVG,
+  trophy: v2Art('trophy-gold', 'ico'),
+  medal: v2Art('medal', 'ico'),
 };
 
 export function starSvg(on: boolean, cls = '') {
-  return img(on ? 'ui/star-on.png' : 'ui/star-off.png', `star ${on ? 'on' : ''} ${cls}`);
+  return v2Art(on ? 'star-on' : 'star-off', `star ${on ? 'on' : ''} ${cls}`);
 }
 
 export function batSvg(b: BatDef) {
-  return img(`bats/${b.id}.png`, 'bat-img', b.name);
+  return V2_BATS.has(b.id) ? v2Art(`bat-${b.id}`, 'bat-img', b.name) : img(`bats/${b.id}.png`, 'bat-img', b.name);
 }
 
-/** World badge files: the first three keep the names from the design package. */
-const WORLD_ICON: Record<string, string> = Object.fromEntries(THEME_IDS.map((t) => [t, `world-${t}`]));
-WORLD_ICON.pier = 'world-harbour-pier';
-WORLD_ICON.rooftop = 'world-night-rooftop';
-export const worldBadge = (theme: string, cls = 'wbadge') => img(`icons/${WORLD_ICON[theme]}.png`, cls);
+const WORLD_ART = { garden: 'garden', pier: 'beach', rooftop: 'neon', snow: 'snow', desert: 'desert',
+  beach: 'beach', autumn: 'autumn', neon: 'neon', moon: 'moon', stadium: 'stadium' } as const;
+function worldPicture(theme: keyof typeof WORLD_ART) {
+  const art = `v2/world-${WORLD_ART[theme]}`;
+  return `<picture><source media="(max-width: 560px)" srcset="${ART}${art}-badge.webp">
+    <source media="(orientation: portrait)" srcset="${ART}${art}-portrait.webp">
+    ${img(`${art}-banner.webp`)}</picture>`;
+}
 
-/** Every art file, for preloading at boot. */
 export const ART_FILES = [
-  ...BATS.map((b) => `bats/${b.id}.png`),
-  ...Object.values(WORLD_ICON).map((w) => `icons/${w}.png`),
-  'icons/coin.png', 'icons/rally-button.png',
-  'ui/pause.png', 'ui/sound.png', 'ui/back.png', 'ui/star-on.png', 'ui/star-off.png',
-  'ui/start-art.webp', 'ui/match-logo.webp',
-  'ui/result-star-on.webp', 'ui/result-star-off.webp', 'ui/result-laurel.webp',
-  'ui/result-home.png', 'ui/result-replay.png', 'ui/reward-clover.webp',
-  ...['play', 'levels', 'modes', 'bats', 'awards', 'settings'].map((icon) => `ui/start-${icon}.png`),
+  ...BATS.map((b) => V2_BATS.has(b.id) ? `v2/bat-${b.id}.webp` : `bats/${b.id}.png`),
+  ...['logo', 'coin', 'star-on', 'star-off', 'icon-pause', 'icon-back', 'icon-sound', 'icon-muted'].map((name) => `v2/${name}.webp`),
+  'ui/start-art.webp',
 ].map((p) => ART + p);
 
-export const coinChip = (n: number, plus = '') => `<span class="coins">${img('icons/coin.png', 'coin-i')}${plus}${fmt(n)}</span>`;
+export const coinChip = (n: number, plus = '') => `<span class="coins">${coinArt('coin-i')}${plus}${fmt(n)}</span>`;
 
 const backBtn = (action: string) => `<button class="round-btn" data-a="${action}" aria-label="Back">${ICONS.back}</button>`;
 const topbar = (back: string, title: string, right = '<span style="width:50px"></span>') =>
-  `<div class="topbar">${backBtn(back)}<h2 style="margin:0">${title}</h2>${right}</div>`;
+  `<div class="topbar">${backBtn(back)}<div class="branded-heading">${v2Art('logo')}<h2>${title}</h2></div>${right}</div>`;
 
 /** "New award!" lines for result popups (each award pays its Coins at once). */
 export function awardsBanner(awards: AwardDef[] = []) {
@@ -74,19 +72,19 @@ export function homeView(save: SaveData, coins: number) {
   const allDone = save.cleared.length >= LEVEL_COUNT;
   return `<div class="screen start-screen">
   <main class="start-layout" aria-label="Spin Rally">
-    <div class="start-art">${img('ui/start-art.webp', '', 'Spin Rally · One-finger table tennis')}</div>
+    <div class="start-art">${img('ui/start-art.webp', 'start-court')}${v2Art('logo', 'start-logo', 'Spin Rally')}</div>
     <div class="start-controls">
-      <button class="coins coins-btn start-coins" data-a="coins-popup" aria-label="Coin shop · ${fmt(coins)} Coins">${img('icons/coin.png', 'coin-i')}${fmt(coins)}</button>
+      <button class="coins coins-btn start-coins" data-a="coins-popup" aria-label="Coin shop · ${fmt(coins)} Coins">${coinArt('coin-i')}${fmt(coins)}</button>
       <button class="start-button start-primary" data-a="arcade" data-v="${next}">
-        <span>${img('ui/start-play.png')} ${allDone ? 'Play again' : save.cleared.length ? 'Continue' : 'Play'}</span>
+        <span>${v2Icon('play')} ${allDone ? 'Play again' : save.cleared.length ? 'Continue' : 'Play'}</span>
         <small>Arcade · Level ${next}</small>
       </button>
-      <button class="start-button start-wide" data-a="levels">${img('ui/start-levels.png')} Levels</button>
-      <button class="start-button start-wide" data-a="modes">${img('ui/start-modes.png')} Game modes</button>
+      <button class="start-button start-wide" data-a="levels">${v2Icon('levels')} Levels</button>
+      <button class="start-button start-wide" data-a="modes">${v2Icon('modes')} Game modes</button>
       <div class="start-shortcuts">
-        <button class="start-button" data-a="bats">${img('ui/start-bats.png')} Bats</button>
-        <button class="start-button" data-a="awards">${img('ui/start-awards.png')} Awards</button>
-        <button class="start-button" data-a="settings">${img('ui/start-settings.png')} Settings</button>
+        <button class="start-button" data-a="bats">${v2Icon('profile')} Bats</button>
+        <button class="start-button" data-a="awards">${v2Icon('trophy')} Awards</button>
+        <button class="start-button" data-a="settings">${v2Icon('settings')} Settings</button>
       </div>
     </div>
   </main>
@@ -117,10 +115,10 @@ export function levelsView(save: SaveData, coins: number, unlockAll: boolean) {
       const open = unlockAll || lv <= save.unlocked;
       const done = save.cleared.includes(lv);
       const current = lv === save.unlocked && !done;
-      cells += `<button class="lv ${done ? 'done' : ''} ${open ? '' : 'locked'} ${current ? 'current' : ''}" ${current ? 'aria-current="step"' : ''} ${open ? `data-a="arcade" data-v="${lv}"` : 'disabled'}>${lv}${save.perfect.includes(lv) ? '<span class="badge">★</span>' : ''}</button>`;
+      cells += `<button class="lv ${done ? 'done' : ''} ${open ? '' : 'locked'} ${current ? 'current' : ''}" ${current ? 'aria-current="step"' : ''} ${open ? `data-a="arcade" data-v="${lv}"` : 'disabled'}>${lv}${!open ? v2Icon('lock', 'level-mark') : save.perfect.includes(lv) ? v2Art('star-on', 'level-mark') : ''}</button>`;
     }
     return `<section class="world world-${w.theme}">
-      <div class="world-banner">${worldBadge(w.theme)}<div><small>World ${w.id}</small><strong>${esc(w.name)}</strong></div></div>
+      <div class="world-banner">${worldPicture(w.theme)}<div><small>World ${w.id}</small><strong>${esc(w.name)}</strong></div></div>
       <div class="world-progress">
         <div class="world-name"><span>${w.stars} ★ to win</span>${reward ? `<span class="world-prize">${batSvg(reward)} ${esc(reward.name)}</span>` : ''}</div>
         <div class="levels">${cells}</div>
@@ -139,22 +137,23 @@ const seg = (name: string, opts: [string, string][], cur: string) =>
 
 export function classicView(save: SaveData) {
   const c = save.classic;
-  return `<div class="screen menu"><div class="panel wide">
-  ${topbar('modes', 'Quick match')}
-  <div class="match-layout">
-    <div class="match-art" aria-hidden="true">${img('bats/starter.png', 'match-red')}${img('bats/tide.png', 'match-blue')}<strong>VS</strong></div>
-    <div class="match-options">
-      <div class="label">Computer player</div>
-      ${seg('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], c.difficulty)}
-      <div class="label">Points per game</div>
-      ${seg('points', [['7', '7'], ['11', '11']], String(c.points))}
-      <div class="label">Games</div>
-      ${seg('bestof', [['1', 'One game'], ['3', 'Best of 3']], String(c.bestOf))}
-      <button class="btn" data-a="classic-start">Start match</button>
-      <p class="note">Win by 2. Serve changes every 2 points, every point from deuce. Record: ${c.wins} won · ${c.losses} lost</p>
+  const option = (label: string, controls: string) => `<fieldset class="quick-option"><legend>${label}</legend>${controls}</fieldset>`;
+  return `<div class="screen start-screen quick-screen"><section class="quick-layout">
+    ${topbar('modes', 'Quick Match')}
+    <div class="quick-grid">
+      <div class="quick-showcase">
+        ${v2Art('quick-versus', 'quick-versus')}
+        <p class="quick-record">${v2Art('trophy-gold')}<span>Record <strong>${fmt(c.wins)} won · ${fmt(c.losses)} lost</strong></span></p>
+      </div>
+      <div class="quick-controls">
+        ${option('Computer player', seg('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], c.difficulty))}
+        ${option('Points per game', seg('points', [['7', '7'], ['11', '11']], String(c.points)))}
+        ${option('Games', seg('bestof', [['1', 'One game'], ['3', 'Best of 3']], String(c.bestOf)))}
+        <p class="quick-rules">${v2Icon('info')}<span>Win by 2. Serve changes every 2 points, then every point from deuce.</span></p>
+        <button class="start-button start-primary" data-a="classic-start"><span>${v2Icon('play')} Start match</span></button>
+      </div>
     </div>
-  </div>
-</div></div>`;
+  </section></div>`;
 }
 
 const flag = (o: Opponent, cls = '') => `<span class="flag ${cls}" style="background:${o.color}">${esc(o.code)}</span>`;
@@ -246,7 +245,7 @@ export function awardsView(save: SaveData) {
   const cards = AWARDS.map((a) => {
     const done = save.awards.includes(a.id);
     const have = Math.min(a.goal, awardStat(save, a.stat));
-    return `<div class="award ${done ? 'done' : ''}">${done ? ICONS.medal : '<span class="ico locked"></span>'}<div><b>${esc(a.name)}</b><span>${esc(a.text)}</span>${done ? '<small>Done</small>' : `<i class="bar"><i style="width:${Math.round((100 * have) / a.goal)}%"></i></i><small>${fmt(have)} / ${fmt(a.goal)}</small>`}</div></div>`;
+    return `<div class="award ${done ? 'done' : ''}">${done ? ICONS.medal : v2Art('lock', 'ico')}<div><b>${esc(a.name)}</b><span>${esc(a.text)}</span>${done ? '<small>Done</small>' : `<i class="bar"><i style="width:${Math.round((100 * have) / a.goal)}%"></i></i><small>${fmt(have)} / ${fmt(a.goal)}</small>`}</div></div>`;
   }).join('');
   return `<div class="screen menu"><div class="panel wide">
   ${topbar('home', 'Awards', `<span class="rank-chip">${save.awards.length}/${AWARDS.length}</span>`)}
@@ -274,11 +273,11 @@ export function batsView(save: SaveData, coins: number, awards: AwardDef[] = [])
     let foot = '';
     if (owned) foot = save.bat === b.id ? '<span class="lock">In use</span>' : '<span class="lock">Owned</span>';
     else if (b.unlock.kind === 'world') foot = `<span class="lock">Clear world ${b.unlock.world}</span>`;
-    else if (b.unlock.kind === 'coins') foot = `<span class="price">${img('icons/coin.png', 'coin-s')}${fmt(b.unlock.price)}</span>`;
+    else if (b.unlock.kind === 'coins') foot = `<span class="price">${coinArt('coin-s')}${fmt(b.unlock.price)}</span>`;
     return `<button class="bat-card ${save.bat === b.id ? 'on' : ''}" data-a="bat" data-v="${b.id}" aria-pressed="${save.bat === b.id}">${batSvg(b)}<span>${esc(b.name)}</span>${foot}</button>`;
   }).join('');
   return `<div class="screen menu"><div class="panel wide">
-  ${topbar('home', `Bats <span class="tag">${save.bats.length}/${BATS.length}</span>`, `<button class="coins coins-btn" data-a="coins-popup">${img('icons/coin.png', 'coin-i')}${fmt(coins)}<b class="plus">+</b></button>`)}
+  ${topbar('home', `Bats <span class="tag">${save.bats.length}/${BATS.length}</span>`, `<button class="coins coins-btn" data-a="coins-popup">${coinArt('coin-i')}${fmt(coins)}<b class="plus">+</b></button>`)}
   ${awardsBanner(awards)}
   <div class="collection">
     <div class="equipped">${batSvg(BATS.find((bat) => bat.id === save.bat) ?? BATS[0])}<span>In use</span></div>
@@ -306,7 +305,7 @@ export function helpView(first: boolean) {
     </ol>
     <footer>
       <p>In Quick Match and Career, serve changes every two points until deuce. Win by two.</p>
-      <button class="start-button start-primary" data-a="${first ? 'help-ok' : 'settings'}"><span>${img('ui/start-play.png')} Got it</span></button>
+      <button class="start-button start-primary" data-a="${first ? 'help-ok' : 'settings'}"><span>${v2Icon('play')} Got it</span></button>
     </footer>
   </section>
 </div>`;
@@ -333,7 +332,7 @@ export function pauseView(muted: boolean, mode: PlayKind) {
   const [a, label] = PAUSE_BACK[mode];
   return `<div class="screen dim"><div class="panel">
   <div class="pause-layout">
-    <div class="pause-art" aria-hidden="true">${img('bats/starter.png', 'pause-bat')}</div>
+    <div class="pause-art" aria-hidden="true">${v2Art('bat-starter', 'pause-bat')}</div>
     <div>
       <h1>Paused</h1>
       <button class="btn" data-a="resume">Resume</button>
@@ -345,10 +344,10 @@ export function pauseView(muted: boolean, mode: PlayKind) {
 }
 
 function arcadeResultScreen(title: string, body: string, cls = '') {
-  return `<div class="screen start-screen result-screen" style="--result-laurel: url(./art/ui/result-laurel.webp)">
+  return `<div class="screen start-screen result-screen">
     <section class="arcade-result ${cls}" aria-labelledby="arcade-result-title">
       <header>
-        ${img('ui/match-logo.webp', 'result-logo')}
+        ${v2Art('logo', 'result-logo')}
         <h1 id="arcade-result-title" tabindex="-1"><span>${title}</span></h1>
       </header>
       ${body}
@@ -358,10 +357,10 @@ function arcadeResultScreen(title: string, body: string, cls = '') {
 
 export function levelDoneView(o: { level: number; stars: number; coins: number; baseCoins: number; perfect: boolean; firstClear: boolean; next: number | null; awards: AwardDef[] }) {
   const world = worldOf(o.level);
-  const stars = Array.from({ length: Math.max(3, o.stars) }, (_, i) => img(`ui/result-star-${i < o.stars ? 'on' : 'off'}.webp`)).join('');
+  const stars = Array.from({ length: Math.max(3, o.stars) }, (_, i) => v2Art(i < o.stars ? 'star-on' : 'star-off')).join('');
   const bonus = o.coins - o.baseCoins;
   const row = (label: string, coins: number, cls = '') =>
-    `<div class="result-coins ${cls}">${img('icons/coin.png')}<dt>${label}</dt><dd>+${fmt(coins)}</dd></div>`;
+    `<div class="result-coins ${cls}">${coinArt()}<dt>${label}</dt><dd>+${fmt(coins)}</dd></div>`;
   return arcadeResultScreen('Level complete!', `
     <p class="result-subtitle">World ${world.id} · Level ${o.level}</p>
     <div class="result-center">
@@ -376,14 +375,14 @@ export function levelDoneView(o: { level: number; stars: number; coins: number; 
     ${awardsBanner(o.awards)}
     ${o.next === null ? '<p class="result-note">All Arcade levels cleared!</p>' : ''}
     <footer class="result-actions">
-      <button class="start-button" data-a="home"><span>${img('ui/result-home.png')} Home</span></button>
-      <button class="start-button" data-a="arcade" data-v="${o.level}"><span>${img('ui/result-replay.png')} Replay</span></button>
-      ${o.next === null ? '' : `<button class="start-button start-primary" data-a="arcade" data-v="${o.next}"><span>${img('ui/start-play.png')} Next level</span></button>`}
+      <button class="start-button" data-a="home"><span>${v2Icon('home')} Home</span></button>
+      <button class="start-button" data-a="arcade" data-v="${o.level}"><span>${v2Icon('replay')} Replay</span></button>
+      ${o.next === null ? '' : `<button class="start-button start-primary" data-a="arcade" data-v="${o.next}"><span>${v2Icon('play')} Next level</span></button>`}
     </footer>`);
 }
 
 export function worldRewardView(level: number, bat: BatDef) {
-  const art = bat.id === 'clover' ? img('ui/reward-clover.webp', 'reward-bat') : img(`bats/${bat.id}.png`, 'reward-bat');
+  const art = V2_BATS.has(bat.id) ? v2Art(`bat-${bat.id}`, 'reward-bat') : img(`bats/${bat.id}.png`, 'reward-bat');
   return arcadeResultScreen('World reward<br>unlocked!', `
     <p class="result-subtitle">You cleared ${esc(worldOf(level).name)}</p>
     <div class="result-center">
@@ -403,17 +402,28 @@ function chanceBtn(price: number, canAfford: boolean) {
   return `<button class="btn green" data-a="second-chance" ${canAfford || price === 0 ? '' : 'data-need="1"'}>Second chance<small>${price === 0 ? 'Free this match — take back the last point' : `${fmt(price)} Coins — take back the last point`}</small></button>`;
 }
 
-export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; chancePrice: number | null; canAfford: boolean; diff: Difficulty }) {
-  const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu} in games` : `${o.you} – ${o.cpu}`;
-  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford);
-  return `<div class="screen dim"><div class="panel">
-  ${o.won ? ICONS.trophy.replace('class="ico"', 'class="ico big"') : ''}
-  <h1>${o.won ? 'Victory!' : 'CPU wins'}</h1>
-  <p class="result-score">${score}</p>
-  ${o.won ? `<div class="reward">${coinChip(o.coins, '+')}</div>` : ''}
-  ${chance}
-  <div class="row"><button class="btn${o.won ? '' : ' blue'}" data-a="classic-start">Rematch</button><button class="btn plain" data-a="modes">Game modes</button></div>
-</div></div>`;
+export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; stats: MatchStats }) {
+  const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu}` : `${o.you} – ${o.cpu}`;
+  const stat = (label: string, count: number) => `<div><dt>${label}</dt><dd>${fmt(count)}</dd></div>`;
+  return `<div class="screen start-screen quick-screen"><section class="quick-layout">
+    <header class="topbar quick-header"><div class="branded-heading">${v2Art('logo')}<h2>Quick Match</h2></div>${coinChip(o.balance)}</header>
+    <div class="quick-grid quick-result">
+      <div class="quick-showcase quick-trophy">
+        ${v2Art(o.won ? 'trophy-gold' : 'trophy-silver')}
+      </div>
+      <div class="quick-summary">
+        <h1>${o.won ? 'Victory!' : 'CPU wins'}</h1>
+        <div class="quick-score"><span>You</span><strong>${score}<small>${o.bestOf > 1 ? 'Games' : 'Points'}</small></strong><span>CPU</span></div>
+        <dl class="quick-stats">${stat('Longest rally', o.stats.longestRally)}${stat('Aces', o.stats.aces)}${stat('Mistakes', o.stats.mistakes)}</dl>
+        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford)}
+      </div>
+    </div>
+    <footer class="result-actions">
+      <button class="start-button start-primary" data-a="classic-start"><span>${v2Icon('play')} Play again</span></button>
+      <button class="start-button" data-a="classic-setup"><span>${v2Icon('settings')} Change settings</span></button>
+      <button class="start-button" data-a="home"><span>${v2Icon('home')} Home</span></button>
+    </footer>
+  </section></div>`;
 }
 
 export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean) {
@@ -421,7 +431,7 @@ export function coinsView(coins: number, packs: { id: string; title: string; cre
   if (!canBuy) body = `<p>Coin packs are sold through your DareHop account. Sign in on DareHop to buy them.</p><p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
   else if (!packs) body = '<p>Loading…</p>';
   else if (!packs.length) body = '<p>No Coin packs are on sale right now.</p>';
-  else body = `<div class="packs">${packs.map((p) => `<button class="btn blue" data-a="buy" data-v="${esc(p.id)}">${img('icons/coin.png', 'pack-coin')}${esc(p.title)}<small>${fmt(p.coins)} Coins · ${fmt(p.credits)} Credits</small></button>`).join('')}</div>`;
+  else body = `<div class="packs">${packs.map((p, i) => `<button class="btn blue" data-a="buy" data-v="${esc(p.id)}">${v2Art(['coins-small', 'coins-stack', 'coins-bag', 'coins-chest'][Math.min(i, 3)], 'pack-coin')}${esc(p.title)}<small>${fmt(p.coins)} Coins · ${fmt(p.credits)} Credits</small></button>`).join('')}</div>`;
   return `<div class="screen dim"><div class="panel">
   ${topbar('coins-close', 'Coin shop', coinChip(coins))}
   ${body}

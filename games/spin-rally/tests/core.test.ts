@@ -149,6 +149,24 @@ describe('progress, bats and coins (test case 8)', () => {
   it('second chance: free once, then 30, 60, 120', () => {
     expect([0, 1, 2, 3].map(secondChancePrice)).toEqual([0, 30, 60, 120]);
   });
+  it('tracks actual Quick Match stats and rolls back the final point with second chance', () => {
+    const m = new Match({ kind: 'classic', points: 7, bestOf: 1 }, easyCpu, 1);
+    m.server = 'you';
+    m.hits = 1;
+    m.point('you', 'missed');
+    settle(m);
+    for (let i = 0; i < 6; i++) {
+      m.hits = 2;
+      m.point('cpu', 'out');
+      settle(m);
+    }
+    m.hits = 8;
+    m.point('cpu', 'out');
+    expect(m.stats).toEqual({ longestRally: 8, aces: 1, mistakes: 7 });
+    expect(m.secondChance()).toBe(true);
+    expect(m.stats).toEqual({ longestRally: 2, aces: 1, mistakes: 6 });
+  });
+
   it('second chance takes back the match-losing point and you serve', () => {
     const m = new Match({ kind: 'classic', points: 11, bestOf: 1 }, easyCpu, 8);
     for (let i = 0; i < 11; i++) { m.point('cpu', 'missed'); if (m.phase !== 'over') settle(m); }
