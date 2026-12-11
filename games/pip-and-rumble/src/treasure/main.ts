@@ -1,7 +1,7 @@
 import "./game.css";
 import { platform } from "../shell/platform";
 import { DT, type Key, type Who } from "../sim/types";
-import { inputs, TreasureRoom } from "./room";
+import { inputs, parseRoom, TreasureRoom, type RoomId } from "./room";
 import { View, type Scene } from "./view";
 import { sceneSeconds } from "./choreography";
 
@@ -9,12 +9,14 @@ const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T
 const view=new View(get<HTMLCanvasElement>("stage"));
 const play=get<HTMLButtonElement>("play"), coop=get<HTMLButtonElement>("coop");
 const pause=get<HTMLButtonElement>("pause"), swap=get<HTMLButtonElement>("swap");
-const overlay=get("overlay");
+const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
+const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
+const cleared=new Set<RoomId>();
 const touchOnly=matchMedia("(pointer: coarse) and (hover: none)").matches;
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const held=new Set<string>();
 const fingers=new Map<number,Key>();
-let room=new TreasureRoom(), active:Who=1, dual=false;
+let selected:RoomId=1, room=new TreasureRoom(), active:Who=1, dual=false;
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"="loading";
 let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
 let previousHint="";
@@ -28,13 +30,34 @@ function buttonState(){
   get("controls").classList.toggle("dual",dual);
   get("keys").textContent=dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.";
 }
+const roomNumber=(id:RoomId)=>"0"+id;
+const nextRoom=():RoomId|null=>selected===1?2:selected===2?3:null;
+function selectRoom(id:RoomId,updateLink:boolean){
+  selected=id;room=new TreasureRoom(id);active=room.puzzle.first;
+  view.reset();beat=0;stepBudget=0;drawTime=0;previousHint="";
+  get("chapter").textContent=roomNumber(id)+" · "+room.lv.name;
+  get("room-frame").setAttribute("aria-label",room.lv.name);
+  get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
+  for(const b of roomButtons){
+    b.toggleAttribute("data-cleared",cleared.has(Number(b.dataset.room) as RoomId));
+    if(Number(b.dataset.room)===id)b.setAttribute("aria-current","step");
+    else b.removeAttribute("aria-current");
+  }
+  if(updateLink&&!platform.isPortal){
+    const url=new URL(location.href);url.searchParams.set("level",String(id));
+    try{history.replaceState(history.state,"",url);}catch{/* The local file picker still works. */}
+  }
+  note();buttonState();
+}
 function note(){
-  const goals=[["stone",room.seated],["switch",room.switched],["gate",room.s.status==="won"]] as const;
-  for(const [id,done] of goals){const elm=get(id);elm.dataset.done=String(done);}
-  const hint=room.switched?"The gate is open. Bring Milo and Toto left, into the same exit."
-    :room.seated?"Use Toto: jump onto the stone, then into the low passage to the switch."
-    :"Use Milo: walk right into the heavy stone and shove it to the marked socket.";
-  if(hint!==previousHint){get("hint").textContent=hint;previousHint=hint;}
+  const goals=room.goals;
+  const current=goals.indexOf(false);
+  for(const [i,id] of ["stone","switch","gate"].entries()){
+    const elm=get(id),label=(i+1)+" · "+room.puzzle.goals[i];
+    if(elm.textContent!==label)elm.textContent=label;
+    elm.dataset.done=String(goals[i]);elm.dataset.current=String(i===current);
+  }
+  if(room.hint!==previousHint){get("hint").textContent=room.hint;previousHint=room.hint;}
 }
 function clearInput(){
   held.clear();fingers.clear();
@@ -47,18 +70,20 @@ function showScreen(which:typeof state){
   story.hidden=!cinematic;pause.disabled=which!=="playing";
   if(cinematic){
     beat=0;
-    get("story-kicker").textContent=which==="intro"?"CHAPTER 01":"TEMPLE GATE";
-    get("story-title").textContent=which==="intro"?"The trail ends here.":"Out together!";
+    get("story-kicker").textContent=which==="intro"?"CHAPTER "+roomNumber(selected):room.lv.name.toUpperCase();
+    get("story-title").textContent=which==="intro"?room.puzzle.intro:"Out together!";
   }
   get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
   get("controls").style.visibility=which==="playing"?"visible":"hidden";
   play.disabled=which==="loading";
   coop.disabled=which==="loading";
+  for(const b of roomButtons)b.disabled=which==="loading";
+  next.hidden=which!=="won"||nextRoom()===null;
   coop.hidden=touchOnly||which==="paused"||which==="won";
   if(which==="menu"){
-    get("kicker").textContent="ONE ROOM · TWO HEROES";
+    get("kicker").textContent="THREE ROOMS · TWO HEROES";
     get("popup-title").textContent="Milo & Toto: Lost Treasure";
-    get("popup-text").textContent="Milo moves the stone. Toto reaches the switch. Escape together.";
+    get("popup-text").textContent=roomNumber(selected)+" · "+room.lv.name+" — "+room.lv.hint;
     play.textContent="Play solo";
   }else if(which==="paused"){
     get("kicker").textContent="LOST TREASURE";
@@ -68,7 +93,8 @@ function showScreen(which:typeof state){
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="You escaped together!";
-    get("popup-text").textContent=room.starCount()?"Both explorers made it out with the golden relic.":"Both explorers made it out. There’s a golden relic past the switch if you want another run.";
+    get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
+      (nextRoom()?"Next up: "+(selected===1?"Canopy Passage.":"Sunstone Relay."):"That’s the end of the three-room demo.");
     play.textContent="Play again";
   }
 }
@@ -81,11 +107,10 @@ function skipScene(){
   else if(state==="outro")showScreen("won");
   skip.blur();
 }
-function start(coopMode:boolean){
+function start(coopMode:boolean,id:RoomId=selected){
   const newOpening=state==="menu"||state==="won";
   const restarting=state==="playing"||state==="paused"||state==="intro";
-  clearInput();dual=coopMode;active=1;room=new TreasureRoom();view.reset();stepBudget=0;drawTime=0;
-  note();buttonState();
+  clearInput();dual=coopMode;selectRoom(id,id!==selected);
   if(newOpening&&!reduced&&!byHost)showScreen("intro");else enterPlay();
   flow=flow.then(async()=>{if(restarting)await platform.roundEnd(null);await platform.roundStart();});
 }
@@ -119,7 +144,7 @@ function tick(now:number){
     while(stepBudget>=DT && state==="playing"){
       stepBudget-=DT;room.step(scan());view.tick(room);note();
       if(room.s.status==="won"){
-        clearInput();platform.gameplayStop();showScreen(reduced?"won":"outro");
+        clearInput();cleared.add(selected);roomButtons[selected-1].setAttribute("data-cleared","");platform.gameplayStop();showScreen(reduced?"won":"outro");
         const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
       }
     }
@@ -162,6 +187,15 @@ document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
 });
 play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start(state==="won"&&dual);play.blur();});
 coop.addEventListener("click",()=>{start(true);coop.blur();});
+next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==null)start(dual,id);next.blur();});
+for(const button of roomButtons)button.addEventListener("click",()=>{
+  const id=parseRoom(button.dataset.room??null);
+  if(state==="loading"||id===selected)return;
+  const abandon=state==="playing"||state==="paused"||state==="intro";
+  clearInput();platform.gameplayStop();
+  if(abandon)flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
+  selectRoom(id,true);showScreen("menu");
+});
 skip.addEventListener("click",skipScene);
 pause.addEventListener("click",()=>setPause(true));
 swap.addEventListener("click",()=>{switchHero();swap.blur();});
@@ -171,6 +205,8 @@ async function boot(){
   await Promise.all([platform.init(),view.load()]);
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
-  platform.loading(1);showScreen("menu");buttonState();requestAnimationFrame(tick);
+  const query=new URLSearchParams(location.search);
+  selectRoom(platform.isPortal?1:parseRoom(query.get("level")),false);
+  platform.loading(1);showScreen("menu");requestAnimationFrame(tick);
 }
 void boot().catch(()=>{get("popup-text").textContent="The art didn’t load. Reload this page to try again.";});

@@ -1,7 +1,7 @@
 :root{font-family:system-ui,sans-serif;color:#fbefcf;background:#101d17;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 0,#365443,#142920 58%,#101b15)}
-main{width:min(calc(100% - 24px),1050px,calc((100dvh - 188px) * 2.1));min-width:min(330px,calc(100% - 18px));margin:auto;padding:8px 0 10px}
+main{width:min(calc(100% - 24px),1050px,calc((100dvh - 222px) * 2.1));min-width:min(330px,calc(100% - 18px));margin:auto;padding:8px 0 10px}
 header{display:flex;align-items:end;justify-content:space-between;gap:8px;padding:0 2px 6px}
 h1{font-size:clamp(1.5rem,4.3vw,2.55rem);margin:0;line-height:1;letter-spacing:-.058em;color:#ffdc81}
 h1 em{font-style:normal;color:#d3e7a6}.eyebrow{font-size:.61rem;letter-spacing:.21em;font-weight:850;color:#c4e0a5}
@@ -23,7 +23,7 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 .controls{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:8px 0 5px;touch-action:none}.controls div{display:flex;gap:4px}.controls button{min-height:43px;min-width:45px;user-select:none;touch-action:none}
 .notes{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:.84rem;color:#e4edc9}.notes p{margin:0}#reset{min-height:29px;font-size:.72rem}.keys{margin:3px 0 0;color:#b4c6a7;font-size:.68rem}
 @media(orientation:portrait){main{width:min(100% - 14px,720px);padding-top:16px}.controls button{min-height:52px}.notes{margin-top:8px}}
-@media(max-height:470px) and (orientation:landscape){main{width:min(calc(100% - 16px),calc((100dvh - 135px)*2.1));padding-top:3px}h1{font-size:1.35rem}.eyebrow{font-size:.51rem}.controls{margin:4px 0}.controls button{min-height:34px}.keys{display:none}.notes{font-size:.73rem}}
+@media(max-height:470px) and (orientation:landscape){main{width:min(calc(100% - 16px),calc((100dvh - 164px)*2.1));padding-top:3px}h1{font-size:1.35rem}.eyebrow{font-size:.51rem}.controls{margin:4px 0}.controls button{min-height:34px}.keys{display:none}.notes{font-size:.73rem}}
 @media(max-width:400px){.chapter{display:none}.card{padding:4px}.card button{min-height:32px}.controls button{padding:3px 8px}.notes{font-size:.75rem}}
 
 .controls.dual{display:none}
@@ -45,3 +45,14 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 .overlay[data-screen="menu"]::after{left:20%;width:18%;height:43%;background-image:url("./art/toto-cheer.webp")}
 .overlay[data-screen="menu"] .card{z-index:1}
 @media(max-width:650px){.overlay[data-screen="menu"]::before{left:-4%;width:32%;height:59%}.overlay[data-screen="menu"]::after{left:auto;right:-2%;width:26%;height:45%}}
+
+.objectives [data-current="true"]{border-color:#d6bb69;color:#ffdf87}
+.room-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0 5px}
+.room-pick button{min-height:36px;background:#254034;color:#eaf2dc;font-size:clamp(.64rem,1.5vw,.79rem);padding:4px;border-color:#526c55;line-height:1.18}
+.room-pick button b{display:inline-block;color:#cbd4a1;margin-right:.22em;font-size:.92em}
+.room-pick button[aria-current="step"]{background:#4a482d;border-color:#d7b966;color:#ffedab}
+.room-pick button[data-cleared] b{color:#adf2ac}
+.room-pick button[data-cleared] b::after{content:" ✓"}
+#next{background:linear-gradient(#22aacd,#11698e);border-color:#71dce5;color:#fbfeff}
+@media(orientation:portrait){.room-pick button{min-height:44px}}
+@media(max-height:470px) and (orientation:landscape){.room-pick{margin:4px 0 0}.room-pick button{min-height:26px}}
