@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { T } from "../sim/world";
 import type { CharState } from "../sim/types";
-import { Choreography, type MotionContext } from "./choreography";
+import { Choreography, kickElapsed, kickKeyframe, type MotionContext } from "./choreography";
 
 const assets = import.meta.glob<string>(["./art/milo-*.webp","./art/toto-*.webp"],{eager:true,query:"?url",import:"default"});
 const TAU=Math.PI*2;
@@ -88,8 +88,8 @@ export class Actors {
     const face=p.facing??c.face;
     const cx=c.x+c.w/2+face*p.x,cy=c.y+c.h;
     const rig=big&&context.boost&&context.boost.tick>=7&&context.boost.tick<=69;
-    const kickFrame=big&&context.kick&&c.kickT?T.kickFrames-c.kickT:0;
-    const kick=kickFrame>=T.kickHitFrame-2&&kickFrame<=T.kickHitFrame+5;
+    const kickFrame=big&&context.kick&&c.kickT?kickElapsed(c.kickT):-1;
+    const kick=kickFrame>0&&kickFrame<T.kickFrames-2;
     const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
     const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
@@ -103,22 +103,18 @@ export class Actors {
     const scale=baseline/img.height, width=img.width*scale, edge=img.stroke*scale;
     g.save();g.globalAlpha=visibility;g.translate(cx,cy+p.y);g.scale(face*p.sx,p.sy);g.rotate(p.lean);
     g.drawImage(img.art,-width/2-edge,-baseline-edge,width+2*edge,baseline+2*edge);
-    g.restore();
     if(kick){
-      // Same fixed-step contact as kickHit; a real raised leg, not a shove pose with hit effects.
-      const arc=kickFrame<=T.kickHitFrame+1
-        ?(kickFrame-T.kickHitFrame+3)/4:1-(kickFrame-T.kickHitFrame-1)/5;
-      const reach=Math.max(0,Math.min(1,arc));
-      const footX=13+reach*26,footY=-9-reach*16,kneeX=12+reach*11;
-      g.save();g.translate(c.x+c.w/2,cy);g.scale(face,1);g.lineCap="round";
-      const leg=()=>{g.beginPath();g.moveTo(5,-15);g.quadraticCurveTo(kneeX,-26,kneeX+2,-19-reach*3);g.lineTo(footX-3,footY);};
+      // Limb and body share one transform, so the thigh stays attached as Milo leans back.
+      const {footX,footY,kneeX,kneeY}=kickKeyframe(kickFrame);
+      g.lineCap="round";
+      const leg=()=>{g.beginPath();g.moveTo(5,-15);g.lineTo(kneeX,kneeY);g.lineTo(footX-3,footY);};
       leg();g.lineWidth=10;g.strokeStyle="#3b251d";g.stroke();
       leg();g.lineWidth=7.6;g.strokeStyle="#865641";g.stroke();
       g.beginPath();g.ellipse(footX,footY,6,4,-.16,0,TAU);
       g.fillStyle="#da9360";g.fill();g.lineWidth=1.2;g.strokeStyle="#553021";g.stroke();
       g.strokeStyle="#a76a49";g.beginPath();g.moveTo(footX+2,footY-2);g.lineTo(footX+3,footY+1);g.stroke();
-      g.restore();
     }
+    g.restore();
     return p;
   }
 }

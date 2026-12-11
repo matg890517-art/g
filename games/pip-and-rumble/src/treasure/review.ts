@@ -1,3 +1,5 @@
+import { T } from "../sim/world";
+import { kickElapsed } from "./choreography";
 import { Actors, drawBoostHands } from "./actor";
 import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
@@ -256,7 +258,12 @@ export async function mountReview(){
       ctx.restore();
       ctx.fillStyle="#f0dfb0";ctx.fillText(CLIPS[clip].label,W/2,270);
       const events=sample.state.events.filter(e=>/kick|break|button|box/.test(e));
-      scrub.value=String(f);status.value=(shown.clip??shown.pose)+" · "+f+"/"+frames(clip)+(events.length?" · "+events.join(", "):"");
+      let beat=shown.clip??shown.pose as string;
+      if((clip==="milo_kick_door"||clip==="milo_kick_box")&&sample.char.kickT){
+        const kickFrame=kickElapsed(sample.char.kickT);
+        beat=kickFrame<T.kickHitFrame?"Plant and chamber the knee":kickFrame===T.kickHitFrame?"Foot contact":kickFrame===T.kickHitFrame+1?"Follow-through":"Retract and plant";
+      }
+      scrub.value=String(f);status.value=beat+" · "+f+"/"+frames(clip)+(events.length?" · "+events.join(", "):"");
       stage.dataset.clip=clip;
       return;
     }

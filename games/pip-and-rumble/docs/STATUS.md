@@ -5,8 +5,10 @@
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
 ## 2.9.2 — 11 Dec 2026
+- Play and Level Select always start local two-player keyboard play. Milo uses A/D/W, Toto uses the arrows. No solo toggle, character switching, or touch movement.
 - Milo can balance on a still Toto. Milo catches his balance with his arms out, settles, wobbles if Toto moves underneath him, then drops without being carried along. Toto uses his regular steps, with no exaggerated squat or lift. The independent Toto-on-Milo stack and explicit hand boost are unchanged.
 - Animation Review → Milo balances on Toto plays the actual landing, hold, support loss, and recovery.
+- Milo plants, chambers his knee, extends exactly on the existing kick event, then resets. Door, stone and guardian hit rules are unchanged.
 
 ## 2.9.1 — 11 Dec 2026
 - Toto can balance on Milo and Milo can balance on Toto. Both directions have distinct original support art. Milo raises his hands and doesn’t automatically carry Toto sideways; Toto drops if Milo walks out from under him. The reverse stack and hand boost are unchanged. No third-party sprites or asset packs were added.

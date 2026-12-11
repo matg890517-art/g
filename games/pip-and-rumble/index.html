@@ -25,10 +25,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>
             <span>Levels</span>
           </button>
-          <button id="title-coop" type="button" disabled>
-            <svg viewBox="0 0 30 24" aria-hidden="true" fill="currentColor"><circle cx="8" cy="6" r="5"/><circle cx="22" cy="6" r="5"/><path d="M1 22v-4a7 7 0 1 1 14 0v4zm14 0v-4a7 7 0 1 1 14 0v4z"/></svg>
-            <span>2 Players</span>
-          </button>
         </div>
         <p id="title-note" class="title-note" aria-live="polite">Loading the jungle…</p>
       </nav>
@@ -58,14 +54,9 @@
         </div>
       </div>
     </section>
-    <div class="controls" id="controls" aria-label="Touch controls">
-      <div><button type="button" data-hold="L" aria-label="Move left">←</button><button type="button" data-hold="R" aria-label="Move right">→</button></div>
-      <button class="swap" type="button" id="swap">Milo ⇄ Toto</button>
-      <div><button type="button" id="boost" data-hold="K" hidden>Boost</button><button type="button" data-hold="J" aria-label="Jump">Jump ↑</button></div>
-    </div>
     <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
     <button id="game-levels" class="game-map" type="button" aria-haspopup="dialog">Level select</button>
-    <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
+    <p class="keys"><span id="keys">Milo: A / D + W. Toto: ← / → + ↑. Esc pauses.</span> <output id="action-status" hidden></output></p>
   </main>
   <dialog id="campaign" class="level-select" aria-labelledby="map-title">
     <div class="level-layout">
@@ -100,13 +91,7 @@
   <dialog id="settings-dialog" class="launch-dialog options-dialog" aria-labelledby="settings-title">
     <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus>×</button></form></div>
     <label><input id="reduce-motion" type="checkbox"> Reduce intro and victory animation</label>
-    <p>Play solo: arrow keys or touch controls. Press Q to switch heroes.</p>
-    <p>2 Players: Milo uses A, D and W. Toto uses ←, → and ↑.</p>
-  </dialog>
-  <dialog id="keyboard-dialog" class="launch-dialog options-dialog" aria-labelledby="keyboard-title">
-    <div class="dialog-title"><h2 id="keyboard-title">2 Players</h2><form method="dialog"><button aria-label="Close 2 Players" autofocus>×</button></form></div>
-    <p>2 Players uses a shared keyboard. Milo: A, D, W. Toto: ←, →, ↑.</p>
-    <button id="keyboard-start" type="button">Start with keyboard</button>
+    <p>Two players can play on a shared keyboard. Milo uses A, D and W. Toto uses ←, → and ↑.</p>
   </dialog>
   <section id="motion-review" class="motion-review" aria-labelledby="review-title" hidden>
     <header><div><span class="eyebrow">MILO &amp; TOTO · STUDIO</span><h1 id="review-title">Animation review</h1></div><a href="?level=1">Back to game</a></header>

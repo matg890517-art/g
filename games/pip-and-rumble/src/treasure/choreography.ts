@@ -12,6 +12,23 @@ export const poses: readonly Pose[]=["idle","contact","passing","reverse","recov
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
 export const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export const smooth=(x:number)=>{const a=clamp(x);return a*a*(3-2*a);};
+// Indexed by the same tick as the door, stone and guardian contact event.
+const kickKeys=[
+  {at:0, x:0, lean:0, sy:1, kneeX:11,kneeY:-11,footX:11,footY:-4},
+  {at:3, x:-1,lean:-.19,sy:.95,kneeX:16,kneeY:-24,footX:10,footY:-13},
+  {at:T.kickHitFrame,x:0,lean:-.13,sy:1,kneeX:23,kneeY:-19,footX:39,footY:-19},
+  {at:T.kickHitFrame+1,x:0,lean:-.11,sy:1,kneeX:23,kneeY:-18,footX:39,footY:-17},
+  {at:10,x:0,lean:-.08,sy:.98,kneeX:18,kneeY:-20,footX:18,footY:-12},
+  {at:T.kickFrames-2,x:0,lean:0,sy:1,kneeX:12,kneeY:-12,footX:12,footY:-4},
+] as const;
+export const kickElapsed=(remaining:number)=>T.kickFrames-remaining-1;
+export function kickKeyframe(tick:number){
+  const i=kickKeys.findIndex(k=>k.at>=tick);
+  if(i<=0)return i===0?kickKeys[0]:kickKeys[kickKeys.length-1];
+  const a=kickKeys[i-1],b=kickKeys[i],q=smooth((tick-a.at)/(b.at-a.at));
+  const blend=(key:Exclude<keyof typeof a,"at">)=>a[key]+(b[key]-a[key])*q;
+  return {x:blend("x"),lean:blend("lean"),sy:blend("sy"),kneeX:blend("kneeX"),kneeY:blend("kneeY"),footX:blend("footX"),footY:blend("footY")};
+}
 const state=():Motion=>({x:0,distance:0,grounded:true,land:0,brace:0,pace:0,ready:false,
   vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false,heavyRider:false,heavySlip:0});
 type Motion={x:number;distance:number;grounded:boolean;land:number;brace:number;pace:number;ready:boolean;
@@ -79,11 +96,10 @@ export class Choreography {
         lean:reduced?0:n>=BOOST.reach&&n<BOOST.land?.14:0,facing:b.face};
     }
     if(big&&c.kickT&&context.kick){
-      const f=T.kickFrames-c.kickT;
+      const f=kickElapsed(c.kickT),shape=kickKeyframe(f);
       const clip=context.kick==="guardian"?"milo_knockout":context.kick==="door"?"milo_kick_door":"milo_kick_box";
-      if(f<=T.kickHitFrame)return {...neutral,clip,pose:"land",sx:.98,sy:.94,lean:-.10};
-      if(f<=T.kickHitFrame+4)return {...neutral,clip,pose:"action",sy:1.01,lean:-.105,x:2};
-      return {...neutral,clip,pose:"land",sy:.98,lean:.035};
+      const pose=f>=T.kickHitFrame&&f<=T.kickHitFrame+1?"action":f>0&&f<T.kickFrames-2?"land":"idle";
+      return {...neutral,clip,pose,sx:1,sy:shape.sy,lean:reduced?0:shape.lean,x:shape.x};
     }
     if(c.grounded&&c.pushing&&context.pushSmall){
       const plant=m.brace<3;

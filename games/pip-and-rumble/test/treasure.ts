@@ -1,3 +1,4 @@
+import { kickElapsed, kickKeyframe } from "../src/treasure/choreography";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { TreasureRoom, inputs } from "../src/treasure/room";
@@ -320,7 +321,13 @@ for(let f=0;f<=T.kickFrames;f++){
   if(f<T.kickFrames)assert.equal(crackMilo.face,1,"kick locks facing until recovery");
   kicks.push([...cracked.s.events]);
   if(f<T.kickHitFrame)assert.equal(cracked.switched,false);
-  if(f===T.kickHitFrame)assert.equal(cracked.switched,true);
+  if(f===T.kickHitFrame){
+    assert.equal(cracked.switched,true);
+    assert.equal(kickElapsed(crackMilo.kickT),T.kickHitFrame,"full extension meets the real contact tick");
+    assert.equal(chop.sample(crackMilo,0,"play",false,false,cracked.motionContext(crackMilo)).pose,"action");
+    assert.ok(kickKeyframe(f).footX>kickKeyframe(f-1).footX&&kickKeyframe(f).footX>=kickKeyframe(f+1).footX);
+    assert.ok(kickKeyframe(f-2).kneeY<kickKeyframe(f).kneeY,"the knee chambers before extension");
+  }
 }
 assert.deepEqual(kicks[T.kickHitFrame],["kick_contact","break"]);
 assert.equal(kicks.flat().filter(e=>e==="break").length,1);
