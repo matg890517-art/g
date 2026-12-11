@@ -12,7 +12,7 @@ export function grip(site:BoostSite,state:BoostState):Point{
   const rise=curve((n-BOOST.rise)/(BOOST.hold-BOOST.rise));
   const recover=curve((n-BOOST.release)/(BOOST.ticks-BOOST.release));
   return {x:handX-state.face*4*rise+state.face*3*recover,
-    y:blend(state.floor-24,site.top+17,rise)+recover*(state.floor-30-(site.top+17))};
+    y:blend(state.floor-24,site.top+26,rise)+recover*(state.floor-30-(site.top+26))};
 }
 
 export function totoTrack(site:BoostSite,state:BoostState):Point{
@@ -24,7 +24,7 @@ export function totoTrack(site:BoostSite,state:BoostState):Point{
   if(n<=BOOST.release)return hand;
   // Toto's hands have reached the lip. Climb above it before moving the feet over the tile.
   const pull=curve((n-BOOST.release)/5),cross=curve((n-(BOOST.release+5))/(BOOST.land-BOOST.release-5));
-  const target=site.edge+site.face*16, lift=site.top+17;
+  const target=site.edge+site.face*16, lift=site.top+26;
   return {x:blend(state.miloX+state.face*32,target,cross),y:blend(lift,site.top,pull)};
 }
 

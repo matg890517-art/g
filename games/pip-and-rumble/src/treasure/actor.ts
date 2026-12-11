@@ -28,8 +28,8 @@ function inkedPose(img:HTMLImageElement,big:boolean,rig=false){
       g.beginPath();for(const [i,[x,y]] of points.entries())i?g.lineTo(x+stroke,y+stroke):g.moveTo(x+stroke,y+stroke);
       g.closePath();g.fillStyle="#000";g.fill();
     };
-    cut([[40,99],[52,83],[64,78],[83,85],[92,106],[100,119],[101,139],[91,154],[40,153]]);
-    cut([[145,79],[158,95],[181,110],[180,148],[153,150],[145,136],[143,120],[151,108]]);
+    cut([[40,104],[52,90],[65,86],[82,91],[91,106],[95,120],[95,140],[88,150],[40,153]]);
+    cut([[151,86],[158,95],[181,110],[180,148],[154,150],[148,136],[147,122],[153,108]]);
     g.globalCompositeOperation="source-over";
   }
   return {art,stroke,width:img.naturalWidth,height:img.naturalHeight};
@@ -88,14 +88,14 @@ export function drawBoostHands(g:CanvasRenderingContext2D,m:CharState,hand:{x:nu
   g.lineCap="round";g.lineJoin="round";
   for(const offset of [-3,3]){
     const near=offset===3;
-    const sx=center+face*(near?-9:11),sy=floor-(near?32:33)*(1-crouch);
+    const sx=center+face*(near?-9:11),sy=floor-(near?39:40)*(1-crouch);
     const ex=hand.x+face*offset,ey=hand.y+3;
-    const elbowX=sx+(ex-sx)*.50,elbowY=Math.max(ey+15,sy+6);
+    const elbowX=sx+(ex-sx)*.50,elbowY=(sy+ey)*.54+5-Math.min(sy,ey)*.08;
     const arm=()=>{g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo(
       elbowX-face*4,elbowY+2,elbowX,elbowY);g.quadraticCurveTo(
       elbowX+face*8,elbowY-3,ex,ey+2);};
-    arm();g.lineWidth=near?12:10;g.strokeStyle="#3b211b";g.stroke();
-    arm();g.lineWidth=near?9.8:7.8;g.strokeStyle=near?"#734830":"#513023";g.stroke();
+    arm();g.lineWidth=near?11:9;g.strokeStyle="#3b211b";g.stroke();
+    arm();g.lineWidth=near?8.8:6.8;g.strokeStyle=near?"#734830":"#513023";g.stroke();
     g.beginPath();g.moveTo(sx-face,sy-1);g.quadraticCurveTo(elbowX-face*5,elbowY-1,elbowX,elbowY-2);
     g.lineWidth=near?2.5:1.3;g.strokeStyle=near?"#a46b46":"#794733";g.stroke();
     g.beginPath();g.ellipse(ex,ey,5.1,3.7,face*-.22,0,TAU);
