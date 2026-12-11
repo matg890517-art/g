@@ -7,7 +7,7 @@ export const models = ['sedan','suv','taxi','police','ambulance','firetruck','de
   'sedan-sports','suv-luxury','hatchback-sports','race','delivery-flat','truck-flat','race-future',
   'kart-oobi','kart-oodi','kart-ooli','kart-oopi','kart-oozi'] as const;
 export type Model = typeof models[number];
-export type Role = 'normal' | 'taxi' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
+export type Role = 'normal' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
 export interface VehicleSpec { model: Model; role?: Role }
 export interface Level {
   id: number;
@@ -31,7 +31,7 @@ export const rewards = [
 ] as const;
 export type Skins = Partial<Record<Role, Model>>;
 const roles: Record<string, VehicleSpec> = {
-  T:{model:'taxi',role:'taxi'}, P:{model:'police',role:'police'}, A:{model:'ambulance',role:'ambulance'},
+  T:{model:'taxi'}, P:{model:'police',role:'police'}, A:{model:'ambulance',role:'ambulance'},
   F:{model:'firetruck',role:'fire'}, D:{model:'delivery',role:'delivery'},
   G:{model:'garbage-truck',role:'garbage'}, H:{model:'truck',role:'heavy'},
 };
@@ -98,26 +98,53 @@ function shape(family: number) {
   }
 }
 
+// Count the merge before crediting any departure. This is a sizing floor
+// for settled traffic waves; the continuous replay still checks usable gaps.
+export function requiredHeadway(initial: number, queue: readonly VehicleSpec[]) {
+  let normal = initial;
+  let heavy = 0;
+  let peak = initial;
+  for (const car of queue) {
+    const footprint = car.role === 'heavy' ? 2 : 1;
+    peak = Math.max(peak, normal + heavy + footprint);
+    switch (car.role) {
+      case 'heavy': heavy += footprint; break;
+      case 'police':
+      case 'garbage': normal = Math.max(0, normal - 1); break;
+      case 'fire': normal = Math.max(0, normal - 2); break;
+      case 'exit':
+      case 'ambulance':
+      case 'delivery': break;
+      default: normal++;
+    }
+  }
+  return peak;
+}
+
 const bases = shapeNames.map((_,i) => shape(i+1));
 export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,queue,scene,speed,title,focus,reward]) => {
   const family = Number(map.slice(1,3));
   const variant = map.at(-1);
   const base = bases[family-1];
+  const vehicles: VehicleSpec[] = [...queue].map((code,index) => roles[code] ?? {
+    model: id === 1 || index % 2 === 0 ? 'sedan' : 'suv',
+    role: code === 'X' ? 'exit' : 'normal',
+  });
   const variantScale = variant === 'L' ? 1.18 : variant === 'C' ? .93 : id === 2 ? 1.1 : 1;
   // Sized by usable headway, with room for the swept width at corners.
-  const scale = Math.max(variantScale, capacity * 1.85 / base.length) * ([54,80,82,83,106,108,118].includes(id) ? 1.35 : 1);
+  const scale = Math.max(variantScale, Math.max(capacity, requiredHeadway(slots.length, vehicles)) * 1.85 / base.length) * ([54,80,82,83,106,108,118].includes(id) ? 1.35 : 1);
   const position = new Vector3();
   const tangent = new Vector3();
   const loop = sampledPath(t => {
     base.sample(base.length * (direction === 'R' ? 1-t : t),position,tangent);
     return new Vector3(position.x * scale, position.y, position.z * scale);
   },true);
-  const exitAt = /[TPAFDG]/.test(queue) ? loop.length * (family === 6 ? (direction === 'R' ? .399 : .106) : family === 8 ? .25 : .50) : undefined;
+  const exitAt = /[XPAFDG]/.test(queue) ? loop.length * (family === 6 ? (direction === 'R' ? .399 : .106) : family === 8 ? .25 : .50) : undefined;
   const course = widenCourse(makeCourse(loop, Math.min(queue.length,8), (variant === 'A' ? 4.1 : variant === 'C' ? 2.5 : 3.0),
     exitAt, family === 6));
   return {
     id,title,shape:shapeNames[family-1],speed,initial:slots.map(slot=>slot/capacity),
-    queue:[...queue].map((code,index) => roles[code] ?? {model:id===1 || index%2===0?'sedan':'suv'}),
+    queue: vehicles,
     course,scene,reward,
     hint: /^(1|6|10|15|20|25|30|35)$/.test(String(id)) ? focus : undefined,
   };

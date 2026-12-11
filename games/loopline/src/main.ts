@@ -271,17 +271,19 @@ async function boot() {
     platform.start();
     roundOpen = true;
     const tutorial: Record<number, [string,string]> = {
-      6:['Taxi','Drives one lap, then exits.'],
-      10:['Police','Sends one car ahead to the exit and takes the first available exit.'],15:['Ambulance','Takes the first available exit.'],
-      20:['Fire truck','Sends two cars ahead to the exit.'],25:['Delivery','Drives two laps, then exits.'],
-      30:['Garbage truck','Sends one car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
+      6:['Taxi','Yellow taxis stay in the loop until a clearance vehicle sends them to the exit.'],
+      10:['Police','Sends the nearest unmarked normal car ahead to the exit, then takes its own exit.'],15:['Ambulance','Takes the first available exit.'],
+      20:['Fire truck','Sends up to two unmarked normal cars ahead to the exit.'],
+      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:['Delivery','Drives two laps, then exits.'],
+      30:['Garbage truck','Sends the nearest unmarked normal car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
     };
     const card = tutorial[id];
     if (!practice && !autoplay && card && !progress.tutorials.includes(id)) {
       el('lesson-title').textContent = card[0];
       el('lesson-copy').textContent = card[1];
       const preview = el<HTMLImageElement>('lesson-preview');
-      preview.src = stage.preview(level.queue[0].model);
+      const vehicle = id === 21 ? level.queue.find(car => car.role === 'exit')! : level.queue[0];
+      preview.src = stage.preview(vehicle.model);
       preview.alt = card[0];
       lesson.showModal();
     }

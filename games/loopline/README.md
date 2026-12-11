@@ -21,15 +21,15 @@ Open the URL printed by Vite. The production build goes to `dist/`, the GitHub P
 
 Select **Tap to start** to continue. Open **Map** and drag across the single row of 120 levels to pick an unlocked level. During play, tap the board, click **Release car**, or press **Space** or **Enter**. A deliberate tap or click launches one visible queued car from its current position. An input made before a car is visible expires immediately. Later chapters stage spare vehicles off-board and feed them into the visible queue. Its counter always shows the full remaining count. Tap the result card to restart after a collision or advance after a win.
 
-Normal cars and heavy trucks stay in circulation. Taxis and delivery trucks leave after at least one and two laps respectively. Ambulances and police leave at their first available exit. Police, fire trucks, and garbage trucks convert nearby eligible traffic. Fire and garbage trucks keep their patrol lap. Vehicles assigned to exit use body paint that matches the roadside exit sign. Police cars, fire trucks, and garbage trucks keep their original paint. An octagonal roadside sign displays the exit’s fixed pass color.
+Taxis use the same rules as sedans and SUVs and keep their yellow paint until selected for exit. Heavy trucks stay in circulation. Exit-sign cars take the first available exit, and delivery trucks leave after at least two laps. Ambulances and police leave at their first available exit. Police, fire trucks, and garbage trucks can mark unassigned normal cars, including taxis. Fire and garbage trucks keep their patrol lap. Vehicles assigned to exit use body paint that matches the roadside exit sign. Police cars, fire trucks, and garbage trucks keep their original paint. An octagonal roadside sign displays the exit’s fixed pass color.
 
-**Continue** opens the next unlocked level. **Map** pages through unlocked chapters and supports replays. The **Skins** panel lists role-specific choices earned by clearing milestone levels. Progress, tutorials, and selected skins are saved locally, and existing level completions retain their IDs. Drag the board to orbit through any direction, including underneath. With a mouse, scroll to zoom around the cursor, middle-drag or Alt-drag to pan, and right-drag or Shift-drag to zoom. On touch screens drag with one finger to orbit, then use two fingers to pan, pinch to change scale, or twist to roll. The zoom range is 0.33× to 4×. On a keyboard, arrows orbit, WASD pans, Q/E rolls, +/− zooms and 0 resets. **View** also offers a Reset button. Tap or press Space to release a car.
+**Continue** opens the next unlocked level. **Map** shows all 120 levels in one draggable row and supports replays. The **Skins** panel lists role-specific choices earned by clearing milestone levels. Progress, tutorials, and selected skins are saved locally, and existing level completions retain their IDs. Drag the board to orbit through any direction, including underneath. With a mouse, scroll to zoom around the cursor, middle-drag or Alt-drag to pan, and right-drag or Shift-drag to zoom. On touch screens drag with one finger to orbit, then use two fingers to pan, pinch to change scale, or twist to roll. The zoom range is 0.33× to 4×. On a keyboard, arrows orbit, WASD pans, Q/E rolls, +/− zooms and 0 resets. **View** also offers a Reset button. Tap or press Space to release a car.
 
 ## Assets and verification
 
 See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehicle GLBs and the road, Nature, Suburban, Commercial, and Industrial assets. The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) document role timing, camera and scene composition, and verification coverage.
 
-`node games/loopline/scripts/verify-levels.mjs` replays a winning sequence for all 120 levels at 60 FPS using actual game inputs. Use `?unlock` to inspect chapters in local development, `?level=120` to load the finale, or combine a level with `&autoplay&speed=8` to observe a solution. These switches are practice tools and do not write progression.
+`node games/loopline/scripts/verify-levels.mjs` replays a winning sequence for all 120 levels at 60 FPS using actual game inputs. Use `?unlock` to inspect all levels in local development, `?level=120` to load the finale, or combine a level with `&autoplay&speed=8` to observe a solution. These switches are practice tools and do not write progression.
 
 ## DareHop New game form
 
@@ -48,4 +48,4 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.6.7-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.6.8-darehop.zip` and run the build checks before submitting for review.

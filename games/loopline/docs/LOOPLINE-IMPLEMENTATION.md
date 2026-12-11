@@ -6,7 +6,7 @@
 
 Twelve reusable paths cover circles, wide and tall ovals, rounded squares, capsules, grade-separated figure eights, diamonds, keyholes, triangles, hexagons, teardrops and clovers. Each role follows arc-length distance at the authored level's multiplier of 4.86 world units per second. The trails, real collision boxes and road ribbons share the same curves. Elevated branches preserve 1.95 units of separation. Reverse courses reorient their approach tangent. The long-approach variant uses a 4.1-unit authored run before horizontal widening.
 
-Courses use a minimum capacity-length sizing factor of 1.85 units per authored headway slot before widening. Levels 54, 80, 82, 83, 106, 108 and 118 use an extra 35% capacity margin after replay tests exposed gaps that the continuous merge driver could not reliably use. The keyhole exit uses a clear outer branch near .25 of its arc rather than the central return at .50. Figure-eight ramps use early outer exit points to avoid crossing other branches. No authored queue or speed multiplier was changed.
+Courses use at least 1.85 length units per slot before widening, taking the larger of the authored sizing target and the peak settled-wave headway estimate. The estimate counts taxis as normal residents, heavy trucks as two slots, and clearance against eligible normal cars only. Levels 54, 80, 82, 83, 106, 108 and 118 use an extra 35% capacity margin after replay tests exposed gaps that the continuous merge driver could not reliably use. The keyhole exit uses a clear outer branch near .25 of its arc rather than the central return at .50. Figure-eight ramps use early outer exit points to avoid crossing other branches. Exit-sign cars replace selected normal slots in dense queues. Taxi positions, queue lengths, and speed multipliers are preserved.
 
 The visible lead queue is bounded by the entry road. Negative approach distances stage remaining cars off-board, and the queue counter includes them. Pairwise queue spacing includes both footprints. Valid presses launch immediately without checking loop safety. Presses made when the lead car is off-board are discarded. Pointer input releases only when a tap finishes inside the board, and drag or pinch gestures consume their input.
 
@@ -16,7 +16,8 @@ The visible lead queue is bounded by the entry road. Negative approach distances
 |---|---|
 | Normal | Stays on the loop |
 | Heavy | Stays with a 1.5× longitudinal footprint |
-| Taxi | Exits after at least one lap |
+| Taxi | Yellow normal traffic. Takes the next available exit only after clearance selects it |
+| Exit-sign car | Matches the sign and takes the first available exit |
 | Ambulance | Takes the first available exit |
 | Delivery | Exits after at least two laps |
 | Police | Converts one eligible car ahead and takes the first available exit |
@@ -24,9 +25,9 @@ The visible lead queue is bounded by the entry road. Negative approach distances
 | Garbage | Converts one eligible car behind and exits after one lap |
 | Color-marked converted | Retains its model and footprint and takes the next available exit |
 
-Targets are sorted by wrapped arc distance and then stable vehicle ID. Selection happens once after merge. Each target receives the level’s fixed exit color and is excluded from future selections. Scheduled vehicles must match that color to leave. The asphalt stripes, HUD, and octagonal roadside sign display the same fixed pass color. Sign placement clears all three road paths and reserves room from scenery. An occupied exit defers a departure for one loop. The round finishes after all released traffic has merged and all required exits have finished. Contact uses true normalized vehicle footprints on the three-dimensional paths. First impact adds an 80 ms presentation freeze and original synthesized sound. Crash momentum and secondary impacts resume after the brief freeze.
+Only unmarked normal traffic, including taxis, is eligible. Targets are sorted by wrapped arc distance and then stable vehicle ID. Selection happens once after merge. Each target receives the level’s fixed exit color and is excluded from future selections. Scheduled vehicles must match that color to leave. The asphalt stripes, HUD, and octagonal roadside sign display the same fixed pass color. Sign placement clears all three road paths and reserves room from scenery. An occupied exit defers a departure for one loop. The round finishes after all released traffic has merged and all required exits have finished. Contact uses true normalized vehicle footprints on the three-dimensional paths. First impact adds an 80 ms presentation freeze and original synthesized sound. Crash momentum and secondary impacts resume after the brief freeze.
 
-The current save key remains `darehop.loopline.progress`. Existing contiguous completions and selected level migrate by ID. Completed levels grant their listed skin rewards idempotently, and the save stores selected skins by role and viewed tutorial IDs. The chapter map, reward previews, vehicle tutorial cards, and skin previews reuse the existing renderer and UI. The live SDK can pause or mute the game.
+The current save key remains `darehop.loopline.progress`. Existing contiguous completions and selected level migrate by ID. Completed levels grant their listed skin rewards idempotently, and the save stores selected skins by role and viewed tutorial IDs. The single-row level map, reward previews, vehicle tutorial cards, and skin previews reuse the existing renderer and UI. The live SDK can pause or mute the game.
 
 ## Art and verification
 
@@ -34,5 +35,5 @@ Asset filenames, licenses, archives, and scale conventions are in the [asset man
 
 - `pnpm --filter loopline test` exercises arc length, merge timing, exits, vehicle roles, crash dynamics, saved progress and all authored levels.
 - `node games/loopline/scripts/verify-levels.mjs` checks `tests/winning-inputs.json` at 60 FPS by dispatching normal player requests. To regenerate from the deterministic timing driver, pass `--write`.
-- Chromium captured all 120 boards at desktop and portrait sizes. Additional smoke checks cover chapter navigation, model previews, asset loading, an ambulance course and the finale's staged queue.
+- Chromium captured all 120 boards at desktop and portrait sizes. Additional smoke checks cover single-row map navigation, model previews, asset loading, an ambulance course and the finale's staged queue.
 - Review final scene art and profile on a physical low-end phone before production approval. No DareHop submission is part of this change.

@@ -60,6 +60,7 @@ export class Traffic {
     this.level = level;
     const { initial, queue, course, id } = level;
     const variant = (spec: VehicleSpec): VehicleSpec => {
+      if (spec.model === 'taxi') return spec;
       const model = skins[spec.role ?? 'normal'];
       return model ? { ...spec, model } : spec;
     };
@@ -281,7 +282,7 @@ export class Traffic {
     if (!exit) return;
     const direction = special.role === 'garbage' ? -1 : 1;
     const distance = (car: Car) => wrap((car.distance - special.distance) * direction, loop.length);
-    const targets = this.loop.filter(car => (car.role === 'normal' || car.role === 'heavy') &&
+    const targets = this.loop.filter(car => car.role === 'normal' && car.exitColor === null &&
       car.exitAfter === null && !car.wreck && distance(car) > 0);
     targets.sort((a,b) => distance(a) - distance(b) || a.id - b.id);
     for (const target of targets.slice(0, special.role === 'fire' ? 2 : 1)) {
