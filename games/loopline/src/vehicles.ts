@@ -94,7 +94,7 @@ export async function loadAssets() {
       });
       let currentPaint: number | null = null;
       return {
-        root,
+        root, model,
         paint(color: number | null) {
           if (color === currentPaint) return;
           currentPaint = color;

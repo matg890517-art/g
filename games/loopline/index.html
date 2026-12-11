@@ -14,7 +14,7 @@
         <h1><img class="brand-art" src="/src/art/loopline-logo.webp" width="1024" height="342" alt="LOOPLINE"></h1>
       </div>
       <div class="header-track"><div class="level chip" id="level-chip" hidden><span>Level</span><strong id="level-number">1</strong></div></div>
-      <button class="secondary" id="view-toggle" type="button" aria-expanded="false" aria-controls="camera-controls" hidden>View</button>
+      <button class="secondary" id="view-toggle" type="button" aria-expanded="false" aria-controls="camera-controls" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>View</button>
       <button class="secondary" id="map-toggle" type="button" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></svg>Map</button>
       <button class="pause" id="pause" type="button" aria-label="Pause" title="Pause" disabled><span aria-hidden="true"></span></button>
     </header>
@@ -61,6 +61,14 @@
       <span id="tap-start" aria-hidden="true">Tap to start</span>
     </button>
     <footer class="controls" id="controls">
+      <div class="skin-picker" id="skin-picker" role="group" aria-label="Normal vehicle skin" hidden>
+        <button class="secondary" id="skin-prev" type="button" aria-label="Previous skin">‹</button>
+        <div class="skin-pedestal">
+          <img class="vehicle-preview" id="quick-skin-preview" alt="">
+          <span class="skin-pagination" id="skin-pagination" aria-live="polite"></span>
+        </div>
+        <button class="secondary" id="skin-next" type="button" aria-label="Next skin">›</button>
+      </div>
       <div class="hint">
         <div class="status" id="status" data-state="loading" aria-live="polite"><i></i><span id="status-text">Getting ready</span></div>
         <p id="hint-text">Tap the board or press Space to release a car.</p>

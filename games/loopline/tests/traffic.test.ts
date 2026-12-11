@@ -402,6 +402,19 @@ test('v3 completion IDs survive migration and earned skins stay role-specific', 
   assert.equal(traffic.queue[0].model,'police');
 });
 
+test('the in-game skin picker changes only normal vehicle models', () => {
+  const traffic = new Traffic(levels[14]);
+  advance(traffic, .25);
+  const before = structuredClone(traffic.cars);
+  const time = traffic.time;
+  traffic.applyNormalSkin('sedan-sports');
+  assert.deepEqual(traffic.cars, before.map(car => car.role === 'normal'
+    ? { ...car, model: 'sedan-sports' } : car));
+  assert.equal(traffic.time, time);
+  traffic.applyNormalSkin();
+  assert.deepEqual(traffic.cars, before);
+});
+
 test('taxi and delivery take their own exits after one and two full laps', () => {
   for (const [id, role, laps, model] of [[6, 'taxi', 1, 'taxi'], [25, 'delivery', 2, 'delivery-flat']] as const) {
     const level = levels[id - 1];

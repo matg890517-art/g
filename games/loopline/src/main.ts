@@ -72,6 +72,9 @@ async function boot() {
   try { saved = localStorage.getItem(progressKey); } catch { /* storage disabled */ }
   const progress = readProgress(saved);
   const game = document.querySelector<HTMLElement>('.game')!;
+  const skinPicker = el('skin-picker');
+  const skinPrevious = button('skin-prev');
+  const skinNext = button('skin-next');
   const levelChip = el('level-chip');
   const splash = button('splash');
   const splashBrand = el('splash-brand');
@@ -99,6 +102,43 @@ async function boot() {
   function save() {
     if (practice) return;
     try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch { /* storage disabled */ }
+  }
+
+  function normalSkins(): Model[] {
+    const available: Model[] = ['sedan'];
+    if (highestUnlocked(progress) >= 2) available.push('suv');
+    for (const [at, model, role] of rewards) {
+      if (role === 'normal' && progress.completed.includes(at)) available.push(model);
+    }
+    return available;
+  }
+
+  function showSkinPicker() {
+    const options = normalSkins();
+    const current = progress.skins.normal ?? 'sedan';
+    skinPicker.hidden = options.length < 2;
+    if (skinPicker.hidden) return;
+    const image = el<HTMLImageElement>('quick-skin-preview');
+    image.src = stage.preview(current);
+    const reward = rewards.find(([, model]) => model === current);
+    const label = (reward ? levels[reward[0] - 1].reward : null)
+      ?? (current === 'suv' ? 'SUV' : 'Sedan');
+    image.alt = label;
+    el('skin-pagination').textContent = `${options.indexOf(current) + 1} / ${options.length}`;
+  }
+
+  function cycleSkin(step: number) {
+    if (!running() || traffic.queue.length < traffic.level.queue.length) return;
+    const options = normalSkins();
+    if (options.length < 2) return;
+    const index = options.indexOf(progress.skins.normal ?? 'sedan');
+    const model = options[(index + step + options.length) % options.length];
+    if (model === 'sedan') delete progress.skins.normal;
+    else progress.skins.normal = model;
+    save();
+    traffic.applyNormalSkin(progress.skins.normal);
+    showSkinPicker();
+    stage.render(motion.matches);
   }
 
   function closeRound(score?: number) {
@@ -156,6 +196,7 @@ async function boot() {
     }
     syncSound();
     launch.disabled = !playable || !traffic.ready;
+    skinPrevious.disabled = skinNext.disabled = !playable || traffic.queue.length < traffic.level.queue.length;
     pause.disabled = !playable;
     mapToggle.disabled = hostPaused;
     viewToggle.disabled = !playable;
@@ -244,6 +285,7 @@ async function boot() {
     playedImpacts = 0;
     hitStop = 0;
     stage.reset();
+    showSkinPicker();
     overlay.hidden = true;
     sync();
     stage.render(motion.matches);
@@ -523,6 +565,8 @@ async function boot() {
   }, { passive: false });
   board.addEventListener('contextmenu', event => event.preventDefault());
   launch.addEventListener('click', request);
+  skinPrevious.addEventListener('click', () => cycleSkin(-1));
+  skinNext.addEventListener('click', () => cycleSkin(1));
   pause.addEventListener('click', () => {
     userPaused = true;
     sync();

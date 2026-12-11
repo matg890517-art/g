@@ -293,3 +293,103 @@ dialog::backdrop { background: #203c3360; }
 
 .lesson-pages { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
 .lesson-pages [aria-pressed="true"] { background: #dce8c2; }
+
+/* Bright miniature-town presentation. The canvas remains the live traffic board. */
+:root {
+  --cream: #fff6db;
+  --rim: #64864c;
+  --highlight: #fffceb;
+}
+.game[data-screen="playing"] {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 105px 36px at 8% 18%, #eafaff 98%, transparent),
+    radial-gradient(ellipse 46px 46px at 8% 15%, #f7fdff 98%, transparent),
+    radial-gradient(ellipse 120px 42px at 84% 13%, #ecfbff 98%, transparent),
+    radial-gradient(ellipse 54px 53px at 85% 9%, #f8fdff 98%, transparent),
+    radial-gradient(ellipse 135px 52px at 95% 93%, #edfbff 98%, transparent),
+    radial-gradient(ellipse 65px 68px at 95% 90%, #f7fcff 98%, transparent),
+    linear-gradient(#43baf1, #8edcf7 49%, #2698db);
+}
+.game[data-screen="playing"] #board { grid-area: 1 / 1 / -1; margin-block: calc(-1 * clamp(12px, 2.5vw, 34px)); }
+.game[data-screen="playing"] .header { grid-area: 1 / 1; z-index: 3; }
+.game[data-screen="playing"] .controls { grid-area: 3 / 1; z-index: 3; }
+.game[data-screen="playing"] .canvas { inset: 55px 0 68px; }
+.game[data-screen="playing"] .header-track::before { display: none; }
+.game[data-screen="playing"] .hud { top: clamp(78px, 10vw, 112px); }
+.game[data-screen="playing"] #exit-badge { left: 50%; }
+.game[data-screen="playing"] .header, .game[data-screen="playing"] .controls { pointer-events: none; }
+.game[data-screen="playing"] :is(.header, .controls) button { pointer-events: auto; }
+
+.primary {
+  background: var(--primary-sprite, linear-gradient(#ffbd24 0%, #ff9515 47%, #ed6806 100%));
+  background-size: 100% 100%;
+  border-color: #a44812;
+  box-shadow: inset 0 3px #ffe98c, inset 0 -4px #b94b0a90, 0 5px #99430c, 0 9px 15px #20517140;
+}
+.primary:enabled:hover { background: var(--primary-sprite, linear-gradient(#ffd34f, #ff9c1d 53%, #ef7010)); background-size: 100% 100%; }
+.primary:enabled:active { box-shadow: inset 0 2px #ffe98c, 0 2px #99430c; }
+.primary:disabled { background: var(--disabled-sprite, linear-gradient(#ede9d5, #c8c1a8)); background-size: 100% 100%; }
+.secondary, .pause, .chip, #exit-badge {
+  background: var(--cream-sprite, linear-gradient(#fffce9, #fff4d4 70%, #e6d2a2));
+  background-size: 100% 100%;
+  border: 1px solid var(--rim);
+  box-shadow: inset 0 2px #fffef3, inset 0 -2px #dcc89190, 0 3px #57764b70, 0 5px 8px #153b3c28;
+}
+.secondary:enabled:hover, .pause:enabled:hover {
+  background: var(--cream-sprite, linear-gradient(#fff9e1, #f7dfa2));
+  background-size: 100% 100%;
+}
+.dialog, dialog {
+  background: linear-gradient(#fffbed, #fff2d6);
+  border: 2px solid #64864c;
+  box-shadow: inset 0 3px #fffdf1, inset 0 -4px #e5d19c, 0 8px #2b6546, 0 16px 36px #15352d55;
+}
+.launch { min-height: clamp(48px, 8vh, 78px); border-radius: clamp(16px, 3vw, 29px); }
+.launch kbd { color: #542813; background: #fff2ce; box-shadow: inset 0 1px #fffdf1, 0 2px #ae5b20; }
+.skin-picker { position: relative; display: flex; align-items: center; gap: 4px; flex: none; }
+.skin-picker button { padding: 0; width: 36px; min-height: 36px; font: 900 27px/1 system-ui, sans-serif; }
+.skin-pedestal {
+  position: relative;
+  width: clamp(88px, 11vw, 152px);
+  padding-bottom: 5px;
+  border: 2px solid #2b84bd;
+  border-radius: 55% / 34%;
+  background: radial-gradient(ellipse at 50% 45%, #d8fbff, #52c9f8 65%, #2688d6);
+  box-shadow: inset 0 3px #bff5ff, 0 4px #146aa5, 0 7px 12px #08466c55;
+}
+#quick-skin-preview { width: 100%; height: auto; aspect-ratio: 1.7; }
+.skin-pagination { display: block; text-align: center; color: #073358; font: 850 10px/1 system-ui, sans-serif; }
+.game[data-screen="playing"] .hint {
+  flex: 1;
+  padding: 5px 8px;
+  background: #d9f4ffef;
+  border-radius: 10px;
+  justify-self: start;
+}
+.controls:has(.camera-controls:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.camera-controls { pointer-events: auto; background: #f3fbefed; border-radius: 14px; padding: 8px; }
+#tap-start { color: #16466b; }
+.splash { background: radial-gradient(ellipse at center, #c9f5ff, #49afe8 90%); }
+
+@media (max-width: 680px) {
+  .game[data-screen="playing"] .canvas { inset: 108px 0 120px; }
+  .game[data-screen="playing"] .hud { top: 102px; }
+  .game[data-screen="playing"] #exit-badge { left: 0; transform: none; }
+  .game[data-screen="playing"] .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .game[data-screen="playing"] .hint { grid-area: 1 / 1 / 2 / -1; }
+  .game[data-screen="playing"] .launch { grid-area: 2 / 2; }
+  .game[data-screen="playing"] .skin-picker { grid-area: 2 / 1; }
+  .skin-picker button { width: 30px; min-height: 32px; }
+  .camera-controls { grid-row: 3; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .game[data-screen="playing"] #board { margin-block: -8px; }
+  .game[data-screen="playing"] .canvas { inset: 48px 0 48px; }
+  .game[data-screen="playing"] .hud { top: 54px; }
+  #quick-skin-preview { max-height: 44px; }
+}
