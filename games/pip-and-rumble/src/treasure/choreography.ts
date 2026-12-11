@@ -1,9 +1,10 @@
-import type { CharState } from "../sim/types";
+import type { BoostState, CharState } from "../sim/types";
+import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean};
+export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -53,6 +54,18 @@ export class Choreography {
       if(step>0 && step<1)return {...neutral,pose:stridePose(step*(big?1.85:2.8)),x:(step-1)*(big?54:65),y:-Math.sin(step*Math.PI)*2,lean:.045};
       const react=clamp((t-1.43)/(big?.64:.54));
       return {...neutral,pose:react>0&&react<1?(big?"action":"leap"):"idle",x:(step-1)*(big?54:65),y:big?0:-8*Math.sin(react*Math.PI)};
+    }
+    if(context.boost){
+      const b=context.boost,n=b.tick;
+      const clip=b.returning?"hand_boost_cancel":"hand_boost";
+      if(big){
+        const crouch=smooth(n/16)*(1-smooth((n-BOOST.rise)/15))*.14;
+        const lowering=smooth((n-BOOST.release)/15);
+        return {...neutral,clip,pose:n<8||n>68?"idle":n<BOOST.rise?"land":"idle",
+          sy:1-crouch,lean:reduced?0:.04*(1-lowering),facing:b.face};
+      }
+      return {...neutral,clip,pose:n<8||n>=BOOST.land?"idle":n<BOOST.attach?"contact":n<BOOST.reach?"apex":"leap",
+        lean:reduced?0:n>=BOOST.reach&&n<BOOST.land?.14:0,facing:b.face};
     }
     if(!big&&low){
       const moving=Math.abs(c.vx)>8;

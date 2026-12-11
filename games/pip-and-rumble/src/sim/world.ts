@@ -70,7 +70,7 @@ export class World {
     this.updateLinks();
     this.updateDoors();
     this.updateLifts();
-    for (const c of s.chars) this.updateChar(c, inp[c.who]);
+    this.stepCharacters(inp);
     for (const b of s.boxes) if (!b.gone) this.updateBox(b);
     this.updateBreaks();
     this.updateGuards();
@@ -171,6 +171,10 @@ export class World {
   }
 
   // ---------- characters ----------
+  protected stepCharacters(inp: [CharInput, CharInput]) {
+    for (const c of this.s.chars) this.updateChar(c, inp[c.who]);
+  }
+
   private updateChar(c: CharState, i: CharInput) {
     const p = c.who === 0 ? T.small : T.big;
     const dir = (i.R ? 1 : 0) - (i.L ? 1 : 0);

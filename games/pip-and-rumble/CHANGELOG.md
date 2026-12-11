@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.3.0 (2026-12-11): A playable synchronized hand boost with safe lowering, a fourth Jungle Temple puzzle, and five-world campaign navigation with future levels clearly marked.
+
 - 2.2.0 (2026-12-11): Named movement states, start/brake/turn, soft and hard landings, idle and balance studies, partner support and a frame-by-frame animation review.
 
 - 2.1.0 (2026-12-11): A three-room demo with Canopy Passage and Sunstone Relay, direct room selection, and clearer shove, landing, seal, and gate feedback.

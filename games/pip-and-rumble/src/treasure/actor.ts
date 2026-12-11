@@ -6,7 +6,7 @@ const assets = import.meta.glob<string>("./art/*-*.webp",{eager:true,query:"?url
 const TAU=Math.PI*2;
 
 /** Prepare the ink edge once, at source resolution, without changing the pose or anchor. */
-function inkedPose(img:HTMLImageElement,big:boolean){
+function inkedPose(img:HTMLImageElement,big:boolean,rig=false){
   const stroke=big?3:4;
   const art=document.createElement("canvas");
   art.width=img.naturalWidth+stroke*2;
@@ -21,6 +21,17 @@ function inkedPose(img:HTMLImageElement,big:boolean){
   g.fillRect(0,0,art.width,art.height);
   g.globalCompositeOperation="source-over";
   g.drawImage(img,stroke,stroke);
+  if(rig){
+    // Neutral torso for the lift: keep head, pack and legs, and drive the arms as separate layers.
+    g.globalCompositeOperation="destination-out";
+    const cut=(points:number[][])=>{
+      g.beginPath();for(const [i,[x,y]] of points.entries())i?g.lineTo(x+stroke,y+stroke):g.moveTo(x+stroke,y+stroke);
+      g.closePath();g.fillStyle="#000";g.fill();
+    };
+    cut([[40,99],[52,83],[64,78],[83,85],[92,106],[100,119],[101,139],[91,154],[40,153]]);
+    cut([[145,79],[158,95],[181,110],[180,148],[153,150],[145,136],[143,120],[151,108]]);
+    g.globalCompositeOperation="source-over";
+  }
   return {art,stroke,width:img.naturalWidth,height:img.naturalHeight};
 }
 
@@ -35,6 +46,7 @@ export class Actors {
       img.onload=()=>{
         const key=path.split("/").pop()!.slice(0,-5);
         this.art.set(key,inkedPose(img,key.startsWith("milo-")));
+        if(key==="milo-idle")this.art.set("milo-boost-rig",inkedPose(img,true,true));
         resolve();
       };
       img.onerror=()=>reject(new Error("Couldn’t load "+path));img.src=url;
@@ -48,7 +60,8 @@ export class Actors {
     const p=this.motion.sample(c,t,phase,low,reduced,context);
     const face=p.facing??c.face;
     const cx=c.x+c.w/2+face*p.x,cy=c.y+c.h;
-    const img=this.art.get(key+"-"+p.pose)??this.art.get(key+"-idle");
+    const rig=big&&context.boost&&context.boost.tick>=7&&context.boost.tick<=69;
+    const img=this.art.get(rig?"milo-boost-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
     const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
     if(c.grounded){
@@ -63,4 +76,31 @@ export class Actors {
     g.drawImage(img.art,-width/2-edge,-baseline-edge,width+2*edge,baseline+2*edge);
     g.restore();return p;
   }
+}
+
+
+// Layered forearms follow the same anchor that carries Toto, not a separate animation clock.
+export function drawBoostHands(g:CanvasRenderingContext2D,m:CharState,hand:{x:number;y:number},tick:number){
+  if(tick<7||tick>69)return;
+  const floor=m.y+m.h,center=m.x+m.w/2,face=m.face;
+  const crouch=.14*Math.min(1,tick/16)*Math.min(1,Math.max(0,1-(tick-27)/15));
+  g.save();
+  g.lineCap="round";g.lineJoin="round";
+  for(const offset of [-3,3]){
+    const near=offset===3;
+    const sx=center+face*(near?-9:11),sy=floor-(near?32:33)*(1-crouch);
+    const ex=hand.x+face*offset,ey=hand.y+3;
+    const elbowX=sx+(ex-sx)*.50,elbowY=Math.max(ey+15,sy+6);
+    const arm=()=>{g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo(
+      elbowX-face*4,elbowY+2,elbowX,elbowY);g.quadraticCurveTo(
+      elbowX+face*8,elbowY-3,ex,ey+2);};
+    arm();g.lineWidth=near?12:10;g.strokeStyle="#3b211b";g.stroke();
+    arm();g.lineWidth=near?9.8:7.8;g.strokeStyle=near?"#734830":"#513023";g.stroke();
+    g.beginPath();g.moveTo(sx-face,sy-1);g.quadraticCurveTo(elbowX-face*5,elbowY-1,elbowX,elbowY-2);
+    g.lineWidth=near?2.5:1.3;g.strokeStyle=near?"#a46b46":"#794733";g.stroke();
+    g.beginPath();g.ellipse(ex,ey,5.1,3.7,face*-.22,0,TAU);
+    g.fillStyle=near?"#eca975":"#c28458";g.fill();g.lineWidth=1.2;g.strokeStyle="#553328";g.stroke();
+    g.beginPath();g.moveTo(ex+face*1,ey-.4);g.lineTo(ex+face*2,ey+1.5);g.strokeStyle="#a66a49";g.lineWidth=.8;g.stroke();
+  }
+  g.restore();
 }

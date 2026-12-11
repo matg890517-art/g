@@ -1,4 +1,6 @@
 export const CLIPS = {
+  hand_boost:{label:"Hand boost • synchronized pair",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
+  hand_boost_cancel:{label:"Hand boost • safe lowering",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   idle_loop:{label:"Breathing idle",seconds:2.4,loop:true,category:"Foundation",actors:"both"},
   idle_fidget_01:{label:"Idle glance • pose study",seconds:1.0,loop:false,category:"Foundation",actors:"both"},
   idle_fidget_02:{label:"Idle settle • pose study",seconds:1.0,loop:false,category:"Foundation",actors:"both"},

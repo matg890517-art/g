@@ -1,20 +1,22 @@
 # Milo & Toto: Lost Treasure
 
-A three-room co-op platform puzzle in the existing `pip-and-rumble` project. Milo moves the heavy stones. Toto can jump higher and slip through low passages. They have to leave each room together.
+A four-room co-op platform puzzle in the existing `pip-and-rumble` project. Milo moves the heavy stones. Toto can jump higher and slip through low passages. They have to leave each room together.
 
 | Room | What it teaches | Local / preview URL |
 | --- | --- | --- |
 | 01 · Temple Gate | Milo makes a step from a stone so Toto can reach a seal. | `?level=1` |
 | 02 · Canopy Passage | Toto takes the upper trail to open Milo’s lower route. | `?level=2` |
 | 03 · Sunstone Relay | Toto frees the stone, Milo seats it, and Toto reaches the final seal. | `?level=3` |
+| 04 · The Helping Hand | Milo lifts Toto from cupped hands to an upper ledge. | `?level=4` |
 
-Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. The full set is available from the picker.
+Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. The five-world picker follows the campaign reference. Only the first four Jungle Temple rooms are built; other slots are previews.
 
 ## Play
 
-- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1`, `?level=2`, or `?level=3` to start on the corresponding room’s title card.
+- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1` through `?level=4` to start on the corresponding room’s title card.
 - Solo: **← / →** to move, **↑** to jump, **Q** to swap. Touch has hold-to-move, jump, and character switch controls.
 - Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses either mode.
+- In The Helping Hand, press **E** or tap **Boost** at the carved station. Press again before Toto grabs the ledge to lower him. The action works in solo and co-op.
 - Intro and shared victory are skippable; with reduced motion they are bypassed. No downloaded art, music or tools are needed to play the inlined HTML preview.
 
 ## Animation and feedback
@@ -27,6 +29,6 @@ Open the Animation review link or append ?anim in local and Pages builds. See [a
 
 ## Build and test
 
-From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover three complete solutions, solo-player restrictions and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
+From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover four complete solutions, solo-player restrictions and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
 
 The earlier toy-factory source and tests remain in Git for engine regression coverage only. They are not shipped as a second game.

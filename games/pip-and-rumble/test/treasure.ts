@@ -81,7 +81,7 @@ console.log("Milo & Toto animation: gait, brace, launch, landing, crawl, intro a
 const { parseRoom } = await import("../src/treasure/room");
 assert.equal(parseRoom("2"),2);
 assert.equal(parseRoom("3"),3);
-for(const invalid of [null,"0","4","2abc","-1"])assert.equal(parseRoom(invalid),1);
+for(const invalid of [null,"0","5","2abc","-1"])assert.equal(parseRoom(invalid),1);
 
 const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
@@ -176,3 +176,96 @@ assert.equal(baseline.motionContext(lower).loaded,true);
 upper.x=lower.x+lower.w;
 assert.equal(baseline.motionContext(upper).onPartner,false);
 console.log("Foundation clips: low/full speed, left hand-off, both landings, support, timed idles, exit and grouped replay verified.");
+
+const { BOOST, templeBoost }=await import("../src/treasure/boost");
+assert.equal(parseRoom("4"),4);
+const helping=new TreasureRoom(4),[raised,lifter]=helping.s.chars;
+active(helping,4);
+assert.ok(helping.boostReady,"the spawn is on the carved station and both heroes are grounded");
+const framesByEvent:Record<string,number[]>={};
+const origin=[raised.x,raised.y,lifter.x,lifter.y];
+for(let tick=1;tick<=72;tick++){
+  const pair=inputs();
+  pair[1]={K:tick===1||tick===60,J:true,R:true,L:false}; // starting wins over move; locked until recovery
+  pair[0]={K:false,J:true,R:true,L:false};
+  helping.step(pair);
+  for(const event of helping.s.events)(framesByEvent[event]??=[]).push(tick);
+  if(tick>=BOOST.attach&&tick<=BOOST.release){
+    assert.equal(raised.x+raised.w/2,Math.round(helping.hand!.x),"Toto is attached to the hands in X");
+    assert.equal(raised.y+raised.h,Math.round(helping.hand!.y),"Toto is attached to the hands in Y");
+  }
+  assert.equal(lifter.x,origin[2]);
+  assert.equal(lifter.y,origin[3]);
+  assert.equal(helping.solidIn(raised.x,raised.y,raised.w,raised.h),false);
+}
+assert.deepEqual(framesByEvent.boost_attach,[BOOST.attach]);
+assert.deepEqual(framesByEvent.boost_release,[BOOST.release]);
+assert.deepEqual(framesByEvent.ledge_grab,[BOOST.release]);
+assert.deepEqual(framesByEvent.boost_land,[BOOST.land]);
+assert.equal(helping.boost,undefined);
+assert.equal(raised.y+raised.h,templeBoost.top);
+assert.ok(raised.grounded);
+assert.equal(helping.linkActive("exit-gate"),false);
+until(helping,()=>helping.switched,0,{R:true});
+until(helping,()=>helping.starCount()===1,0,{R:true});
+until(helping,()=>raised.inExit,0,{R:true},300);
+assert.equal(helping.s.status,"play","Toto alone cannot win the boost room");
+until(helping,()=>helping.s.status==="won",1,{R:true},350);
+assert.deepEqual(helping.goals,[true,true,true]);
+
+for(const cancelTick of [4,22,37,55]){
+  const r=new TreasureRoom(4),[a,b]=r.s.chars;
+  active(r,4);
+  const start=[a.x,a.y,b.x,b.y], events:string[]=[];
+  for(let f=0;f<100;f++){
+    active(r,1,1,{K:f===0||f===cancelTick});events.push(...r.s.events);
+  }
+  assert.equal(events.filter(e=>e==="boost_cancel").length,1);
+  assert.ok(!events.includes("boost_release"));
+  assert.equal(r.boost,undefined);
+  assert.ok(a.grounded);
+  assert.deepEqual([a.x,a.y,b.x,b.y],start,"cancel lowers Toto back to the original safe ground");
+  assert.ok(r.boostReady,"the move can be retried after cancellation");
+}
+
+const wrong=new TreasureRoom(4);
+active(wrong,4);
+wrong.s.chars[1].face=-1;
+assert.equal(wrong.boostReady,false);
+active(wrong,1,1,{K:true});
+assert.equal(wrong.boost,undefined);
+wrong.s.chars[1].face=1;
+wrong.s.chars[0].x-=60;
+active(wrong,1);
+assert.equal(wrong.boostReady,false);
+const blocked=new TreasureRoom(4);
+active(blocked,4);
+const gate=blocked.s.doors[0];
+Object.assign(gate,{x:326,y:134,w:32,h:28,open:0});
+assert.equal(blocked.boostReady,false,"an obstructed ledge is rejected before attaching");
+const moved=new TreasureRoom(4);
+active(moved,4);
+active(moved,1,1,{K:true});active(moved,45);
+Object.assign(moved.s.doors[0],{x:326,y:134,w:32,h:28,open:0});
+active(moved,10);
+assert.equal(moved.boost?.returning,true,"an obstruction introduced mid-lift cancels");
+active(moved,60);
+assert.equal(moved.boost,undefined);
+assert.ok(moved.s.chars[0].grounded);
+assert.equal(moved.s.chars[0].y+raised.h,256);
+const solo=new TreasureRoom(4),plain=solo.s.chars[0];
+active(solo,4);
+active(solo,90,0,{R:true,J:true});
+assert.equal(solo.goals[0],false,"a normal floor jump does not reach the balcony");
+assert.equal(plain.y+plain.h,256);
+
+function boostReplay(batch:number){
+  const r=new TreasureRoom(4),trace:unknown[]=[];
+  for(let f=0;f<105;f+=batch)for(let i=f;i<Math.min(105,f+batch);i++){
+    active(r,1,1,{K:i===5});
+    trace.push([r.boost&&{...r.boost},...r.s.chars.map(c=>[c.x,c.y,c.grounded]),[...r.s.events]]);
+  }
+  return trace;
+}
+assert.deepEqual(boostReplay(1),boostReplay(8));
+console.log("Helping Hand: complete clear, anchor, one-shot markers, four cancellation windows, invalid/blocked ledge, and grouped replay verified.");

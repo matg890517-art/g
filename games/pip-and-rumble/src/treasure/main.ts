@@ -1,9 +1,10 @@
 import "./game.css";
 import { platform } from "../shell/platform";
 import { DT, type Key, type Who } from "../sim/types";
-import { inputs, parseRoom, TreasureRoom, type RoomId } from "./room";
+import { inputs, parseRoom, rooms, roomIds, TreasureRoom, type RoomId } from "./room";
 import { View, type Scene } from "./view";
 import { sceneSeconds } from "./choreography";
+import { BOOST } from "./boost";
 import { mountReview } from "./review";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -13,6 +14,8 @@ const pause=get<HTMLButtonElement>("pause"), swap=get<HTMLButtonElement>("swap")
 const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
 const cleared=new Set<RoomId>();
+const boost=get<HTMLButtonElement>("boost");
+const campaign=get<HTMLDetailsElement>("campaign");
 const touchOnly=matchMedia("(pointer: coarse) and (hover: none)").matches;
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const held=new Set<string>();
@@ -20,7 +23,7 @@ const fingers=new Map<number,Key>();
 let selected:RoomId=1, room=new TreasureRoom(), active:Who=1, dual=false;
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"="loading";
 let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
-let previousHint="";
+let previousHint="", boostQueued=false;
 let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
@@ -29,14 +32,15 @@ function buttonState(){
   swap.setAttribute("aria-label","Switch to "+(active===1?"Toto":"Milo"));
   swap.hidden=dual;
   get("controls").classList.toggle("dual",dual);
-  get("keys").textContent=dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.";
+  boost.hidden=selected!==4;
+  get("keys").textContent=(dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.")+(selected===4?" Boost: E.":"");
 }
 const roomNumber=(id:RoomId)=>"0"+id;
-const nextRoom=():RoomId|null=>selected===1?2:selected===2?3:null;
+const nextRoom=():RoomId|null=>roomIds[roomIds.indexOf(selected)+1]??null;
 function selectRoom(id:RoomId,updateLink:boolean){
   selected=id;room=new TreasureRoom(id);active=room.puzzle.first;
   view.reset();beat=0;stepBudget=0;drawTime=0;previousHint="";
-  get("chapter").textContent=roomNumber(id)+" · "+room.lv.name;
+  get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
   get("room-frame").setAttribute("aria-label",room.lv.name);
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   for(const b of roomButtons){
@@ -58,10 +62,16 @@ function note(){
     if(elm.textContent!==label)elm.textContent=label;
     elm.dataset.done=String(goals[i]);elm.dataset.current=String(i===current);
   }
-  if(room.hint!==previousHint){get("hint").textContent=room.hint;previousHint=room.hint;}
+  const action=room.boost;
+  const hint=action?(action.returning?"Milo is lowering Toto safely.":action.tick<BOOST.release?"Lifting Toto. Press E or Boost again to lower him.":"Toto is climbing onto the ledge."):room.hint;
+  if(hint!==previousHint){get("hint").textContent=hint;previousHint=hint;}
+  if(selected===4){
+    boost.textContent=action&&action.tick<BOOST.release&&!action.returning?"Lower":"Boost";
+    boost.dataset.ready=String(room.boostReady||!!action);
+  }
 }
 function clearInput(){
-  held.clear();fingers.clear();
+  held.clear();fingers.clear();boostQueued=false;
   document.querySelectorAll<HTMLElement>("[data-held]").forEach(b=>delete b.dataset.held);
 }
 function showScreen(which:typeof state){
@@ -76,13 +86,14 @@ function showScreen(which:typeof state){
   }
   get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
   get("controls").style.visibility=which==="playing"?"visible":"hidden";
+  if(which==="playing")campaign.open=false;
   play.disabled=which==="loading";
   coop.disabled=which==="loading";
   for(const b of roomButtons)b.disabled=which==="loading";
   next.hidden=which!=="won"||nextRoom()===null;
   coop.hidden=touchOnly||which==="paused"||which==="won";
   if(which==="menu"){
-    get("kicker").textContent="THREE ROOMS · TWO HEROES";
+    get("kicker").textContent="JUNGLE TEMPLE · TWO HEROES";
     get("popup-title").textContent="Milo & Toto: Lost Treasure";
     get("popup-text").textContent=roomNumber(selected)+" · "+room.lv.name+" — "+room.lv.hint;
     play.textContent="Play solo";
@@ -95,7 +106,7 @@ function showScreen(which:typeof state){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="You escaped together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (nextRoom()?"Next up: "+(selected===1?"Canopy Passage.":"Sunstone Relay."):"That’s the end of the three-room demo.");
+      (nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"That’s the end of this Jungle Temple preview.");
     play.textContent="Play again";
   }
 }
@@ -131,6 +142,8 @@ function scan(){
     Object.assign(pair[active],{L:hit("KeyA","ArrowLeft"),R:hit("KeyD","ArrowRight"),J:hit("KeyW","ArrowUp","Space")});
     for(const key of fingers.values())pair[active][key]=true;
   }
+  if(boostQueued&&selected===4)pair[1].K=true;
+  boostQueued=false;
   return pair;
 }
 function tick(now:number){
@@ -167,6 +180,7 @@ window.addEventListener("keydown",e=>{
   const focus=document.activeElement;
   if(e.code==="Space" && focus instanceof HTMLButtonElement)return;
   if(e.code==="KeyQ"&&!e.repeat){e.preventDefault();switchHero();}
+  if(e.code==="KeyE"&&selected===4){e.preventDefault();if(!e.repeat)boostQueued=true;return;}
   if(gameplayKeys.has(e.code)){e.preventDefault();held.add(e.code);}
 });
 window.addEventListener("keyup",e=>held.delete(e.code));
@@ -176,17 +190,29 @@ document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
   const key=b.dataset.hold as Key;
   const up=(e:PointerEvent)=>{fingers.delete(e.pointerId);if(![...fingers.values()].includes(key))delete b.dataset.held;};
   b.addEventListener("pointerdown", e=>{
-    if(dual||state!=="playing")return;
+    if((dual&&key!=="K")||state!=="playing")return;
     e.preventDefault();b.setPointerCapture(e.pointerId);
+    if(key==="K")boostQueued=true;
     fingers.set(e.pointerId,key);b.dataset.held="true";
   });
   b.addEventListener("pointerup",up);
   b.addEventListener("pointercancel",up);
   b.addEventListener("lostpointercapture",up);
-  b.addEventListener("keydown",e=>{if(state==="playing"&&(e.key===" "||e.key==="Enter")){e.preventDefault();fingers.set(-1,key);b.dataset.held="true";}});
+  b.addEventListener("keydown",e=>{if(state==="playing"&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(key==="K"&&!e.repeat)boostQueued=true;fingers.set(-1,key);b.dataset.held="true";}});
   b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){fingers.delete(-1);delete b.dataset.held;}});
 });
 play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start(state==="won"&&dual);play.blur();});
+const worlds=["Jungle Temple","Crystal Caves","Lava Ruins","Sunken Kingdom","Lost City"];
+const worldButtons=[...campaign.querySelectorAll<HTMLButtonElement>("[data-world]")];
+function showWorld(world:number){
+  for(const b of worldButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.world)===world));
+  const panel=get("world-panel");panel.dataset.theme=String(world);
+  get("world-title").textContent="World "+world+" · "+worlds[world-1];
+  get("world-note").textContent=world===1?"Four playable rooms. The remaining rounds are in development.":"Coming later. This world isn’t playable in the current preview.";
+  get("jungle-rooms").hidden=world!==1;
+  get("future-rooms").hidden=world===1;
+}
+for(const b of worldButtons)b.addEventListener("click",()=>showWorld(Number(b.dataset.world)));
 coop.addEventListener("click",()=>{start(true);coop.blur();});
 next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==null)start(dual,id);next.blur();});
 for(const button of roomButtons)button.addEventListener("click",()=>{

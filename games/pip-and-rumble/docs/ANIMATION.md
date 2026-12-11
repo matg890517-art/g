@@ -1,4 +1,4 @@
-# Milo & Toto: animation foundation
+# Milo & Toto: animation and campaign coverage
 
 ## In this pass
 
@@ -6,12 +6,23 @@
 - Takeoff compression without input delay, velocity-driven rise/apex/fall, and distinct soft and hard landing recovery.
 - Ledge-balance and partner-support reactions selected from actual stage contact. Standing on Milo is not the hand boost.
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
-- Animation Review in the local and Pages builds. Inspect 20 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress.
+- Animation Review in the local and Pages builds. Inspect 22 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+
+## Hand boost: The Helping Hand
+
+- Milo plants his feet, crouches and cups his hands. Toto moves to the shared grip, rises with it, grabs the checked ledge, and climbs onto it. Both heroes recover before control returns.
+- 24 authored timing beats at 20 poses/s over the 60 Hz simulation. The paired timeline uses existing approved body poses and dedicated drawn forearms, not 24 separately illustrated full-body cels. The same hand position drives Toto’s attachment and Milo’s rendered palms.
+- The fixed-step simulation checks proximity, facing, a supported landing and a swept collision path before starting. It emits `boost_attach`, `ledge_grab`, `boost_release`, and `boost_land` once. E / Boost pressed again before release lowers Toto; a newly blocked transfer triggers the same recovery.
+- Open `?level=4` to play or choose **Hand boost** and **Hand boost • safe lowering** in Animation review to scrub, mirror and zoom. No legacy jumping or movement constants were changed.
+
+## Campaign reference
+
+The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. World 1 contains four playable preview rooms; worlds 2–5 and remaining cells are clearly marked unavailable.
 
 ## Art and pipeline
 
-Reuses the approved full-body transparent frames with no new character art or physics tuning. The action IDs and review timings live in src/treasure/motion-clips.ts. Gallery inputs are synthetic and the game reads simulation inputs. The two idle studies and ledge balance need dedicated expressive artwork; the low-speed walk uses the original gait at a lower cadence, not a dedicated slow-walk input.
+Retains the approved full-body transparent frames and physics tuning. The action IDs and review timings live in src/treasure/motion-clips.ts. Gallery inputs are synthetic and the game reads simulation inputs. The two idle studies and ledge balance need dedicated expressive artwork; the low-speed walk uses the original gait at a lower cadence, not a dedicated slow-walk input.
 
 ## Not implemented
 
-Hand boost with hand anchor and ledge transfer; all kicks, breakable-wall and guardian presentation; lift/plate presentation and action sounds; the 60-round campaign. Some of these have legacy simulation hooks, but are not features of the three-room demo.
+Final illustrated 24-pose production sheets, kicks, breakable-wall and guardian presentation, lift/plate presentation, action sounds, fully illustrated world cards, and the remaining campaign rooms. Some of these have legacy simulation hooks, but are not features of the three-room demo.
