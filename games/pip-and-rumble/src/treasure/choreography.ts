@@ -87,7 +87,7 @@ export class Choreography {
     if(context.loaded||context.onPartner){
       const sway=reduced?0:Math.sin(t*(big?5.2:8.2)+c.who);
       return {...neutral,pose:context.loaded?"land":"idle",clip:"partner_support",
-        lean:sway*(big?.019:.088),sy:context.loaded?.94:1-.023*Math.abs(sway)};
+        lean:sway*(big?.019:.088),y:context.onPartner?2.5:0,sy:context.loaded?.94:1-.023*Math.abs(sway)};
     }
     if(m.turn>0){
       const p=m.turn/8;

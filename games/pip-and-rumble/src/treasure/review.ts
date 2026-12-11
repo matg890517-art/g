@@ -46,8 +46,9 @@ function probe(clip:ClipId,who:Who,frame:number,face:1|-1){
       if(!big){low=true;c.vx=face*90;c.x+=face*Math.max(0,frame)*1.45;}
       break;
     case "partner_support":
+      c.x=W/2-c.w/2;
       if(big)context.loaded=true;
-      else{context.onPartner=true;c.x=208-c.w/2;c.y=BASE-56-c.h;}
+      else{context.onPartner=true;c.y=BASE-56-c.h;}
       break;
   }
   return {c,context,low,phase,t};
@@ -90,8 +91,8 @@ export async function mountReview(){
     ctx.setLineDash([4,6]);ctx.strokeStyle="#aacdad50";
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
-    ctx.fillText("MILO",208,270);if(clip!=="partner_support")ctx.fillText("TOTO",506,270);
-    else ctx.fillText("TOTO BALANCES ON MILO",506,270);
+    if(clip==="partner_support")ctx.fillText("TOTO BALANCES ON MILO",W/2,270);
+    else{ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
     actors.reset();
     for(let i=-warmup(clip);i<=f;i++){
@@ -103,7 +104,7 @@ export async function mountReview(){
       const show=meta.actors==="both"||meta.actors===(who===1?"milo":"toto");
       if(!show)continue;
       const {c,context,phase,low,t}=probe(clip,who,f,face);
-      const enlargement=Number(zoom.value),pivot=clip==="partner_support"||who===1?208:506;
+      const enlargement=Number(zoom.value),pivot=clip==="partner_support"?W/2:who===1?208:506;
       ctx.save();ctx.translate(pivot,BASE);ctx.scale(enlargement,enlargement);ctx.translate(-pivot,-BASE);
       if(clip==="milo_push_large"){
         const bx=c.face===1?c.x+c.w+3:c.x-65;
