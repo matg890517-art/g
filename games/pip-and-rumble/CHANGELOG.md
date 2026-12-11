@@ -1,6 +1,6 @@
 # Milo & Toto / Pip & Rumble changelog
 
-- 2.0.0 (2026-12-11): Milo & Toto: Lost Treasure replaces the default game in this project with one complete Temple Gate room, a new jungle scene, and input-driven Milo/Toto animation.
+- 2.0.0 (2026-12-11): Milo & Toto: Lost Treasure replaces the default game in this project with one complete Temple Gate room, a new jungle scene, and original animation from the approved title illustration: distance-driven running, contact shoves, a low crawl, and skippable opening and victory beats.
 
 One line per version. Details: CHOICES.md and docs/STATUS.md.
 

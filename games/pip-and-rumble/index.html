@@ -12,13 +12,17 @@
   <main id="game">
     <header>
       <div><span class="eyebrow">LOST TREASURE</span><h1>Milo <em>&amp;</em> Toto</h1></div>
-      <div class="header-tools"><span class="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause">Ⅱ</button></div>
+      <div class="header-tools"><span class="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause"><span aria-hidden="true"></span></button></div>
     </header>
     <ul class="objectives" aria-label="Puzzle objectives">
       <li id="stone">1 · Move the stone</li><li id="switch">2 · Flip the switch</li><li id="gate">3 · Exit together</li>
     </ul>
     <section class="frame" aria-label="Temple Gate">
       <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and exit gate"></canvas>
+      <div id="story" class="story" hidden>
+        <div><p id="story-kicker"></p><h2 id="story-title"></h2></div>
+        <button id="skip-story" type="button">Skip animation</button>
+      </div>
       <div id="overlay" class="overlay">
         <div class="card">
           <p id="kicker">ONE ROOM · TWO HEROES</p>

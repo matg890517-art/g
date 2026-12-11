@@ -27,3 +27,21 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 @media(max-width:400px){.chapter{display:none}.card{padding:4px}.card button{min-height:32px}.controls button{padding:3px 8px}.notes{font-size:.75rem}}
 
 .controls.dual{display:none}
+
+.overlay[data-screen="menu"]{background:linear-gradient(#092d2640,#103321b0),url("./art/temple.webp") center/cover}
+.overlay[data-screen="menu"] .card{margin-top:0;background:#24422ad6;border-color:#edd187;box-shadow:0 8px 30px #092a1aba}
+.overlay[data-screen="menu"] h2{width:min(310px,61vw);aspect-ratio:2.13;margin:auto .3em;background:url("./art/title.webp") center/contain no-repeat;color:transparent;font-size:0}
+.overlay[data-screen="menu"] #kicker{display:none}
+.overlay[data-screen="menu"] #play{background:linear-gradient(#ffdc65,#ffa817);border:2px solid #ffe487;box-shadow:0 3px 0 #96530b}
+.overlay[data-screen="menu"] #coop{background:linear-gradient(#21acd2,#136b9d);border:2px solid #6ad6ec;color:#faffff;box-shadow:0 3px 0 #094667}
+.story{position:absolute;inset:0;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px 17px;background:linear-gradient(transparent 66%,#122520c5);text-shadow:0 2px 5px #081a14}
+.story p{color:#ffe5a0;margin:0 0 1px;font-size:clamp(.47rem,1.2vw,.64rem);font-weight:900;letter-spacing:.16em}
+.story h2{font-size:clamp(1rem,3vw,1.75rem);line-height:1.12;margin:0;color:#fff2c4;letter-spacing:-.035em}
+.story button{pointer-events:auto;font-size:.68rem;min-height:27px;background:#193e30da}
+@media(max-width:500px){.overlay[data-screen="menu"] h2{width:min(175px,46vw)}}
+#pause span{display:block;width:11px;height:13px;border-inline:3px solid currentColor}
+.overlay[data-screen="menu"]::before,.overlay[data-screen="menu"]::after{content:"";position:absolute;bottom:1%;pointer-events:none;background-size:contain;background-repeat:no-repeat;background-position:bottom center}
+.overlay[data-screen="menu"]::before{left:5%;width:29%;height:73%;background-image:url("./art/milo-cheer.webp")}
+.overlay[data-screen="menu"]::after{left:20%;width:18%;height:43%;background-image:url("./art/toto-cheer.webp")}
+.overlay[data-screen="menu"] .card{z-index:1}
+@media(max-width:650px){.overlay[data-screen="menu"]::before{left:-4%;width:32%;height:59%}.overlay[data-screen="menu"]::after{left:auto;right:-2%;width:26%;height:45%}}
