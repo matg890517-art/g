@@ -3,6 +3,7 @@ import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
 import { TILE, type CharState, type Who } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
+import { stackPair } from "./stack";
 import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
 import { paintCrystal } from "./crystal";
@@ -50,11 +51,7 @@ function probe(clip:ClipId,who:Who,frame:number,face:1|-1){
     case "toto_narrow_passage":
       if(!big){low=true;c.vx=face*90;c.x+=face*Math.max(0,frame)*1.45;}
       break;
-    case "partner_support":
-      c.x=W/2-c.w/2;
-      if(big)context.loaded=true;
-      else{context.onPartner=true;c.y=BASE-56-c.h;}
-      break;
+
   }
   return {c,context,low,phase,t};
 }
@@ -125,6 +122,21 @@ function guardianReplay(clip:GuardianClip){
   return {room,samples};
 }
 
+function pairedStackReplay(top:Who){
+  const w=new TreasureRoom(4), upper=w.s.chars[top], base=w.s.chars[top===1?0:1];
+  base.x=222-base.w/2;base.y=256-base.h;
+  upper.x=222-upper.w/2;upper.y=base.y-upper.h-16;
+  const samples=[];
+  for(let f=0;f<=120;f++){
+    const pair=inputs();
+    pair[base.who].R=f>=40&&f<61;
+    pair[top].R=f>=84;pair[top].J=f>=84&&f<92;
+    w.step(pair);
+    samples.push(w.s.chars.map(c=>({...c})) as [CharState,CharState]);
+  }
+  return samples;
+}
+
 export async function mountReview(){
   const stage=document.querySelector<HTMLCanvasElement>("#review-canvas")!;
   const ctx=stage.getContext("2d",{alpha:false})!;
@@ -150,6 +162,7 @@ export async function mountReview(){
 
   const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.filter(id=>!id.startsWith("crystal_")).map(id=>[id,guardianReplay(id)]));
   const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
+  const stackOnMilo=pairedStackReplay(0),stackOnToto=pairedStackReplay(1);
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
   let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
   function draw(){
@@ -165,9 +178,29 @@ export async function mountReview(){
     ctx.setLineDash([4,6]);ctx.strokeStyle="#aacdad50";
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
-    if(clip==="partner_support")ctx.fillText("TOTO BALANCES ON MILO",W/2,270);
-    else if(!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    if(!clip.startsWith("partner_support")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="partner_support"||clip==="partner_support_reverse"){
+      const top:Who=clip==="partner_support"?0:1;
+      const samples=top===0?stackOnMilo:stackOnToto;
+      const chars=samples[f], contact=stackPair(chars);
+      const base=chars[top===1?0:1], upper=chars[top];
+      actors.reset();
+      for(let i=0;i<=f;i++)actors.tick(samples[i]);
+      const enlargement=Number(zoom.value)>1?1.65:1;
+      ctx.save();ctx.translate(W/2,BASE-8);ctx.scale(face*enlargement,enlargement);ctx.translate(-255,-256);
+      ctx.fillStyle="#756d4c";ctx.fillRect(155,256,234,9);
+      ctx.fillStyle="#c0ab77";ctx.fillRect(155,256,234,2);
+      const basePose=actors.draw(base,f/60,false,"play",false,false,{stack:contact,loaded:!!contact});
+      const stackY=contact?actors.stackOffset(base,f/60,false,{stack:contact,loaded:true}):0;
+      const upperPose=actors.draw(upper,f/60,false,"play",false,false,{stack:contact,onPartner:!!contact,stackY});
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(top===0?"TOTO ON MILO":"MILO ON TOTO",W/2,270);
+      const beat=contact?(top===0?"Light load • steady balance":"Heavy load • deeper brace"):f<40?"Landing approach":"Dismount and recover";
+      scrub.value=String(f);status.value=beat+" · "+basePose.pose+" / "+upperPose.pose+" · "+f+"/120";
+      stage.dataset.clip=clip;
+      return;
+    }
     const guardReview=guardianReview.get(clip);
     if(guardReview){
       const room=guardReview.room, sample=guardReview.samples[f];
@@ -257,7 +290,7 @@ export async function mountReview(){
       const show=meta.actors==="both"||meta.actors===(who===1?"milo":"toto");
       if(!show)continue;
       const {c,context,phase,low,t}=probe(clip,who,f,face);
-      const enlargement=Number(zoom.value),pivot=clip==="partner_support"?W/2:who===1?208:506;
+      const enlargement=Number(zoom.value),pivot=who===1?208:506;
       ctx.save();ctx.translate(pivot,BASE);ctx.scale(enlargement,enlargement);ctx.translate(-pivot,-BASE);
       if(clip==="milo_push_large"){
         const bx=c.face===1?c.x+c.w+3:c.x-65;

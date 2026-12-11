@@ -4,6 +4,8 @@ import { TILE, type BoostState, type CharState, type CharInput, type LevelDef, t
 import { BOOST, grip, templeBoost, totoTrack, type BoostSite } from "./boost";
 import type { MotionContext } from "./choreography";
 
+import { stackPair } from "./stack";
+
 export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
 ];
@@ -488,8 +490,7 @@ export class TreasureRoom extends World {
     return super.linkActive(id);
   }
   motionContext(c:CharState):MotionContext{
-    const [toto,milo]=this.s.chars;
-    const pair=toto.grounded&&toto.y+toto.h===milo.y&&toto.x<milo.x+milo.w&&toto.x+toto.w>milo.x;
+    const pair=stackPair(this.s.chars);
     const feet=c.y+c.h;
     const supported=(x:number)=>this.tileAt(Math.floor(x/TILE),Math.floor(feet/TILE))>0;
     const edge=c.grounded&&feet%TILE===0&&(supported(c.x+2)!==supported(c.x+c.w-3));
@@ -497,7 +498,7 @@ export class TreasureRoom extends World {
       &&c.y<b.y+b.h&&c.y+c.h>b.y):undefined;
     const plate=(this.lv.buttons??[]).findIndex((b,i)=>this.s.pressed[i]&&c.grounded&&feet===(b.y+1)*TILE
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
-    return {edge,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",loaded:pair&&c.who===1,onPartner:pair&&c.who===0};
+    return {edge,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);

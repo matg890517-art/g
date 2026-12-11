@@ -35,7 +35,17 @@ function inkedPose(img:HTMLImageElement,big:boolean,rig: "boost"|"kick"|undefine
     }else cut([[104,137],[132,133],[162,154],[174,185],[104,185],[109,160]]);
     g.globalCompositeOperation="source-over";
   }
-  return {art,stroke,width:img.naturalWidth,height:img.naturalHeight};
+  const w=img.naturalWidth,h=img.naturalHeight;
+  const a=g.getImageData(stroke,stroke,w,h).data;
+  let crown=h*.09;
+  top: for(let y=0;y<h*.43;y++){
+    let run=0;
+    for(let x=Math.floor(w*.36);x<w*.64;x++){
+      run=a[(y*w+x)*4+3]>210?run+1:0;
+      if(run>=3){crown=y;break top;}
+    }
+  }
+  return {art,stroke,width:w,height:h,crown};
 }
 
 type Phase="intro"|"play"|"outro"|"win";
@@ -61,6 +71,16 @@ export class Actors {
   reset(){this.motion.reset();}
   tick(chars:readonly CharState[]){this.motion.tick(chars);}
 
+  stackOffset(base:CharState,t:number,reduced:boolean,context:MotionContext){
+    const big=base.who===1;
+    const sample=this.motion.sample(base,t,"play",false,reduced,context);
+    const key=big?"milo":"toto";
+    const img=this.art.get(key+"-"+sample.pose)??this.art.get(key+"-idle");
+    if(!img)return 0;
+    const height= (big?66:37)*(1-img.crown/img.height)*sample.sy;
+    return Math.max(-10,Math.min(10,base.h-height+(big?2:1)));
+  }
+
   draw(c:CharState,t:number,active:boolean,phase:Phase,low:boolean,reduced:boolean,context:MotionContext={}){
     const big=c.who===1,g=this.g,key=big?"milo":"toto";
     const p=this.motion.sample(c,t,phase,low,reduced,context);
@@ -72,7 +92,7 @@ export class Actors {
     const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
     const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
-    if(c.grounded){
+    if(c.grounded&&!context.onPartner){
       g.save();g.globalAlpha=visibility;g.beginPath();g.ellipse(cx,cy-1,big?18:12,big?4:2.5,0,0,TAU);
       g.fillStyle="#14281b95";g.fill();
       if(active&&phase==="play"){g.strokeStyle=big?"#ffdb6ebd":"#98f490bd";g.lineWidth=1.3;g.stroke();}

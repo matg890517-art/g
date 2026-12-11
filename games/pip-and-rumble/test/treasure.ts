@@ -570,3 +570,36 @@ console.log("Launch menu allows only Jungle Temple; prototype URLs cannot launch
 for(const name of ["temple-gate-backdrop","temple-gate-block"]){
   assert.ok(existsSync(new URL(`../src/treasure/art/${name}.webp`,import.meta.url)),`Missing raster art: ${name}`);
 }
+
+const { stackPair }=await import("../src/treasure/stack");
+for(const id of ["milo","toto"])for(const pose of ["brace","carry","balance","catch"]){
+  assert.ok(existsSync(new URL(`../src/treasure/art/${id}-stack-${pose}.webp`,import.meta.url)));
+}
+const leanAmounts:number[]=[];
+for(const top of [0,1] as const){
+  const stack=new TreasureRoom(4),base=stack.s.chars[top===0?1:0],upper=stack.s.chars[top];
+  base.x=210-base.w/2;upper.x=210-upper.w/2;
+  const cm=new Choreography();
+  active(stack,4);
+  active(stack,1,top,{J:true});
+  until(stack,()=>stackPair(stack.s.chars)?.top===top,top,{J:true},135);
+  cm.tick(stack.s.chars);
+  const clip=top===0?"partner_support":"partner_support_reverse";
+  assert.equal(stack.motionContext(base).loaded,true);
+  assert.equal(stack.motionContext(upper).onPartner,true);
+  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).clip,clip);
+  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).pose,"stack-brace");
+  leanAmounts.push(cm.sample(base,0,"play",false,false,stack.motionContext(base)).sy);
+  const x=upper.x;
+  active(stack,10,base.who,{R:true});
+  assert.ok(upper.x>x,"the top hero rides the lower one in either arrangement");
+  assert.equal(stackPair(stack.s.chars)?.top,top);
+  active(stack,4);
+  cm.tick(stack.s.chars);
+  active(stack,1,top,{J:true});
+  cm.tick(stack.s.chars);
+  assert.equal(stackPair(stack.s.chars),undefined);
+  assert.equal(cm.sample(base,0,"play",false,true,stack.motionContext(base)).pose,"stack-brace","the lower hero rebounds on dismount");
+}
+assert.ok(leanAmounts[1]<leanAmounts[0],"Toto compresses more under Milo’s weight");
+console.log("Both partner stacks: land, carry, distinct loading, and dismount verified using the existing simulation.");

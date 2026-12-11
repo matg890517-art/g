@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.9.1 (2026-12-11): Original painted partner-stack poses and a distinct weight reaction for each direction, with both sequences shown in Animation review.
+
 - 2.9.0 (2026-12-11): New painted jungle background and one repeated sandstone WebP tile for Temple Gate, without changing the puzzle.
 
 - 2.8.0 (2026-12-11): Added a dedicated illustrated Jungle Temple Level Select with direct room launch and session relic markers. Removed Worlds 2–5 from the menu.

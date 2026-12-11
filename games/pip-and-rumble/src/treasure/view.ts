@@ -7,6 +7,7 @@ import { clamp, smooth, sceneSeconds } from "./choreography";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import { roomWorld, type TreasureRoom } from "./room";
+import { stackPair } from "./stack";
 import { paintCrystal } from "./crystal";
 
 const TAU=Math.PI*2;
@@ -310,10 +311,15 @@ export class View {
       if(!room.boost&&!room.goals[0])this.text(ready?"BOOST READY":"MILO",x,y-8,9,ready?accent:"#d1d5b7");
       g.restore();
     }
-    for(const c of [...room.s.chars].reverse()){
+    const pair=scene==="play"?stackPair(room.s.chars):undefined;
+    const order=pair?[room.s.chars[pair.base],room.s.chars[pair.top]]:[...room.s.chars].reverse();
+    const stackY=pair?this.actors.stackOffset(order[0],t,reduced,room.motionContext(order[0])):0;
+    for(const c of order){
       const low=c.who===0&&room.inLowPassage(c.x,c.y,c.w,c.y+c.h);
       if(low){g.save();g.beginPath();g.rect(0,c.y+c.h-TILE,this.w,TILE);g.clip();}
-      this.actors.draw(c,scene==="play"?t:beat,active===c.who,scene,low,reduced,room.motionContext(c));
+      const context=room.motionContext(c);
+      if(pair?.top===c.who)context.stackY=stackY;
+      this.actors.draw(c,scene==="play"?t:beat,active===c.who,scene,low,reduced,context);
       if(low)g.restore();
       if(c.who===1&&hand&&room.boost&&scene==="play")drawBoostHands(g,c,hand,room.boost.tick);
     }

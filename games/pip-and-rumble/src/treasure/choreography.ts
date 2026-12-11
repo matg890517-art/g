@@ -1,28 +1,34 @@
 import type { BoostState, CharState } from "../sim/types";
 import { T } from "../sim/world";
+import { stackPair, type StackContact } from "./stack";
 import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
-export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer";
+export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
+export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
 export const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export const smooth=(x:number)=>{const a=clamp(x);return a*a*(3-2*a);};
 const state=():Motion=>({x:0,distance:0,grounded:true,land:0,brace:0,pace:0,ready:false,
-  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false});
+  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false});
 type Motion={x:number;distance:number;grounded:boolean;land:number;brace:number;pace:number;ready:boolean;
   vx:number;vy:number;face:1|-1;entry:number;entered:boolean;takeoff:number;idle:number;turn:number;
-  oldFace:1|-1;start:number;brake:number;hard:boolean};
+  oldFace:1|-1;start:number;brake:number;hard:boolean;stackTicks:number;unload:number;stackBase:boolean};
 export class Choreography {
   private track=[state(),state()];
   reset(){this.track=[state(),state()];}
   tick(chars:readonly CharState[]){
+    const pair=stackPair(chars);
     for(const c of chars){
       const m=this.track[c.who], big=c.who===1, delta=m.ready?Math.abs(c.x-m.x):0;
       const speed=Math.abs(c.vx), previous=Math.abs(m.vx);
+      const base=pair?.base===c.who;
+      m.unload=m.stackBase&&!base?10:Math.max(0,m.unload-1);
+      m.stackTicks=pair?m.stackTicks+1:0;
+      m.stackBase=base;
       if(c.grounded&&delta>.08)m.distance=(m.distance+delta)%(big?49:39);
       if(c.grounded&&!m.grounded&&m.ready){
         m.hard=m.vy>(big?260:330);
@@ -94,6 +100,28 @@ export class Choreography {
       const step=c.vx!==0&&m.pace>.12&&loaded<-.24;
       return {...neutral,pose:step?"action-step":"action",clip:"milo_push_large",x:Math.min(m.brace,5)*.75,
         sy:.99-.03*m.pace*loaded,lean:reduced?0:.02*m.pace*loaded};
+    }
+    if(context.stack){
+      const pair=context.stack, isBase=pair.base===c.who, heavyTop=pair.top===1;
+      const clip=heavyTop?"partner_support_reverse":"partner_support";
+      const load=1-smooth((m.stackTicks-1)/(heavyTop?11:6));
+      const pace=clamp(Math.abs(pair.speed)/130);
+      const sway=reduced?0:Math.sin(t*(heavyTop?9:5.8));
+      const shift= Math.max(-1,Math.min(1,pair.offset/18));
+      if(isBase){
+        return {...neutral,clip,pose:load>.30||heavyTop&&Math.abs(sway)>.81?"stack-brace":"stack-carry",
+          sy:1-(heavyTop?.135:.064)*load-(heavyTop?.035:.013)*pace,
+          sx:1+(heavyTop?.064:.03)*load,
+          lean:reduced?0:c.face*(shift*.025+(heavyTop?.023:.011)*sway*pace)};
+      }
+      const wobble=Math.abs(shift)*.60+pace*.32+load*.45+Math.abs(sway)*.14;
+      return {...neutral,clip,pose:wobble>(heavyTop?.31:.47)?"stack-catch":"stack-balance",
+        y:context.stackY??0,sy:1-(heavyTop?.09:.044)*load,
+        lean:reduced?0:c.face*(shift*(heavyTop?.12:.07)+sway*(heavyTop?.073:.038)*(.35+pace))};
+    }
+    if(m.unload>0&&c.grounded&&!c.pushing&&Math.abs(c.vx)<18){
+      const q=m.unload/10;
+      return {...neutral,pose:q>.53?"stack-brace":"stack-carry",sy:1+.035*Math.sin(Math.PI*q)};
     }
     if(!c.grounded){
       if(m.takeoff>0&&c.vy<-95)return {...neutral,pose:m.takeoff>=3?"land":"leap",clip:"jump_anticipate",

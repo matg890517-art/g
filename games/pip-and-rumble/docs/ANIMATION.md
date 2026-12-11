@@ -6,7 +6,14 @@
 - Takeoff compression without input delay, velocity-driven rise/apex/fall, and distinct soft and hard landing recovery.
 - Ledge-balance and partner-support reactions selected from actual stage contact. Standing on Milo is not the hand boost.
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
-- Animation Review in the local and Pages builds. Inspect 32 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+- Animation Review in the local and Pages builds. Inspect 33 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+
+## Partner stacking in both directions
+
+- Toto on Milo is light: Milo barely compresses while Toto makes quicker balance corrections.
+- Milo on Toto is heavier-looking: Toto plants and crouches farther under the load, and Milo leans and catches his balance more visibly. This changes the presentation, not collision, speed or jumping.
+- Four original raster poses per hero (brace, carry, balance, catch), aligned at their soles. The upper hero follows the visual crown of the one supporting them without moving the physical collision box. On dismount the base recovers.
+- The two gallery entries replay ordinary support and a jump away in the same simulation as the game. This is separate from Milo’s two-handed boost.
 
 ## Hand boost: The Helping Hand
 
