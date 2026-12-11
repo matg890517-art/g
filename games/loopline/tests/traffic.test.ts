@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
 import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, ROAD_WIDTH, wrap } from '../src/paths.ts';
-import { levels, requiredHeadway, type Level } from '../src/levels.ts';
+import { isNormalTraffic, levels, requiredHeadway, type Level } from '../src/levels.ts';
 import { Traffic } from '../src/traffic.ts';
 import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
 
@@ -96,7 +96,7 @@ for (const level of levels) {
       }
       assert.equal(traffic.state, 'complete', `level ${level.id} at ${fps} FPS`);
       assert.equal(traffic.entering.length, 0);
-      assert.ok(traffic.cars.every(car => (car.role === 'normal' || car.role === 'heavy') && car.convertedAt === null || car.phase === 'removed'));
+      assert.ok(traffic.cars.every(car => (isNormalTraffic(car.role) || car.role === 'heavy') && car.convertedAt === null || car.phase === 'removed'));
     }
   });
 }
@@ -171,10 +171,11 @@ test('the two branches of each bridge cross horizontally with vertical clearance
   }
 });
 
-test('queued green takes the first exit and completion waits for the ramp', () => {
+test('ambulance keeps its livery, takes the first exit, and clears the ramp before completion', () => {
   const level: Level = { ...levels[14], queue: [levels[14].queue[0]] };
   const traffic = new Traffic(level);
   const car = traffic.queue[0];
+  assert.equal(car.exitColor, null);
   assert.ok(traffic.canMerge());
   traffic.request();
   while (car.phase === 'entry') traffic.update(dt);
@@ -186,6 +187,20 @@ test('queued green takes the first exit and completion waits for the ramp', () =
   assert.ok(!traffic.loop.includes(car));
   while (car.phase === 'exit') traffic.update(dt);
   assert.equal(traffic.state, 'complete');
+});
+
+test('an exit-sign car needs the matching pass color', () => {
+  const course = levels[20];
+  for (const matches of [true, false]) {
+    const traffic = new Traffic({ ...course, initial: [], queue: [{ model: 'sedan', role: 'exit' }] });
+    const car = traffic.queue[0];
+    assert.equal(car.exitColor, exitColor(course.id).hex);
+    if (!matches) car.exitColor = exitColor(course.id + 1).hex;
+    traffic.request();
+    advance(traffic, 25);
+    assert.equal(car.phase, matches ? 'removed' : 'loop');
+    assert.equal(traffic.state, 'complete');
+  }
 });
 
 test('police converts the nearest eligible car ahead once and can exit alone', () => {
@@ -386,16 +401,29 @@ test('taxis have normal headway and stay yellow and on the loop until selected',
   assert.equal(traffic.state, 'complete');
 });
 
-test('delivery meets its two-lap threshold before taking an exit', () => {
+test('delivery is normal traffic and retains its model when marked for exit', () => {
   const level = levels[24];
-  const selected = level.queue.find(car => car.role === 'delivery')!;
-  const traffic = new Traffic({ ...level, initial: [], queue: [selected] });
+  const delivery = level.queue.find(car => car.role === 'delivery')!;
+  const police = levels[9].queue[0];
+  const traffic = new Traffic({ ...level, initial: [], queue: [delivery, police] });
+  traffic.reset(traffic.level, { delivery: 'delivery-flat' });
   const car = traffic.queue[0];
+  assert.equal(car.model, 'delivery-flat');
+  assert.equal(car.exitColor, null);
   traffic.request();
-  while (traffic.entering.length) traffic.update(dt);
-  const { loop, run, exit } = level.course;
-  assert.ok(Math.abs(car.exitAfter! - run - loop.length * 2 - exit!.at) < 1e-8);
-  advance(traffic, 60);
+  const { loop, run } = level.course;
+  advance(traffic, 3 * loop.length / traffic.speed);
+  assert.equal(car.phase, 'loop');
+  assert.equal(car.exitAfter, null);
+  car.distance = wrap(.2 * loop.length - run, loop.length);
+  assert.ok(traffic.canMerge());
+  traffic.request();
+  while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(traffic.state, 'playing');
+  assert.equal(car.model, 'delivery-flat');
+  assert.equal(car.exitColor, exitColor(level.id).hex);
+  assert.ok(car.exitAfter !== null);
+  advance(traffic, 35);
   assert.equal(traffic.state, 'complete');
   assert.equal(car.phase, 'removed');
 });
@@ -415,12 +443,12 @@ test('a busy exit defers an eligible vehicle by one lap', () => {
   assert.equal(car.exitAfter,.02+loop.length);
 });
 
-test('police and converted cars use the level color and take their first available exit', () => {
+test('police keeps its livery and both police and clearance targets take the first available exit', () => {
   const chapter = levels[9];
   const traffic = new Traffic({ ...chapter, initial:[.16,.45],queue:[chapter.queue[0]] });
   const police = traffic.queue[0];
   const color = exitColor(chapter.id).hex;
-  assert.equal(police.exitColor,color);
+  assert.equal(police.exitColor,null);
   assert.equal(traffic.loop[0].exitColor,null);
   traffic.request();
   while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);

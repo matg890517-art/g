@@ -45,7 +45,7 @@ button:focus-visible { outline: 3px solid #27554c; outline-offset: 4px; }
 h1 { margin: 0; font: 950 clamp(23px, 3.2vw, 46px)/.94 system-ui, sans-serif; letter-spacing: -.06em; }
 .header-track { flex: 1; display: grid; place-items: center; position: relative; min-height: 4px; }
 .header-track::before { content: ""; position: absolute; inset-inline: 0; height: 3px; border-radius: 10px; background: #bdcfad; }
-.header-track .chip { position: relative; }
+.header-track .chip { position: relative; min-inline-size: 7.25rem; font-variant-numeric: tabular-nums; }
 .pause { width: 62px; height: 48px; display: grid; place-items: center; flex: none; }
 .pause span { border-inline: 3px solid currentColor; width: 11px; height: 14px; }
 

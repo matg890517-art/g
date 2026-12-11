@@ -89,7 +89,7 @@ async function boot() {
   const route = el('route');
   let introPending = false;
   let transition = 0;
-  let firstLevel = true;
+  let pinnedLevel: number | undefined;
   let onMap = true;
   const lesson = el<HTMLDialogElement>('lesson-dialog');
   const garage = el<HTMLDialogElement>('garage-dialog');
@@ -214,8 +214,7 @@ async function boot() {
       splash.hidden = true;
       identity.style.visibility = '';
     }
-    const showTitle = !autoplay && (id !== 1 || !firstLevel);
-    firstLevel = false;
+    const showTitle = !autoplay && pinnedLevel !== id && (id !== 1 || pinnedLevel !== undefined);
     introPending = fromSplash || showTitle;
     closeRound();
     onMap = false;
@@ -234,8 +233,11 @@ async function boot() {
     mapToggle.hidden = false;
     viewToggle.hidden = false;
     pause.hidden = false;
-    el('level-number').textContent = String(id);
-    el('level-number').title = level.title;
+    if (pinnedLevel !== id) {
+      const number = el('level-number');
+      number.textContent = String(id);
+      number.title = level.title;
+    }
     const exitBadge = el('exit-badge');
     exitBadge.hidden = !level.course.exit;
     const routeColor = exitColor(id);
@@ -267,6 +269,7 @@ async function boot() {
       levelIntro.getAnimations().forEach(animation => animation.cancel());
     }
     levelChip.style.visibility = '';
+    pinnedLevel = id;
     introPending = false;
     platform.start();
     roundOpen = true;
@@ -274,7 +277,7 @@ async function boot() {
       6:['Taxi','Yellow taxis stay in the loop until a clearance vehicle sends them to the exit.'],
       10:['Police','Sends the nearest unmarked normal car ahead to the exit, then takes its own exit.'],15:['Ambulance','Takes the first available exit.'],
       20:['Fire truck','Sends up to two unmarked normal cars ahead to the exit.'],
-      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:['Delivery','Drives two laps, then exits.'],
+      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:['Delivery','Delivery trucks stay in traffic unless a clearance vehicle sends them to the exit.'],
       30:['Garbage truck','Sends the nearest unmarked normal car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
     };
     const card = tutorial[id];
