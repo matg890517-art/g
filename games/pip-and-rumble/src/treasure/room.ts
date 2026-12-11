@@ -8,7 +8,7 @@ export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
 ];
 
-export type RoomId=1|2|3|4|5|6|7|8|9|10|11|12;
+export type RoomId=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16;
 type Point={x:number;y:number};
 type Socket=Point & { stop:number };
 type Puzzle={
@@ -229,12 +229,81 @@ export const rooms: Record<RoomId,Puzzle>={
       "Wait beside the lift for it to return. Both explorers must ride up and enter the vault."],
   },
 
+  13:{
+    level:{
+      id:"MT13",name:"Crystal Steps",
+      tiles:tiles((x,y)=>(x<=3&&y>=5)||(x===14&&y===7),(x,y)=>y===5&&x>=4&&x<=6),
+      spawns:{small:[2,4],big:[0.25,4]},boxes:[{x:5,y:4}],
+      buttons:[{x:13,y:7,links:["exit-gate"]}],doors:[{id:"exit-gate",x:17,y:0,h:8}],
+      exit:{x:18,y:5,w:3,h:3},stars:[{x:16,y:7}],
+      hint:"Push the pale stone from the upper shelf onto the lower floor, then park it on the blue plate.",solve:[],
+    },
+    first:0,intro:"Welcome to the Crystal Caves.",
+    palette:["#445387","#5b6ba1","#353754"],accent:"#98efff",plateBox:[0],
+    goals:["Lower the small stone","Park it on the plate","Exit together"],
+    hints:["Either explorer can push the small stone down the steps.",
+      "Drop down, get to the left of the stone, and push it onto the blue plate.",
+      "Leave the stone on the plate. Jump the low step and exit together."],
+  },
+  14:{
+    level:{
+      id:"MT14",name:"Counterweight",
+      tiles:tiles((x,y)=>(x===12&&y===7)||(x>=16&&y>=6),(x,y)=>(y===7&&x>=8&&x<=9)||(y===6&&x>=10&&x<=15)),
+      spawns:{small:[4,7],big:[5,7]},boxes:[{x:7,y:6,big:true}],
+      buttons:[{x:11,y:7,heavy:true,links:[]}],doors:[{id:"exit-gate",x:16,y:0,h:6}],
+      exit:{x:18,y:3,w:3,h:3},stars:[{x:14,y:5}],
+      hint:"Milo parks a large stone on the heavy plate. Use the shelves to reach the upper gate.",solve:[],
+    },
+    first:1,intro:"A heavy gate needs a heavy stone.",
+    palette:["#514e87","#6861a8","#3f3c66"],accent:"#dbb1ff",plateBox:[0],
+    goals:["Move the counterweight","Open the upper gate","Exit together"],
+    hints:["Milo: push the large stone into the gold heavy plate.",
+      "Jump from the low shelf to the upper walkway above the stone.",
+      "Keep the stone parked and bring both explorers to the upper exit."],
+  },
+  15:{
+    level:{
+      id:"MT15",name:"Twin Gates",
+      tiles:tiles((x,y)=>y===7&&(x===7||x===14)),
+      spawns:{small:[2,7],big:[1,7]},boxes:[{x:4,y:7},{x:10,y:7}],
+      buttons:[{x:6,y:7,links:["cave-gate"]},{x:13,y:7,links:["exit-gate"]}],
+      doors:[{id:"exit-gate",x:16,y:0,h:8},{id:"cave-gate",x:8,y:0,h:8}],
+      exit:{x:18,y:5,w:3,h:3},stars:[{x:15,y:7}],
+      hint:"Leave a stone on each plate. Each plate opens a different gate.",solve:[],
+    },
+    first:0,intro:"One plate per gate.",
+    palette:["#4e5880","#6573a3","#363d62"],accent:"#a8dcff",plateBox:[0,1],
+    goals:["Hold the first gate","Hold the second gate","Exit together"],
+    hints:["Leave the first stone on the blue plate, then hop over it.",
+      "Push the second stone onto the far plate. Both gates need to stay open.",
+      "Cross both gates together. Leave the two stones behind."],
+  },
+  16:{
+    level:{
+      id:"MT16",name:"Glass Watch",
+      tiles:tiles((x,y)=>(x===8&&y>=6)||(x===18&&y>=5)||(y===5&&x>=9&&x<=10)||(y===4&&x>=11&&x<=17),
+        (x,y)=>(y===7&&x>=4&&x<=6)||(y===6&&x>=6&&x<=7)||(y===5&&x===8),
+        (x,y)=>x===10&&y>=6&&y<=7),
+      spawns:{small:[3,7],big:[1,7]},guards:[{x:14,y:7,x2:16,face:1,wait:.8}],
+      switches:[{x:15,y:3,links:[]}],doors:[{id:"exit-gate",x:18,y:0,h:8}],
+      exit:{x:19,y:5,w:2,h:3},stars:[{x:17,y:3}],
+      hint:"The moving lantern sees through glass. Climb the solid ledges and cross above the patrol.",solve:[],
+    },
+    first:0,intro:"Crystal glass won’t hide you.",
+    palette:["#3b5e84","#517b9c","#30475c"],accent:"#87f4ea",
+    goals:["Climb above the glass","Touch the upper seal","Exit together"],
+    hints:["Climb the left-hand shelves. Don’t take the lantern-lit glass corridor.",
+      "Cross above the patrol and activate the turquoise seal.",
+      "Bring both explorers over the bridge and down the far side."],
+  },
+
 };
 
 export function parseRoom(value:string|null):RoomId{
   return roomIds.find(id=>String(id)===value)??1;
 }
-export const roomIds=[1,2,3,4,5,6,7,8,9,10,11,12] as const;
+export const roomIds=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] as const
+export const roomWorld=(id:RoomId)=>id>=13?2:1;;
 
 export class TreasureRoom extends World {
   private seals:boolean[]=[];
@@ -377,6 +446,8 @@ export class TreasureRoom extends World {
     if(this.id===8)return this.bothStones();
     if(this.id===10)return this.guardianDown;
     if(this.id===12)return this.guardianDown&&this.boxOnPlate(0);
+    if(this.id===13||this.id===14)return !!this.s.pressed[0];
+    if(this.id===15)return !!this.s.pressed[1];
     return !!this.seals[this.id===3?1:0];
   }
   sealActive(i:number){return !!this.seals[i];}
@@ -391,6 +462,10 @@ export class TreasureRoom extends World {
     if(this.id===10)return [this.discovered||this.switched,this.switched,won];
     if(this.id===11)return [this.lofty||this.switched,this.switched,won];
     if(this.id===12)return [this.guardianDown,this.boxOnPlate(0),won];
+    if(this.id===13)return [this.s.boxes[0].y>4*TILE,this.boxOnPlate(0),won];
+    if(this.id===14)return [this.s.boxes[0].x>7*TILE,this.boxOnPlate(0),won];
+    if(this.id===15)return [this.boxOnPlate(0),this.boxOnPlate(1),won];
+    if(this.id===16)return [this.s.chars.some(c=>c.x>=10*TILE&&c.y+c.h<=5*TILE)||this.switched,this.switched,won];
     return this.id===1?[this.seated,this.switched,won]
       :(this.id===2||this.id===4)?[this.ledgeReached||this.switched,this.switched,won]
       :[this.sealActive(0),this.seated,won];
@@ -403,6 +478,7 @@ export class TreasureRoom extends World {
   override linkActive(id:string){
     if(id==="exit-gate")return this.switched;
     if(id==="lift-route")return this.switched;
+    if(id==="cave-gate")return !!this.s.pressed[0];
     if(id==="stone-gate")return this.sealActive(0);
     return super.linkActive(id);
   }

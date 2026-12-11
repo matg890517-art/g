@@ -1,14 +1,14 @@
 import { TILE, type BoxState, type BreakState, type ButtonDef } from "../sim/types";
 
-export function stone(g:CanvasRenderingContext2D,{x,y,w}:Pick<BoxState,"x"|"y"|"w">){
+export function stone(g:CanvasRenderingContext2D,{x,y,w}:Pick<BoxState,"x"|"y"|"w">,crystal=false){
   const s=w/32;
   g.save();g.translate(x,y);g.scale(s,s);
   const shade=g.createLinearGradient(0,0,15,32);
-  shade.addColorStop(0,w===32?"#c2a87c":"#b4a47c");shade.addColorStop(1,"#71634c");
+  shade.addColorStop(0,crystal?"#a2aee4":w===32?"#c2a87c":"#b4a47c");shade.addColorStop(1,crystal?"#4b528b":"#71634c");
   g.beginPath();g.roundRect(.4,.4,31.2,31.2,4);g.fillStyle=shade;g.fill();
-  g.strokeStyle="#3b3429";g.lineWidth=1.7;g.stroke();
-  g.beginPath();g.roundRect(3,3,26,26,3);g.strokeStyle="#ffe5a980";g.lineWidth=1;g.stroke();
-  g.strokeStyle="#584834";g.lineWidth=1.7;
+  g.strokeStyle=crystal?"#283456":"#3b3429";g.lineWidth=1.7;g.stroke();
+  g.beginPath();g.roundRect(3,3,26,26,3);g.strokeStyle=crystal?"#deedffb0":"#ffe5a980";g.lineWidth=1;g.stroke();
+  g.strokeStyle=crystal?"#3f4772":"#584834";g.lineWidth=1.7;
   g.beginPath();
   [[8,23],[8,8],[24,8],[24,24],[13,24],[13,13],[19,13],[19,19]].forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));
   g.stroke();g.restore();

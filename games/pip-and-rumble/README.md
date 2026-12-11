@@ -1,6 +1,6 @@
 # Milo & Toto: Lost Treasure
 
-A twelve-room co-op platform puzzle in the existing `pip-and-rumble` project. Milo moves the heavy stones. Toto can jump higher and slip through low passages. They have to leave each room together.
+A sixteen-room co-op platform puzzle in the existing `pip-and-rumble` project. Milo moves the heavy stones. Toto can jump higher and slip through low passages. They have to leave each room together.
 
 | Room | What it teaches | Local / preview URL |
 | --- | --- | --- |
@@ -16,12 +16,16 @@ A twelve-room co-op platform puzzle in the existing `pip-and-rumble` project. Mi
 | 10 · Behind the Lantern | Read a moving patrol and knock it out from behind. | `?level=10` |
 | 11 · Rising Steps | Ride the cycling lift and open the upper balcony. | `?level=11` |
 | 12 · Sunstone Vault | Clear a patrol, weigh down a plate, and reach the vault together. | `?level=12` |
+| 13 · Crystal Steps | Push a small stone off the upper shelf, then park it below. | `?level=13` |
+| 14 · Counterweight | Use Milo’s large stone to open an upper gate. | `?level=14` |
+| 15 · Twin Gates | Hold two independent gates open with two stones. | `?level=15` |
+| 16 · Glass Watch | Cross above a moving lantern that sees through crystal glass. | `?level=16` |
 
-Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. The five-world picker follows the campaign reference. All 12 Jungle Temple rooms are playable. Worlds 2–5 are previews.
+Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. The five-world picker follows the campaign reference. Jungle Temple has all 12 rooms. Crystal Caves has four playable rooms; its remaining eight and Worlds 3–5 are previews.
 
 ## Play
 
-- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1` through `?level=12` to start on the corresponding room’s title card.
+- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1` through `?level=16` to start on the corresponding room’s title card.
 - Solo: **← / →** to move, **↑** to jump, **Q** to swap. Touch has hold-to-move, jump, and character switch controls.
 - Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses either mode.
 - In The Helping Hand, press **E** or tap **Boost** at the carved station. Press again before Toto grabs the ledge to lower him. The action works in solo and co-op.
@@ -38,6 +42,6 @@ Open the Animation review link or append ?anim in local and Pages builds. See [a
 
 ## Build and test
 
-From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover twelve complete solutions, solo-player restrictions and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
+From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover sixteen complete solutions, solo-player restrictions and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
 
 The earlier toy-factory source and tests remain in Git for engine regression coverage only. They are not shipped as a second game.

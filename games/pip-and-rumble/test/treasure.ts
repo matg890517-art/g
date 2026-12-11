@@ -12,7 +12,7 @@ const active = (world: TreasureRoom, count: number, who: Who = 0, keys: Partial<
 };
 const until = (world: TreasureRoom, done: () => boolean, who: Who, keys: Partial<CharInput>, max = 180) => {
   for (let frame = 0; frame < max && !done(); frame++) active(world, 1, who, keys);
-  assert.ok(done(), JSON.stringify({ who, keys, chars:world.s.chars.map(c=>[c.x,c.y,c.grounded]), crate: world.s.boxes[0]?.x, switched:world.switched }));
+  assert.ok(done(), JSON.stringify({ who, keys, chars:world.s.chars.map(c=>[c.x,c.y,c.grounded]), crate: world.s.boxes[0]?.x, switched:world.switched, status:world.s.status, caught:world.s.caught }));
 };
 
 const room = new TreasureRoom();
@@ -81,7 +81,7 @@ console.log("Milo & Toto animation: gait, brace, launch, landing, crawl, intro a
 const { parseRoom } = await import("../src/treasure/room");
 assert.equal(parseRoom("2"),2);
 assert.equal(parseRoom("3"),3);
-for(const invalid of [null,"0","13","2abc","-1"])assert.equal(parseRoom(invalid),1);
+for(const invalid of [null,"0","17","2abc","-1"])assert.equal(parseRoom(invalid),1);
 
 const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
@@ -471,3 +471,92 @@ for(let i=0;i<350&&vault.s.status==="play";i++){
 bothOut(vault);
 for(const id of [9,10,11,12])assert.equal(parseRoom(String(id)),id);
 console.log("Jungle Temple finale: glass blocks bodies not sight, catch/restart, rear-only KO, two riders and entire vault routing verified.");
+
+const crystal=new TreasureRoom(13),[crystalToto,crystalMilo]=crystal.s.chars;
+active(crystal,4);
+until(crystal,()=>crystalToto.x>=9*32&&crystalToto.grounded,0,right,240);
+assert.equal(crystal.s.boxes[0].y,224);
+until(crystal,()=>crystalToto.x<=185&&crystalToto.grounded,0,{L:true,J:true},170);
+active(crystal,4);
+until(crystal,()=>crystal.s.boxes[0].x+32===14*32,0,right,440);
+assert.deepEqual(crystal.goals,[true,true,false]);
+assert.equal(crystal.s.boxes[0].y,224,"stone drops from raised shelf to the cave floor");
+for(const [who,c] of [[0,crystalToto],[1,crystalMilo]] as const){
+  until(crystal,()=>c.x+c.w>=crystal.s.boxes[0].x,who,right,440);
+  until(crystal,()=>c.grounded&&c.y+c.h===224||c.x>=15*32,who,jump,140);
+  until(crystal,()=>c.inExit,who,right,300);
+}
+bothOut(crystal);
+
+const counter=new TreasureRoom(14),[counterToto,counterMilo]=counter.s.chars;
+active(counter,4);
+const weightStart=counter.s.boxes[0].x;
+active(counter,46,0,right);
+assert.equal(counter.s.boxes[0].x,weightStart);
+until(counter,()=>counter.s.boxes[0].x+64===12*32,1,right,400);
+assert.ok(counter.s.pressed[0]&&counter.linkActive("exit-gate"));
+for(const [who,c] of [[1,counterMilo],[0,counterToto]] as const){
+  if(c.x<8*32-c.w)until(counter,()=>c.x>=8*32-c.w,who,right,250);
+  until(counter,()=>c.grounded&&c.y+c.h<=224,who,jump,135);
+  if(c.y+c.h===224){
+    active(counter,4);
+    until(counter,()=>c.grounded&&c.y+c.h===192,who,jump,160);
+  }
+  until(counter,()=>c.inExit,who,right,330);
+}
+bothOut(counter);
+
+const gateProbe=new TreasureRoom(15);
+const probeToto=gateProbe.s.chars[0];
+probeToto.x=6*32+5;active(gateProbe,2);
+assert.equal(gateProbe.linkActive("cave-gate"),true);
+assert.equal(gateProbe.linkActive("exit-gate"),false);
+probeToto.x=13*32+5;active(gateProbe,2);
+assert.equal(gateProbe.linkActive("cave-gate"),false);
+assert.equal(gateProbe.linkActive("exit-gate"),true);
+assert.deepEqual(gateProbe.goals,[false,false,false],"standing on plates doesn't park either stone");
+const gates=new TreasureRoom(15),[gateToto,gateMilo]=gates.s.chars;
+active(gates,4);
+until(gates,()=>gates.s.boxes[0].x+32===7*32,0,right,390);
+assert.equal(gates.linkActive("cave-gate"),true);
+assert.equal(gates.linkActive("exit-gate"),false);
+until(gates,()=>gateToto.x>=8*32,0,jump,150);
+until(gates,()=>gates.s.boxes[1].x+32===14*32,0,right,390);
+assert.equal(gates.linkActive("exit-gate"),true);
+until(gates,()=>gateToto.x>=15*32,0,jump,160);
+until(gates,()=>gateToto.inExit,0,right,300);
+for(const stone of gates.s.boxes){
+  until(gates,()=>gateMilo.x+gateMilo.w>=stone.x,1,right,320);
+  until(gates,()=>gateMilo.grounded&&gateMilo.y+gateMilo.h===224,1,jump,110);
+  until(gates,()=>gateMilo.x>=stone.x+64&&gateMilo.grounded,1,right,140);
+  active(gates,4);
+}
+until(gates,()=>gates.s.status==="won",1,right,390);
+bothOut(gates);
+
+const watch=new TreasureRoom(16);
+active(watch,4);
+const guardStart=watch.s.guards[0].x;
+for(const [who,c] of [[0,watch.s.chars[0]],[1,watch.s.chars[1]]] as const){
+  for(const [tile,floor] of [[4,7],[6,6],[8,5],[11,4]] as const){
+    const allow=tile*32-c.w-2;
+    if(c.x<allow)until(watch,()=>c.x>=allow,who,right,160);
+    if(c.y+c.h>floor*32){
+      until(watch,()=>c.grounded&&c.y+c.h<=floor*32,who,jump,160);
+      active(watch,3);
+    }
+  }
+  until(watch,()=>c.inExit,who,right,430);
+}
+assert.notEqual(watch.s.guards[0].x,guardStart,"patrol moves in the cave corridor");
+assert.equal(watch.tileAt(10,7),3);
+bothOut(watch);
+
+const testGlass=new TreasureRoom(16);
+const looking=testGlass.s.guards[0];
+looking.face=-1;
+const lightBeam=testGlass.cone(0);
+assert.equal(testGlass.lineBlocked(lightBeam.ex,lightBeam.ey,9*32+16,lightBeam.ey),false,"moving guardian’s light sees through crystal glass");
+assert.equal(testGlass.lineBlocked(lightBeam.ex,lightBeam.ey,7*32+16,lightBeam.ey),true,"opaque stone actually hides the heroes");
+for(const id of [13,14,15,16])assert.equal(parseRoom(String(id)),id);
+console.log("Crystal Caves: four complete clears, true block drop, heavy weight, independent gates, and moving sightlines.");

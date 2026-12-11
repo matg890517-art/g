@@ -6,7 +6,7 @@
 - Takeoff compression without input delay, velocity-driven rise/apex/fall, and distinct soft and hard landing recovery.
 - Ledge-balance and partner-support reactions selected from actual stage contact. Standing on Milo is not the hand boost.
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
-- Animation Review in the local and Pages builds. Inspect 32 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+- Animation Review in the local and Pages builds. Inspect 34 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
 
 ## Hand boost: The Helping Hand
 
@@ -29,9 +29,15 @@
 - Two linked-to-the-puzzle automatic lifts physically carry both heroes. Guarded boarding edges prevent a waiting explorer from blocking the lowered deck. A short caught reaction leads to a retry without replaying earlier rooms.
 - Four new review replays show the patrol, catch through glass, rear knockout, and lift ride. Alarm/bell gameplay is not added here.
 
+## Crystal Caves: rounds 13–16
+
+- Two new review replays show the small stone falling from an actual raised shelf and the moving lantern’s live sight rays through glass.
+- Crystal tiles and blocks use separate blue-violet shading; the drawn background crystals are scenery only. The same character art and physical animation states are preserved.
+- A plate sends a light cue to its own gate, so the two gates in Twin Gates read separately. Stones give a dust cue when the simulation reports landing.
+
 ## Campaign reference
 
-The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. World 1 contains all 12 playable Jungle Temple rooms; worlds 2–5 are clearly marked unavailable.
+The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. World 1 contains all 12 rooms. Crystal Caves rooms 13–16 are playable; the other slots and Worlds 3–5 are marked unavailable.
 
 ## Art and pipeline
 
