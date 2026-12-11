@@ -429,8 +429,9 @@ export class TreasureRoom extends World {
   constructor(readonly id:RoomId=1){super(rooms[id].level);}
   get puzzle(){return rooms[this.id];}
   protected override carriesRiderSideways(carrier:Body,rider:Body){
-    // Toto stands on the hat, not on a conveyor: player steering or a still Milo keeps him there.
-    return carrier!==this.s.chars[1]||rider!==this.s.chars[0];
+    // Partners support weight from below, but do not carry one another sideways.
+    const [toto,milo]=this.s.chars;
+    return !((carrier===milo&&rider===toto)||(carrier===toto&&rider===milo));
   }
 
   override step(pair:[CharInput,CharInput]){

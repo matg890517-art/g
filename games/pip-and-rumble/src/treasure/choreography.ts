@@ -13,10 +13,10 @@ export const sceneSeconds={intro:2.65,outro:2.10} as const;
 export const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export const smooth=(x:number)=>{const a=clamp(x);return a*a*(3-2*a);};
 const state=():Motion=>({x:0,distance:0,grounded:true,land:0,brace:0,pace:0,ready:false,
-  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false});
+  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false,heavyRider:false,heavySlip:0});
 type Motion={x:number;distance:number;grounded:boolean;land:number;brace:number;pace:number;ready:boolean;
   vx:number;vy:number;face:1|-1;entry:number;entered:boolean;takeoff:number;idle:number;turn:number;
-  oldFace:1|-1;start:number;brake:number;hard:boolean;stackTicks:number;unload:number;stackBase:boolean};
+  oldFace:1|-1;start:number;brake:number;hard:boolean;stackTicks:number;unload:number;stackBase:boolean;heavyRider:boolean;heavySlip:number};
 export class Choreography {
   private track=[state(),state()];
   reset(){this.track=[state(),state()];}
@@ -26,7 +26,10 @@ export class Choreography {
       const m=this.track[c.who], big=c.who===1, delta=m.ready?Math.abs(c.x-m.x):0;
       const speed=Math.abs(c.vx), previous=Math.abs(m.vx);
       const base=pair?.base===c.who;
-      m.unload=m.stackBase&&!base?10:Math.max(0,m.unload-1);
+      m.unload=big&&m.stackBase&&!base?10:Math.max(0,m.unload-1);
+      const heavyRider=big&&pair?.top===1;
+      m.heavySlip=m.heavyRider&&!heavyRider&&!c.grounded&&c.vy>=0?6:c.grounded?0:Math.max(0,m.heavySlip-1);
+      m.heavyRider=heavyRider;
       m.stackTicks=pair?m.stackTicks+1:0;
       m.stackBase=base;
       if(c.grounded&&delta>.08)m.distance=(m.distance+delta)%(big?49:39);
@@ -104,7 +107,7 @@ export class Choreography {
     if(context.stack){
       const pair=context.stack, isBase=pair.base===c.who, heavyTop=pair.top===1;
       const clip=heavyTop?"partner_support_reverse":"partner_support";
-      const load=1-smooth((m.stackTicks-1)/(heavyTop?11:6));
+      const load=1-smooth((m.stackTicks-1)/6);
       const pace=clamp(Math.abs(pair.speed)/130);
       const sway=reduced?0:Math.sin(t*(heavyTop?9:8));
       const shift= Math.max(-1,Math.min(1,pair.offset/18));
@@ -113,16 +116,26 @@ export class Choreography {
         return {...neutral,clip,pose:reaching?"stack-reach":"stack-steady",
           sy:1-.085*load-.04*pace,lean:reduced?0:c.face*(shift*.062+sway*.018*pace)};
       }
-      if(isBase){
-        return {...neutral,clip,pose:load>.30||heavyTop&&Math.abs(sway)>.81?"stack-brace":"stack-carry",
-          sy:1-(heavyTop?.135:.064)*load-(heavyTop?.035:.013)*pace,
-          sx:1+(heavyTop?.064:.03)*load,
-          lean:reduced?0:c.face*(shift*.025+(heavyTop?.023:.011)*sway*pace)};
+      if(heavyTop){
+        if(isBase){
+          // Toto does not hoist Milo. While moving, reuse Toto's own footfalls.
+          const walking=Math.abs(c.vx)>10;
+          return {...neutral,clip,pose:walking?stridePose(m.distance/39):"idle",
+            sy:1-.018*load};
+        }
+        const tipping=smooth((Math.abs(pair.offset)-4)/15);
+        const catching=load>.35||tipping>.26;
+        return {...neutral,clip,pose:catching?"stack-catch":"stack-balance",
+          y:context.stackY??0,sy:1-.038*load,
+          lean:reduced?0:-c.face*Math.sign(pair.offset)*.22*tipping};
       }
       const wobble=Math.abs(shift)*.60+pace*.32+load*.45+Math.abs(sway)*.14;
-      return {...neutral,clip,pose:wobble>(heavyTop?.31:.33)?"stack-catch":"stack-balance",
-        y:context.stackY??0,sy:1-(heavyTop?.09:.044)*load,
-        lean:reduced?0:c.face*(shift*(heavyTop?.12:.145)+sway*(heavyTop?.073:.065)*(.35+pace))};
+      return {...neutral,clip,pose:wobble>.33?"stack-catch":"stack-balance",
+        y:context.stackY??0,sy:1-.044*load,
+        lean:reduced?0:c.face*(shift*.145+sway*.065*(.35+pace))};
+    }
+    if(m.heavySlip&&!c.grounded){
+      return {...neutral,pose:"stack-catch",clip:"partner_support_reverse"};
     }
     if(m.unload>0&&c.grounded&&!c.pushing&&Math.abs(c.vx)<18){
       const q=m.unload/10;

@@ -575,7 +575,6 @@ const { stackPair }=await import("../src/treasure/stack");
 for(const id of ["milo","toto"])for(const pose of ["brace","carry","balance","catch"]){
   assert.ok(existsSync(new URL(`../src/treasure/art/${id}-stack-${pose}.webp`,import.meta.url)));
 }
-const leanAmounts:number[]=[];
 for(const top of [0,1] as const){
   const stack=new TreasureRoom(4),base=stack.s.chars[top===0?1:0],upper=stack.s.chars[top];
   base.x=210-base.w/2;upper.x=210-upper.w/2;
@@ -588,21 +587,19 @@ for(const top of [0,1] as const){
   assert.equal(stack.motionContext(base).loaded,true);
   assert.equal(stack.motionContext(upper).onPartner,true);
   assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).clip,clip);
-  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).pose,top===0?"stack-reach":"stack-brace");
-  leanAmounts.push(cm.sample(base,0,"play",false,false,stack.motionContext(base)).sy);
+  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).pose,top===0?"stack-reach":"idle");
+  if(top===1)assert.equal(cm.sample(upper,0,"play",false,false,stack.motionContext(upper)).pose,"stack-catch");
   const x=upper.x;
   active(stack,10,base.who,{R:true});
-  if(top===0)assert.equal(upper.x,x,"Toto does not stick to a moving Milo");
-  else assert.ok(upper.x>x,"Milo still rides on Toto");
+  assert.equal(upper.x,x,"neither explorer sticks to a moving partner");
   assert.equal(stackPair(stack.s.chars)?.top,top);
   active(stack,4);
   cm.tick(stack.s.chars);
   active(stack,1,top,{J:true});
   cm.tick(stack.s.chars);
   assert.equal(stackPair(stack.s.chars),undefined);
-  assert.equal(cm.sample(base,0,"play",false,true,stack.motionContext(base)).pose,"stack-brace","the lower hero rebounds on dismount");
+  if(top===0)assert.equal(cm.sample(base,0,"play",false,true,stack.motionContext(base)).pose,"stack-brace","Milo still rebounds on dismount");
 }
-assert.ok(leanAmounts[1]<leanAmounts[0],"Toto compresses more under Milo’s weight");
 console.log("Both partner stacks: landing, directional support, distinct loading and dismount verified.");
 
 for(const pose of ["steady","reach"])assert.ok(existsSync(new URL(`../src/treasure/art/milo-stack-${pose}.webp`,import.meta.url)));
@@ -634,3 +631,34 @@ for(const direction of ["L","R"] as const){
   assert.equal(stackPair(matched.s.chars)?.top,0,"steering both explorers keeps the stack together");
 }
 console.log("ZOOM-BE-style head support: Toto stays put, slips when Milo moves away, and can steer to stay balanced.");
+
+for(const direction of ["L","R"] as const){
+  const room=new TreasureRoom(4),[toto,milo]=room.s.chars, motion=new Choreography();
+  toto.x=216-toto.w/2;milo.x=216-milo.w/2;milo.y=toto.y-milo.h-16;
+  const x=milo.x, floor=toto.y+toto.h;
+  const advance=(count:number, move=false)=>{
+    for(let i=0;i<count;i++){
+      const pair=inputs();pair[0][direction]=move;
+      room.step(pair);motion.tick(room.s.chars);
+    }
+  };
+  const sample=()=>motion.sample(milo,0,"play",false,false,room.motionContext(milo));
+  advance(60);
+  assert.equal(stackPair(room.s.chars)?.top,1,"Milo stands securely on a stationary Toto");
+  assert.equal(sample().pose,"stack-balance");
+  let tipped=false, dropped=false;
+  for(let f=0;f<32;f++){
+    advance(1,true);
+    assert.equal(milo.x,x,"Toto's horizontal movement never drags Milo");
+    if(stackPair(room.s.chars)?.top===1&&sample().pose==="stack-catch"){
+      assert.ok(direction==="R"?sample().lean*milo.face>0:sample().lean*milo.face<0);
+      tipped=true;
+    }
+    if(!milo.grounded&&sample().pose==="stack-catch"&&!stackPair(room.s.chars))dropped=true;
+  }
+  assert.ok(tipped&&dropped,"Milo wobbles before the passive fall in either direction");
+  advance(30);
+  assert.equal(milo.y+milo.h,floor,"Milo drops to the floor rather than hopping");
+  assert.equal(sample().pose,"idle");
+}
+console.log("Milo on Toto: stable hold, directional wobble, straight drop, and grounded recovery.");
