@@ -140,7 +140,7 @@ export async function mountReview(){
   const zoom=document.querySelector<HTMLSelectElement>("#review-zoom")!;
   const status=document.querySelector<HTMLOutputElement>("#review-status")!;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ids=Object.keys(CLIPS) as ClipId[];
+  const ids=(Object.keys(CLIPS) as ClipId[]).filter(id=>!id.startsWith("crystal_"));
   for(const group of [...new Set(ids.map(id=>CLIPS[id].category))]){
     const options=document.createElement("optgroup");options.label=group;
     for(const id of ids.filter(id=>CLIPS[id].category===group))options.append(new Option(CLIPS[id].label,id));
@@ -148,7 +148,7 @@ export async function mountReview(){
   }
   await Promise.all([actors.load(),bg.decode()]);
 
-  const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.map(id=>[id,guardianReplay(id)]));
+  const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.filter(id=>!id.startsWith("crystal_")).map(id=>[id,guardianReplay(id)]));
   const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
   let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;

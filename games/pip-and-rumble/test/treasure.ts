@@ -560,3 +560,9 @@ assert.equal(testGlass.lineBlocked(lightBeam.ex,lightBeam.ey,9*32+16,lightBeam.e
 assert.equal(testGlass.lineBlocked(lightBeam.ex,lightBeam.ey,7*32+16,lightBeam.ey),true,"opaque stone actually hides the heroes");
 for(const id of [13,14,15,16])assert.equal(parseRoom(String(id)),id);
 console.log("Crystal Caves: four complete clears, true block drop, heavy weight, independent gates, and moving sightlines.");
+
+const { parseLaunchRoom,launchRoomIds }=await import("../src/treasure/room");
+assert.deepEqual(launchRoomIds,[1,2,3,4,5,6,7,8,9,10,11,12]);
+assert.equal(parseLaunchRoom("12"),12);
+for(const value of ["13","14","15","16","24","60",null])assert.equal(parseLaunchRoom(value),1);
+console.log("Launch menu allows only Jungle Temple; prototype URLs cannot launch future worlds.");
