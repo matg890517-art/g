@@ -29,6 +29,7 @@ const count = el('queue-count');
 const status = el('status');
 const statusText = el('status-text');
 const hintText = el('hint-text');
+const helpArtwork = import.meta.glob<string>('./art/help/*.webp', { eager: true, query: '?url', import: 'default' });
 const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -318,6 +319,7 @@ async function boot() {
       tutorialLevel = id;
       el('lesson-pages').hidden = true;
       delete lesson.dataset.help;
+      delete lesson.dataset.illustrated;
       el('lesson-close').textContent = 'Play level';
       showVehicleCard(card, vehicle.model);
       lesson.showModal();
@@ -439,7 +441,19 @@ async function boot() {
     el('lesson-copy').textContent = page.description;
     el('lesson-preview').hidden = true;
     el('help-cue').textContent = page.cue;
-    el('help-tip').textContent = page.tip;
+    const artwork = el<HTMLImageElement>('help-artwork');
+    const artworkUrl = page.artwork && helpArtwork[`./art/help/${page.artwork}.webp`];
+    lesson.toggleAttribute('data-illustrated', Boolean(artworkUrl));
+    artwork.hidden = !artworkUrl;
+    el('help-board').hidden = Boolean(artworkUrl);
+    const tip = el('help-tip');
+    tip.hidden = Boolean(artworkUrl && !page.note);
+    tip.textContent = artworkUrl ? page.note ?? '' : page.tip;
+    if (artworkUrl) {
+      artwork.src = artworkUrl;
+      artwork.alt = `${page.description} ${page.tip}`;
+      return;
+    }
     el('help-cars').replaceChildren(...page.models.map(model => {
       const image = document.createElement('img');
       image.alt = '';

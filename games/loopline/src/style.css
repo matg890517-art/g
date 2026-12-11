@@ -253,7 +253,6 @@ dialog::backdrop { background: #203c3360; }
   color: inherit;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at center, #fffff4, #edf3e2 85%);
 }
 .splash:disabled { opacity: 1; }
 .splash:focus-visible { outline-offset: -6px; }
@@ -299,9 +298,8 @@ dialog::backdrop { background: #203c3360; }
   --rim: #64864c;
   --highlight: #fffceb;
 }
-.game[data-screen="playing"] {
-  isolation: isolate;
-  background:
+:root {
+  --loopline-sky:
     radial-gradient(ellipse 105px 36px at 8% 18%, #eafaff 98%, transparent),
     radial-gradient(ellipse 46px 46px at 8% 15%, #f7fdff 98%, transparent),
     radial-gradient(ellipse 120px 42px at 84% 13%, #ecfbff 98%, transparent),
@@ -309,6 +307,10 @@ dialog::backdrop { background: #203c3360; }
     radial-gradient(ellipse 135px 52px at 95% 93%, #edfbff 98%, transparent),
     radial-gradient(ellipse 65px 68px at 95% 90%, #f7fcff 98%, transparent),
     linear-gradient(#43baf1, #8edcf7 49%, #2698db);
+}
+.game[data-screen="playing"] { isolation: isolate; }
+.game:is([data-screen="playing"], [data-screen="map"]), .splash {
+  background: var(--loopline-sky);
 }
 .game[data-screen="playing"] #board { grid-area: 1 / 1 / -1; margin-block: calc(-1 * clamp(12px, 2.5vw, 34px)); }
 .game[data-screen="playing"] .header { grid-area: 1 / 1; z-index: 3; }
@@ -369,7 +371,6 @@ dialog::backdrop { background: #203c3360; }
 .controls:has(.camera-controls:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .camera-controls { pointer-events: auto; background: #f3fbefed; border-radius: 14px; padding: 8px; }
 #tap-start { color: #16466b; }
-.splash { background: radial-gradient(ellipse at center, #c9f5ff, #49afe8 90%); }
 
 @media (max-width: 680px) {
   .game[data-screen="playing"] .canvas { inset: 108px 0 120px; }
@@ -439,3 +440,23 @@ dialog::backdrop { background: #203c3360; }
 .lesson-pages { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
 .lesson-pages select { padding: 6px; background: #fffef2; border: 1px solid #88a068; border-radius: 10px; font: inherit; color: inherit; }
 #lesson-dialog[data-help] form button { min-height: 40px; }
+
+#lesson-dialog[data-illustrated] { background: var(--loopline-sky); }
+#lesson-dialog[data-illustrated] .help-logo { display: none; }
+#lesson-dialog[data-illustrated] :is(#lesson-title, #lesson-copy) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.help-artwork {
+  display: block;
+  width: 100%;
+  height: min(66dvh, 580px);
+  object-fit: contain;
+}
+@media (max-height: 520px) {
+  .help-artwork { height: 52dvh; }
+}
+#tap-start { top: calc(50% + min(19vw, 182px, 30vh) + 18px); }
