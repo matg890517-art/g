@@ -11,11 +11,27 @@ import { bodyLength } from './contact.ts';
 
 export type Vehicle = ReturnType<Awaited<ReturnType<typeof loadAssets>>['vehicle']>;
 
-export async function loadAssets() {
+const sceneryAssets = [
+  ['nature/tree_pineSmallA.glb', 2.75], ['suburban/tree-small.glb', 2.25], ['nature/rock_smallA.glb', .43],
+] as const;
+const buildingAssets = [
+  ['suburban', ['building-type-a', 'building-type-b', 'building-type-c', 'building-type-h']],
+  ['commercial', ['building-a', 'building-d', 'building-g']],
+  ['industrial', ['building-a', 'building-d', 'building-g']],
+] as const;
+
+export async function loadAssets(onProgress?: (loaded: number, total: number) => void) {
   const loader = new GLTFLoader();
-  const url = (path: string) => import.meta.env.BASE_URL + 'kenney/' + path;
+  const total = modelIds.length + 1 + sceneryAssets.length
+    + buildingAssets.reduce((count, [, names]) => count + names.length, 0);
+  let loaded = 0;
+  const loadModel = async (path: string) => {
+    const { scene } = await loader.loadAsync(import.meta.env.BASE_URL + 'kenney/' + path);
+    onProgress?.(++loaded, total);
+    return scene;
+  };
   const models = await Promise.all((modelIds).map(async model => {
-    const { scene } = await loader.loadAsync(url('cars/' + model + '.glb'));
+    const scene = await loadModel('cars/' + model + '.glb');
     const heavy = model === 'truck' || model === 'truck-flat';
     const correction = new Group();
     correction.add(scene);
@@ -42,10 +58,10 @@ export async function loadAssets() {
     return [model, { normalized, radius }] as const;
   }));
   const templates = new Map(models);
-  const cone = (await loader.loadAsync(url('roads/construction-cone.glb'))).scene;
+  const cone = await loadModel('roads/construction-cone.glb');
 
   const loadProp = async ([path, height]: readonly [string, number]) => {
-    const { scene } = await loader.loadAsync(url(String(path)));
+    const scene = await loadModel(path);
     const bounds = new Box3().setFromObject(scene);
     const size = bounds.getSize(new Vector3());
     const center = bounds.getCenter(new Vector3());
@@ -56,14 +72,8 @@ export async function loadAssets() {
     root.traverse(node => { if (node instanceof Mesh) node.castShadow = true; });
     return root;
   };
-  const scenery = await Promise.all([
-    ['nature/tree_pineSmallA.glb', 2.75], ['suburban/tree-small.glb', 2.25], ['nature/rock_smallA.glb', .43],
-  ].map(([path,height])=>loadProp([String(path),Number(height) as number])));
-  const buildings = await Promise.all([
-    ['suburban', ['building-type-a','building-type-b','building-type-c','building-type-h']],
-    ['commercial',['building-a','building-d','building-g']],
-    ['industrial',['building-a','building-d','building-g']],
-  ].map(([pack, names]) => Promise.all((names as string[]).map((name,index) =>
+  const scenery = await Promise.all(sceneryAssets.map(loadProp));
+  const buildings = await Promise.all(buildingAssets.map(([pack, names]) => Promise.all(names.map((name, index) =>
     loadProp([`${pack}/${name}.glb`, (pack === 'suburban' ? 2.25 : 3.1) + index * .25])))));
   const shared = new Set<unknown>();
   for (const root of [cone, ...scenery, ...buildings.flat(), ...models.map(([, value]) => value.normalized)]) {
