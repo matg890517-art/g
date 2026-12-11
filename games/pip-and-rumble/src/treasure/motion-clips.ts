@@ -1,6 +1,8 @@
 import { celebrationSeconds } from "./celebration";
 
 export const CLIPS = {
+  milo_wall_brace:{label:"Milo braces against a wall",seconds:1,loop:false,category:"Temple actions",actors:"milo"},
+  toto_wall_brace:{label:"Toto braces against a wall",seconds:1,loop:false,category:"Temple actions",actors:"toto"},
   partner_celebrate:{label:"Paired celebration • fist bump",seconds:celebrationSeconds,loop:false,category:"Finish",actors:"both"},
   hand_boost:{label:"Hand boost • synchronized pair",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   hand_boost_cancel:{label:"Hand boost • safe lowering",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},

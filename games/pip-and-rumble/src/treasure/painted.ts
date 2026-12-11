@@ -11,10 +11,10 @@ export function loadPainted(){
 export function painted(g:CanvasRenderingContext2D,key:string,x:number,y:number,w:number,h:number){
   const img=images.get(key);if(img&&w>0&&h>0)g.drawImage(img,x,y,w,h);
 }
-export function paintedAtHeight(g:CanvasRenderingContext2D,key:string,x:number,floor:number,h:number,leftAligned=false){
+export function paintedAtHeight(g:CanvasRenderingContext2D,key:string,x:number,floor:number,h:number,align:"left"|"center"|"right"="center"){
   const img=images.get(key);if(!img)return;
   const w=h*img.width/img.height;
-  g.drawImage(img,leftAligned?x:x-w/2,floor-h,w,h);
+  g.drawImage(img,align==="left"?x:align==="right"?x-w:x-w/2,floor-h,w,h);
 }
 export function paintedCover(g:CanvasRenderingContext2D,key:string,w:number,h:number){
   const img=images.get(key);if(!img)return;

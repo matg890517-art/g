@@ -325,6 +325,21 @@ export class TreasureRoom extends World {
   private discovered=false;
   private launched=false;
   private lofty=false;
+  private wallBraces:[MotionContext["wallBrace"],MotionContext["wallBrace"]]=[undefined,undefined];
+
+  private trackWallBraces(pair:[CharInput,CharInput]){
+    for(const hero of this.s.chars){
+      const input=pair[hero.who],dir=(input.R?1:0)-(input.L?1:0);
+      const probe=dir>0?hero.x+hero.w:hero.x-1;
+      // Probe the hand-height strip, not a foot-level ledge, hero, or crate.
+      const touches=!!dir&&this.solidIn(probe,hero.y+Math.floor(hero.h*.40),1,3);
+      const prev=this.wallBraces[hero.who];
+      this.wallBraces[hero.who]=touches&&this.s.status==="play"&&hero.grounded
+        &&!this.boost&&!hero.kickT&&!hero.pushing&&Math.abs(hero.vx)<1
+        && this.s.partnerContact?.mover!==hero.who
+        ? {dir:dir as 1|-1,ticks:prev?.dir===dir?Math.min(30,prev.ticks+1):1}:undefined;
+    }
+  }
   get guardianDown(){return this.s.guards.some(g=>g.mode==="ko");}
   liftUnder(c:CharState){
     return this.s.lifts.find(l=>c.grounded&&c.y+c.h===l.y&&c.x<l.x+l.w&&c.x+c.w>l.x);
@@ -492,6 +507,7 @@ export class TreasureRoom extends World {
     const toto=this.s.chars[0];
     // Milo moves after Toto within a fixed tick. Clear a lost surface that same tick.
     if(wasPerched&&toto.grounded&&!this.blockedBelow(toto))toto.grounded=false;
+    this.trackWallBraces(pair);
     this.discovered ||= this.id===5?!!this.s.pressed[0]||this.boxOnPlate(1):(this.id===6||this.id===10)&&this.kickReachable;
     this.lofty ||= this.s.chars.some(c=>{const l=this.liftUnder(c);return !!l&&l.y!==l.y1;});
     this.launched ||= this.s.events.includes("kick-box");
@@ -575,7 +591,7 @@ export class TreasureRoom extends World {
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
     const mate=this.s.chars[c.who===1?0:1];
     const exitWait=this.switched&&c.inExit&&!mate.inExit?(mate.x+mate.w/2<c.x+c.w/2?-1:1) as 1|-1:undefined;
-    return {edge,exitWait,totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
+    return {edge,exitWait,wallBrace:this.wallBraces[c.who],totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);

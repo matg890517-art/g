@@ -6,7 +6,7 @@ import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number; opacity?:number };
-export type MotionContext={celebrate?:{pose:Pose; hop:number;rig:boolean};exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
+export type MotionContext={wallBrace?:{dir:1|-1;ticks:number};celebrate?:{pose:Pose; hop:number;rig:boolean};exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -103,8 +103,8 @@ export class Choreography {
       if(reduced)return neutral;
       const step=smooth((t-(big?.15:.35))/1.20);
       if(step>0 && step<1)return {...neutral,pose:stridePose(step*(big?1.85:2.8)),x:(step-1)*(big?54:65),y:-Math.sin(step*Math.PI)*2,lean:.045};
-      const react=clamp((t-1.43)/(big?.64:.54));
-      return {...neutral,pose:react>0&&react<1?(big?"action":"leap"):"idle",x:(step-1)*(big?54:65),y:big?0:-8*Math.sin(react*Math.PI)};
+      const react=big?0:clamp((t-1.43)/.54);
+      return {...neutral,pose:react>0&&react<1?"leap":"idle",x:(step-1)*(big?54:65),y:-8*Math.sin(react*Math.PI)};
     }
     if(context.caught)return {...neutral,clip:"caught_reaction",pose:"land",lean:reduced?0:-.19,sy:.89,sx:1.06};
     if(context.boost){
@@ -149,6 +149,12 @@ export class Choreography {
       const stride=Math.sin(m.distance/(big?12:8));
       return {...neutral,clip:big?"milo_push_small":"toto_push_small",pose:plant?"land":stride<0&&Math.abs(c.vx)>8?"action-step":"action",
         sy:plant?.945:1-.026*m.pace*(.5+.5*stride),lean:big?.035:.085,x:Math.min(3,m.brace*.4)};
+    }
+    if(c.grounded&&!low&&!context.stack&&!context.exitWait&&context.wallBrace){
+      const {dir,ticks}=context.wallBrace;
+      const effort=ticks>=11;
+      return {...neutral,pose:effort?"action-step":"action",
+        clip:big?"milo_wall_brace":"toto_wall_brace",facing:dir};
     }
     // A grounded plate is a teamwork cue even beneath a low ceiling.
     if(!big&&!context.stack&&!c.inExit&&!c.pushing){

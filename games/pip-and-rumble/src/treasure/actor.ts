@@ -100,6 +100,12 @@ export class Actors {
     const p=this.motion.sample(c,t,phase,low,reduced,context);
     const face=p.facing??c.face;
     const cx=c.x+c.w/2+face*p.x,cy=c.y+c.h;
+    if(p.clip==="milo_wall_brace"||p.clip==="toto_wall_brace"){
+      const effort=p.pose==="action-step", wall=face===1?c.x+c.w:c.x;
+      g.save();g.translate(wall,cy);g.scale(face,1);
+      paintedAtHeight(g,key+(effort?"-wall-push":"-wall-plant"),0,0,big?60:34,"right");
+      g.restore();return p;
+    }
     const kickFrame=big&&context.kick&&c.kickT?kickElapsed(c.kickT):-1;
     const boost=big&&context.boost?context.boost.tick:-1;
     const action=kickFrame>0&&kickFrame<T.kickFrames-2?
@@ -107,7 +113,7 @@ export class Actors {
       boost>=7&&boost<=BOOST.land?(boost<BOOST.attach?"boost-low":boost<BOOST.rise?"boost-mid":"boost-high"):undefined;
     if(action){
       g.save();g.translate(c.x+c.w/2,c.y+c.h);g.scale(face,1);
-      paintedAtHeight(g,action,-21,0,boost>=0&&boost<BOOST.attach?54:61,true);
+      paintedAtHeight(g,action,-21,0,boost>=0&&boost<BOOST.attach?54:61,"left");
       g.restore();return p;
     }
     const img=this.art.get(p.totoPushStep?"toto-partner-push-"+p.totoPushStep:key+"-"+p.pose)??this.art.get(key+"-idle");

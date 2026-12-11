@@ -860,3 +860,40 @@ for(const key of ["settings","play","map","restart","pause","back","relic","chec
   assert.ok(existsSync(new URL(`../src/treasure/art/ui-${key}.webp`,import.meta.url)));
 for(const key of ["temple-gallery","temple-lower"])
   assert.ok(existsSync(new URL(`../src/treasure/art/painted-${key}.webp`,import.meta.url)));
+
+for(const who of [0,1] as const){
+  const expected=who===0?"toto_wall_brace":"milo_wall_brace";
+  for(const dir of [-1,1] as const){
+    const wall=new TreasureRoom(6),hero=wall.s.chars[who];
+    const stop=wall.s.breaks[0];
+    hero.x=dir===1?stop.x-hero.w:stop.x+stop.w;
+    const x=hero.x;
+    const animated=new Choreography();
+    const draw=(reduced=false)=>animated.sample(hero,0,"play",false,reduced,wall.motionContext(hero));
+    const forward=dir===1?{R:true}:{L:true};
+    active(wall,3);assert.equal(wall.motionContext(hero).wallBrace,undefined);
+    active(wall,1,who,forward);
+    assert.equal(draw().clip,expected);assert.equal(draw().pose,"action");assert.equal(draw().facing,dir);
+    active(wall,14,who,forward);
+    assert.equal(draw().pose,"action-step");assert.equal(draw(true).clip,expected);
+    assert.equal(hero.x,x,"the animation does not shift the collision body");
+    active(wall,1,who,{L:true,R:true});
+    assert.equal(wall.motionContext(hero).wallBrace,undefined,"opposing input releases it");
+    active(wall,4,who,forward);assert.equal(draw().clip,expected);
+    active(wall,1,who,{});assert.notEqual(draw().clip,expected,"no pose sticks after releasing");
+    active(wall,4,who,forward);
+    active(wall,1,who,{...forward,J:true});
+    assert.notEqual(draw().clip,expected,"jumping against the side does not show grounded effort");
+    stop.broken=true;
+    active(wall,24,who,forward);assert.notEqual(draw().clip,expected,"a removed stopper cannot be braced against");
+  }
+  const shove=new TreasureRoom(1), pushing=shove.s.chars[who], crate=shove.s.boxes[0];
+  pushing.x=crate.x-pushing.w;shove.s.chars[who===0?1:0].x=48;
+  active(shove,8,who,{R:true});
+  assert.equal(shove.motionContext(pushing).wallBrace,undefined,"ordinary box push is not a wall brace");
+}
+const opening=new TreasureRoom(1).s.chars[1];
+for(let f=84;f<=155;f++)assert.equal(new Choreography().sample(opening,f/60,"intro",false,false).pose,"idle");
+for(const hero of ["milo","toto"])for(const variant of ["plant","push"])
+  assert.ok(existsSync(new URL(`../src/treasure/art/painted-${hero}-wall-${variant}.webp`,import.meta.url)));
+console.log("Each hero braces left and right, releases cleanly, and does not change puzzle physics.");
