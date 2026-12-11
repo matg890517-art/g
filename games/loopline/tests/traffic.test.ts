@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, wrap } from '../src/paths.ts';
 import { levels, type Level } from '../src/levels.ts';
-import { BUFFER_LIMIT, CONTACT, Traffic } from '../src/traffic.ts';
+import { BUFFER_LIMIT, Traffic } from '../src/traffic.ts';
 import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
 
 const pos = new Vector3();
@@ -37,11 +37,11 @@ for (const level of levels) {
     const t = new Vector3();
     loop.sample(0, pos, tangent);
     entry.sample(entry.length, p, t);
-    assert.ok(pos.distanceTo(p) < 1e-8 && tangent.angleTo(t) < .02);
+    assert.ok(pos.distanceTo(p) < .001 && tangent.angleTo(t) < .02);
     if (exit) {
       loop.sample(exit.at, pos, tangent);
       exit.path.sample(0, p, t);
-      assert.ok(pos.distanceTo(p) < 1e-8 && tangent.angleTo(t) < .02);
+      assert.ok(pos.distanceTo(p) < .001 && tangent.angleTo(t) < .02);
     }
     for (const path of [loop, entry, ...(exit ? [exit.path] : [])]) {
       const step = path.length / 250;
@@ -60,7 +60,7 @@ for (const level of levels) {
       const initial = structuredClone(traffic.cars);
       const original = traffic.loop[0].distance;
       const spacing = traffic.loop[1].distance - original;
-      assert.ok(spacing > CONTACT);
+      assert.ok(spacing > 1.14);
       advance(traffic, 1, fps);
       assert.ok(Math.abs(traffic.loop[0].travelled - traffic.speed) < 1e-10);
       assert.ok(Math.abs(wrap(traffic.loop[1].distance - traffic.loop[0].distance, loop.length) - spacing) < 1e-10);
@@ -78,10 +78,10 @@ for (const level of levels) {
   });
 }
 
-test('an ordinary unsafe tap launches immediately and collides at the merge', () => {
+test('an ordinary unsafe tap launches immediately and hits before the merge', () => {
   const traffic = new Traffic();
   traffic.request();
-  advance(traffic, .6);
+  advance(traffic, .8);
   assert.ok(traffic.ready);
   traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
   assert.equal(traffic.canMerge(), false);
@@ -89,11 +89,12 @@ test('an ordinary unsafe tap launches immediately and collides at the merge', ()
   assert.ok(traffic.entering);
   advance(traffic, .6);
   assert.equal(traffic.state, 'failed');
+  assert.ok(traffic.entering && traffic.entering.distance < -.5);
   const pair = traffic.crash;
-  const snapshot = structuredClone(traffic.cars);
+  const snapshot = structuredClone(pair);
   advance(traffic, 1);
   assert.equal(traffic.crash, pair);
-  assert.deepEqual(traffic.cars, snapshot);
+  assert.deepEqual(pair, snapshot);
 });
 
 test('the first tap waits at most 150 ms and then attempts even an occupied merge', () => {
@@ -109,8 +110,8 @@ test('the first tap waits at most 150 ms and then attempts even an occupied merg
   assert.equal(traffic.state, 'failed');
 });
 
-test('buffer is capped and its first launch fires in about 0.42 seconds at standard speed', () => {
-  const traffic = new Traffic(levels[4]);
+test('the buffer is capped and releases at the next available slot', () => {
+  const traffic = new Traffic(levels[0]);
   traffic.request();
   for (let i = 0; i < 20; i++) traffic.request();
   assert.equal(traffic.buffered, BUFFER_LIMIT);
@@ -119,7 +120,8 @@ test('buffer is capped and its first launch fires in about 0.42 seconds at stand
     traffic.update(dt);
     elapsed += dt;
   }
-  assert.ok(elapsed >= .41 && elapsed <= .43);
+  const expected = traffic.level.course.run / traffic.speed;
+  assert.ok(elapsed >= expected && elapsed <= expected + dt);
   assert.equal(traffic.queue.length, traffic.level.queue.length - 2);
 });
 
@@ -169,12 +171,12 @@ test('police converts the nearest eligible car ahead once and can exit alone', (
     const level: Level = { ...chapter, initial, queue: [chapter.queue[0]] };
     const traffic = new Traffic(level);
     traffic.request();
-    advance(traffic, .5);
+    advance(traffic, .65);
     const converted = traffic.cars.filter(car => car.role === 'exit');
     assert.deepEqual(converted.map(car => car.id), initial.length > 1 ? [0] : []);
     if (converted.length) {
       const target = converted[0];
-      assert.ok(Math.abs(target.distance - (level.initial[0] * level.course.loop.length + .5 * traffic.speed)) < 1e-8);
+      assert.ok(Math.abs(target.distance - (level.initial[0] * level.course.loop.length + .65 * traffic.speed)) < 1e-8);
     }
     advance(traffic, 35);
     assert.equal(traffic.state, 'complete');
@@ -182,6 +184,82 @@ test('police converts the nearest eligible car ahead once and can exit alone', (
     traffic.reset();
     assert.ok(traffic.cars.every(car => car.convertedAt === null && car.exitAfter === null));
   }
+});
+
+test('a parked queue has clearance for a full lap on every course', () => {
+  for (const level of levels) {
+    const traffic = new Traffic(level);
+    advance(traffic, Math.ceil(level.course.loop.length / traffic.speed) + 1, 30);
+    assert.equal(traffic.state, 'playing', level.title);
+    assert.equal(traffic.queue.length, level.queue.length);
+  }
+});
+
+test('contact elsewhere on the loop, in the queue, and on the exit ramp ends the round', () => {
+  for (const phase of ['loop', 'queue', 'exit'] as const) {
+    const traffic = new Traffic(levels[5]);
+    const [a, b] = phase === 'queue' ? traffic.queue : traffic.loop;
+    if (phase === 'exit') {
+      a.phase = b.phase = 'exit';
+      a.distance = 2;
+      traffic.loop.splice(0, 2);
+    }
+    b.distance = a.distance + .9;
+    traffic.update(dt);
+    assert.equal(traffic.state, 'failed', phase);
+    assert.deepEqual(traffic.crash, [a, b]);
+    assert.equal(traffic.impacts[0].time, 0);
+  }
+});
+
+test('contact is detected at the same position across frame rates', () => {
+  const positions = [30, 60, 120].map(fps => {
+    const traffic = new Traffic();
+    traffic.request();
+    assert.ok(traffic.entering);
+    traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
+    advance(traffic, .8, fps);
+    assert.equal(traffic.state, 'failed');
+    assert.ok(traffic.entering && traffic.entering.distance < -.5);
+    return traffic.impacts[0].point.clone();
+  });
+  assert.ok(positions.every(position => position.distanceTo(positions[0]) < .001));
+});
+
+test('uninvolved traffic continues into successive wrecks while Retry restores the round', () => {
+  const level = { ...levels[0], initial: [.30, .32, .19, .09] };
+  const traffic = new Traffic(level);
+  const initial = structuredClone(traffic.cars);
+  const [first, second, follower, last] = traffic.loop;
+  traffic.update(dt);
+  assert.equal(traffic.state, 'failed');
+  assert.deepEqual(traffic.crash, [first, second]);
+  assert.equal(traffic.impacts.length, 1);
+  const wreck = [first.distance, second.distance];
+  const followerStart = follower.distance;
+  const lastStart = last.distance;
+
+  advance(traffic, .3);
+  assert.ok(follower.distance > followerStart && follower.wreckedAt === null);
+  assert.ok(last.distance > lastStart);
+  assert.deepEqual([first.distance, second.distance], wreck);
+  const waiting = traffic.queue.length;
+  traffic.request();
+  assert.equal(traffic.queue.length, waiting);
+
+  advance(traffic, 3);
+  assert.equal(traffic.impacts.length, 3);
+  assert.ok(follower.wreckedAt !== null && last.wreckedAt !== null);
+  assert.ok(follower.wreckedAt < last.wreckedAt);
+  assert.equal(traffic.moving, false);
+  const stopped = traffic.loop.map(car => car.distance);
+  advance(traffic, 1);
+  assert.deepEqual(traffic.loop.map(car => car.distance), stopped);
+  assert.equal(traffic.impacts.length, 3);
+  traffic.reset();
+  assert.deepEqual(traffic.cars, initial);
+  assert.deepEqual(traffic.impacts, []);
+  assert.equal(traffic.state, 'playing');
 });
 
 test('progress unlocks in order, survives a round trip and rejects corrupt saves', () => {

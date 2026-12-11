@@ -64,7 +64,6 @@ async function boot() {
   let lastScreen = '';
   let lastStatus = '';
   let lastQueue = -1;
-  let crashElapsed = 0;
   const running = () => !onMap && !hostPaused && !userPaused && !document.hidden && traffic.state === 'playing';
   const nextLevel = () => practice ? Math.min(traffic.level.id + 1, levels.length) : highestUnlocked(progress);
 
@@ -84,7 +83,8 @@ async function boot() {
     const playable = running();
     platform.gameplay(playable);
     if (onMap) return;
-    const revealingCrash = traffic.state === 'failed' && !motion.matches && crashElapsed < CRASH_REVEAL_SECONDS;
+    const firstImpact = traffic.impacts[0];
+    const revealingCrash = firstImpact && !motion.matches && traffic.time - firstImpact.time < CRASH_REVEAL_SECONDS;
     const screen = revealingCrash ? '' : traffic.state !== 'playing' ? traffic.state : (hostPaused || userPaused ? 'paused' : '');
     const screenChanged = screen !== lastScreen;
     if (screenChanged) {
@@ -96,7 +96,7 @@ async function boot() {
         const [icon, title, detail, label] = screen === 'complete'
           ? ['✓', finale ? 'Chapter 1 Complete' : 'Loop complete',
             finale ? 'Starter Circuit cleared.' : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'Continue']
-          : screen === 'failed' ? ['!', 'Collision', 'Cars collided at the merge.', 'Retry']
+          : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Retry']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
         el('message').textContent = title;
@@ -160,7 +160,6 @@ async function boot() {
     lastScreen = 'loading';
     lastStatus = '';
     lastQueue = -1;
-    crashElapsed = 0;
     progress.selected = id;
     save();
     chapter.hidden = true;
@@ -288,17 +287,17 @@ async function boot() {
 
     update(_time: number, delta: number) {
       if (onMap) return;
-      const wasFailed = traffic.state === 'failed';
       if (running()) {
         const dt = Math.min(delta / 1000, 0.05);
         for (let i = 0; i < speed; i++) {
           if (autoplay && traffic.canMerge()) traffic.request();
           traffic.update(dt * Math.min(1, speed - i));
         }
+      } else if (traffic.state === 'failed' && !hostPaused && !document.hidden) {
+        traffic.update(delta / 1000);
       }
-      if (wasFailed && !hostPaused && !document.hidden) crashElapsed += Math.min(delta / 1000, 0.05);
       sync();
-      stage.render(motion.matches && traffic.crash ? CRASH_REVEAL_SECONDS : crashElapsed);
+      stage.render(motion.matches);
     }
   }
 

@@ -5,7 +5,7 @@ export const LOOP_LENGTH = 2 * Math.PI * RADIUS;
 export const ROAD_WIDTH = 1.86;
 export const CAR_LENGTH = 1.14;
 export const QUEUE_SPACING = 1.32;
-export const MERGE_RUN = 1.675;
+export const MERGE_RUN = 2.0;
 export const ROAD_Y = 0.19;
 
 export function wrap(distance: number, length = LOOP_LENGTH) {
@@ -35,11 +35,11 @@ export const circle: TrackPath = {
   },
 };
 
-const start = new Vector3(-12.5, ROAD_Y, 8.1);
-const bend = new Vector3(-5.8, ROAD_Y, 8.1);
+const start = new Vector3(-12.5, ROAD_Y, 8.3);
+const bend = new Vector3(-5.8, ROAD_Y, 8.3);
 const curve = new CubicBezierCurve3(
-  bend, new Vector3(-3.9, ROAD_Y, 8.1),
-  new Vector3(-1.25, ROAD_Y, RADIUS), new Vector3(0, ROAD_Y, RADIUS),
+  bend, new Vector3(-3.9, ROAD_Y, 8.3),
+  new Vector3(-1.05, ROAD_Y, RADIUS), new Vector3(0, ROAD_Y, RADIUS),
 );
 curve.arcLengthDivisions = 512;
 const lane = new CurvePath<Vector3>();
@@ -63,7 +63,7 @@ export const entry: TrackPath = {
 export const STOP_LINE = entry.length - MERGE_RUN;
 
 // Table distances are measured in 3D, including the bridge ramps.
-export function sampledPath(point: (t: number) => Vector3, closed = false, steps = 1024): TrackPath {
+export function sampledPath(point: (t: number) => Vector3, closed = false, steps = 1024) {
   const points = Array.from({ length: steps + 1 }, (_, i) => point(i / steps));
   const distances = [0];
   for (let i = 1; i <= steps; i++) distances.push(distances[i - 1] + points[i].distanceTo(points[i - 1]));
@@ -72,7 +72,12 @@ export function sampledPath(point: (t: number) => Vector3, closed = false, steps
     .sub(points[i === 0 ? (closed ? steps - 1 : 0) : i - 1]).normalize());
   return {
     length,
-    sample(distance, position, tangent) {
+    distanceAt(progress: number) {
+      const scaled = Math.max(0, Math.min(progress, 1)) * steps;
+      const lo = Math.min(steps - 1, Math.floor(scaled));
+      return distances[lo] + (distances[lo + 1] - distances[lo]) * (scaled - lo);
+    },
+    sample(distance: number, position: Vector3, tangent: Vector3) {
       const at = closed ? wrap(distance, length) : Math.min(length, Math.max(0, distance));
       let lo = 0;
       let hi = steps;
@@ -125,4 +130,24 @@ export function makeCourse(loop: TrackPath, queueCount: number, run: number, exi
     course.exit = { at: exitAt, path: sampledPath(t => offRamp.getPoint(t), false, 512) };
   }
   return course;
+}
+
+export function widenCourse(course: Course): Course {
+  const position = new Vector3();
+  const tangent = new Vector3();
+  const stretch = (path: TrackPath, closed = false) => sampledPath(t => {
+    path.sample(t * path.length, position, tangent);
+    return new Vector3(position.x * 1.14, position.y, position.z);
+  }, closed);
+
+  const loop = stretch(course.loop, true);
+  const entry = stretch(course.entry);
+  const stop = entry.distanceAt(course.stop / course.entry.length);
+  return {
+    ...course, loop, entry, stop, run: entry.length - stop,
+    exit: course.exit && {
+      at: loop.distanceAt(course.exit.at / course.loop.length),
+      path: stretch(course.exit.path),
+    },
+  };
 }
