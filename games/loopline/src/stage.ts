@@ -166,7 +166,10 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   const headings = new Map<number, number>();
   const focus = center.clone();
   const viewBounds: T.Box3[] = [];
+  const framingView = new T.Matrix4().extractRotation(camera.matrixWorldInverse);
   const corner = new T.Vector3();
+  let framingWidth = 0, framingHeight = 0;
+  let framingCenterX = 0, framingCenterY = 0;
   let yaw = 0;
   let pitch = DEFAULT_ORBIT.phi;
   let zoom = 1;
@@ -504,6 +507,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       if (++props >= 12 + district * 3) break;
     }
     if (!buildings) { pad.dispose(); paved.dispose(); }
+    measureFraming();
     updateView();
     resize();
 
@@ -518,16 +522,14 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
 
   const renderSize = new T.Vector2();
 
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = container;
-    if (!width || !height) return;
-    const aspect = width / height;
+  function measureFraming() {
+    // Fit the course from the default angle so orbiting never changes the zoom or screen pivot.
     let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
     for (const bounds of viewBounds) {
       for (const x of [bounds.min.x, bounds.max.x]) {
         for (const y of [bounds.min.y, bounds.max.y]) {
           for (const z of [bounds.min.z, bounds.max.z]) {
-            corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+            corner.set(x, y, z).sub(focus).applyMatrix4(framingView);
             left = Math.min(left, corner.x);
             right = Math.max(right, corner.x);
             bottom = Math.min(bottom, corner.y);
@@ -536,14 +538,22 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         }
       }
     }
-    const centerX = viewBounds.length ? (left + right) / 2 : 0;
-    const centerY = viewBounds.length ? (bottom + top) / 2 : 0;
-    const span = (viewBounds.length ? Math.max((top - bottom) / .91, (right - left) / (.96 * aspect)) : 16) / zoom;
+    framingWidth = right - left;
+    framingHeight = top - bottom;
+    framingCenterX = (left + right) / 2;
+    framingCenterY = (bottom + top) / 2;
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = container;
+    if (!width || !height) return;
+    const aspect = width / height;
+    const span = (framingWidth ? Math.max(framingHeight / .91, framingWidth / (.96 * aspect)) : 16) / zoom;
     unitsPerPixel = span / height;
-    camera.left = centerX - span * aspect / 2 - panX;
-    camera.right = centerX + span * aspect / 2 - panX;
-    camera.top = centerY + span / 2 - panY;
-    camera.bottom = centerY - span / 2 - panY;
+    camera.left = framingCenterX - span * aspect / 2 - panX;
+    camera.right = framingCenterX + span * aspect / 2 - panX;
+    camera.top = framingCenterY + span / 2 - panY;
+    camera.bottom = framingCenterY - span / 2 - panY;
     camera.updateProjectionMatrix();
     const size = renderer.getSize(renderSize);
     if (size.x !== width || size.y !== height) renderer.setSize(width, height, false);
