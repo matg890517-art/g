@@ -58,4 +58,4 @@ The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve leve
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.4.3-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.4.4-darehop.zip` and run the build checks before submitting for review.

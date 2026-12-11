@@ -5,7 +5,7 @@ import { bounce, stepWreck, type Wreck } from './wreck.ts';
 import { QUEUE_SPACING, wrap } from './paths.ts';
 
 export type { Model } from './levels.ts';
-export const SPEED = 4.05;
+export const SPEED = 4.86;
 
 export const BUFFER_LIMIT = 2;
 const FIRST_GRACE = 0.15;
