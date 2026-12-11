@@ -12,12 +12,12 @@
   <main id="game">
     <header>
       <div><span class="eyebrow">LOST TREASURE</span><h1>Milo <em>&amp;</em> Toto</h1></div>
-      <div class="header-tools"><span class="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause"><span aria-hidden="true"></span></button></div>
+      <div class="header-tools"><span class="chapter" id="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause"><span aria-hidden="true"></span></button></div>
     </header>
     <ul class="objectives" aria-label="Puzzle objectives">
       <li id="stone">1 · Move the stone</li><li id="switch">2 · Flip the switch</li><li id="gate">3 · Exit together</li>
     </ul>
-    <section class="frame" aria-label="Temple Gate">
+    <section class="frame" id="room-frame" aria-label="Temple Gate">
       <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and exit gate"></canvas>
       <div id="story" class="story" hidden>
         <div><p id="story-kicker"></p><h2 id="story-title"></h2></div>
@@ -25,19 +25,24 @@
       </div>
       <div id="overlay" class="overlay">
         <div class="card">
-          <p id="kicker">ONE ROOM · TWO HEROES</p>
+          <p id="kicker">THREE ROOMS · TWO HEROES</p>
           <h2 id="popup-title">Temple Gate</h2>
           <p id="popup-text">Loading the jungle…</p>
-          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="coop" type="button" disabled>2 players</button></div>
+          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="coop" type="button" disabled>2 players</button><button id="next" type="button" hidden>Next room</button></div>
         </div>
       </div>
     </section>
     <div class="controls" id="controls" aria-label="Touch controls">
-      <div><button type="button" data-hold="L" aria-label="Move left">◀</button><button type="button" data-hold="R" aria-label="Move right">▶</button></div>
+      <div><button type="button" data-hold="L" aria-label="Move left">←</button><button type="button" data-hold="R" aria-label="Move right">→</button></div>
       <button class="swap" type="button" id="swap">Milo ⇄ Toto</button>
       <button type="button" data-hold="J" aria-label="Jump">Jump ↑</button>
     </div>
     <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
+    <nav class="room-pick" aria-label="Jump to room">
+      <button type="button" data-room="1" aria-current="step" disabled><b>01</b> Temple Gate</button>
+      <button type="button" data-room="2" disabled><b>02</b> Canopy Passage</button>
+      <button type="button" data-room="3" disabled><b>03</b> Sunstone Relay</button>
+    </nav>
     <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
   </main>
   <script type="module" src="./src/treasure/main.ts"></script>

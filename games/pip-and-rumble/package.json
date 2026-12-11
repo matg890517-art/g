@@ -1,6 +1,6 @@
 {
   "name": "pip-and-rumble",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,10 +28,10 @@
   },
   "darehop": {
     "title": "Milo & Toto: Lost Treasure",
-    "short": "Two adventurers, one temple gate. Shove the stone, find the switch, and escape together.",
+    "short": "Two explorers, three temple puzzles. Open routes for each other, find the relics, and escape together.",
     "category": "Puzzle",
     "orientation": "both",
     "cover": "art/cover.png",
-    "switches": []
+    "switches": ["level"]
   }
 }

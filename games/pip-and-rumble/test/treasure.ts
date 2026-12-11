@@ -12,7 +12,7 @@ const active = (world: TreasureRoom, count: number, who: Who = 0, keys: Partial<
 };
 const until = (world: TreasureRoom, done: () => boolean, who: Who, keys: Partial<CharInput>, max = 180) => {
   for (let frame = 0; frame < max && !done(); frame++) active(world, 1, who, keys);
-  assert.ok(done(), JSON.stringify({ who, keys, chars:world.s.chars.map(c=>[c.x,c.y,c.grounded]), crate: world.s.boxes[0].x, switched:world.switched }));
+  assert.ok(done(), JSON.stringify({ who, keys, chars:world.s.chars.map(c=>[c.x,c.y,c.grounded]), crate: world.s.boxes[0]?.x, switched:world.switched }));
 };
 
 const room = new TreasureRoom();
@@ -75,3 +75,55 @@ assert.deepEqual([...crawl].sort(),["action","action-step"]);
 assert.equal(motion.sample(light,sceneSeconds.intro,"intro",false,false).x,0,"intro settles at the true spawn");
 assert.equal(motion.sample(light,1,"outro",false,true).y,0,"reduced-motion results stay planted");
 console.log("Milo & Toto animation: gait, brace, launch, landing, crawl, intro and reduced motion verified.");
+
+const { parseRoom } = await import("../src/treasure/room");
+assert.equal(parseRoom("2"),2);
+assert.equal(parseRoom("3"),3);
+for(const invalid of [null,"0","4","2abc","-1"])assert.equal(parseRoom(invalid),1);
+
+const canopy = new TreasureRoom(2);
+const [canopyToto,canopyMilo] = canopy.s.chars;
+active(canopy,4);
+active(canopy,230,1,{R:true});
+assert.ok(canopyMilo.x+canopyMilo.w<=canopy.s.doors[0].x,"Milo cannot walk past the closed route");
+assert.equal(canopy.linkActive("exit-gate"),false);
+until(canopy,()=>canopyToto.x>=134&&canopyToto.grounded&&canopyToto.y+canopyToto.h===192,0,{R:true,J:true});
+assert.equal(canopy.goals[0],true,"Toto reaches the hanging shelf");
+active(canopy,4);
+until(canopy,()=>canopyToto.x>=228&&canopyToto.grounded&&canopyToto.y+canopyToto.h===160,0,{R:true,J:true});
+until(canopy,()=>canopy.switched,0,{R:true});
+assert.equal(canopy.linkActive("exit-gate"),true);
+until(canopy,()=>canopy.starCount()===1,0,{R:true});
+until(canopy,()=>canopyToto.inExit,0,{R:true});
+assert.equal(canopy.s.status,"play","Toto alone cannot win the canopy room");
+until(canopy,()=>canopy.s.status==="won",1,{R:true},400);
+
+const relay = new TreasureRoom(3);
+const [relayToto,relayMilo] = relay.s.chars;
+active(relay,4);
+active(relay,105,1,{R:true});
+assert.ok(relayMilo.x+relayMilo.w<=relay.s.doors[1].x,"Milo cannot enter the stone chamber first");
+assert.equal(relay.s.boxes[0].x,11*32);
+assert.equal(relay.linkActive("stone-gate"),false);
+until(relay,()=>relayToto.x>=134&&relayToto.grounded&&relayToto.y+relayToto.h===192,0,{R:true,J:true});
+active(relay,4);
+until(relay,()=>relayToto.x>=200&&relayToto.grounded&&relayToto.y+relayToto.h===160,0,{R:true,J:true});
+until(relay,()=>relay.sealActive(0),0,{R:true});
+assert.equal(relay.linkActive("stone-gate"),true);
+assert.equal(relay.linkActive("exit-gate"),false,"the first seal opens only the stone chamber");
+assert.equal(relay.sealReady(1),false);
+until(relay,()=>relay.seated,1,{R:true},320);
+assert.equal(relay.sealReady(1),true);
+assert.equal(relay.linkActive("exit-gate"),false,"the stone alone does not open the exit");
+until(relay,()=>relayToto.x>=390&&relayToto.grounded&&relayToto.y+relayToto.h===256,0,{R:true});
+active(relay,4);
+until(relay,()=>relayToto.x>=452&&relayToto.grounded&&relayToto.y+relayToto.h===192,0,{R:true,J:true});
+active(relay,4);
+until(relay,()=>relay.switched,0,{R:true,J:true});
+until(relay,()=>relay.starCount()===1,0,{R:true});
+until(relay,()=>relayMilo.inExit,1,{L:true},400);
+assert.equal(relay.s.status,"play","Milo alone cannot win the relay");
+until(relay,()=>relay.s.status==="won",0,{L:true},400);
+assert.deepEqual(relay.goals,[true,true,true]);
+assert.deepEqual(new TreasureRoom(3).goals,[false,false,false]);
+console.log("Canopy Passage and Sunstone Relay: complete recorded-input clears, correct role order, relics, resets, and both-at-exit wins.");
