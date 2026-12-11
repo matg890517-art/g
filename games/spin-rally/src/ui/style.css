@@ -1109,8 +1109,7 @@ html, body { touch-action: manipulation; }
 .bat-card .price { background: linear-gradient(#ffac13,#fa5d04); }
 .bat-card .lock, .bat-card .unaffordable { background: #33537a; }
 .bat-card .ico { width: 1.1em; height: 1.1em; }
-.settings-board { display: grid; grid-template-columns: .65fr 1.35fr; gap: 1.5cqw; align-items: center; padding: 2cqw; }
-.settings-hero { width: 78%; height: auto; justify-self: center; filter: drop-shadow(0 0 3cqw #0eb3ff); }
+.settings-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5cqw; align-items: center; padding: 2cqw; }
 .settings-options { display: grid; gap: 1cqw; }
 .settings-option { display: flex; justify-content: space-between; align-items: center; gap: 1em; border: 2px solid #48dcff; border-radius: 12px; padding: .35em .7em; background: #082c68; }
 .settings-option .ico { width: 1.35em; height: 1.35em; }
@@ -1147,7 +1146,6 @@ html, body { touch-action: manipulation; }
   .bats-library { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .career-board { grid-template-columns: 1fr; }
   .settings-board { grid-template-columns: 1fr; }
-  .settings-hero { width: 78px; }
   .pause-grid { grid-template-columns: 1fr; }
   .pause-bat { height: clamp(64px, 23dvh, 194px); }
 }

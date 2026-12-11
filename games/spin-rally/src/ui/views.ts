@@ -287,7 +287,6 @@ export function settingsView(save: SaveData, paused = false) {
   return `<div class="screen start-screen quick-screen"><section class="quick-layout">
     ${topbar(back, 'Settings')}
     <div class="design-card settings-board">
-      ${v2Icon('settings', 'settings-hero')}
       <div class="settings-options">
         <div class="settings-option"><strong>${v2Icon('sound')} Sound effects</strong>
           <button class="start-button ${save.muted ? '' : 'toggle-on'}" data-a="sound" data-v="${save.muted ? 'on' : 'off'}" role="switch" aria-label="Sound effects" aria-checked="${!save.muted}">${save.muted ? 'Off' : 'On'}</button>

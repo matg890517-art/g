@@ -266,3 +266,18 @@ describe('paddle contact', () => {
     expect(m.shots).toBe(1);
   });
 });
+
+describe('CPU tracking', () => {
+  it('predicts and moves toward a wide serve after its legal first bounce', () => {
+    const m = new Match({ kind: 'classic', points: 7, bestOf: 1 }, classicCpu('normal'), 42);
+    // Serve off-centre with a normal swipe rather than skipping the server-side bounce.
+    for (let i = 0; i < 50; i++) m.step({ x: 0, z: C.SERVE_Z, vx: 0, vz: 0 });
+    m.step({ x: 0, z: C.SERVE_Z, vx: 2.5, vz: -4 });
+    expect(m.phase).toBe('rally');
+    const intercept = m.cpuIntercept();
+    expect(intercept?.z).toBeLessThan(0);
+    expect(Math.abs(intercept!.x)).toBeGreaterThan(0.12);
+    for (let i = 0; i < 110 && m.phase === 'rally'; i++) m.step(null);
+    expect(Math.abs(m.cpuBat.x)).toBeGreaterThan(0.08);
+  });
+});

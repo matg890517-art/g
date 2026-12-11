@@ -72,7 +72,7 @@ function hills(g: Group, r: () => number, color: string, z: number, n: number, h
 
 function sailboat(g: Group, x: number, z: number, s: number, sail: string) {
   const b = new Group();
-  const hull = new Mesh(new BoxGeometry(1.4, 0.35, 0.5).translate(0, 0.17, 0), far('#8a5a3c'));
+  const hull = new Mesh(new BoxGeometry(1.4, 0.35, 0.5).translate(0, 0.17, 0), far('#825838'));
   const mast = new Mesh(new BoxGeometry(0.05, 1.9, 0.05).translate(0, 1.2, 0), far('#5b3a26'));
   const tri = new Shape();
   tri.moveTo(0.04, 0.4); tri.lineTo(0.04, 2.0); tri.lineTo(0.75, 0.4); tri.closePath();
@@ -185,7 +185,7 @@ function buildGarden(g: Group, c: ThemeColors, r: () => number, shadow: boolean)
   const canopy = trees.flatMap((t) => Array.from({length: 6}, () => ({
     x: t.x + (r() - .5) * t.s * 1.3, y: t.s * (1.55 + r() * .45), z: t.z + (r() - .5) * t.s, s: t.s * (.4 + r() * .4),
   })));
-  tint(scatter(g, new IcosahedronGeometry(.83, 1), new MeshLambertMaterial({ flatShading: true }), canopy, shadow), ['#457736', '#6b902f', '#81a83a', '#96b347'], r);
+  tint(scatter(g, new IcosahedronGeometry(.83, 1), new MeshLambertMaterial({ flatShading: true }), canopy, shadow), ['#468a29', '#6aa52c', '#8cbf32', '#acd441'], r);
   const leaves: Item[] = [];
   for (const [x, y, z] of [[-2.67, .57, -.66], [2.67, .57, -.66], [-1.03, .76, -3.18], [1.15, .76, -3.18], [-2.58, .76, -3.19], [2.62, .76, -3.19]]) {
     for (let i = 0; i < 26; i++) leaves.push({ x: x + (r() - .5) * .63, y: y - .12 + r() * .34, z: z + (r() - .5) * .42, s: .7 + r() * .56, ry: r() * Math.PI });
@@ -212,7 +212,7 @@ function buildClassic(g: Group, theme: 'pier' | 'rooftop', c: ThemeColors, r: ()
     deck.position.set(0, -0.1, -2);
     deck.receiveShadow = shadow;
     g.add(deck);
-    const water = new Mesh(new PlaneGeometry(160, 160), new MeshLambertMaterial({ color: '#46a6c6', emissive: new Color('#2f7fa0'), emissiveIntensity: 0.25 }));
+    const water = new Mesh(new PlaneGeometry(160, 160), new MeshLambertMaterial({ color: '#299ade', emissive: new Color('#1169be'), emissiveIntensity: 0.42 }));
     water.rotation.x = -Math.PI / 2; water.position.y = -0.6;
     g.add(water);
     // Glints on the water.
@@ -223,14 +223,14 @@ function buildClassic(g: Group, theme: 'pier' | 'rooftop', c: ThemeColors, r: ()
     scatter(g, new CylinderGeometry(0.14, 0.14, 1.6, 8).translate(0, 0.8, 0), new MeshLambertMaterial({ color: '#8a5a33' }), posts, shadow);
     const rope = new Mesh(new BoxGeometry(0.035, 0.035, 13), new MeshLambertMaterial({ color: '#f0d9a0' }));
     for (const x of [-3.5, 3.5]) { const m = rope.clone(); m.position.set(x, 0.85, -2); g.add(m); }
-    hills(g, r, '#9a8db8', -70, 8, 9);
-    const sunDisc = new Mesh(new CircleGeometry(4, 40), new MeshBasicMaterial({ color: '#fff1a3', fog: false }));
-    sunDisc.position.set(16, 5.5, -68);
-    g.add(sunDisc);
-    sailboat(g, -14, -34, 1.6, '#ffb27a');
-    sailboat(g, 12, -30, 1.3, '#ffd1a1');
-    lighthouse(g, 21, -48, 1.5);
-    clouds(g, r, 6, '#ffe3ec', 7, -50);
+    const island = new Mesh(new SphereGeometry(1, 12, 6), far('#64a951'));
+    island.scale.set(6.7, 0.95, 3.5);
+    island.position.set(-6.6, -0.54, -14.8);
+    g.add(island);
+    lighthouse(g, -6.2, -14.4, 1.35);
+    sailboat(g, 5.1, -15.3, 1.15, '#ffffff');
+    sailboat(g, 14, -31, 1.3, '#e6fbff');
+    clouds(g, r, 9, '#ffffff', 1.8, -45);
   } else {
     const roof = new Mesh(new BoxGeometry(9, 0.2, 13), new MeshLambertMaterial({ color: c.floor }));
     roof.position.set(0, -0.1, -1.5);
@@ -255,7 +255,7 @@ function buildClassic(g: Group, theme: 'pier' | 'rooftop', c: ThemeColors, r: ()
     for (let i = 0; i < 22; i++) {
       const a = Math.PI * (0.06 + 0.88 * (i / 21));
       const d = 24 + r() * 12;
-      blds.push({ x: -Math.cos(a) * d * 1.5, y: -14, z: -Math.sin(a) * d - 2, s: 3 + r() * 2.5, sy: 18 + r() * 16 });
+      blds.push({ x: -Math.cos(a) * d * 1.5, y: -14, z: -Math.sin(a) * d - 2, s: 3 + r() * 2.5, sy: 16 + r() * 11 });
     }
     scatter(g, new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), bmat, blds, false);
     // Stars.
@@ -265,13 +265,22 @@ function buildClassic(g: Group, theme: 'pier' | 'rooftop', c: ThemeColors, r: ()
     const sg = new BufferGeometry();
     sg.setAttribute('position', new BufferAttribute(pos, 3));
     g.add(new Points(sg, new PointsMaterial({ color: '#dfe3ff', size: 2, sizeAttenuation: false, fog: false })));
-    // Crescent moon.
+    // A full moon and its craters sit above the skyline.
     const moonTex = canvasTex(128, 128, (x) => {
       x.fillStyle = '#f4f1ff'; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill();
-      x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(88, 50, 50, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#d5e4ff';
+      for (const [px, py, radius] of [[42, 71, 12], [79, 51, 16], [75, 88, 8], [49, 38, 6]]) {
+        x.beginPath(); x.arc(px, py, radius, 0, Math.PI * 2); x.fill();
+      }
     });
-    const moon = new Mesh(new PlaneGeometry(6, 6), new MeshBasicMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false }));
-    moon.position.set(12, 17, -50);
+    const moon = new Mesh(new PlaneGeometry(2.9, 2.9), new MeshBasicMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false }));
+    moon.position.set(6.5, 2.4, -22);
+    const rails = new Kit();
+    for (const side of [-1, 1]) {
+      rails.add(new BoxGeometry(.055, .055, 11.5), '#f768ff', side * 4.32, .63, -2.2);
+      rails.add(new BoxGeometry(.065, .065, 11.5), '#4ea3ff', side * 4.32, .48, -2.2);
+    }
+    rails.mesh(g, glowVC(false));
     g.add(moon);
     // String lights between poles, drooping across the back and down both sides.
     const poles = [[-4.3, -7.6], [4.3, -7.6], [-4.3, 2.5], [4.3, 2.5]];
@@ -509,9 +518,9 @@ function buildSnow(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
   lit.mesh(g, litVC());
   glow.mesh(g, glowVC());
 
-  peaks(g, r, -58, 9, 9.5, '#aab1dc', '#f7f8ff');
+  peaks(g, r, -52, 9, 14.6, '#719bca', '#f7fbff');
   hills(g, r, '#eef2fb', -38, 10, 4.5);
-  sunDisc(g, 15, 4.2, -66, 2.6, '#fff0dc', '#ffb89a');
+  sunDisc(g, 15, 7, -66, 2.1, '#f4faff', '#9ad4ff');
   snowfall(g, r);
 }
 
@@ -823,7 +832,7 @@ function boat(k: Kit, x: number, z: number, s: number, sail: string) {
 
 // ---------- World 7: Maple Park ----------
 function buildAutumn(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
-  const leafCols = ['#c9452e', '#e0862e', '#d9b23a', '#a8572c', '#b83a2a'];
+  const leafCols = ['#f06ea6', '#f6a4cb', '#ffc3df', '#d95082', '#fff0f5'];
   const grass = canvasTex(64, 64, (x) => {
     x.fillStyle = c.floor; x.fillRect(0, 0, 64, 64);
     x.fillStyle = '#a6bb66'; x.fillRect(0, 0, 32, 64);
@@ -862,7 +871,7 @@ function buildAutumn(g: Group, c: ThemeColors, r: () => number, shadow: boolean)
   scatter(g, new CylinderGeometry(0.13, 0.2, 1.9, 7).translate(0, 0.95, 0), new MeshLambertMaterial({ color: '#6b4a33' }), trees, false);
   const crown = new Kit().add(new IcosahedronGeometry(1.15, 1), '#ffffff', 0, 2.55, 0).add(new IcosahedronGeometry(0.8, 0), '#e6e6e6', 0.75, 2.15, 0.25)
     .add(new IcosahedronGeometry(0.75, 0), '#f0f0f0', -0.65, 2.3, -0.3);
-  tint(scatter(g, crown.geometry(), litVC(), trees, false), ['#e0612b', '#c93a2c', '#eba33a', '#d8c146', '#b8432f', '#e07b2e', '#a5b347'], r);
+  tint(scatter(g, crown.geometry(), litVC(), trees, false), ['#ec67b0', '#ffa6d7', '#ffd3e8', '#dd569f', '#ff93ca'], r);
 
   const lit = new Kit();
   bench(lit, 4.3, -3.8, -Math.PI / 2); bench(lit, -4.3, -3.8, Math.PI / 2);
@@ -888,6 +897,24 @@ function buildAutumn(g: Group, c: ThemeColors, r: () => number, shadow: boolean)
   lit.add(new CylinderGeometry(1.8, 1.95, 0.3, 8).translate(0, 0.15, 0), '#d8cfc0', B.x, 0, B.z).add(new ConeGeometry(2.25, 1.0, 8), '#8a3b32', B.x, 2.95, B.z)
     .add(new SphereGeometry(0.12, 6, 5), '#e9c46a', B.x, 3.5, B.z).add(new CylinderGeometry(2.0, 2.0, 0.15, 8), '#f3efe6', B.x, 2.42, B.z);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; rod(lit, [B.x + Math.cos(a) * 1.65, 0.3, B.z + Math.sin(a) * 1.65], [B.x + Math.cos(a) * 1.65, 2.42, B.z + Math.sin(a) * 1.65], 0.06, '#f3efe6'); }
+  // The blossom garden has a red bridge and a tiered pavilion in the far scenery.
+  for (let i = 0; i < 3; i++) {
+    const size = 2.9 - i * 0.66, y = 1.25 + i * 0.95;
+    lit.add(new BoxGeometry(size * .66, .78, size * .64), '#b74648', 2.1, y, -13.8);
+    lit.add(new ConeGeometry(size, .62, 4), '#71314e', 2.1, y + .59, -13.8, 1, Math.PI / 4);
+  }
+  lit.add(new ConeGeometry(.13, .6, 6), '#ffcf65', 2.1, 4.15, -13.8);
+  for (const z of [-10.8, -11.5]) {
+    for (let i = 0; i < 9; i++) {
+      const x = -4.1 + i * .43;
+      const height = .42 + Math.sin(i / 8 * Math.PI) * .5;
+      lit.add(new BoxGeometry(.09, height, .09), '#c63852', x, height / 2, z);
+      if (i < 8) {
+        const next = .42 + Math.sin((i + 1) / 8 * Math.PI) * .5;
+        rod(lit, [x, height, z], [x + .43, next, z], .056, '#f36663');
+      }
+    }
+  }
   lit.mesh(g, litVC());
 
   hills(g, r, '#c6ad78', -40, 9, 6);
@@ -961,6 +988,15 @@ function buildNeon(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
   tube(at([[-10.4, 2.9], [-9.9, 2.45], [-10.4, 2.0]]), CYAN);
   tube(at([[-9.9, 2.9], [-9.4, 2.45], [-9.9, 2.0]]), PURPLE);
   ring(9.9, 2.45, 0.5, PINK); ring(9.9, 2.45, 0.25, PURPLE);
+  // Fountain-like jets and a neon basin echo the illuminated plaza in the artwork.
+  const fountainZ = -9.6;
+  neon.add(new TorusGeometry(1.12, .038, 7, 32), CYAN, 0, .15, fountainZ, 1, 0, Math.PI / 2);
+  halo.add(new TorusGeometry(1.12, .14, 7, 32), PINK, 0, .15, fountainZ, 1, 0, Math.PI / 2);
+  for (let i = -4; i <= 4; i++) {
+    const height = 1.72 - Math.abs(i) * .27;
+    rod(neon, [i * .2, .19, fountainZ], [i * .09, height, fountainZ], .021, i % 2 ? PINK : CYAN);
+    rod(halo, [i * .2, .19, fountainZ], [i * .09, height, fountainZ], .068, PURPLE);
+  }
   // Long tubes along the wall, short purple ones up the pilasters.
   tube(at([[-16, 3.45], [16, 3.45]]), CYAN);
   tube(at([[-16, 1.2], [16, 1.2]]), PINK);
@@ -1108,7 +1144,8 @@ function buildMoon(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
     x.restore();
   });
   const earth = new Mesh(new PlaneGeometry(7.4, 7.4), new MeshBasicMaterial({ map: earthTex, transparent: true, fog: false, depthWrite: false }));
-  earth.position.set(-9.5, 5.6, -60);
+  earth.scale.setScalar(.62);
+  earth.position.set(-10.5, 3.4, -42);
   g.add(earth);
 }
 
@@ -1116,7 +1153,7 @@ function buildMoon(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
 function buildStadium(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
   addFloor(g, new MeshLambertMaterial({ color: c.floor }), 160, 160, shadow);
   const courtTex = canvasTex(64, 128, (x) => {
-    x.fillStyle = '#6f87b5'; x.fillRect(0, 0, 64, 128);
+    x.fillStyle = '#706177'; x.fillRect(0, 0, 64, 128);
     x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 1.6; x.strokeRect(2.5, 2.5, 59, 123);
   });
   addFloor(g, new MeshLambertMaterial({ map: courtTex }), 7.2, 12, shadow, 0, 0.002, -0.6);
@@ -1139,7 +1176,7 @@ function buildStadium(g: Group, c: ThemeColors, r: () => number, shadow: boolean
     lit.add(t.geometry(), null, x, 0, z, 1, -sx * 0.7);
   }
   // The stand: a parapet with banners, eight stepped rows of fans, and a back wall with an LED ribbon.
-  const S = { z0: -9.6, rows: 8, depth: 0.85, rise: 0.2, y0: 0.6, half: 16 };
+  const S = { z0: -9.6, rows: 6, depth: 0.85, rise: 0.11, y0: 0.45, half: 16 };
   const back = S.z0 - S.rows * S.depth;
   lit.add(new BoxGeometry(2 * S.half, 0.75, 0.3), '#1b2350', 0, 0.375, S.z0 + 0.45);
   glow.add(new BoxGeometry(2 * S.half, 0.1, 0.04), '#3fd0c9', 0, 0.69, S.z0 + 0.62);
@@ -1159,9 +1196,9 @@ function buildStadium(g: Group, c: ThemeColors, r: () => number, shadow: boolean
       heads.push({ x: jx, y: top + 0.5 * up + 0.12, z: zf - S.depth * 0.55, s: 1 });
     }
   }
-  lit.add(new BoxGeometry(2 * S.half, 3.0, 0.4), '#1b2350', 0, 1.5, back - 0.2);
+  lit.add(new BoxGeometry(2 * S.half, 1.25, 0.4), '#1b2350', 0, .625, back - 0.2);
   const led = ['#3fd0c9', '#3b6fe0', '#ff6fae', '#ffffff', '#8a5ad8'];
-  for (let i = 0; i < 16; i++) glow.add(new BoxGeometry(1.9, 0.26, 0.04), led[i % led.length], -15 + i * 2, 2.8, back + 0.02);
+  for (let i = 0; i < 16; i++) glow.add(new BoxGeometry(1.9, 0.26, 0.04), led[i % led.length], -15 + i * 2, 1.19, back + 0.02);
   tint(scatter(g, new BoxGeometry(0.38, 0.5, 0.28).translate(0, 0.25, 0), new MeshLambertMaterial({ color: '#ffffff' }), bodies, false),
     ['#3b6fe0', '#ffffff', '#e8475f', '#2bb3a3', '#8a5ad8', '#1f2a6b', '#f06fb0', '#5ec8f0', '#c9d3e6', '#3a9a5b'], r);
   tint(scatter(g, new IcosahedronGeometry(0.13, 0), new MeshLambertMaterial({ color: '#ffffff', flatShading: true }), heads, false),
@@ -1176,6 +1213,19 @@ function buildStadium(g: Group, c: ThemeColors, r: () => number, shadow: boolean
     }
     halo.add(new CircleGeometry(4.2, 28), '#fff1cc', x, h + 0.6, z + 0.5, 1, ry, 0, 0, 4.2);
   }
+  // The arena's volcanic horizon sits behind the seats and the playable court.
+  const volcano = new Kit(), lava = new Kit();
+  volcano.add(new CylinderGeometry(1.5, 10, 7, 9), '#532b38', 0, 3.5, -31, [1, 1, .69], .2);
+  volcano.add(new CylinderGeometry(.9, 2.55, 2.1, 9), '#76353a', 0, 7.45, -31, [1, 1, .69], .2);
+  for (const [x, end] of [[-.5, -5.7], [.17, .9], [.67, 5.4]] as const) {
+    const ledge: Vec = [end * .52, 4.3, -26.7];
+    rod(lava, [x, 8.46, -30.36], ledge, .15, '#ffb12d');
+    rod(lava, ledge, [end, .7, -24.9], .18, '#ff6320');
+  }
+  lava.add(new SphereGeometry(1, 12, 6), '#ff9f26', 0, 8.41, -31, [1, .13, .75]);
+  const ridge = volcano.mesh(g, litVC());
+  const flows = lava.mesh(g, glowVC(false));
+  ridge.scale.y = flows.scale.y = .46;
   lit.mesh(g, litVC());
   glow.mesh(g, glowVC(false));
   halo.mesh(g, haloVC(0.7));

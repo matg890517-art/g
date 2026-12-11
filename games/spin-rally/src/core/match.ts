@@ -500,10 +500,11 @@ export class Match {
   // ---------- CPU ----------
   private planCpu() {
     const p = this.profile;
+    const hesitation = this.rng.range(0, 0.14) * (1 - p.skill);
     this.cpuPlan = {
       x: this.cpuBat.x,
       z: this.cpuBat.z,
-      react: C.CPU_REACTION_BASE + (1 - p.skill) * C.CPU_REACTION_SLOW,
+      react: C.CPU_REACTION_BASE + (1 - p.skill) * C.CPU_REACTION_SLOW + hesitation,
       planned: false,
       missed: false,
     };
@@ -511,12 +512,18 @@ export class Match {
 
   /** Where the CPU will meet the ball: after one bounce on its side, at its hitting depth or before a second bounce. */
   cpuIntercept(): { x: number; z: number; t: number } | null {
-    let bounced = false;
+    if (this.armedFor && this.armedFor !== 'cpu') return null;
+    let serveBouncePending = this.serving;
+    let bounced = this.armedFor === 'cpu';
     let ok = true;
     const r = predict(this.ball, (c, _t, ev) => {
       for (const e of ev) {
         if (e.kind === 'bounce') {
-          if (e.side === -1 && !bounced) bounced = true;
+          if (serveBouncePending && e.side === 1) {
+            serveBouncePending = false;
+            continue;
+          }
+          if (!serveBouncePending && e.side === -1 && !bounced) bounced = true;
           else { ok = false; return true; }
         }
       }
@@ -545,7 +552,11 @@ export class Match {
         if (!plan.planned) {
           plan.planned = true;
           const i = this.cpuIntercept();
-          if (i) { plan.x = i.x; plan.z = i.z; } else { plan.x = bat.x; plan.z = C.CPU_HIT_Z; }
+          if (i) {
+            const aimError = 0.025 + (1 - p.skill) * 0.13;
+            plan.x = i.x + this.rng.range(-aimError, aimError);
+            plan.z = i.z;
+          } else { plan.x = bat.x * 0.55; plan.z = C.CPU_HIT_Z; }
         }
         tx = plan.x;
         tz = plan.z;
@@ -555,8 +566,10 @@ export class Match {
     }
     const ox = bat.x;
     const oz = bat.z;
-    bat.x += Math.max(-speed * dt, Math.min(speed * dt, tx - bat.x));
-    bat.z += Math.max(-speed * dt, Math.min(speed * dt, tz - bat.z));
+    const distance = Math.hypot(tx - ox, tz - oz);
+    const travel = distance > 0 ? Math.min(1, speed * dt / distance) : 0;
+    bat.x += (tx - ox) * travel;
+    bat.z += (tz - oz) * travel;
     bat.vx = (bat.x - ox) / dt;
     bat.vz = (bat.z - oz) / dt;
     const b = this.ball;
@@ -597,7 +610,8 @@ export class Match {
       else tx = (this.rng.chance(0.5) ? 1 : -1) * (C.HALF_W + this.rng.range(0.05, 0.2)); // wide
     }
     const speed = (C.CPU_SHOT_SPEED_MIN + C.CPU_SHOT_SPEED_POWER * p.power * this.rng.range(0.6, 1)) * this.rallyMul;
-    const kick = this.rng.range(-1, 1) * p.spin * C.CPU_SIDESPIN;
+    const width = Math.min(1, Math.abs(tx) / C.HALF_W);
+    const kick = -Math.sign(tx) * width * this.rng.range(0.45, 1) * p.spin * C.CPU_SIDESPIN;
     this.hit('cpu', tx, tz, speed, kick, p.power);
   }
 
