@@ -81,7 +81,7 @@ console.log("Milo & Toto animation: gait, brace, launch, landing, crawl, intro a
 const { parseRoom } = await import("../src/treasure/room");
 assert.equal(parseRoom("2"),2);
 assert.equal(parseRoom("3"),3);
-for(const invalid of [null,"0","5","2abc","-1"])assert.equal(parseRoom(invalid),1);
+for(const invalid of [null,"0","9","2abc","-1"])assert.equal(parseRoom(invalid),1);
 
 const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
@@ -269,3 +269,124 @@ function boostReplay(batch:number){
 }
 assert.deepEqual(boostReplay(1),boostReplay(8));
 console.log("Helping Hand: complete clear, anchor, one-shot markers, four cancellation windows, invalid/blocked ledge, and grouped replay verified.");
+
+const {T}=await import("../src/sim/world");
+const stepper=(r:TreasureRoom,who:Who,keys:Partial<CharInput>,n=1)=>active(r,n,who,keys);
+const right={R:true},jump={R:true,J:true};
+const bothOut=(r:TreasureRoom)=>{
+  assert.equal(r.s.status,"won");
+  assert.equal(r.starCount(),1);
+  assert.deepEqual(r.goals,[true,true,true]);
+};
+const moon=new TreasureRoom(5),[moonToto,moonMilo]=moon.s.chars;
+active(moon,4);
+until(moon,()=>moon.goals[1],0,right);
+until(moon,()=>moon.s.boxes[0].x+32===11*32,0,right);
+active(moon,1);
+assert.ok(moon.s.pressed[0]);
+assert.equal(moon.starCount(),0);
+until(moon,()=>moonToto.x+moonToto.w===moon.s.boxes[0].x,0,right);
+until(moon,()=>moonToto.x>=12*32,0,jump);
+until(moon,()=>moonToto.inExit,0,right);
+until(moon,()=>moonMilo.x+moonMilo.w===moon.s.boxes[0].x,1,right);
+until(moon,()=>moonMilo.x>=12*32,1,jump);
+until(moon,()=>moon.s.status==="won",1,right);
+bothOut(moon);
+const personPlate=new TreasureRoom(5);
+active(personPlate,4);
+Object.assign(personPlate.s.chars[0],{x:10*32+5});
+active(personPlate,3);
+assert.ok(personPlate.s.pressed[0],"Toto’s weight activates the light plate");
+assert.equal(personPlate.motionContext(personPlate.s.chars[0]).plate,"light");
+assert.equal(personPlate.goals[1],false,"standing there is not parking a stone");
+Object.assign(personPlate.s.chars[0],{x:12*32+5});
+active(personPlate,3);
+assert.equal(personPlate.linkActive("exit-gate"),false);
+
+const cracked=new TreasureRoom(6),[crackToto,crackMilo]=cracked.s.chars;
+active(cracked,4);
+until(cracked,()=>crackToto.x+crackToto.w===cracked.s.breaks[0].x,0,right);
+active(cracked,20,0,{K:true});
+assert.equal(cracked.switched,false,"Toto cannot kick open the door");
+active(cracked,1,1,{K:true});active(cracked,16);
+assert.equal(cracked.switched,false,"kicking from out of range cannot open a door");
+until(cracked,()=>cracked.kickReachable&&!crackMilo.kickCd,1,right);
+const kicks:string[][]=[];
+const chop=new Choreography();
+for(let f=0;f<=T.kickFrames;f++){
+  stepper(cracked,1,f===0?{K:true}:{L:true,J:true});
+  chop.tick(cracked.s.chars);
+  if(f===0)assert.equal(chop.sample(crackMilo,0,"play",false,false,cracked.motionContext(crackMilo)).clip,"milo_kick_door");
+  if(f<T.kickFrames)assert.equal(crackMilo.face,1,"kick locks facing until recovery");
+  kicks.push([...cracked.s.events]);
+  if(f<T.kickHitFrame)assert.equal(cracked.switched,false);
+  if(f===T.kickHitFrame)assert.equal(cracked.switched,true);
+}
+assert.deepEqual(kicks[T.kickHitFrame],["kick_contact","break"]);
+assert.equal(kicks.flat().filter(e=>e==="break").length,1);
+until(cracked,()=>crackToto.inExit,0,right,330);
+until(cracked,()=>cracked.s.status==="won",1,right,330);
+bothOut(cracked);
+
+const gap=new TreasureRoom(7),[gapToto,gapMilo]=gap.s.chars;
+assert.equal(gap.kickReachable,true);
+active(gap,1,1,{K:true});
+let impulse=0,airborne=false;
+for(let n=0;n<100;n++){
+  active(gap,1);
+  if(gap.s.events.includes("kick-box")){
+    impulse++;
+    assert.ok(gap.s.boxes[0].vx>450);
+  }
+  if(gap.s.boxes[0].x>10*32&&!gap.s.boxes[0].grounded)airborne=true;
+}
+assert.equal(impulse,1);
+assert.ok(airborne,"stone is airborne over the drop");
+assert.ok(gap.goals[1],"a clean kick lands directly on the plate: "+JSON.stringify(gap.s.boxes[0]));
+for(const [who,hero] of [[0,gapToto],[1,gapMilo]] as const){
+  until(gap,()=>hero.x>=12*32&&hero.grounded,who,right,280);
+  // Jump onto (or over) the stone, then over the low step.
+  until(gap,()=>hero.x+hero.w>=gap.s.boxes[0].x,who,right,280);
+  until(gap,()=>hero.grounded&&hero.y+hero.h===224,who,jump);
+  until(gap,()=>hero.inExit,who,right,360);
+}
+bothOut(gap);
+
+const heavyProbe=new TreasureRoom(8),[tester,heavyTester]=heavyProbe.s.chars;
+active(heavyProbe,4);
+tester.x=13*32+8;
+active(heavyProbe,4);
+assert.equal(heavyProbe.s.pressed[1],false,"Toto alone is too light for the heavy plate");
+heavyTester.x=13*32;
+active(heavyProbe,4);
+assert.equal(heavyProbe.s.pressed[1],true,"Milo can depress the heavy plate");
+assert.equal(heavyProbe.motionContext(heavyTester).plate,"heavy");
+assert.equal(heavyProbe.switched,false,"temporary weight does not replace positioning both stones");
+const weight=new TreasureRoom(8),[weightToto,weightMilo]=weight.s.chars;
+active(weight,4);
+until(weight,()=>weight.goals[0],0,right);
+// Move Toto forward past the light plate, leaving space for Milo.
+until(weight,()=>weightToto.x+weightToto.w>=weight.s.boxes[0].x,0,right);
+until(weight,()=>weightToto.x>=9*32&&weightToto.grounded,0,jump);
+active(weight,4);
+until(weight,()=>weightMilo.x+weightMilo.w>=weight.s.boxes[0].x,1,right);
+until(weight,()=>weightMilo.x>=9*32,1,jump);
+active(weight,5);
+until(weight,()=>weight.goals[1],1,right);
+assert.ok(weight.s.pressed[1]||weight.goals[1]);
+assert.equal(weight.linkActive("exit-gate"),true);
+until(weight,()=>weight.s.boxes[1].x+64===14*32,1,right);
+for(const [who,hero] of [[1,weightMilo],[0,weightToto]] as const){
+  if(hero.x<10*32-hero.w)until(weight,()=>hero.x>=10*32-hero.w,who,right);
+  until(weight,()=>hero.grounded&&hero.y+hero.h<=224||hero.x>=16*32,who,jump);
+  if(hero.y+hero.h===224&&hero.x<16*32){
+    active(weight,4);
+    until(weight,()=>hero.grounded&&hero.y+hero.h===192,who,jump);
+  }
+  until(weight,()=>hero.inExit,who,right,360);
+}
+bothOut(weight);
+assert.deepEqual(new TreasureRoom(8).goals,[false,false,false]);
+for(const id of [5,6,7,8])assert.equal(parseRoom(String(id)),id);
+
+console.log("Action rooms: light plate releases, kick frame and cancellation gates, real projectile path and heavy threshold verified.");

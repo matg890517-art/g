@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { T } from "../sim/world";
 import type { CharState } from "../sim/types";
 import { Choreography, type MotionContext } from "./choreography";
 
@@ -6,7 +7,7 @@ const assets = import.meta.glob<string>("./art/*-*.webp",{eager:true,query:"?url
 const TAU=Math.PI*2;
 
 /** Prepare the ink edge once, at source resolution, without changing the pose or anchor. */
-function inkedPose(img:HTMLImageElement,big:boolean,rig=false){
+function inkedPose(img:HTMLImageElement,big:boolean,rig: "boost"|"kick"|undefined=undefined){
   const stroke=big?3:4;
   const art=document.createElement("canvas");
   art.width=img.naturalWidth+stroke*2;
@@ -28,8 +29,10 @@ function inkedPose(img:HTMLImageElement,big:boolean,rig=false){
       g.beginPath();for(const [i,[x,y]] of points.entries())i?g.lineTo(x+stroke,y+stroke):g.moveTo(x+stroke,y+stroke);
       g.closePath();g.fillStyle="#000";g.fill();
     };
+    if(rig==="boost"){
     cut([[40,104],[52,90],[65,86],[82,91],[91,106],[95,120],[95,140],[88,150],[40,153]]);
     cut([[151,86],[158,95],[181,110],[180,148],[154,150],[148,136],[147,122],[153,108]]);
+    }else cut([[104,137],[132,133],[162,154],[174,185],[104,185],[109,160]]);
     g.globalCompositeOperation="source-over";
   }
   return {art,stroke,width:img.naturalWidth,height:img.naturalHeight};
@@ -46,7 +49,10 @@ export class Actors {
       img.onload=()=>{
         const key=path.split("/").pop()!.slice(0,-5);
         this.art.set(key,inkedPose(img,key.startsWith("milo-")));
-        if(key==="milo-idle")this.art.set("milo-boost-rig",inkedPose(img,true,true));
+        if(key==="milo-idle"){
+          this.art.set("milo-boost-rig",inkedPose(img,true,"boost"));
+          this.art.set("milo-kick-rig",inkedPose(img,true,"kick"));
+        }
         resolve();
       };
       img.onerror=()=>reject(new Error("Couldn’t load "+path));img.src=url;
@@ -61,7 +67,9 @@ export class Actors {
     const face=p.facing??c.face;
     const cx=c.x+c.w/2+face*p.x,cy=c.y+c.h;
     const rig=big&&context.boost&&context.boost.tick>=7&&context.boost.tick<=69;
-    const img=this.art.get(rig?"milo-boost-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
+    const kickFrame=big&&context.kick&&c.kickT?T.kickFrames-c.kickT:0;
+    const kick=kickFrame>=T.kickHitFrame-2&&kickFrame<=T.kickHitFrame+5;
+    const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
     const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
     if(c.grounded){
@@ -74,7 +82,23 @@ export class Actors {
     const scale=baseline/img.height, width=img.width*scale, edge=img.stroke*scale;
     g.save();g.globalAlpha=visibility;g.translate(cx,cy+p.y);g.scale(face*p.sx,p.sy);g.rotate(p.lean);
     g.drawImage(img.art,-width/2-edge,-baseline-edge,width+2*edge,baseline+2*edge);
-    g.restore();return p;
+    g.restore();
+    if(kick){
+      // Same fixed-step contact as kickHit; a real raised leg, not a shove pose with hit effects.
+      const arc=kickFrame<=T.kickHitFrame+1
+        ?(kickFrame-T.kickHitFrame+3)/4:1-(kickFrame-T.kickHitFrame-1)/5;
+      const reach=Math.max(0,Math.min(1,arc));
+      const footX=13+reach*26,footY=-9-reach*16,kneeX=12+reach*11;
+      g.save();g.translate(c.x+c.w/2,cy);g.scale(face,1);g.lineCap="round";
+      const leg=()=>{g.beginPath();g.moveTo(5,-15);g.quadraticCurveTo(kneeX,-26,kneeX+2,-19-reach*3);g.lineTo(footX-3,footY);};
+      leg();g.lineWidth=10;g.strokeStyle="#3b251d";g.stroke();
+      leg();g.lineWidth=7.6;g.strokeStyle="#865641";g.stroke();
+      g.beginPath();g.ellipse(footX,footY,6,4,-.16,0,TAU);
+      g.fillStyle="#da9360";g.fill();g.lineWidth=1.2;g.strokeStyle="#553021";g.stroke();
+      g.strokeStyle="#a76a49";g.beginPath();g.moveTo(footX+2,footY-2);g.lineTo(footX+3,footY+1);g.stroke();
+      g.restore();
+    }
+    return p;
   }
 }
 

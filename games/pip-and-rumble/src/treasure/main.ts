@@ -23,7 +23,7 @@ const fingers=new Map<number,Key>();
 let selected:RoomId=1, room=new TreasureRoom(), active:Who=1, dual=false;
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"="loading";
 let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
-let previousHint="", boostQueued=false;
+let previousHint="", actionQueued=false;
 let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
@@ -32,8 +32,9 @@ function buttonState(){
   swap.setAttribute("aria-label","Switch to "+(active===1?"Toto":"Milo"));
   swap.hidden=dual;
   get("controls").classList.toggle("dual",dual);
-  boost.hidden=selected!==4;
-  get("keys").textContent=(dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.")+(selected===4?" Boost: E.":"");
+  boost.disabled=false;
+  boost.hidden=!room.puzzle.boost&&!room.puzzle.kick;
+  get("keys").textContent=(dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.")+(room.puzzle.boost?" Boost: E.":room.puzzle.kick?" Milo kicks with F.":"");
 }
 const roomNumber=(id:RoomId)=>"0"+id;
 const nextRoom=():RoomId|null=>roomIds[roomIds.indexOf(selected)+1]??null;
@@ -68,10 +69,16 @@ function note(){
   if(selected===4){
     boost.textContent=action&&action.tick<BOOST.release&&!action.returning?"Lower":"Boost";
     boost.dataset.ready=String(room.boostReady||!!action);
+  }else if(room.puzzle.kick){
+    if(boost.textContent!=="Kick")boost.textContent="Kick";
+    const milo=room.s.chars[1];
+    boost.dataset.ready=String((dual||active===1)&&milo.grounded&&!milo.kickCd&&room.kickReachable);
+    boost.disabled=!dual&&active!==1;
   }
+
 }
 function clearInput(){
-  held.clear();fingers.clear();boostQueued=false;
+  held.clear();fingers.clear();actionQueued=false;
   document.querySelectorAll<HTMLElement>("[data-held]").forEach(b=>delete b.dataset.held);
 }
 function showScreen(which:typeof state){
@@ -142,8 +149,8 @@ function scan(){
     Object.assign(pair[active],{L:hit("KeyA","ArrowLeft"),R:hit("KeyD","ArrowRight"),J:hit("KeyW","ArrowUp","Space")});
     for(const key of fingers.values())pair[active][key]=true;
   }
-  if(boostQueued&&selected===4)pair[1].K=true;
-  boostQueued=false;
+  if(actionQueued&&(room.puzzle.boost||(room.puzzle.kick&&(dual||active===1))))pair[1].K=true;
+  actionQueued=false;
   return pair;
 }
 function tick(now:number){
@@ -180,7 +187,7 @@ window.addEventListener("keydown",e=>{
   const focus=document.activeElement;
   if(e.code==="Space" && focus instanceof HTMLButtonElement)return;
   if(e.code==="KeyQ"&&!e.repeat){e.preventDefault();switchHero();}
-  if(e.code==="KeyE"&&selected===4){e.preventDefault();if(!e.repeat)boostQueued=true;return;}
+  if((e.code==="KeyE"&&room.puzzle.boost)||(e.code==="KeyF"&&room.puzzle.kick)){e.preventDefault();if(!e.repeat)actionQueued=true;return;}
   if(gameplayKeys.has(e.code)){e.preventDefault();held.add(e.code);}
 });
 window.addEventListener("keyup",e=>held.delete(e.code));
@@ -192,13 +199,13 @@ document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
   b.addEventListener("pointerdown", e=>{
     if((dual&&key!=="K")||state!=="playing")return;
     e.preventDefault();b.setPointerCapture(e.pointerId);
-    if(key==="K")boostQueued=true;
+    if(key==="K")actionQueued=true;
     fingers.set(e.pointerId,key);b.dataset.held="true";
   });
   b.addEventListener("pointerup",up);
   b.addEventListener("pointercancel",up);
   b.addEventListener("lostpointercapture",up);
-  b.addEventListener("keydown",e=>{if(state==="playing"&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(key==="K"&&!e.repeat)boostQueued=true;fingers.set(-1,key);b.dataset.held="true";}});
+  b.addEventListener("keydown",e=>{if(state==="playing"&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(key==="K"&&!e.repeat)actionQueued=true;fingers.set(-1,key);b.dataset.held="true";}});
   b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){fingers.delete(-1);delete b.dataset.held;}});
 });
 play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start(state==="won"&&dual);play.blur();});
@@ -208,7 +215,7 @@ function showWorld(world:number){
   for(const b of worldButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.world)===world));
   const panel=get("world-panel");panel.dataset.theme=String(world);
   get("world-title").textContent="World "+world+" · "+worlds[world-1];
-  get("world-note").textContent=world===1?"Four playable rooms. The remaining rounds are in development.":"Coming later. This world isn’t playable in the current preview.";
+  get("world-note").textContent=world===1?"Eight playable rooms. Rounds 09–12 are in development.":"Coming later. This world isn’t playable in the current preview.";
   get("jungle-rooms").hidden=world!==1;
   get("future-rooms").hidden=world===1;
 }

@@ -2,6 +2,7 @@ import { TILE } from "../sim/types";
 import { Actors, drawBoostHands } from "./actor";
 import backdrop from "./art/temple.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
+import { crackedDoor, plate, stone } from "./objects";
 import type { TreasureRoom } from "./room";
 
 const TAU=Math.PI*2;
@@ -22,6 +23,7 @@ export class View {
   private cssH=0;
   private cues:{x:number;y:number;gate?:number;time:number;color:string}[]=[];
   private seals:boolean[]=[];
+  private pressed:boolean[]=[];
   private grounded=[true,true];
   private falling=[0,0];
   private crateX:number|undefined;
@@ -55,7 +57,7 @@ export class View {
     g.fillStyle="#15433c38";g.fillRect(0,0,this.w,this.h);
   }
   reset(){
-    this.actors.reset();this.dust=[];this.cues=[];this.seals=[];
+    this.actors.reset();this.dust=[];this.cues=[];this.seals=[];this.pressed=[];
     this.grounded=[true,true];this.falling=[0,0];this.seated=false;this.crateX=undefined;
   }
   private plume(x:number,y:number,power:number,direction=0){
@@ -66,6 +68,20 @@ export class View {
   }
   tick(world:TreasureRoom) {
     this.actors.tick(world.s.chars);
+    if(world.s.events.some(e=>e==="break"||e==="kick-box")){
+      const door=world.s.breaks[0],box=world.s.boxes[0],hit=world.s.events.includes("break")?door:box;
+      if(hit){
+        const x=hit.x+hit.w/2,y=hit.y+hit.h/2;
+        this.cues.push({x,y,time:18,color:"#ffda8e"});this.plume(x,y,1.45);
+      }
+    }
+    for(const [i,b] of (world.lv.buttons??[]).entries()){
+      const on=world.s.pressed[i];
+      if(on&&!this.pressed[i]){
+        this.cues.push({x:b.x*TILE+16,y:(b.y+1)*TILE-5,time:21,color:b.heavy?"#ffd37e":world.puzzle.accent});
+      }
+      this.pressed[i]=on;
+    }
     if(world.s.events.includes("boost_attach")&&world.hand){
       this.cues.push({...world.hand,time:17,color:"#ffdf8a"});
     }
@@ -155,17 +171,6 @@ export class View {
     g.lineWidth=2.6;g.strokeStyle="#17352d";g.strokeText(s,x,y);
     g.fillStyle=color;g.fillText(s,x,y);
   }
-  private box(x:number,y:number,size:number) {
-    const g=this.g;g.fillStyle="#393d2f";g.fillRect(x,y,size,size);
-    const shade=g.createLinearGradient(0,y,0,y+size);
-    shade.addColorStop(0,"#b4a47c");shade.addColorStop(1,"#746a56");
-    g.fillStyle=shade;g.fillRect(x+2,y+2,size-4,size-4);
-    g.strokeStyle="#d9c29b";g.lineWidth=2;g.strokeRect(x+5,y+5,size-10,size-10);
-    g.strokeStyle="#564e3b";g.lineWidth=2.8;g.strokeRect(x+16,y+16,size-32,size-32);
-    const cx=x+size/2,cy=y+size/2;g.beginPath();
-    [[cx-9,cy+8],[cx-9,cy-8],[cx+9,cy-8],[cx+9,cy+8],[cx-3,cy+8],[cx-3,cy-2],[cx+4,cy-2]].forEach(([px,py],i)=>i?g.lineTo(px,py):g.moveTo(px,py));
-    g.stroke();
-  }
   draw(room:TreasureRoom, active:0|1|null,t:number,scene:Scene,beat:number,reduced:boolean) {
     this.prepareFrame();
     const g=this.g;g.save();
@@ -241,7 +246,9 @@ export class View {
       g.beginPath();for(let j=0;j<10;j++){const a=j*TAU/10-Math.PI/2,r=j%2?4.8:10;const px=x+r*Math.cos(a),py=y+r*Math.sin(a);j?g.lineTo(px,py):g.moveTo(px,py);}
       g.closePath();g.fillStyle="#ffd760";g.fill();g.strokeStyle="#82582a";g.lineWidth=1.35;g.stroke();
     }
-    for(const crate of room.s.boxes)if(!crate.gone)this.box(crate.x,crate.y,crate.w);
+    for(const b of room.s.breaks)crackedDoor(g,b,reduced);
+    for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
+    for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate);
     const boostSite=room.puzzle.boost,hand=room.hand;
     if(boostSite){
       const x=boostSite.stand,y=8*TILE;

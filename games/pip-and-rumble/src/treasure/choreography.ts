@@ -1,10 +1,11 @@
 import type { BoostState, CharState } from "../sim/types";
+import { T } from "../sim/world";
 import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState};
+export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState; kick?:"door"|"box"; pushSmall?:boolean; plate?:"light"|"heavy"};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -67,6 +68,19 @@ export class Choreography {
       return {...neutral,clip,pose:n<8||n>=BOOST.land?"idle":n<BOOST.attach?"contact":n<BOOST.reach?"apex":"leap",
         lean:reduced?0:n>=BOOST.reach&&n<BOOST.land?.14:0,facing:b.face};
     }
+    if(big&&c.kickT&&context.kick){
+      const f=T.kickFrames-c.kickT;
+      const clip=context.kick==="door"?"milo_kick_door":"milo_kick_box";
+      if(f<=T.kickHitFrame)return {...neutral,clip,pose:"land",sx:.98,sy:.94,lean:-.10};
+      if(f<=T.kickHitFrame+4)return {...neutral,clip,pose:"action",sy:1.01,lean:-.105,x:2};
+      return {...neutral,clip,pose:"land",sy:.98,lean:.035};
+    }
+    if(c.grounded&&c.pushing&&context.pushSmall){
+      const plant=m.brace<3;
+      const stride=Math.sin(m.distance/(big?12:8));
+      return {...neutral,clip:big?"milo_push_small":"toto_push_small",pose:plant?"land":stride<0&&Math.abs(c.vx)>8?"action-step":"action",
+        sy:plant?.945:1-.026*m.pace*(.5+.5*stride),lean:big?.035:.085,x:Math.min(3,m.brace*.4)};
+    }
     if(!big&&low){
       const moving=Math.abs(c.vx)>8;
       const crawl=m.distance/39*Math.PI*4;
@@ -96,6 +110,11 @@ export class Choreography {
       const settle=m.entry/13;
       return {...neutral,pose:settle>.45&&Math.abs(c.vx)>9?"passing":"idle",clip:"exit_enter",
         lean:.03*settle,sy:1-.032*settle};
+    }
+    if(context.plate&&Math.abs(c.vx)<6){
+      const heavy=context.plate==="heavy";
+      return {...neutral,clip:heavy?"plate_heavy_hold":"plate_light_hold",pose:heavy?"land":"idle",
+        sy:heavy?.94:.98};
     }
     if(context.loaded||context.onPartner){
       const sway=reduced?0:Math.sin(t*(big?5.2:8.2)+c.who);
