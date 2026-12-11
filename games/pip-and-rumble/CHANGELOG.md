@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.6.0 (2026-12-11): Opened Crystal Caves with four rooms, blue-violet glimmering cave art, gravity-driven block drops, linked gates, and a moving guardian behind glass.
+
 - 2.5.0 (2026-12-11): Finished Jungle Temple with four more rooms, glass sightlines, stone guardian patrol and knockout, caught/retry, and cycling lifts.
 
 - 2.4.0 (2026-12-11): Four more Jungle Temple rooms with light/heavy plates, two-character small-stone pushes, Milo’s door and stone kicks, and six review clips.

@@ -4,7 +4,8 @@ import backdrop from "./art/temple.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
-import type { TreasureRoom } from "./room";
+import { roomWorld, type TreasureRoom } from "./room";
+import { paintCrystal } from "./crystal";
 
 const TAU=Math.PI*2;
 // Preserve the simulation's logical coordinates; rasterize at the actual display density.
@@ -17,6 +18,8 @@ export type Scene="intro"|"play"|"outro"|"win";
 export class View {
   private g:CanvasRenderingContext2D;
   private background=document.createElement("canvas");
+  private cave=document.createElement("canvas");
+  get crystalArt(){return this.cave.toDataURL("image/webp",.87);}
   private actors:Actors;
   private w:number;
   private h:number;
@@ -36,6 +39,7 @@ export class View {
     this.w=canvas.width;this.h=canvas.height;
     this.background.width=this.w;this.background.height=this.h;
     this.paint();
+    this.cave.width=this.w;this.cave.height=this.h;paintCrystal(this.cave.getContext("2d")!,this.w,this.h);
     const rect=canvas.getBoundingClientRect();
     this.cssW=rect.width;this.cssH=rect.height;
     new ResizeObserver(([entry])=>{
@@ -69,6 +73,9 @@ export class View {
   }
   tick(world:TreasureRoom) {
     this.actors.tick(world.s.chars);
+    if(world.s.events.includes("box-land"))for(const b of world.s.boxes){
+      if(!b.gone&&b.grounded)this.plume(b.x+b.w/2,b.y+b.h,b.big?1.2:.7);
+    }
     if(world.s.events.some(e=>e==="break"||e==="kick-box"||e==="ko")){
       const door=world.s.breaks[0],box=world.s.boxes[0],hit=world.s.events.includes("break")?door:box;
       if(hit){
@@ -83,7 +90,8 @@ export class View {
     for(const [i,b] of (world.lv.buttons??[]).entries()){
       const on=world.s.pressed[i];
       if(on&&!this.pressed[i]){
-        this.cues.push({x:b.x*TILE+16,y:(b.y+1)*TILE-5,time:21,color:b.heavy?"#ffd37e":world.puzzle.accent});
+        const target=world.s.doors.find(d=>b.links.includes(d.id));
+        this.cues.push({x:b.x*TILE+16,y:(b.y+1)*TILE-5,gate:target&&target.x+target.w/2,time:target?34:21,color:b.heavy?"#ffd37e":world.puzzle.accent});
       }
       this.pressed[i]=on;
     }
@@ -156,15 +164,19 @@ export class View {
       for(let y=26;y<70;y+=12){g.fillStyle="#639451";g.beginPath();g.ellipse(x+9+(y%3?2:-4),y,6,2.4,y*.13,0,TAU);g.fill();}
     }
   }
-  private tile(x:number,y:number,surface:boolean,palette:readonly string[]){
+  private tile(x:number,y:number,surface:boolean,palette:readonly string[],crystal=false){
     const g=this.g, size=TILE, tint=(Math.floor(x/32)*13+Math.floor(y/32)*17)%3;
-    g.fillStyle="#293d32";g.fillRect(x,y,size,size);
+    g.fillStyle=crystal?"#232744":"#293d32";g.fillRect(x,y,size,size);
     g.fillStyle=palette[tint];g.fillRect(x+1.2,y+1.1,29.7,29.9);
-    g.fillStyle="#e6d3a980";g.fillRect(x+3,y+3,26,2);
+    g.fillStyle=crystal?"#bedcfb80":"#e6d3a980";g.fillRect(x+3,y+3,26,2);
     g.fillStyle="#302e1d6d";g.fillRect(x+3,y+26,26,4);
     g.strokeStyle="#2d443054";g.lineWidth=1.3;
     g.beginPath();g.moveTo(x+4,y+16);g.lineTo(x+14,y+14);g.lineTo(x+19,y+18);g.stroke();
-    if(surface){
+    if(surface&&crystal){
+      g.fillStyle="#7699c5";g.fillRect(x,y,32,5);
+      g.fillStyle="#bae7fa";g.fillRect(x,y,31,1.3);
+      g.beginPath();g.moveTo(x+5,y+2);g.lineTo(x+9,y+8);g.lineTo(x+13,y+3);g.fill();
+    }else if(surface){
       g.fillStyle="#576946";g.fillRect(x,y,32,6);
       g.fillStyle="#84b34d";g.fillRect(x,y,32,3);
       g.fillStyle="#c3ce76";g.fillRect(x+2,y,25,1);
@@ -180,14 +192,14 @@ export class View {
     this.prepareFrame();
     const g=this.g;g.save();
     const {exit}=room.lv, exitX=exit.x*TILE, exitW=exit.w*TILE, exitCenter=exitX+exitW/2;
-    const accent=room.puzzle.accent;
+    const accent=room.puzzle.accent, crystal=roomWorld(room.id)===2;
     if(!reduced && (scene==="intro"||scene==="outro")){
       const zoom=scene==="intro"?1+.21*(1-smooth(beat/sceneSeconds.intro)):1+.36*smooth(beat/.74);
       const focus=scene==="intro"?room.s.chars[room.puzzle.first].x+18:exitCenter;
       g.translate(focus,214);g.scale(zoom,zoom);g.translate(-focus,-214);
     }
-    g.drawImage(this.background,0,0);
-    if(room.id!==1){
+    g.drawImage(crystal?this.cave:this.background,0,0);
+    if(!crystal&&room.id!==1){
       const tint=g.createLinearGradient(0,0,this.w,this.h);
       tint.addColorStop(0,room.id===2?"#15574934":"#fdb34e42");
       tint.addColorStop(1,room.id===2?"#12344734":"#4f39272b");
@@ -195,24 +207,24 @@ export class View {
     }
     for(let i=0;i<16;i++){
       const x=(i*83+t*(3+i%4))%this.w,y=52+(i*49)%179+Math.sin(t*.9+i)*5;
-      g.fillStyle=i%2?"#ffe7a386":"#e4ffc480";g.beginPath();g.arc(x,y,1+(i%3)*.26,0,TAU);g.fill();
+      g.fillStyle=crystal?(i%2?"#a4dcff82":"#d4aaff80"):(i%2?"#ffe7a386":"#e4ffc480");g.beginPath();g.arc(x,y,1+(i%3)*.26,0,TAU);g.fill();
     }
     for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
       const kind=room.tileAt(x,y);
-      if(kind===1)this.tile(x*TILE,y*TILE,room.tileAt(x,y-1)!==1,room.puzzle.palette);
+      if(kind===1)this.tile(x*TILE,y*TILE,room.tileAt(x,y-1)!==1,room.puzzle.palette,crystal);
       if(kind===3)glass(g,x*TILE,y*TILE);
       if(kind===2){
-        g.fillStyle="#49372c";g.fillRect(x*TILE,y*TILE,TILE,9);
-        g.fillStyle="#b28859";g.fillRect(x*TILE+1,y*TILE+2,TILE-2,5);
+        g.fillStyle=crystal?"#323459":"#49372c";g.fillRect(x*TILE,y*TILE,TILE,9);
+        g.fillStyle=crystal?"#778cbf":"#b28859";g.fillRect(x*TILE+1,y*TILE+2,TILE-2,5);
         g.fillStyle=accent;g.fillRect(x*TILE,y*TILE,TILE,2);
         g.fillStyle="#f6d39e";g.fillRect(x*TILE+5,y*TILE+4,3,2);
         g.fillRect(x*TILE+24,y*TILE+4,3,2);
       }
     }
     const floor=(exit.y+exit.h)*TILE, archTop=floor-88;
-    g.fillStyle="#143f34";g.beginPath();g.roundRect(exitX+5,archTop,exitW-10,88,[22,22,0,0]);g.fill();
+    g.fillStyle=crystal?"#26274b":"#143f34";g.beginPath();g.roundRect(exitX+5,archTop,exitW-10,88,[22,22,0,0]);g.fill();
     const exitGlow=g.createRadialGradient(exitCenter,floor-25,5,exitCenter,floor-29,59);
-    exitGlow.addColorStop(0,room.switched?"#fff3a2aa":"#869a685f");exitGlow.addColorStop(1,"#b4ee9900");
+    exitGlow.addColorStop(0,room.switched?(crystal?"#72dbffad":"#fff3a2aa"):(crystal?"#7674bc5f":"#869a685f"));exitGlow.addColorStop(1,"#b4ee9900");
     g.fillStyle=exitGlow;g.fillRect(exitX,archTop-9,exitW,97);
     g.strokeStyle=room.switched?accent:"#a49470";g.lineWidth=3;
     g.beginPath();g.roundRect(exitX+9,archTop+4,exitW-18,84,[19,19,0,0]);g.stroke();
@@ -254,7 +266,7 @@ export class View {
     }
     for(const b of room.s.breaks)crackedDoor(g,b,reduced);
     for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
-    for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate);
+    for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate,crystal);
     for(const l of room.s.lifts)liftPlatform(g,l,reduced?1:.5+.5*Math.sin(t*5));
     for(const [i,k] of room.s.guards.entries()){
       const seen=room.s.caught?.guard===i;

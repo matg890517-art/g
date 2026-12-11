@@ -105,3 +105,14 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 .room-pick [data-room="12"] b{color:#ffe189}
 .overlay[data-screen="failed"] .card{border-color:#a97a52}
 .controls.dual #boost{min-width:62px}
+
+#game[data-theme="2"] .frame{border-color:#758ac1;background:#232957}
+#game[data-theme="2"] .overlay[data-screen="menu"]{background:linear-gradient(#15173942,#151a42ae),var(--cave-art) center/cover}
+#game[data-theme="2"] .overlay[data-screen="menu"] .card{background:#26294bdd;border-color:#acc8f0}
+#game[data-theme="2"] .objectives li{background:#282e53;border-color:#6572a5}
+#game[data-theme="2"] .objectives [data-current="true"]{border-color:#bba5ff;color:#ecdbff}
+#game[data-theme="2"] .objectives [data-done="true"]{border-color:#75d4cb;color:#baeeeb;background:#244c62}
+#world-panel[data-theme="2"]{background:linear-gradient(#292349a0,#1b203ce0),var(--cave-art) center/cover;border-color:#8078b7}
+#crystal-rooms button{background:linear-gradient(#4b5889,#353659);border-color:#8a9ad1;box-shadow:inset 0 -2px 0 #2b2d4a}
+#crystal-rooms button b{color:#d2dfff}
+#crystal-rooms button[aria-current="step"]{background:linear-gradient(#6158a9,#4d3b75);outline-color:#c4d1ff}

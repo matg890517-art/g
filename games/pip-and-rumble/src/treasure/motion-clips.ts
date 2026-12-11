@@ -11,6 +11,8 @@ export const CLIPS = {
   guard_patrol:{label:"Guardian patrol and turn",seconds:5,loop:true,category:"Guardian & lift",actors:"both"},
   caught_reaction:{label:"Guardian spots Toto through glass",seconds:2,loop:false,category:"Guardian & lift",actors:"toto"},
   lift_ride:{label:"Ride the rising temple lift",seconds:2.6,loop:false,category:"Guardian & lift",actors:"both"},
+  crystal_stone_drop:{label:"Crystal stone crosses a drop",seconds:3.2,loop:false,category:"Crystal Caves",actors:"toto"},
+  crystal_glass_patrol:{label:"Moving lantern behind glass",seconds:5,loop:true,category:"Crystal Caves",actors:"both"},
   idle_loop:{label:"Breathing idle",seconds:2.4,loop:true,category:"Foundation",actors:"both"},
   idle_fidget_01:{label:"Idle glance • pose study",seconds:1.0,loop:false,category:"Foundation",actors:"both"},
   idle_fidget_02:{label:"Idle settle • pose study",seconds:1.0,loop:false,category:"Foundation",actors:"both"},

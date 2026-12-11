@@ -1,7 +1,7 @@
 import "./game.css";
 import { platform } from "../shell/platform";
 import { DT, type Key, type Who } from "../sim/types";
-import { inputs, parseRoom, rooms, roomIds, TreasureRoom, type RoomId } from "./room";
+import { inputs, parseRoom, rooms, roomIds, roomWorld, TreasureRoom, type RoomId } from "./room";
 import { View, type Scene } from "./view";
 import { sceneSeconds } from "./choreography";
 import { BOOST } from "./boost";
@@ -41,7 +41,10 @@ const nextRoom=():RoomId|null=>roomIds[roomIds.indexOf(selected)+1]??null;
 function selectRoom(id:RoomId,updateLink:boolean){
   selected=id;room=new TreasureRoom(id);active=room.puzzle.first;
   view.reset();beat=0;stepBudget=0;drawTime=0;previousHint="";
-  get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
+  const world=roomWorld(id);
+  get("chapter").textContent="W"+world+"–"+String(id-(world-1)*12).padStart(2,"0")+" · "+room.lv.name;
+  get("game").dataset.theme=String(world);
+  showWorld(world);
   get("room-frame").setAttribute("aria-label",room.lv.name);
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   for(const b of roomButtons){
@@ -99,9 +102,10 @@ function showScreen(which:typeof state){
   coop.disabled=which==="loading";
   for(const b of roomButtons)b.disabled=which==="loading";
   next.hidden=which!=="won"||nextRoom()===null;
+  next.textContent=selected===12?"Enter Crystal Caves":"Next room";
   coop.hidden=touchOnly||which==="paused"||which==="won"||which==="failed";
   if(which==="menu"){
-    get("kicker").textContent="JUNGLE TEMPLE · TWO HEROES";
+    get("kicker").textContent=worlds[roomWorld(selected)-1].toUpperCase()+" · TWO HEROES";
     get("popup-title").textContent="Milo & Toto: Lost Treasure";
     get("popup-text").textContent=roomNumber(selected)+" · "+room.lv.name+" — "+room.lv.hint;
     play.textContent="Play solo";
@@ -114,14 +118,14 @@ function showScreen(which:typeof state){
     const spotted=room.s.status==="caught";
     get("kicker").textContent=spotted?"GUARDIAN ALERT":"TRY AGAIN";
     get("popup-title").textContent=spotted?"Spotted!":"Missed the landing";
-    get("popup-text").textContent=spotted?(selected===9?"Stay below the balcony. The lantern sees through glass.":"Wait for the lantern to face away before moving."):
+    get("popup-text").textContent=spotted?(selected===9?"Stay below the balcony. The lantern sees through glass.":selected===16?"The lantern sees through glass. Climb the left shelves and cross above it.":"Wait for the lantern to face away before moving."):
       "Both explorers need to make it out. Try another route.";
     play.textContent="Try again";
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="You escaped together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
+      (selected===12?"Jungle Temple complete! Crystal Caves is open.":nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"That’s the end of this Crystal Caves preview.");
     play.textContent="Play again";
   }
 }
@@ -228,9 +232,10 @@ function showWorld(world:number){
   for(const b of worldButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.world)===world));
   const panel=get("world-panel");panel.dataset.theme=String(world);
   get("world-title").textContent="World "+world+" · "+worlds[world-1];
-  get("world-note").textContent=world===1?"All 12 Jungle Temple rooms are playable.":"Coming later. This world isn’t playable in the current preview.";
+  get("world-note").textContent=world===1?"All 12 Jungle Temple rooms are playable.":world===2?"Four rooms are playable. Rooms 17–24 are in development.":"Coming later. This world isn’t playable in the current preview.";
   get("jungle-rooms").hidden=world!==1;
-  get("future-rooms").hidden=world===1;
+  get("crystal-rooms").hidden=world!==2;
+  get("future-rooms").hidden=world<3;
 }
 for(const b of worldButtons)b.addEventListener("click",()=>showWorld(Number(b.dataset.world)));
 coop.addEventListener("click",()=>{start(true);coop.blur();});
@@ -257,6 +262,7 @@ async function boot(){
     platform.loading(1);return;
   }
   await view.load();
+  get("game").style.setProperty("--cave-art",`url(${view.crystalArt})`);
   get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});

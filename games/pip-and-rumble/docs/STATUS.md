@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.6.0 — 11 Dec 2026
+- Opened Crystal Caves with four playable rooms, original faceted cave art, independent gate/plate pairs, two new review replays, and a direct World 2 picker. Rounds 17–24 remain unavailable.
+
 ## 2.5.0 — 11 Dec 2026
 - Jungle Temple now has 12 playable rounds. Added glass, animated stone guardians, rear knockout, a caught-and-retry state, two cycling lifts, and four simulation review clips. Worlds 2–5 remain previews.
 
