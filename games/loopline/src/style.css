@@ -132,8 +132,7 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
 .overlay[data-screen="failed"] .dialog { width: min(580px, 100%); }
 .overlay[data-screen="failed"] .result-icon { background: #ec7753; box-shadow: inset 0 2px #ffffff65, 0 4px #c45438; }
 .overlay:is([data-screen="failed"], [data-screen="complete"]) .dialog { cursor: pointer; }
-.overlay:is([data-screen="failed"], [data-screen="complete"]):has(.primary:not([hidden])) #message,
-.overlay:is([data-screen="failed"], [data-screen="complete"]):not([data-reward]):has(.primary:not([hidden])) #detail { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.overlay:is([data-screen="failed"], [data-screen="complete"]):has(.primary:not([hidden])) :is(#message, #detail) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .overlay:is([data-screen="failed"], [data-screen="complete"]) .primary { display: block; margin-inline: auto; min-height: 0; font-size: clamp(22px, 4.25vw, 50px); line-height: 1.12; padding: 8px; color: inherit; background: transparent; border: 0; box-shadow: none; }
 .overlay[data-screen="paused"] .result-icon { display: none; }
 .overlay[data-screen="paused"] .primary { width: 100%; }
@@ -190,6 +189,7 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   box-shadow: 0 3px #829f79;
 }
 .level-node strong { font: 900 clamp(18px, 3vw, 32px)/1 system-ui, sans-serif; }
+.level-node span { font-size: clamp(9px, 1.7vw, 14px); font-weight: 800; min-height: 2.15em; text-align: center; }
 .level-node small { min-height: 12px; font-size: 10px; line-height: 1; }
 .level-node[data-state="locked"] { pointer-events: none; background: #e1e7d5; opacity: 1; color: #506653; }
 .level-node[data-state="completed"] { background: #cae7ad; }
@@ -290,6 +290,3 @@ dialog::backdrop { background: #203c3360; }
 
 .brand-art { display: block; width: clamp(110px, 18vw, 245px); height: auto; }
 .splash-brand .brand-art { width: min(86vw, 850px, 140vh); }
-
-.lesson-pages { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
-.lesson-pages [aria-pressed="true"] { background: #dce8c2; }
