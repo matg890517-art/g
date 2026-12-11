@@ -49,13 +49,6 @@ async function boot() {
   }, muted => { hostMuted = muted; syncSound(); });
   platform.loading(0.2);
   let stage: ReturnType<typeof createStage>;
-  try {
-    stage = createStage(el('canvas'), await loadAssets(), traffic);
-  } catch (error) {
-    platform.loading(1);
-    throw error;
-  }
-
   const params = new URLSearchParams(location.search);
   const testTools = platform.environment !== 'portal';
   const testUnlock = testTools && params.has('unlock');
@@ -68,14 +61,15 @@ async function boot() {
   const progress = readProgress(saved);
   const game = document.querySelector<HTMLElement>('.game')!;
   const levelChip = el('level-chip');
-  const splash = el('splash');
+  const splash = button('splash');
   const splashBrand = el('splash-brand');
-  const tapStart = button('tap-start');
+  const tapStart = el('tap-start');
   const identity = el('identity');
-  const levelIntro = el('level-intro');
   const mapScroll = el('map-scroll');
   const route = el('route');
   let introPending = false;
+  let stageReady = false;
+  let startRequested = false;
   let transition = 0;
   let pinnedLevel: number | undefined;
   let onMap = true;
@@ -103,7 +97,7 @@ async function boot() {
   function sync() {
     const playable = running();
     platform.gameplay(playable);
-    tapStart.disabled = hostPaused || introPending;
+    splash.disabled = hostPaused || introPending;
     if (onMap) return;
     const firstImpact = traffic.impacts[0];
     const revealingCrash = firstImpact && !motion.matches && traffic.time - firstImpact.time < CRASH_REVEAL_SECONDS;
@@ -196,8 +190,7 @@ async function boot() {
     const level = levels[id - 1];
     if (!level || hostPaused || (!practice && id > highestUnlocked(progress))) return;
     const sequence = ++transition;
-    levelIntro.hidden = true;
-    levelIntro.getAnimations().forEach(animation => animation.cancel());
+    levelChip.getAnimations().forEach(animation => animation.cancel());
     if (!fromSplash) {
       splash.hidden = true;
       identity.style.visibility = '';
@@ -214,7 +207,7 @@ async function boot() {
     save();
     game.dataset.screen = 'playing';
     levelChip.hidden = false;
-    levelChip.style.visibility = showTitle ? 'hidden' : '';
+    levelChip.style.visibility = fromSplash && showTitle ? 'hidden' : '';
     levelMap.hidden = true;
     board.hidden = false;
     el('controls').hidden = false;
@@ -246,17 +239,19 @@ async function boot() {
       splash.hidden = true;
       identity.style.visibility = '';
     }
-    if (showTitle && !motion.matches) {
-      levelIntro.textContent = `Level ${id}`;
-      levelIntro.hidden = false;
-      await new Promise(resolve => window.setTimeout(resolve, 700));
-      if (sequence !== transition) return;
-      await flyTo(levelIntro, levelChip, 340);
-      if (sequence !== transition) return;
-      levelIntro.hidden = true;
-      levelIntro.getAnimations().forEach(animation => animation.cancel());
-    }
     levelChip.style.visibility = '';
+    if (showTitle && !motion.matches) {
+      const badge = levelChip.getBoundingClientRect();
+      const dx = (innerWidth - badge.width) / 2 - badge.x;
+      const dy = (innerHeight - badge.height) / 2 - badge.y;
+      const centered = `translate(${dx}px, ${dy}px) scale(2.5)`;
+      await levelChip.animate([
+        { transform: centered, offset: 0 },
+        { transform: centered, offset: 700 / 1040, easing: 'cubic-bezier(.29,.06,.24,1)' },
+        { transform: 'none', offset: 1 },
+      ], { duration: 1040 }).finished.catch(() => {});
+      if (sequence !== transition) return;
+    }
     pinnedLevel = id;
     introPending = false;
     platform.start();
@@ -290,8 +285,9 @@ async function boot() {
     pause.hidden = true;
     overlay.hidden = true;
     splash.hidden = false;
+    tapStart.hidden = false;
     identity.style.visibility = 'hidden';
-    tapStart.focus({ preventScroll: true });
+    splash.focus({ preventScroll: true });
     sync();
   }
 
@@ -301,8 +297,7 @@ async function boot() {
     ++transition;
     introPending = false;
     game.dataset.screen = 'map';
-    levelIntro.hidden = true;
-    levelIntro.getAnimations().forEach(animation => animation.cancel());
+    levelChip.getAnimations().forEach(animation => animation.cancel());
     splash.hidden = true;
     identity.style.visibility = '';
     levelChip.hidden = true;
@@ -512,9 +507,11 @@ async function boot() {
     syncSound();
   }
   button('sound').addEventListener('click', toggleSound);
-  tapStart.addEventListener('click', () => {
+  splash.addEventListener('click', () => {
     audio.unlock();
-    void startLevel(nextLevel(), true);
+    startRequested = true;
+    tapStart.hidden = true;
+    if (stageReady) void startLevel(nextLevel(), true);
   });
   restart.addEventListener('click', () => startLevel(traffic.level.id));
   function showCameraControls(open: boolean) {
@@ -565,11 +562,21 @@ async function boot() {
     });
   }
 
+  if (!selectedTestLevel && !autoplay && !testUnlock) showSplash();
+  try {
+    stage = createStage(el('canvas'), await loadAssets(), traffic);
+  } catch (error) {
+    platform.loading(1);
+    throw error;
+  }
+
   class LooplineScene extends Phaser.Scene {
     create() {
+      stageReady = true;
       platform.loading(1);
       if (!hostPaused && (selectedTestLevel || autoplay)) startLevel(selectedTestLevel?.id ?? 1);
       else if (testUnlock) showMap();
+      else if (startRequested && !hostPaused) startLevel(nextLevel(), true);
       else showSplash();
     }
 
@@ -615,6 +622,8 @@ async function boot() {
 
 void boot().catch(error => {
   console.error(error);
+  el('splash').hidden = true;
+  overlay.hidden = false;
   el('message').textContent = 'Traffic could not load';
   el('detail').textContent = 'Check WebGL support and reload the page.';
   action.textContent = 'Reload';
