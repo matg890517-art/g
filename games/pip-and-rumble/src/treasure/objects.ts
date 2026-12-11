@@ -53,3 +53,20 @@ export function crackedDoor(g:CanvasRenderingContext2D,b:BreakState,reduced:bool
   crack();g.strokeStyle="#ffd18a";g.lineWidth=3.1;g.stroke();crack();g.strokeStyle="#4f3022";g.lineWidth=1.2;g.stroke();
   g.restore();
 }
+
+// Presentation only: the iris never changes the exit or its collision.
+export function exitLeaves(g:CanvasRenderingContext2D,x:number,top:number,width:number,height:number,opening:number,accent:string){
+  if(opening>=1)return;
+  g.save();g.beginPath();g.roundRect(x,top,width,height,[17,17,0,0]);g.clip();
+  const half=width/2;
+  for(const side of [-1,1] as const){
+    const left=x+(side===1?half:0)+side*half*opening;
+    const stone=g.createLinearGradient(left,top,left+half,top+height);
+    stone.addColorStop(0,"#4c674b");stone.addColorStop(1,"#213e33");
+    g.fillStyle=stone;g.fillRect(left,top,half,height);
+    g.strokeStyle="#b1945c";g.lineWidth=2;g.strokeRect(left+2,top+5,half-4,height-7);
+    g.strokeStyle=accent;g.lineWidth=1.2;g.beginPath();
+    g.arc(left+(side<0?half:0),top+height*.52,half*.38,side<0?Math.PI/2:-Math.PI/2,side<0?Math.PI*1.5:Math.PI/2);g.stroke();
+  }
+  g.restore();
+}

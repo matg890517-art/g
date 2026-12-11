@@ -119,7 +119,7 @@ export class Actors {
     const kick=kickFrame>0&&kickFrame<T.kickFrames-2;
     const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":p.totoPushStep?"toto-partner-push-"+p.totoPushStep:key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
-    const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
+    const visibility=(phase==="intro"?Math.min(1,.2+t*2):1)*(p.opacity??1);
     if(c.grounded&&!context.onPartner){
       g.save();g.globalAlpha=visibility;g.beginPath();g.ellipse(cx,cy-1,big?18:12,big?4:2.5,0,0,TAU);
       g.fillStyle="#14281b95";g.fill();

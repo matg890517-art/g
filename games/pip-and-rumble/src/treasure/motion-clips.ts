@@ -28,6 +28,8 @@ export const CLIPS = {
   land_soft:{label:"Soft landing",seconds:.13,loop:false,category:"Jump",actors:"both"},
   land_hard:{label:"Heavy landing",seconds:.22,loop:false,category:"Jump",actors:"both"},
   edge_balance:{label:"Ledge balance • pose study",seconds:1.8,loop:true,category:"Foundation",actors:"both"},
+  exit_wait:{label:"At the exit • call your partner",seconds:1.4,loop:true,category:"Finish",actors:"both"},
+  exit_duo:{label:"Shared vault exit • open and step through",seconds:2.1,loop:false,category:"Finish",actors:"both"},
   exit_enter:{label:"Enter the exit",seconds:.22,loop:false,category:"Finish",actors:"both"},
   victory_loop:{label:"Shared victory",seconds:2.1,loop:false,category:"Finish",actors:"both"},
   milo_push_large:{label:"Brace and shove",seconds:1.1,loop:true,category:"Cooperation",actors:"milo"},

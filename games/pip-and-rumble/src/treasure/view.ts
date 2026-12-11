@@ -1,11 +1,12 @@
 import { TILE } from "../sim/types";
 import { Actors, drawBoostHands } from "./actor";
 import backdrop from "./art/temple.webp";
+import vaultBackdrop from "./art/sunstone-vault-chamber.webp";
 import firstBackdrop from "./art/temple-gate-backdrop.webp";
 import firstBlock from "./art/temple-gate-block.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
-import { crackedDoor, plate, stone } from "./objects";
+import { crackedDoor, exitLeaves, plate, stone } from "./objects";
 import { roomWorld, type TreasureRoom } from "./room";
 import { stackPair } from "./stack";
 import { paintCrystal } from "./crystal";
@@ -22,6 +23,7 @@ export class View {
   private g:CanvasRenderingContext2D;
   private background=document.createElement("canvas");
   private readonly gateBackdrop=new Image();
+  private readonly vaultBackdrop=new Image();
   private readonly gateBlock=new Image();
   private cave=document.createElement("canvas");
   get crystalArt(){return this.cave.toDataURL("image/webp",.87);}
@@ -63,7 +65,8 @@ export class View {
     const painted=new Image();painted.src=backdrop;
     this.gateBackdrop.src=firstBackdrop;
     this.gateBlock.src=firstBlock;
-    await Promise.all([painted.decode(),this.gateBackdrop.decode(),this.gateBlock.decode(),this.actors.load()]);
+    this.vaultBackdrop.src=vaultBackdrop;
+    await Promise.all([painted.decode(),this.gateBackdrop.decode(),this.gateBlock.decode(),this.vaultBackdrop.decode(),this.actors.load()]);
     const g=this.background.getContext("2d")!;
     g.drawImage(painted,0,0,this.w,this.h);
     g.fillStyle="#15433c38";g.fillRect(0,0,this.w,this.h);
@@ -222,8 +225,9 @@ export class View {
     }
     const first=room.id===1;
     if(first)this.templeGateBackground();
+    else if(room.id===12)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
     else g.drawImage(crystal?this.cave:this.background,0,0);
-    if(!crystal&&room.id!==1){
+    if(!crystal&&room.id!==1&&room.id!==12){
       const tint=g.createLinearGradient(0,0,this.w,this.h);
       tint.addColorStop(0,room.id===2?"#15574934":"#fdb34e42");
       tint.addColorStop(1,room.id===2?"#12344734":"#4f39272b");
@@ -256,11 +260,12 @@ export class View {
     g.fillStyle=exitGlow;g.fillRect(exitX,archTop-9,exitW,97);
     g.strokeStyle=room.switched?accent:"#a49470";g.lineWidth=3;
     g.beginPath();g.roundRect(exitX+9,archTop+4,exitW-18,84,[19,19,0,0]);g.stroke();
-    g.fillStyle=room.switched?accent:"#977a4e";
-    g.fillRect(exitCenter-11,floor-22,22,12);
-    g.fillStyle="#5c432d";g.fillRect(exitCenter-2,floor-18,4,6);
-    const exitGate=room.s.doors[0];
-    this.text(!room.switched?"EXIT":exitGate.open<exitGate.h?"OPENING":"EXIT OPEN",exitCenter,archTop-8,10,room.switched?accent:"#ffe2a6");
+    const arrived=room.s.chars.filter(c=>c.inExit).length;
+    const exitOpened=scene==="win"?1:scene==="outro"?smooth((beat-.23)/.46):0;
+    exitLeaves(g,exitX+12,archTop+7,exitW-24,81,exitOpened,accent);
+    const exitGate=room.s.doors.find(gate=>gate.id==="exit-gate");
+    this.text(arrived===2?"TOGETHER":arrived===1?"WAITING · 1 / 2":!room.switched?"EXIT":
+      exitGate&&exitGate.open<exitGate.h?"OPENING":"EXIT READY",exitCenter,archTop-8,10,room.switched?accent:"#ffe2a6");
     for(const gate of room.s.doors){
       const closed=gate.h-gate.open, live=room.linkActive(gate.id);
       g.fillStyle=live?accent:"#62775a";g.fillRect(gate.x-3,gate.y+10,gate.w+6,12);
@@ -291,6 +296,11 @@ export class View {
       const x=star.x*TILE+16,y=star.y*TILE+17+Math.sin(t*4)*2;
       g.beginPath();for(let j=0;j<10;j++){const a=j*TAU/10-Math.PI/2,r=j%2?4.8:10;const px=x+r*Math.cos(a),py=y+r*Math.sin(a);j?g.lineTo(px,py):g.moveTo(px,py);}
       g.closePath();g.fillStyle="#ffd760";g.fill();g.strokeStyle="#82582a";g.lineWidth=1.35;g.stroke();
+    }
+    if(room.id===3)this.text("WEST POWER",4.5*TILE,7*TILE-7,9,room.relayEastReady?accent:"#c4cca6");
+    if(room.id===5){
+      this.text("HOLD",5.5*TILE,7*TILE-8,9,room.s.pressed[0]?accent:"#bbd7a6");
+      this.text("SCOUT ROUTE",7.4*TILE,5*TILE-8,8,"#b8e2a4");
     }
     if(room.id===12){
       // A fixed overhead circuit makes the remote pressure-plate connection readable.
@@ -327,6 +337,12 @@ export class View {
       const low=c.who===0&&room.inLowPassage(c.x,c.y,c.w,c.y+c.h);
       if(low){g.save();g.beginPath();g.rect(0,c.y+c.h-TILE,this.w,TILE);g.clip();}
       const context=room.motionContext(c);
+      if(scene==="outro"||scene==="win"){
+        const other=room.s.chars[c.who===0?1:0];
+        const center=c.x+c.w/2,left=center<=other.x+other.w/2;
+        const dx=exitCenter+(left?-9:9)-center;
+        context.duoExit={dx,face:dx<0?-1:1};
+      }
       if(pair?.top===c.who)context.stackY=stackY;
       this.actors.draw(c,scene==="play"?t:beat,active===c.who,scene,low,reduced,context);
       if(low)g.restore();

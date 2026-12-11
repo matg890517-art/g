@@ -5,8 +5,8 @@ import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
-export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
+export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number; opacity?:number };
+export type MotionContext={exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -71,6 +71,14 @@ export class Choreography {
     const neutral:Sample={pose:"idle",x:0,y:0,lean:0,sx:1,sy:1,clip:"idle_loop"};
     if(phase==="outro"||phase==="win"){
       const beat=phase==="win"?2:t;
+      if(context.duoExit){
+        const {dx,face}=context.duoExit;
+        if(reduced)return {...neutral,pose:"cheer",clip:"exit_duo"};
+        const walk=smooth((beat-.42)/.57), step=walk>0&&walk<1;
+        const pose=beat<.16?"land":beat<.42?"cheer":step?stridePose(walk*1.72):"idle";
+        return {...neutral,pose,clip:"exit_duo",x:face*dx*walk,facing:face,
+          sy:beat<.16?.93:1,opacity:1-smooth((beat-.88)/.34)};
+      }
       if(beat<.24)return {...neutral,pose:"land",sy:.92,sx:1.04,clip:"victory_loop"};
       const hop=reduced?0:Math.sin(Math.PI*clamp((beat-.24)/(big?.54:.72)))*(big?9:15);
       return {...neutral,pose:"cheer",clip:"victory_loop",y:hop?-hop:0,lean:reduced?0:Math.sin(beat*9)*.025};
@@ -187,6 +195,11 @@ export class Choreography {
       const q=m.land/(m.hard?(big?13:10):(big?8:6)), amount=m.hard?.15:.065;
       return {...neutral,pose:"land",clip:m.hard?"land_hard":"land_soft",
         sy:1-amount*q,sx:1+amount*.58*q};
+    }
+    if(context.exitWait&&m.entry===0&&c.grounded&&Math.abs(c.vx)<7){
+      const raised=!reduced&&Math.sin(t*5+c.who*.4)>.28;
+      return {...neutral,pose:raised?(big?"stack-steady":"stack-catch"):"idle",
+        clip:"exit_wait",facing:context.exitWait,lean:raised?.045:0};
     }
     if(m.entry>0){
       const settle=m.entry/13;

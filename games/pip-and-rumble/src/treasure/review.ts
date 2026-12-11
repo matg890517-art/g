@@ -1,5 +1,5 @@
 import { T } from "../sim/world";
-import { kickElapsed } from "./choreography";
+import { kickElapsed, smooth } from "./choreography";
 import { Actors, drawBoostHands } from "./actor";
 import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
@@ -10,7 +10,7 @@ import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
 import { paintCrystal } from "./crystal";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
-import { crackedDoor, plate, stone } from "./objects";
+import { crackedDoor, exitLeaves, plate, stone } from "./objects";
 import backdrop from "./art/temple.webp";
 
 const W=720,H=300,BASE=232;
@@ -43,6 +43,7 @@ function probe(clip:ClipId,who:Who,frame:number,face:1|-1){
       if(frame<0){c.grounded=false;c.vy=clip==="land_hard"?430:177;c.y-=11;}
       break;
     case "edge_balance":context.edge=true;break;
+    case "exit_wait":c.inExit=true; context.exitWait=face;break;
     case "exit_enter":
       if(frame>=0){c.inExit=true;c.vx=face*Math.max(0,43-frame*7);c.x+=face*Math.min(10,frame)*2;}
       break;
@@ -82,6 +83,10 @@ function templeReplay(clip:TempleClip){
   const room=new TreasureRoom(id), hero=room.s.chars[who];
   const heavy=clip==="plate_heavy_hold", hold=heavy||clip==="plate_light_hold", kick=!!room.puzzle.kick;
   if(id===6)hero.x=room.s.breaks[0].x-hero.w-7;
+  if(id===5&&!hold){
+    // Keep the old light-stone demonstration independent of the live Moon Plate layout.
+    Object.assign(room.s.boxes[0],{x:288,y:224,w:32,h:32,big:false});
+  }
   if(!kick&&!hold)hero.x=room.s.boxes[0].x-hero.w-15;
   const plateIndex=heavy?1:0;
   if(hold){
@@ -199,6 +204,24 @@ export async function mountReview(){
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
     if(!clip.startsWith("partner_")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="exit_duo"){
+      const t=f/60, middle=W/2, top=BASE-114;
+      ctx.save();ctx.translate(middle,BASE);const z=Number(zoom.value)>1?1.42:1;
+      ctx.scale(face*z,z);ctx.translate(-middle,-BASE);
+      ctx.fillStyle="#315745";ctx.beginPath();ctx.roundRect(middle-63,top,126,114,[24,24,0,0]);ctx.fill();
+      const shine=ctx.createRadialGradient(middle,BASE-40,8,middle,BASE-40,64);
+      shine.addColorStop(0,"#fff4a8");shine.addColorStop(1,"#ecca5a00");ctx.fillStyle=shine;ctx.fillRect(middle-62,top,124,114);
+      exitLeaves(ctx,middle-56,top+5,112,109,smooth((t-.23)/.46),"#ffcf70");
+      for(const who of [1,0] as const){
+        const {c}=probe(clip,who,f,1);const start=middle+(who===1?-36:40);
+        c.x=start-c.w/2;c.inExit=true;
+        actors.draw(c,t,false,"outro",false,reduced,{duoExit:{dx:middle+(who===1?-9:9)-start,face:who===1?1:-1}});
+      }
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(meta.label,middle,270);
+      scrub.value=String(f);status.value=(t<.42?"Both arrived":t<.99?"Door opens • step through":"Both inside")+" · "+f+"/"+frames(clip);
+      stage.dataset.clip=clip;return;
+    }
     if(clip==="partner_push"||clip==="partner_push_reverse"){
       const mover:Who=clip==="partner_push"?0:1, samples=partnerPushes[mover], sample=samples[f];
       actors.reset();

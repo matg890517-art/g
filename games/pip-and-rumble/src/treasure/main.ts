@@ -69,13 +69,22 @@ function note(){
   const goals=room.goals;
   const current=goals.indexOf(false);
   for(const [i,id] of ["stone","switch","gate"].entries()){
-    const elm=get(id),label=(i+1)+" · "+room.puzzle.goals[i];
-    if(elm.textContent!==label)elm.textContent=label;
-    elm.dataset.done=String(goals[i]);elm.dataset.current=String(i===current);
+    const elm=get(id),label=room.puzzle.goals[i],text=elm.firstElementChild!;
+    if(text.textContent!==label)text.textContent=label;
+    if(elm.dataset.done!==String(goals[i]))elm.dataset.done=String(goals[i]);
+    if(elm.dataset.current!==String(i===current)){
+      elm.dataset.current=String(i===current);
+      if(i===current)elm.setAttribute("aria-current","step");else elm.removeAttribute("aria-current");
+    }
   }
+  const relic=get<HTMLOutputElement>("hud-relic"), count=room.starCount();
+  const relicValue=count+" / "+room.lv.stars.length;
+  if(relic.value!==relicValue){relic.value=relicValue;relic.parentElement!.classList.toggle("found",count>0);}
+  const [totoAt,miloAt]=room.s.chars.map(c=>c.inExit);
+  const waiting=totoAt!==miloAt;
   const action=room.boost;
-  const hint=action?(action.returning?"Milo is lowering Toto safely.":action.tick<BOOST.release?"Lifting Toto. Press E again to lower him.":"Toto is climbing onto the ledge."):room.hint;
-  if(hint!==previousHint){get("hint").textContent=hint;previousHint=hint;}
+  const hint=waiting?(totoAt?"Toto is at the exit. Bring Milo over.":"Milo is at the exit. Bring Toto over."):action?(action.returning?"Milo is lowering Toto safely.":action.tick<BOOST.release?"Lifting Toto. Press E again to lower him.":"Toto is climbing onto the ledge."):room.hint;
+  if(hint!==previousHint){get("hint").textContent=hint;get("hint-title").textContent=waiting?"TEAM CHECK":"FIELD NOTE";previousHint=hint;}
   if(selected===4){
     const label=action&&action.tick<BOOST.release&&!action.returning?"E · Lower":"E · Boost";
     if(actionStatus.value!==label)actionStatus.value=label;

@@ -32,13 +32,24 @@
     </div>
   </section>
   <main id="game" hidden>
-    <header>
-      <div><span class="eyebrow">LOST TREASURE</span><h1>Milo <em>&amp;</em> Toto</h1></div>
-      <div class="header-tools"><span class="chapter" id="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause"><span aria-hidden="true"></span></button></div>
+    <header class="game-hud">
+      <div class="hud-heading"><span class="eyebrow">MILO &amp; TOTO · JUNGLE TEMPLE</span><h1 class="chapter" id="chapter">01 · Temple Gate</h1></div>
+      <div class="header-tools">
+        <div class="hud-relic" title="Relic found in this room"><span aria-hidden="true">★</span><output id="hud-relic" aria-label="Relic found">0 / 1</output></div>
+        <button id="reset" type="button" class="hud-tool" aria-label="Restart room" title="Restart room">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 1.7 6M4 11V5m0 6h6"/></svg>
+        </button>
+        <button id="game-levels" class="hud-tool" type="button" aria-haspopup="dialog" aria-label="Level select" title="Level select">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button id="pause" class="hud-tool" type="button" aria-label="Pause" title="Pause (Esc)"><span aria-hidden="true"></span></button>
+      </div>
     </header>
-    <ul class="objectives" aria-label="Puzzle objectives">
-      <li id="stone">1 · Move the stone</li><li id="switch">2 · Flip the switch</li><li id="gate">3 · Exit together</li>
-    </ul>
+    <ol class="objectives" aria-label="Puzzle objectives">
+      <li id="stone" data-step="1"><span>Move the stone</span></li>
+      <li id="switch" data-step="2"><span>Flip the switch</span></li>
+      <li id="gate" data-step="3"><span>Exit together</span></li>
+    </ol>
     <section class="frame" id="room-frame" aria-label="Temple Gate">
       <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and exit gate"></canvas>
       <div id="story" class="story" hidden>
@@ -54,9 +65,13 @@
         </div>
       </div>
     </section>
-    <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
-    <button id="game-levels" class="game-map" type="button" aria-haspopup="dialog">Level select</button>
-    <p class="keys"><span id="keys">Milo: A / D + W. Toto: ← / → + ↑. Esc pauses.</span> <output id="action-status" hidden></output></p>
+    <aside class="notes gameplay-hint"><strong id="hint-title">FIELD NOTE</strong><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p></aside>
+    <div class="keys" id="keys" aria-label="Keyboard controls">
+      <span class="keyset milo-keys"><strong>Milo</strong> <kbd>A</kbd><kbd>D</kbd> <small>move</small> <kbd>W</kbd> <small>jump</small></span>
+      <span class="keyset toto-keys"><strong>Toto</strong> <kbd>←</kbd><kbd>→</kbd> <small>move</small> <kbd>↑</kbd> <small>jump</small></span>
+      <output id="action-status" hidden></output>
+      <span class="esc-note"><kbd>Esc</kbd> pause</span>
+    </div>
   </main>
   <dialog id="campaign" class="level-select" aria-labelledby="map-title">
     <div class="level-layout">
