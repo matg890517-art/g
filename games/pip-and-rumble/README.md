@@ -33,6 +33,10 @@ The approved menu art is a clean background; Play, Levels, 2 Players and Setting
 - In rooms 06–07, 10 and 12, press **F** or tap **Kick** with Milo facing the target. In co-op, F controls Milo’s kick.
 - Intro and shared victory are skippable; with reduced motion they are bypassed. No downloaded art, music or tools are needed to play the inlined HTML preview.
 
+## Temple Gate art
+
+Round 01 uses one generated sandstone bitmap repeated across its solid platforms, and a separate painted jungle backdrop. Both are opaque WebP assets. The existing collision grid and the other rooms are unchanged.
+
 ## Animation and feedback
 
 The first Milo & Toto title illustration is the art reference for the backdrop and the original full-body poses. No ZOOM-BE art, sounds, rigs, or level data ship. The renderer follows screen pixel density and uses a fine ink edge for each hero. Contact poses, passing steps, jump ascent, apex, descent, and landing are separate; Milo works his feet through a shove, while Toto alternates reaches through low spaces.

@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.9.0 — 11 Dec 2026
+- Temple Gate (round 01 only) uses a generated opaque WebP sandstone block on the existing platform collision grid and a separate painted jungle backdrop. No SVG or code-drawn terrain in round 01. Layout, collision, controls, and rooms 02–12 are unchanged.
+
 ## 2.8.0 — 11 Dec 2026
 - Paul narrowed launch scope again: omit Worlds 2–5 from the menu entirely for now. The dedicated Level Select screen shows Jungle Temple’s 12 rooms only, with direct launches and session clear/relic markers. Future-world prototype data stays in source.
 

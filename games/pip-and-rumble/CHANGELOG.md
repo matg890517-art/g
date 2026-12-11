@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.9.0 (2026-12-11): New painted jungle background and one repeated sandstone WebP tile for Temple Gate, without changing the puzzle.
+
 - 2.8.0 (2026-12-11): Added a dedicated illustrated Jungle Temple Level Select with direct room launch and session relic markers. Removed Worlds 2–5 from the menu.
 
 - 2.7.0 (2026-12-11): New illustrated start menu with live Play, Levels, 2 Players and Settings. The launch build plays Jungle Temple only; Worlds 2–5 are level-map previews.

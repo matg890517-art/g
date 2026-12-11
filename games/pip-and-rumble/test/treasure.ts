@@ -566,3 +566,7 @@ assert.deepEqual(launchRoomIds,[1,2,3,4,5,6,7,8,9,10,11,12]);
 assert.equal(parseLaunchRoom("12"),12);
 for(const value of ["13","14","15","16","24","60",null])assert.equal(parseLaunchRoom(value),1);
 console.log("Launch menu allows only Jungle Temple; prototype URLs cannot launch future worlds.");
+
+for(const name of ["temple-gate-backdrop","temple-gate-block"]){
+  assert.ok(existsSync(new URL(`../src/treasure/art/${name}.webp`,import.meta.url)),`Missing raster art: ${name}`);
+}
