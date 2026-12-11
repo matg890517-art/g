@@ -1,5 +1,8 @@
 # Pip & Rumble changelog
 
+## Preview — 11 Dec 2026
+- Added a dev/Pages Milo & Toto animation lab using the supplied cutout art. No release version bump.
+
 One line per version. Details: CHOICES.md and docs/STATUS.md.
 
 - 1.2.0 (2026-12-08): 8 new levels (13–20: Flip switch, Shop window, Alarm bell, Shut the gate, Display case, Crate drop, Switchback, Last shift) with three new objects of our own: floor switches that latch (two on one gate work like two-way light switches; gates can be reversed), glass (solid, but watchmen see through it), and alarm watchmen who run for a wall bell when they see a toy (kick them from behind or shut a gate in their way). Two new halls (glass works, loading dock); the bonus level moves to 21 and needs all 60 stars; editor has glass and switches; 75 tests.

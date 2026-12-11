@@ -1,0 +1,14 @@
+:root{font-family:system-ui,sans-serif;color:#f9efce;background:#101f1a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#264437,transparent 72%)}
+main{width:min(100% - 26px,1000px);margin:0 auto;padding:clamp(12px,2.3vw,27px) 0}header{display:flex;align-items:end;justify-content:space-between;gap:8px;margin-bottom:12px}
+h1{font-size:clamp(1.9rem,5vw,3.65rem);line-height:.98;margin:.18em 0 0;letter-spacing:-.055em;color:#ffd775}h1 span{color:#d3e8b3}
+.eyebrow,.stage-tag{font-weight:750;font-size:.64rem;letter-spacing:.16em;color:#cbe1a8;margin:0}.back{color:#e1edcc;font-size:.84rem;white-space:nowrap}
+.lab{border:1px solid #567056;border-radius:16px;overflow:hidden;background:#1e342a;box-shadow:0 14px 40px #0005}.stage{position:relative;background:#1c5146}
+canvas{display:block;width:100%;height:auto;aspect-ratio:2}.stage-tag{position:absolute;top:clamp(6px,2vw,15px);left:clamp(5px,2vw,15px);background:#102d25dd;border:1px solid #658474;border-radius:999px;padding:5px 10px;font-size:clamp(.42rem,1vw,.64rem)}
+.panel{padding:12px 14px}.actions,.settings{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.settings{margin-top:10px}.settings label{display:inline-flex;gap:6px;align-items:center;color:#cbd9be;font-size:.8rem}
+button,select{font:inherit;font-weight:670;color:#fbefcb;background:#294437;border:1px solid #637b5d;border-radius:8px;min-height:40px;padding:5px 11px}
+button{cursor:pointer}button[aria-pressed=true]{background:#ffce67;color:#262814;border-color:#ffce67}button:disabled{opacity:.52;cursor:wait}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #8ef7e5;outline-offset:2px}
+.readout{font-size:.83rem;color:#d4dfbd;margin:9px 0 0}
+details{margin-top:13px;color:#e1e6ca}summary{cursor:pointer;font-size:.85rem}.refs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:8px}.refs img{width:100%;border-radius:9px}
+footer{margin-top:10px;color:#abbdb0;font-size:.73rem}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:620px){.panel{padding:8px}.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}button,select{min-height:44px;padding:4px 7px;font-size:.8rem}.refs{grid-template-columns:1fr}}

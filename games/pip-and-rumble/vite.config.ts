@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -15,6 +16,8 @@ const pagesSdk = (): Plugin => ({
 export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: mode === "pages" ? [pagesSdk()] : [],
-  build: { outDir: mode === "pages" ? "dist-pages" : "dist", target: "es2020", assetsInlineLimit: 0, chunkSizeWarningLimit: 2000 },
+  build: { outDir: mode === "pages" ? "dist-pages" : "dist", target: "es2020", assetsInlineLimit: 0, chunkSizeWarningLimit: 2000,
+    ...(mode === "pages" ? { rollupOptions: { input: { game: fileURLToPath(new URL("./index.html", import.meta.url)), motion: fileURLToPath(new URL("./milo-toto.html", import.meta.url)) } } } : {}),
+  },
   server: { host: true },
 }));

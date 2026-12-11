@@ -144,3 +144,9 @@ Paint walls, shelves and glass, place toys, exit, stars, gates, carton walls, cr
 - `art/` — original art (`src/`) and `cover.png`; `tools/art.py` prepares it; `tools/rig/` traces the characters into SVG rigs
 - `tools/` — level sources + solve bot (`author.ts`, `bot.ts`, `make-levels.ts`), post-build fixes and checks (`postbuild.mjs`)
 - `test/run.ts` — `npm test`
+
+### Milo & Toto animation lab (reboot prototype)
+
+Run `pnpm dev pip-and-rumble` from the repo root and open `/milo-toto.html` on the Vite server. In the GitHub Pages build, open `games/pip-and-rumble/milo-toto.html` directly. Select a motion, flip facing, or slow down playback; click Replay to restart the motion.
+
+The preview assembles layered sprites from the supplied Milo and Toto sheets. It does not replace the existing campaign or ship in the DareHop release build.
