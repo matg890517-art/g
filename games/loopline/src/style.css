@@ -290,3 +290,6 @@ dialog::backdrop { background: #203c3360; }
 
 .brand-art { display: block; width: clamp(110px, 18vw, 245px); height: auto; }
 .splash-brand .brand-art { width: min(86vw, 850px, 140vh); }
+
+.lesson-pages { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
+.lesson-pages [aria-pressed="true"] { background: #dce8c2; }

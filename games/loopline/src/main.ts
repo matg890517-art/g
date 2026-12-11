@@ -31,6 +31,8 @@ const hintText = el('hint-text');
 const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const taxiHelp = ['Taxi', 'Completes one full lap, then takes the next available exit.'] as const;
+const deliveryHelp = ['Delivery truck', 'Completes two full laps, then takes the next available exit.'] as const;
 
 async function boot() {
   let hostPaused = false;
@@ -74,6 +76,8 @@ async function boot() {
   let pinnedLevel: number | undefined;
   let onMap = true;
   const lesson = el<HTMLDialogElement>('lesson-dialog');
+  const vehicleHelp = button('vehicle-help');
+  let tutorialLevel: number | undefined;
   const garage = el<HTMLDialogElement>('garage-dialog');
   let roundOpen = false;
   let lastScreen = '';
@@ -134,6 +138,7 @@ async function boot() {
       action.hidden = remotePause;
       moreActions.hidden = remotePause || screen === 'failed' || (screen === 'complete' && traffic.level.id !== levels.length);
       restart.hidden = screen !== 'paused';
+      vehicleHelp.hidden = screen !== 'paused';
       button('sound').hidden = screen !== 'paused';
       if (screenChanged && !action.hidden) action.focus({ preventScroll: true });
       if (screen === 'paused') el('detail').textContent = remotePause
@@ -256,26 +261,25 @@ async function boot() {
     introPending = false;
     platform.start();
     roundOpen = true;
-    const tutorial: Record<number, [string,string]> = {
-      6:['Taxi','Yellow taxis stay in the loop until a clearance vehicle sends them to the exit.'],
+    const tutorial: Record<number, readonly [string, string]> = {
+      6:taxiHelp,
       10:['Police','Sends the nearest unmarked normal car ahead to the exit, then takes its own exit.'],15:['Ambulance','Takes the first available exit.'],
       20:['Fire truck','Sends up to two unmarked normal cars ahead to the exit.'],
-      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:['Delivery','Delivery trucks stay in traffic unless a clearance vehicle sends them to the exit.'],
+      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:deliveryHelp,
       30:['Garbage truck','Sends the nearest unmarked normal car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
     };
     const card = tutorial[id];
     if (!practice && !autoplay && card && !progress.tutorials.includes(id)) {
-      el('lesson-title').textContent = card[0];
-      el('lesson-copy').textContent = card[1];
-      const preview = el<HTMLImageElement>('lesson-preview');
       const vehicle = id === 21 ? level.queue.find(car => car.role === 'exit')! : level.queue[0];
-      preview.src = stage.preview(vehicle.model);
-      preview.alt = card[0];
+      tutorialLevel = id;
+      el('lesson-pages').hidden = true;
+      el('lesson-close').textContent = 'Play level';
+      showVehicleCard(card, vehicle.model);
       lesson.showModal();
     }
     sync();
     stage.render();
-    launch.focus({ preventScroll: true });
+    if (!lesson.open) launch.focus({ preventScroll: true });
   }
 
   function showSplash() {
@@ -357,11 +361,37 @@ async function boot() {
   window.addEventListener('pointerup', endDrag);
   mapScroll.addEventListener('pointercancel', endDrag);
 
+  function showVehicleCard([title, copy]: readonly [string, string], model: Model) {
+    el('lesson-title').textContent = title;
+    el('lesson-copy').textContent = copy;
+    const preview = el<HTMLImageElement>('lesson-preview');
+    preview.src = stage.preview(model);
+    preview.alt = title;
+  }
+
+  function showHelpPage(page: 'taxi' | 'delivery') {
+    button('taxi-help').setAttribute('aria-pressed', String(page === 'taxi'));
+    button('delivery-help').setAttribute('aria-pressed', String(page === 'delivery'));
+    if (page === 'taxi') showVehicleCard(taxiHelp, 'taxi');
+    else showVehicleCard(deliveryHelp, progress.skins.delivery ?? 'delivery');
+  }
+
+  vehicleHelp.addEventListener('click', () => {
+    el('lesson-pages').hidden = false;
+    el('lesson-close').textContent = 'Close';
+    showHelpPage('taxi');
+    lesson.showModal();
+  });
+  button('taxi-help').addEventListener('click', () => showHelpPage('taxi'));
+  button('delivery-help').addEventListener('click', () => showHelpPage('delivery'));
   lesson.addEventListener('close', () => {
-    if (!progress.tutorials.includes(traffic.level.id)) progress.tutorials.push(traffic.level.id);
-    save();
-    sync();
-    launch.focus();
+    if (tutorialLevel !== undefined) {
+      progress.tutorials.push(tutorialLevel);
+      tutorialLevel = undefined;
+      save();
+      sync();
+      launch.focus();
+    } else vehicleHelp.focus();
   });
   button('garage').addEventListener('click', () => {
     const options = el('skin-options');
