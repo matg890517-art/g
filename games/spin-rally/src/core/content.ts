@@ -17,7 +17,7 @@ export const WORLDS: World[] = [
   { id: 7, name: 'Maple Park', theme: 'autumn', stars: 5 },
   { id: 8, name: 'Neon Arcade', theme: 'neon', stars: 5 },
   { id: 9, name: 'Moon Base', theme: 'moon', stars: 5 },
-  { id: 10, name: 'Grand Stadium', theme: 'stadium', stars: 5 },
+  { id: 10, name: 'Magma Arena', theme: 'stadium', stars: 5 },
 ];
 export const LEVELS_PER_WORLD = 5;
 export const LEVEL_COUNT = WORLDS.length * LEVELS_PER_WORLD;

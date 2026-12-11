@@ -125,7 +125,7 @@ const BUILDERS: Record<Theme, Builder> = {
   autumn: (g, c, r, shadow) => buildAutumn(g, c, r, shadow),
   neon: (g, c, r, shadow) => buildNeon(g, c, r, shadow),
   moon: (g, c, r, shadow) => buildMoon(g, c, r, shadow),
-  stadium: (g, c, r, shadow) => buildStadium(g, c, r, shadow),
+  stadium: (g, c, r, shadow) => buildMagmaArena(g, c, r, shadow),
 };
 
 function buildGarden(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
@@ -1149,84 +1149,90 @@ function buildMoon(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
   g.add(earth);
 }
 
-// ---------- World 10: Grand Stadium ----------
-function buildStadium(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
-  addFloor(g, new MeshLambertMaterial({ color: c.floor }), 160, 160, shadow);
-  const courtTex = canvasTex(64, 128, (x) => {
-    x.fillStyle = '#706177'; x.fillRect(0, 0, 64, 128);
-    x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 1.6; x.strokeRect(2.5, 2.5, 59, 123);
-  });
-  addFloor(g, new MeshLambertMaterial({ map: courtTex }), 7.2, 12, shadow, 0, 0.002, -0.6);
+// ---------- World 10: Magma Arena ----------
+function buildMagmaArena(g: Group, c: ThemeColors, r: () => number, shadow: boolean) {
+  const stone = ['#422833', '#57313a', '#663943', '#78464b'];
+  const crust = canvasTex(256, 256, (ctx) => {
+    ctx.fillStyle = '#ff771b';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let row = -1; row <= 5; row++) {
+      for (let col = -1; col <= 5; col++) {
+        const x = col * 52 + (row % 2) * 26, y = row * 52;
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const angle = i * Math.PI * 2 / 7, radius = 19 + r() * 9;
+          ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = '#ffae36';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = ['#9a3425', '#b63e24', '#c8461e'][Math.floor(r() * 3)];
+        ctx.fill();
+      }
+    }
+  }, [4, 4]);
+  addFloor(g, new MeshBasicMaterial({ map: crust }), 58, 54, false, 0, -0.45, -11);
+  addFloor(g, new MeshLambertMaterial({ color: c.floor }), 7.4, 12.4, shadow, 0, 0, -0.5);
 
-  const lit = new Kit(), glow = new Kit(), halo = new Kit();
-  // Low barrier boards round the court, each with a coloured stripe.
-  const stripes = ['#3fd0c9', '#ff6fae', '#ffffff', '#7f8cff'];
-  let nb = 0;
-  const board = (x: number, z: number, ry: number) => {
-    lit.add(new BoxGeometry(1.18, 0.62, 0.06), '#1c2a5e', x, 0.31, z, 1, ry);
-    lit.add(new BoxGeometry(1.0, 0.13, 0.02), stripes[nb++ % 4], x + Math.sin(ry) * 0.04, 0.36, z + Math.cos(ry) * 0.04, 1, ry);
-  };
-  for (let i = 0; i < 6; i++) board(-3 + i * 1.2, -6.6, 0);
-  for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) board(sx * 3.6, -6.0 + i * 1.2, -sx * Math.PI / 2);
-  // Two TV cameras on tripods beside the court.
-  for (const sx of [-1, 1]) {
-    const x = sx * 4.6, z = -5.4, t = new Kit();
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; rod(t, [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], [0, 1.2, 0], 0.025, '#22252e', 4); }
-    t.add(new BoxGeometry(0.3, 0.3, 0.55), '#2a2e3a', 0, 1.38, 0).add(new CylinderGeometry(0.1, 0.12, 0.25, 10), '#15171d', 0, 1.4, 0.38, 1, 0, Math.PI / 2);
-    lit.add(t.geometry(), null, x, 0, z, 1, -sx * 0.7);
-  }
-  // The stand: a parapet with banners, eight stepped rows of fans, and a back wall with an LED ribbon.
-  const S = { z0: -9.6, rows: 6, depth: 0.85, rise: 0.11, y0: 0.45, half: 16 };
-  const back = S.z0 - S.rows * S.depth;
-  lit.add(new BoxGeometry(2 * S.half, 0.75, 0.3), '#1b2350', 0, 0.375, S.z0 + 0.45);
-  glow.add(new BoxGeometry(2 * S.half, 0.1, 0.04), '#3fd0c9', 0, 0.69, S.z0 + 0.62);
-  const banners = [['#ff5fa2', '#ffffff'], ['#3fd0c9', '#1b2350'], ['#ffffff', '#3b6fe0'], ['#8a5ad8', '#ffffff']];
-  for (let i = 0; i < 9; i++) {
-    const x = -14 + i * 3.5, [a, b] = banners[i % 4];
-    lit.add(new BoxGeometry(1.3, 0.5, 0.02), a, x, 0.36, S.z0 + 0.62).add(new BoxGeometry(1.3, 0.13, 0.025), b, x, 0.36, S.z0 + 0.63);
-  }
-  const bodies: Item[] = [], heads: Item[] = [];
-  for (let i = 0; i < S.rows; i++) {
-    const zf = S.z0 - i * S.depth, top = S.y0 + i * S.rise;
-    lit.add(new BoxGeometry(2 * S.half, top, S.depth), i % 2 ? '#2b3d86' : '#34489a', 0, top / 2, zf - S.depth / 2);
-    for (let x = -S.half + 0.4; x < S.half - 0.3; x += 0.52) {
-      if (r() < 0.12) continue;
-      const jx = x + (r() - 0.5) * 0.1, up = r() < 0.15 ? 1.3 : 1;
-      bodies.push({ x: jx, y: top, z: zf - S.depth * 0.55, s: 1, sy: up, ry: (r() - 0.5) * 0.3 });
-      heads.push({ x: jx, y: top + 0.5 * up + 0.12, z: zf - S.depth * 0.55, s: 1 });
+  const rocks = new Kit(), glow = new Kit();
+  const slab = new BoxGeometry(1, 1, 1);
+  for (let z = -6.45; z < 5.6; z += .75) {
+    for (let col = 0; col < 8; col++) {
+      const x = -3.24 + col * .925;
+      rocks.add(slab, stone[Math.floor(r() * stone.length)], x, -.068, z, [.905, .14, .73]);
     }
   }
-  lit.add(new BoxGeometry(2 * S.half, 1.25, 0.4), '#1b2350', 0, .625, back - 0.2);
-  const led = ['#3fd0c9', '#3b6fe0', '#ff6fae', '#ffffff', '#8a5ad8'];
-  for (let i = 0; i < 16; i++) glow.add(new BoxGeometry(1.9, 0.26, 0.04), led[i % led.length], -15 + i * 2, 1.19, back + 0.02);
-  tint(scatter(g, new BoxGeometry(0.38, 0.5, 0.28).translate(0, 0.25, 0), new MeshLambertMaterial({ color: '#ffffff' }), bodies, false),
-    ['#3b6fe0', '#ffffff', '#e8475f', '#2bb3a3', '#8a5ad8', '#1f2a6b', '#f06fb0', '#5ec8f0', '#c9d3e6', '#3a9a5b'], r);
-  tint(scatter(g, new IcosahedronGeometry(0.13, 0), new MeshLambertMaterial({ color: '#ffffff', flatShading: true }), heads, false),
-    ['#f1c9a5', '#d9a07a', '#a8714f', '#6b4630', '#3a2a20', '#e8b98f'], r);
-  // Four floodlight towers behind the stand; their lamp banks clear its top.
-  for (const [x, z, h] of [[-9, -44, 5.15], [9, -44, 5.15], [-21, -40, 4.95], [21, -40, 4.95]]) {
-    const ry = Math.atan2(-x, -z) * 0.6;
-    lit.add(new CylinderGeometry(0.22, 0.4, h, 6).translate(0, h / 2, 0), '#4a4f63', x, 0, z).add(new BoxGeometry(3.3, 1.5, 0.3), '#2a2e3f', x, h + 0.6, z, 1, ry);
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
-      const lx = -1.32 + i * 0.66, ly = h + 0.25 + j * 0.68;
-      glow.add(new BoxGeometry(0.56, 0.56, 0.06), '#fffbe8', x + Math.cos(ry) * lx + Math.sin(ry) * 0.18, ly, z - Math.sin(ry) * lx + Math.cos(ry) * 0.18, 1, ry);
+  for (const side of [-1, 1]) {
+    for (let z = -6; z <= 5.5; z += .85) {
+      rocks.add(slab, '#71464c', side * 3.72, -.12, z, [.24, .28, .8]);
     }
-    halo.add(new CircleGeometry(4.2, 28), '#fff1cc', x, h + 0.6, z + 0.5, 1, ry, 0, 0, 4.2);
+    for (let i = 0; i < 25; i++) {
+      rocks.add(new DodecahedronGeometry(.5, 0), stone[i % stone.length], side * (4.2 + r() * 9), -.43, -19 + r() * 24,
+        [.55 + r() * 1.5, .4 + r() * 1.6, .65 + r()], r() * 6);
+    }
+
+    // Wedge-shaped masonry keeps the arch visibly open against the sky.
+    const center = side * 4.15, z = -8.1;
+    for (const column of [-1, 1]) {
+      for (let step = 0; step < 4; step++) {
+        const width = step === 0 ? .84 : .58;
+        rocks.add(slab, stone[(step + (column > 0 ? 1 : 0)) % stone.length], center + column * .87, step * .38 - .09, z, [width, .36, .76]);
+      }
+    }
+    for (let i = 0; i <= 8; i++) {
+      const angle = i * Math.PI / 8;
+      rocks.add(slab, stone[(i + 1) % stone.length], center + Math.cos(angle) * .87, 1.25 + Math.sin(angle) * .87, z,
+        [.59, .32, .76], 0, 0, angle);
+    }
   }
-  // The arena's volcanic horizon sits behind the seats and the playable court.
-  const volcano = new Kit(), lava = new Kit();
-  volcano.add(new CylinderGeometry(1.5, 10, 7, 9), '#532b38', 0, 3.5, -31, [1, 1, .69], .2);
-  volcano.add(new CylinderGeometry(.9, 2.55, 2.1, 9), '#76353a', 0, 7.45, -31, [1, 1, .69], .2);
-  for (const [x, end] of [[-.5, -5.7], [.17, .9], [.67, 5.4]] as const) {
-    const ledge: Vec = [end * .52, 4.3, -26.7];
-    rod(lava, [x, 8.46, -30.36], ledge, .15, '#ffb12d');
-    rod(lava, ledge, [end, .7, -24.9], .18, '#ff6320');
+
+  // The lava paths follow the same ridges as the volcano so they stay on its surface.
+  const rings = [[8, -.55], [4.8, .85], [2.35, 1.65], [1.02, 2.48]] as const;
+  const sides = 14;
+  const ridge = rings.map(([radius, y]) => Array.from({ length: sides }, (_, i): Vec => {
+    const angle = i * Math.PI * 2 / sides;
+    const rough = .87 + r() * .24;
+    return [Math.cos(angle) * radius * rough, y + r() * .18, -20 + Math.sin(angle) * radius * rough * .65];
+  }));
+  for (let band = 0; band < ridge.length - 1; band++) {
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides;
+      const a = ridge[band][i], b = ridge[band][next], d = ridge[band + 1][i], e = ridge[band + 1][next];
+      rocks.tri(a, b, d, stone[(i + band) % stone.length], true);
+      rocks.tri(b, e, d, stone[(i + band + 1) % stone.length], true);
+    }
+    for (const i of [2, 4, 6]) {
+      const a = ridge[band][i], b = ridge[band + 1][i];
+      rod(glow, [a[0], a[1] + .04, a[2] + .07], [b[0], b[1] + .04, b[2] + .07], .08 + (2 - band) * .035, band === 2 ? '#ffcb45' : '#ff982a', 6);
+    }
   }
-  lava.add(new SphereGeometry(1, 12, 6), '#ff9f26', 0, 8.41, -31, [1, .13, .75]);
-  const ridge = volcano.mesh(g, litVC());
-  const flows = lava.mesh(g, glowVC(false));
-  ridge.scale.y = flows.scale.y = .46;
-  lit.mesh(g, litVC());
+  for (let i = 0; i < sides; i++) {
+    const a = ridge[3][i], b = ridge[3][(i + 1) % sides];
+    glow.tri([0, 2.48, -20], a, b, '#ff9f23', true);
+  }
+  rocks.mesh(g, litVC());
   glow.mesh(g, glowVC(false));
-  halo.mesh(g, haloVC(0.7));
+  hills(g, r, '#743c49', -36, 8, 3.2);
+  sunDisc(g, 10, 3.15, -34, 1.45, '#ffcb77', '#ff9849');
 }
