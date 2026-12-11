@@ -17,7 +17,7 @@ LOOPLINE is a one-touch traffic timing puzzle. Cars circulate around a single co
 
 ## 2. Every vehicle's rule and model
 
-Use the supplied `kenney_car-kit.zip`, directory `Models/GLB format/`. All 25 complete vehicle filenames below were checked against that archive. A vehicle's gameplay role is independent of its rendering instance, but its appearance must always identify its role. A taxi is never a normal car, for example. These are the user's approved rules; detailed timing/target defaults below resolve ambiguities for Codex.
+Use the supplied `kenney_car-kit.zip`, directory `Models/GLB format/`. All 25 complete vehicle filenames below were checked against that archive. A vehicle's gameplay role is independent of its rendering instance, but its appearance must always identify its role. The yellow taxi uses the same traffic rules and footprint as a sedan or SUV. These are the user's approved rules; detailed timing/target defaults below resolve ambiguities for Codex.
 
 ### 2.1 Gameplay identities
 
@@ -25,8 +25,8 @@ Use the supplied `kenney_car-kit.zip`, directory `Models/GLB format/`. All 25 co
 |---|---|---|---:|
 | N | Sedan (`sedan.glb`) | Enter and stay on loop at shared speed. | 1 |
 | N | SUV (`suv.glb`) | Same as sedan; normal visual variant. | 2 |
-| T | Taxi (`taxi.glb`) | Travel at least one full lap from merge, then take next available exit. | 6 |
-| P | Police (`police.glb`) | Mark nearest eligible normal car ahead for exit, once; police also exits after one lap. | 10 |
+| T | Taxi (`taxi.glb`) | Stays on the loop as normal traffic. Eligible clearance targets take the next available exit. | 6 |
+| P | Police (`police.glb`) | Mark nearest eligible normal car ahead for exit, once; police also takes its first available exit. | 10 |
 | A | Ambulance (`ambulance.glb`) | Take first available designated exit encountered after merge, even before one lap. | 15 |
 | F | Fire truck (`firetruck.glb`) | Mark up to two nearest distinct eligible cars ahead for exit, once; fire truck also exits after one lap. | 20 |
 | D | Delivery truck (`delivery.glb`) | Travel at least two full laps, then take next available exit. | 25 |
@@ -38,19 +38,21 @@ The following definitions are mandatory:
 
 **Normal:** Standard sedan/SUV and any unlocked N skin remain on the loop unless selected for exit. For first-time play, all N slots on Level 1 use sedans; from Level 2, alternate sedan and SUV deterministically in starting cars and queue. Apply a player-selected N skin to N instances only. Keep their normal effective footprint consistent regardless of model.
 
-**Taxi:** Count distance from its successful merge, not from spawn or number of crossings of an arbitrary zero marker. At distance ≥ one full loop length, take next designated exit when available. If exit lies at a different point from merge, actual distance can exceed one lap. Yellow taxi silhouette is the visual cue. A small “1 lap” tutorial is enough.
+**Taxi:** Always load the distinctive yellow `taxi.glb` for T, even when a normal-traffic skin is selected. Count T as one resident normal headway slot. A taxi has no autonomous exit and stays yellow until a clearance vehicle selects it. Once marked, it retains its model and takes the next available exit in the sign's color.
 
-**Ambulance:** Unlike taxi, eligible for the first exit immediately after successful merge; no full-lap delay. If exit branch is temporarily occupied, continue normally to the next opportunity without stopping. Use a subtle beacon. Do not give it a faster speed or a merge exemption.
+**Ambulance:** Takes the first available exit after merge. If the branch is occupied, the ambulance continues to its next opportunity at the shared traffic speed.
 
-**Delivery:** Same as taxi but threshold is two full loop lengths. Use a small 2→1 lap indicator where useful. Flatbed delivery is a role-preserving skin, not a new rule.
+**Delivery:** Takes the next available exit after at least two full loop lengths from the merge. The flatbed delivery skin retains this behavior.
 
-**Police, fire, garbage — target and exit behavior:** Immediately after successful merge, select targets exactly once using wrapped arc distance in the actual travel direction. Police picks the nearest eligible car ahead; fire picks the nearest two distinct eligible cars ahead in order; garbage picks the nearest eligible car behind. “Eligible” means an ordinary N or H car currently on the loop and not marked for exit. Exclude active specials, entering/exiting vehicles, removed vehicles, and previously marked targets. Lock IDs atomically; tie-break by stable vehicle ID. If insufficient targets exist, take only those available; with zero targets, the special still completes its own exit. All three clearance vehicles themselves take the next available exit after at least one lap. Police net removes one existing car; fire up to two; garbage up to one behind. They do not erase the target immediately, and they do not pursue cars or change speed.
+**Police, fire, and garbage — targeting:** On merge, police selects the nearest eligible car ahead, fire selects up to two ahead, and garbage selects the nearest eligible car behind. Eligible targets are ordinary cars, including taxis, currently on the loop and unmarked. Heavy trucks, autonomous exit cars, other specialists, wrecks, and previously marked cars are ineligible. Use wrapped distance, break ties by vehicle ID, and apply each target's mark once. Police takes the first available exit. Fire and garbage trucks patrol for at least one lap before exiting. All three retain their original paint.
 
-**Green converted state:** Target retains its original GLB, position, heading, progress, wheel animation and footprint. Change body material to readable green, optionally add a small arrow and conversion pulse. It takes the next available exit without a fresh one-lap timer. A converted H remains large until it leaves. Green is a state, not an independent queued car role. Migrate any old queued green-exit role to T (Taxi). Do not turn a target into a duplicate model instance or double-count it.
+**Exit-sign cars (X):** A sedan or SUV departs through the matching sign's exit at the first available opportunity. These cars are assigned their pass color before launch. They provide authored traffic relief while taxis stay as normal traffic.
 
-**Heavy:** Keep a clearly longer body. Initial longitudinal footprint target is 1.5× normal body length; use measured asset dimensions and clearance. A pair's longitudinal safety distance is the sum of its effective half-lengths plus a consistent margin, not a universal enlarged threshold. H stays unless selected by a clearance special. It can fit a wide gap but must fail if inserted into a gap suitable only for N. Do not shrink the visible truck to make it secretly behave like a sedan.
+**Converted cars:** Retain their original model, heading, position, wheel animation, and footprint. Change the body paint to the exit sign's designated color and take the next available exit. Capacity is freed when the car physically leaves the loop.
 
-**Exit road:** Every level with T, P, A, F, D or G has a visible branch. Vehicles leave along that road, at the shared speed, without disappearing or teleporting. If branch occupied, the next eligible vehicle continues around without stopping. Author enough branch clearance to prevent deadlock. Remove capacity only when a car physically clears the loop; remove its scene instance only once it exits the board. Track separate queue/entering/on-loop/exit-marked/exiting/removed states and single-fire ability flags.
+**Heavy:** Uses a 1.5× body footprint and stays in circulation. Its insertion needs a larger gap based on the sum of both vehicle half-lengths plus clearance.
+
+**Exit road:** Provide a visible branch and an octagonal pass-color sign whenever a queue includes X, P, A, F, D, or G. An occupied exit defers a departure to the next opportunity. Vehicles drive the full length of the branch before removal.
 
 ### 2.2 Complete model inventory, including cosmetic and reserved models
 
@@ -200,8 +202,8 @@ These are authored design targets, not random generation and not claims that the
 **Q** = exact number of queued vehicles (one character per vehicle); **Scene** = environment composition and deterministic scene seed (§4.4).
 
 
-- **Map:** `M01-S` means map type M01, standard layout; see §4.2. **Dir:** F/R. **Start slots:** exact initial normal-car positions in a normalized arc-length authoring grid, not actual snap-to-grid gameplay. Number of comma-separated positions = initial car count. **C:** target number of normal headway units around loop. Define normal headway `h` as the effective normal car body length plus clearance. Build usable circumference at least `C × h` and use measured actual path length `L`. Starting car at slot `k` is `s = (k/C) × L` measured forward from the merge in travel direction; all start cars N. Slots are offline placement references only. Cars and inputs move continuously; do not quantize the player to slots. `C` is a sizing target, not a hard vehicle-count cap. H occupies approximately 1.5 normal body lengths, conservatively budgeted as 2 slots for design estimates.
-- **Queue:** each character is one vehicle, leftmost launches first. N normal, T taxi, P police, A ambulance, F fire truck, D delivery, G garbage truck, H heavy truck. Codes are case-sensitive. The count in the HUD equals remaining characters. No special vehicles are pre-placed in this first 120-level set. Use a visible exit branch whenever queue includes T/P/A/F/D/G. No branch required otherwise.
+- **Map:** `M01-S` means map type M01, standard layout; see §4.2. **Dir:** F/R. **Start slots:** exact initial normal-car positions in a normalized arc-length authoring grid, not actual snap-to-grid gameplay. Number of comma-separated positions = initial car count. **C:** target number of normal headway units around loop. Define normal headway `h` as the effective normal car body length plus clearance. Build usable circumference at least `C × h` and use measured actual path length `L`. Starting car at slot `k` is `s = (k/C) × L` measured forward from the merge in travel direction; all start cars N. Slots are offline placement references only. Cars and inputs move continuously; do not quantize the player to slots. `C` is a sizing target. Also compute peak headway over the queue in release order. Count the entering car before crediting relief, count N and T as one resident slot each and H as two resident slots, and credit departures only for exit-sign cars, scheduled special exits, and eligible clearance targets. Use the larger of C and that peak as the minimum sizing budget. H occupies approximately 1.5 normal body lengths, conservatively budgeted as 2 slots for design estimates.
+- **Queue:** each character is one vehicle, leftmost launches first. N normal, T normal yellow taxi, X exit-sign car, P police, A ambulance, F fire truck, D delivery, G garbage truck, H heavy truck. Codes are case-sensitive. The count in the HUD equals remaining characters. No special vehicles are pre-placed in this first 120-level set. Use a visible exit branch whenever queue includes X/P/A/F/D/G. No branch required otherwise.
 - **Speed:** multiplier of the current approved prototype's measured standard world-space speed; same for all vehicles during that level. Avoid sudden difficulty jumps. Early special tutorials intentionally reduce speed. Verify actual playable timing and tune if necessary; do not silently change intended role introductions, map families, reward milestones or queue order.
 - **New vehicle:** first public appearance of base identity; “—” means no new gameplay identity/variant in that level. **Skin reward:** earned only after winning that level, not at its start. Unlocked skins may be selected later; the table's new-vehicle column is separate from cosmetic availability. First appearance of each map is in §4.1.
 - **Focus:** level's intended timing or strategic challenge; not a new gameplay rule. Completion always follows §1. Initial spacing uses either a near-even pattern or two clusters; explicit slots remove ambiguity.
@@ -216,10 +218,10 @@ These are authored design targets, not random generation and not claims that the
 | 003 | M02-S | F | 14 | 1,5,10 | `NNNNNNNNN` | 9 | C-003 | 0.95× | — | — | The Long Oval: Read a wide oval |
 | 004 | M03-S | R | 17 | 1,4,9,13 | `NNNNNNNNNN` | 10 | A-004 | 0.95× | — | — | Tall Loop: Learn reverse direction |
 | 005 | M04-S | F | 17 | 1,4,8,12 | `NNNNNNNNNN` | 10 | B-005 | 1.00× | — | Sports Sedan | Rounded Square: Read straight-to-corner movement |
-| 006 | M01-C | F | 14 | 1,3,8,10 | `TNNNNNNNN` | 9 | C-006 | 1.00× | Taxi | — | Tight Circle: Taxi introduces one-lap exit |
+| 006 | M01-C | F | 14 | 1,3,8,10 | `TNNNNNNNN` | 9 | C-006 | 1.00× | Taxi | — | Tight Circle: Yellow taxis stay in traffic |
 | 007 | M05-S | R | 14 | 1,2,3,8,9 | `NTNNTNNTTNN` | 11 | A-007 | 1.00× | — | — | Long Corners: Time releases between two traffic groups |
 | 008 | M01-A | F | 17 | 1,3,7,9,13 | `TNNTNNNNNTNN` | 12 | B-008 | 1.05× | — | — | The Long Approach: Anticipate longer approach travel |
-| 009 | M06-S | F | 14 | 1,4,7,10 | `TNNTNNNTNTNN` | 12 | C-009 | 1.00× | — | — | Figure Eight: Learn bridge separation and exits |
+| 009 | M06-S | F | 14 | 1,4,7,10 | `TNNTNNNTNTNN` | 12 | C-009 | 1.00× | — | — | Figure Eight: Learn bridge separation |
 | 010 | M07-S | F | 14 | 1,3,7,9,11 | `PNNNTNNTNNN` | 11 | A-010 | 1.05× | Police | — | Diamond Circuit: Police clears one ahead |
 | 011 | M06-L | R | 14 | 1,2,3,8,9 | `NPNTNNPNTNNNN` | 13 | B-011 | 1.05× | — | — | Double Loop: Plan two police activations |
 | 012 | M08-S | F | 13 | 1,2,3,7,8,9 | `PNTNPNTNTNNPNN` | 14 | C-012 | 1.10× | — | Luxury SUV | Grand Circuit: First chapter mixed finale |
@@ -231,12 +233,12 @@ These are authored design targets, not random generation and not claims that the
 | 013 | M09-S | F | 14 | 1,4,7,10 | `PNNNTNNTNNPNNN` | 14 | B-013 | 1.00× | — | — | Learn triangular circuit |
 | 014 | M04-L | R | 15 | 1,2,3,9,10 | `NPNNTNNPNNPNNNN` | 15 | C-014 | 1.05× | — | — | Use police twice on straights |
 | 015 | M01-S | F | 14 | 1,3,8,10 | `ANNNNTNNTNPNN` | 13 | A-015 | 0.95× | Ambulance | — | Ambulance takes first exit |
-| 016 | M02-A | R | 15 | 1,2,3,8,10 | `NANTNPNNPNNANTNN` | 16 | B-016 | 1.00× | — | — | Compare ambulance and taxi exit timing |
+| 016 | M02-A | R | 15 | 1,2,3,8,10 | `NANTNPNNPNNANTNN` | 16 | B-016 | 1.00× | — | — | Compare ambulance exits with circulating taxis |
 | 017 | M10-S | F | 15 | 1,3,6,10,12 | `PNNANTNNPNNANTNN` | 16 | C-017 | 1.05× | — | — | Learn six-sided loop |
 | 018 | M03-L | R | 15 | 1,2,3,9,10 | `TANNNPNNNNTNPPNNN` | 17 | A-018 | 1.05× | — | Sports Hatchback | Reverse loop clearance |
 | 019 | M09-L | F | 15 | 1,2,3,8,10,11 | `PNTANPNNNNTNPNANN` | 17 | B-019 | 1.05× | — | — | Combine three exit behaviors |
 | 020 | M01-L | F | 14 | 1,3,7,9,11 | `FNNNNTNNPNANPNNN` | 16 | C-020 | 1.00× | Fire truck | — | Fire truck clears two ahead |
-| 021 | M05-S | R | 18 | 1,2,4,9,10,12 | `NFNNTANNNNNFNNNTNN` | 18 | A-021 | 1.05× | — | — | Fire truck on long straights |
+| 021 | M05-S | R | 18 | 1,2,4,9,10,12 | `NFNNTANNNNXFNNNTNN` | 18 | A-021 | 1.05× | Exit-sign car | — | Fire truck and exit-sign relief on long straights |
 | 022 | M11-S | F | 14 | 1,2,5,9,11 | `FNNTNNPNNNFNNNFNNNN` | 19 | B-022 | 1.00× | — | — | Read the rounded teardrop |
 | 023 | M10-L | R | 14 | 1,2,3,8,9,10 | `PNFNNANTNNNNFNPNANN` | 19 | C-023 | 1.10× | — | — | Two distinct clearance roles |
 | 024 | M07-L | F | 14 | 1,2,3,8,9,10 | `FNPNNTANNNNTFNNNTFNN` | 20 | A-024 | 1.10× | — | Race Car | Chapter finale with fire and police |
@@ -245,30 +247,30 @@ These are authored design targets, not random generation and not claims that the
 
 | Level | Map | Dir | C | Start slots | Queue | Q | Scene | Speed | New vehicle | Skin reward after win | Focus |
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
-| 025 | M01-S | F | 16 | 1,3,8,12 | `DNNNTNNNNNFNNNN` | 15 | C-025 | 0.95× | Delivery truck | — | Delivery stays for two laps |
+| 025 | M01-S | F | 16 | 1,3,8,12 | `DNNNTNNNNXFNNNN` | 15 | C-025 | 0.95× | Delivery truck | — | Delivery stays for two laps |
 | 026 | M02-L | R | 18 | 1,2,3,9,12 | `NDTNNANNNNTANDNPNN` | 18 | A-026 | 1.00× | — | — | Compare two-lap and quick exits |
 | 027 | M08-L | F | 13 | 1,2,4,7,8,10 | `PNDNNTFNNDNPNNDFNN` | 18 | B-027 | 1.05× | — | — | Release delivery before clearance |
 | 028 | M12-S | F | 16 | 1,3,6,9,12 | `DNNANPNNNNNFNDNPNNN` | 19 | C-028 | 1.00× | — | — | Learn three-lobed clover |
 | 029 | M11-L | R | 16 | 1,2,3,8,9,11 | `NDFNNTANNNNDFNNNDNN` | 19 | A-029 | 1.10× | — | — | Manage delayed exits on reverse loop |
-| 030 | M01-S | F | 16 | 1,4,8,10,13 | `GNNNTNNNTANNPGNNNN` | 18 | B-030 | 1.00× | Garbage truck | Flatbed Delivery | Garbage truck clears one behind |
+| 030 | M01-S | F | 16 | 1,4,8,10,13 | `GNNNTNNNTAXNPGNNNN` | 18 | B-030 | 1.00× | Garbage truck | Flatbed Delivery | Garbage truck clears one behind |
 | 031 | M09-S | R | 16 | 1,2,4,9,10 | `NGNNPNNNNGNNNNFNNGNN` | 20 | C-031 | 1.05× | — | — | Compare ahead and behind targets |
 | 032 | M06-L | F | 13 | 1,2,4,7,9,10 | `GNTDFNNANNNPGNNPGNNNN` | 21 | A-032 | 1.05× | — | — | Backward target selection on bridge |
 | 033 | M12-L | R | 18 | 1,3,4,10,12,14 | `PGNNDNTANNNNFNNTANNNN` | 21 | B-033 | 1.10× | — | — | Combine front and rear clearance |
 | 034 | M10-S | F | 12 | 1,2,3,6,7,8 | `FNGNNDNPNNNPGNNPGNNPNN` | 22 | C-034 | 1.10× | — | — | Clearance order and temporary traffic |
 | 035 | M01-L | F | 19 | 1,7,14 | `HNNNTNNGNNNGNNNDPNNN` | 20 | A-035 | 0.95× | Heavy truck | — | Heavy truck requires a larger gap |
-| 036 | M05-L | R | 23 | 1,2,3,13,14 | `NHNNPNNTNNFNNTANNTANHNN` | 23 | B-036 | 1.00× | — | Flatbed Truck | Practice wide insertion on a capsule |
+| 036 | M05-L | R | 23 | 1,2,3,13,14 | `NHNNPNNTNNFNNTAXNTANHNN` | 23 | B-036 | 1.00× | — | Flatbed Truck | Practice wide insertion on a capsule |
 
 ### Chapter 4 — Heavy Traffic (Levels 037–048)
 
 | Level | Map | Dir | C | Start slots | Queue | Q | Scene | Speed | New vehicle | Skin reward after win | Focus |
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
-| 037 | M04-L | F | 23 | 1,5,10,14,19 | `THNNGNNNNNGNNNHPNNNN` | 20 | A-037 | 1.05× | — | — | Free room before later normal merges |
+| 037 | M04-L | F | 23 | 1,5,10,14,19 | `THNNGNNNNNGNXNHPNNNN` | 20 | A-037 | 1.05× | — | — | Free room before later normal merges |
 | 038 | M07-L | R | 20 | 1,2,3,10,11 | `NHFNNDNTNNHNFNNNFNNNN` | 21 | B-038 | 1.05× | — | — | Clear traffic around heavy truck |
 | 039 | M08-L | F | 20 | 1,3,7,10,14,16 | `PHNANGNNDNNNFNNGNNNNN` | 21 | C-039 | 1.10× | — | — | Heavy and directional clearance |
 | 040 | M12-L | R | 17 | 1,2,3,9,11,12 | `GNHFNDTAPNNNNFNNHPNNNN` | 22 | A-040 | 1.10× | — | — | First challenge combining every role |
-| 041 | M02-L | F | 23 | 1,2,3,13,14 | `HNTNNPNHNNNDPNHNFNNDNN` | 22 | B-041 | 1.05× | — | — | Find two wide insertion windows |
+| 041 | M02-L | F | 23 | 1,2,3,13,14 | `HNTNNPNHNNNDPXHNFNNDNN` | 22 | B-041 | 1.05× | — | — | Find two wide insertion windows |
 | 042 | M10-S | R | 15 | 1,2,4,8,9,11 | `DNGNTFNANNNTANNNFNNDPNN` | 23 | C-042 | 1.10× | — | Future Race | Watch overlapping exit schedules |
-| 043 | M11-L | F | 23 | 1,4,9,11,16,19 | `ANPHNNDNGNNNGNNNHPNNTNN` | 23 | A-043 | 1.10× | — | — | Quick exit followed by heavy insertion |
+| 043 | M11-L | F | 23 | 1,4,9,11,16,19 | `ANPHNNDNGNNNGNXNHPNNTNN` | 23 | A-043 | 1.10× | — | — | Quick exit followed by heavy insertion |
 | 044 | M06-L | R | 20 | 1,2,3,10,11,14 | `HNGNNFNTDNNNGNNNDPNNNFNN` | 24 | B-044 | 1.10× | — | — | Bridge traffic with mixed footprints |
 | 045 | M04-L | F | 19 | 1,2,3,9,10,11 | `NHNNGNTFNNNDPNNDPNNNFNNN` | 24 | C-045 | 1.10× | — | — | Clear space before the heavy queue |
 | 046 | M08-L | R | 23 | 1,4,8,12,16,19 | `DNHNPNTGNNNDPNNGNNNTANHNN` | 25 | A-046 | 1.10× | — | — | Delayed exit on a narrow return |
@@ -279,14 +281,14 @@ These are authored design targets, not random generation and not claims that the
 
 | Level | Map | Dir | C | Start slots | Queue | Q | Scene | Speed | New vehicle | Skin reward after win | Focus |
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
-| 049 | M03-L | R | 23 | 1,3,8,11,16,19 | `TNDNHNGNNPNNTANNTANNNNN` | 23 | B-049 | 1.05× | — | — | Taxi and delivery timing comparison |
+| 049 | M03-L | R | 23 | 1,3,8,11,16,19 | `TNDNHNGNNPNNTANXTANNNNN` | 23 | B-049 | 1.05× | — | — | Time delivery and exit-sign departures around taxis |
 | 050 | M05-A | F | 22 | 1,2,3,11,12,13 | `ANHNTFNNPNNNGNNNTANNHPNN` | 24 | C-050 | 1.10× | — | Kart Oobi | Long approach with heavy |
 | 051 | M08-S | R | 18 | 1,2,5,9,12,15 | `GNDNNTANFNNNTANNDPNNHPNN` | 24 | A-051 | 1.10× | — | — | Narrow return and exit order |
-| 052 | M04-L | F | 24 | 1,2,3,4,13,14,16 | `PNHTNNGNDNNNTANNNFNNHPNNN` | 25 | B-052 | 1.15× | — | — | Alternating heavy and clearance |
+| 052 | M04-L | F | 24 | 1,2,3,4,13,14,16 | `PNHTNNGNDNNNTAXNNFNNHPNNN` | 25 | B-052 | 1.15× | — | — | Alternating heavy and clearance |
 | 053 | M01-L | R | 24 | 1,4,8,13,16,20 | `HNANFNNDNHNNNFNNHPNNGNNNN` | 25 | C-053 | 1.10× | — | — | Two heavy trucks with fire support |
 | 054 | M07-S | F | 22 | 1,2,3,5,12,13,15 | `GNFNHTNNPNNNNFNNGNNNTANNNN` | 26 | A-054 | 1.15× | — | — | Backward clearance before a dense finish |
 | 055 | M12-L | R | 23 | 1,2,3,5,12,13,14 | `DNTNPHNFANNNHPNNGNNHNFNNNN` | 26 | B-055 | 1.10× | — | — | Three lobes and varied dwell times |
-| 056 | M10-L | F | 23 | 1,4,9,11,16,19 | `HNFNNGNDNTNNNFNNGNNNGNNNNNN` | 27 | C-056 | 1.15× | — | — | Fire and garbage against heavy traffic |
+| 056 | M10-L | F | 23 | 1,4,9,11,16,19 | `HNFNNGNDNTNNNFNNGXNNGNNNNNN` | 27 | C-056 | 1.15× | — | — | Fire and garbage against heavy traffic |
 | 057 | M06-S | R | 23 | 1,2,3,12,13,14 | `PNANHNNDFNNNHPNNGNNNGNNNDNN` | 27 | A-057 | 1.10× | — | — | Compact crossing timing |
 | 058 | M02-L | F | 20 | 1,2,3,4,11,13,14 | `FNHNNTGNPNNNNFNHNFNNNFNNNFNN` | 28 | B-058 | 1.15× | — | — | Wide oval with layered removals |
 | 059 | M11-A | R | 26 | 1,4,6,11,14,19,22 | `DNHNAGNNPTNNTANNHPNNHPNNGNNN` | 28 | C-059 | 1.10× | — | — | Long approach into asymmetric curve |
@@ -296,15 +298,15 @@ These are authored design targets, not random generation and not claims that the
 
 | Level | Map | Dir | C | Start slots | Queue | Q | Scene | Speed | New vehicle | Skin reward after win | Focus |
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
-| 061 | M04-S | R | 22 | 1,3,5,9,12,16,18 | `TNNHNPNFDNNNDPNNGNNNDPNNNN` | 26 | C-061 | 1.10× | — | — | Compact square pressure |
+| 061 | M04-S | R | 22 | 1,3,5,9,12,16,18 | `TNNHNPNFDNNNDPNXGNNNDPNNNN` | 26 | C-061 | 1.10× | — | — | Compact square pressure |
 | 062 | M08-L | F | 22 | 1,2,3,4,11,12,15 | `ANHNGNDTFNNNTANNNFNNDPNNNNN` | 27 | A-062 | 1.15× | — | — | Keyhole exit visibility |
 | 063 | M12-S | R | 20 | 1,3,6,10,12,15,17 | `PNFNDHNAGNNHNFNNGNNHNFNNTNN` | 27 | B-063 | 1.15× | — | — | Learn clover reverse rhythm |
 | 064 | M05-L | F | 24 | 1,2,3,4,13,14,16 | `HNTNHNFNGNNNTANNNFNNNFNNGNNN` | 28 | C-064 | 1.10× | — | — | Two heavy insertion windows |
-| 065 | M03-A | R | 24 | 1,3,6,10,14,17,20 | `GNANPHNDNTNNGNNNTANNTANNNFNN` | 28 | A-065 | 1.15× | — | — | Anticipate a long entry |
+| 065 | M03-A | R | 24 | 1,3,6,10,14,17,20 | `GNANPHNDNTNNGNNNTAXNTANNNFNN` | 28 | A-065 | 1.15× | — | — | Anticipate a long entry |
 | 066 | M10-L | F | 22 | 1,2,4,5,13,14,15 | `DNFNHNPGNNNNHPNNDPNHNFNNNFNNN` | 29 | B-066 | 1.20× | — | — | Delivery then two clearance actions |
 | 067 | M01-L | R | 22 | 1,3,5,9,12,16,18 | `PNHNNATDFNNNDPNNDPNNHPNNNFNNN` | 29 | C-067 | 1.15× | — | — | Preserve space around the merge |
 | 068 | M06-L | F | 20 | 1,2,3,4,11,13,14 | `FNHGNDNPNNNNDPNNNFNNDPNNNFNNNN` | 30 | A-068 | 1.15× | — | — | Figure-eight target order |
-| 069 | M07-L | R | 26 | 1,4,7,11,13,16,20,23 | `GNDHNTFNNPNNTANNHPNNHPNNNFNNNN` | 30 | B-069 | 1.20× | — | — | Diagonal merge under pressure |
+| 069 | M07-L | R | 26 | 1,4,7,11,13,16,20,23 | `GNDHNTFNNPNNTANNHPXXHPNNNFNNNN` | 30 | B-069 | 1.20× | — | — | Diagonal merge under pressure |
 | 070 | M11-L | F | 29 | 1,2,4,5,16,18,19 | `HNPNTNDNAGNNHPNNHPNHNFNNTANNNNN` | 31 | C-070 | 1.15× | — | — | Heavy car and staggered exits |
 | 071 | M02-A | R | 26 | 1,4,6,10,13,15,19,22 | `FNANHNGNTNNNGNNHNFNHNFNNTANNGNN` | 31 | A-071 | 1.20× | — | — | Long approach and quick exits |
 | 072 | M09-L | F | 28 | 1,2,4,5,14,16,17,18 | `DNHNPNFNGNNHNFNNGNNNHPNNHPNNNFNN` | 32 | B-072 | 1.20× | — | — | Chapter finale: delayed clearance |
@@ -315,33 +317,33 @@ These are authored design targets, not random generation and not claims that the
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
 | 073 | M08-L | R | 22 | 1,3,5,9,12,16,18 | `GNHNTNDNFPNHNFNNGNNHNFNNTANNN` | 29 | A-073 | 1.15× | — | — | Reverse keyhole mixed traffic |
 | 074 | M12-L | F | 23 | 1,2,3,4,11,12,13,16 | `PNDHNNFNGTNNGNNNNFNNDPNHNFNNNN` | 30 | B-074 | 1.20× | — | — | Dense clover with clearance chain |
-| 075 | M10-S | R | 26 | 1,4,6,10,13,15,19,22 | `ANHNFNNPDNNNDPNNGNNNTANNTANNNN` | 30 | C-075 | 1.20× | — | Kart Ooli | Compact six-sided timing |
+| 075 | M10-S | R | 26 | 1,4,6,10,13,15,19,22 | `ANHNFNNPDNNNDPNNGNNXTANNTANNNN` | 30 | C-075 | 1.20× | — | Kart Ooli | Compact six-sided timing |
 | 076 | M04-L | F | 24 | 1,2,3,5,12,14,16,17 | `HNFNGNNTDPNNDPNNGNNNHPNNTANNGNN` | 31 | A-076 | 1.15× | — | — | Heavy first, then front and rear removal |
 | 077 | M05-A | R | 29 | 1,4,7,11,15,18,22,25 | `DNTNHNFGNNNNHPNNHPNNTANHNFNNDNN` | 31 | B-077 | 1.20× | — | — | Long approach and delayed exits |
 | 078 | M06-L | F | 24 | 1,2,4,5,13,14,16,17 | `GNFNHNADNPNNHPNNNFNNGNNHNFNNTANN` | 32 | C-078 | 1.20× | — | — | Mixed clearance on bridge |
-| 079 | M03-L | R | 29 | 1,3,7,11,15,17,22,25 | `HNPNDNTNHGNNHPNNTANNDPNHNFNNHPNN` | 32 | A-079 | 1.20× | — | — | Two heavy trucks, one backward clearance |
+| 079 | M03-L | R | 29 | 1,3,7,11,15,17,22,25 | `HNPNDNTNHGNNHPNNTANXDPNHNFNNHPNN` | 32 | A-079 | 1.20× | — | — | Two heavy trucks, one backward clearance |
 | 080 | M11-L | F | 25 | 1,2,4,5,13,14,17,18 | `FNHNNAGNDTNHNFNNDPNNGNNNHPNNNFNNN` | 33 | B-080 | 1.20× | — | — | Manage the teardrop exit |
 | 081 | M07-A | R | 29 | 1,4,7,11,14,17,21,24 | `DNHNFNGNPNTNHPNNHPNNHPNNGNNNGNNNN` | 33 | C-081 | 1.25× | — | — | Long angled approach |
 | 082 | M01-L | F | 29 | 1,2,3,5,15,16,17,20 | `ANHNGNPNHNNNDPNNHPNNDPNNTANNNFNNNN` | 34 | A-082 | 1.20× | — | — | Preserve room for second heavy |
 | 083 | M09-L | R | 25 | 1,4,7,10,13,16,19,22 | `FNDNHNGNTPNNHPNNGNNNNFNHNFNNGNNNNN` | 34 | B-083 | 1.25× | — | — | Reverse triangle clearance chain |
-| 084 | M12-L | F | 25 | 1,2,4,5,13,14,17,18 | `HNGNDFNATPNNGNNNGNNNGNNNNFNNTANNTNN` | 35 | C-084 | 1.25× | — | — | Chapter finale: all roles in clover |
+| 084 | M12-L | F | 25 | 1,2,4,5,13,14,17,18 | `HNGNDFNATPNNGNNNGNNNGNXXXFNNTANNTNN` | 35 | C-084 | 1.25× | — | — | Chapter finale: all roles in clover |
 
 ### Chapter 8 — Advanced Circuits (Levels 085–096)
 
 | Level | Map | Dir | C | Start slots | Queue | Q | Scene | Speed | New vehicle | Skin reward after win | Focus |
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
-| 085 | M02-L | R | 24 | 1,3,6,10,12,16,19,21 | `PNHNFNTNGDNNNFNNGNNNNFNHNFNNHPNN` | 32 | B-085 | 1.20× | — | — | Wide loop with heavy targets |
+| 085 | M02-L | R | 24 | 1,3,6,10,12,16,19,21 | `PNHNFNTNGDNNNFNNGNNNXFNHNFNNHPNN` | 32 | B-085 | 1.20× | — | — | Wide loop with heavy targets |
 | 086 | M06-A | F | 29 | 1,2,4,5,15,16,18,20 | `DNANHNFNPGNNHPNNHPNNHPNNHPNNTANNN` | 33 | C-086 | 1.20× | — | — | Long bridge approach |
 | 087 | M10-L | R | 26 | 1,4,6,10,13,15,19,22 | `HNGNNFNDNPNNHPNNGNNHNFNNDPNNNFNNN` | 33 | A-087 | 1.25× | — | — | Rear clearance on a hexagon |
 | 088 | M08-L | F | 23 | 1,2,4,5,11,13,14,16 | `FNTHNDPNGNNNNFNNNFNNDPNNDPNHNFNNNN` | 34 | B-088 | 1.25× | — | — | Wait for actual exit before filling gap |
 | 089 | M04-L | R | 28 | 1,4,7,11,14,17,21,24 | `GNHNANPNFDNHNFNNNFNNHPNNHPNNNFNHNN` | 34 | C-089 | 1.20× | — | — | Reverse square with quick relief |
-| 090 | M11-L | F | 28 | 1,2,4,5,14,16,17,18 | `PNTHNDHNFNNNHPNNNFNNNFNHNFNNTANNDNN` | 35 | A-090 | 1.25× | — | Kart Oopi | Two heavy vehicles and delayed exit |
+| 090 | M11-L | F | 28 | 1,2,4,5,14,16,17,18 | `PNTHNDHNFNNNHPNNNFNNNFXHNFNNTANNDNN` | 35 | A-090 | 1.25× | — | Kart Oopi | Two heavy vehicles and delayed exit |
 | 091 | M05-L | R | 29 | 1,4,6,10,15,18,22,25 | `FNHNGNDTNHNNHPNNHPNNDPNNNFNNDPNNDNN` | 35 | B-091 | 1.25× | — | — | Two heavy windows with rear clearance |
 | 092 | M03-A | F | 28 | 1,2,4,5,6,14,16,17,20 | `ANHNFNGNDNNNDPNNTANNGNNNNFNHNFNNNFNN` | 36 | C-092 | 1.25× | — | — | Long approach into tall loop |
-| 093 | M07-L | R | 26 | 1,4,6,10,13,15,19,22 | `DNHNPNTFNGNNTANNDPNNHPNNTANNTANNDPNN` | 36 | A-093 | 1.25× | — | — | Angled merge and directional selection |
-| 094 | M12-L | F | 27 | 1,3,4,6,7,14,16,18,20 | `GNFNHNPNATNNTANNTANNDPNNGNNNDPNHNFNNN` | 37 | B-094 | 1.25× | — | — | Three-lobe traffic clearance |
+| 093 | M07-L | R | 26 | 1,4,6,10,13,15,19,22 | `DNHNPNTFNGNNTANNDPNXHPXXTANNTANNDPNN` | 36 | A-093 | 1.25× | — | — | Angled merge and directional selection |
+| 094 | M12-L | F | 27 | 1,3,4,6,7,14,16,18,20 | `GNFNHNPNATNNTANNTANNDPXXGXNNDPNHNFNNN` | 37 | B-094 | 1.25× | — | — | Three-lobe traffic clearance |
 | 095 | M01-L | R | 28 | 1,2,4,5,7,15,17,19,21 | `HNPNGNDFNNNNDPNHNFNNDPNHNFNNTANHNFNNN` | 37 | C-095 | 1.30× | — | — | Dense circular timing |
-| 096 | M09-L | F | 28 | 1,3,4,6,7,15,16,19,20 | `FNHNDTGNPANNTANNTANNHPNNDPNNNFNNGNNNNN` | 38 | A-096 | 1.30× | — | — | Chapter finale with all special roles |
+| 096 | M09-L | F | 28 | 1,3,4,6,7,15,16,19,20 | `FNHNDTGNPANNTANNTANNHPNXDPXXNFNNGNNNNN` | 38 | A-096 | 1.30× | — | — | Chapter finale with all special roles |
 
 ### Chapter 9 — Precision Routes (Levels 097–108)
 
@@ -349,59 +351,59 @@ These are authored design targets, not random generation and not claims that the
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
 | 097 | M06-L | R | 28 | 1,4,6,10,14,17,21,24 | `HNFNPNDTNHGNNNFNNGNNNTANNDPNNGNNHNN` | 35 | C-097 | 1.20× | — | — | Two heavy trucks on bridge |
 | 098 | M08-A | F | 29 | 1,2,4,5,7,15,16,18,20 | `GNDNHNPNFANTNDPNNGNNNHPNNTANNDPNNHNN` | 36 | A-098 | 1.25× | — | — | Long keyhole approach |
-| 099 | M10-L | R | 25 | 1,2,5,8,10,14,17,19,22 | `PNHNGNDFNNTNNNFNNTANNDPNNDPNNDPNNNNN` | 36 | B-099 | 1.25× | — | — | Alternate clearance directions |
+| 099 | M10-L | R | 25 | 1,2,5,8,10,14,17,19,22 | `PNHNGNDFNNTNNNFNNTANNDPXXDPNNDPNNNNN` | 36 | B-099 | 1.25× | — | — | Alternate clearance directions |
 | 100 | M12-L | F | 25 | 1,2,3,5,6,13,15,16,17 | `DNHFNNAGNPHNHNFNNNFNNDPNNGNNNNFNNHPNN` | 37 | C-100 | 1.25× | — | — | Two heavy trucks on clover |
 | 101 | M04-L | R | 28 | 1,2,4,5,6,14,16,17,20 | `ANHNTFNGNDPNNGNNNTANNDPNNNFNNHPNHNFNN` | 37 | A-101 | 1.30× | — | — | Quick exit then dense queue |
 | 102 | M02-A | F | 30 | 1,2,4,5,7,16,18,20,21 | `FNHNPNDNGNHNNHPNHNFNNGNNNTANNGNNNNFNNN` | 38 | B-102 | 1.30× | — | — | Long oval two-heavy sequence |
-| 103 | M11-L | R | 24 | 1,3,6,8,12,14,16,19,21 | `GNHNANFDNPTNNDPNNDPNHNFNNDPNNTANNDPNNN` | 38 | C-103 | 1.30× | — | — | Reverse teardrop with mixed exits |
+| 103 | M11-L | R | 24 | 1,3,6,8,12,14,16,19,21 | `GNHNANFDNPTNNDPNNDPNHNFXNDPXNTANNDPNNN` | 38 | C-103 | 1.30× | — | — | Reverse teardrop with mixed exits |
 | 104 | M05-L | F | 34 | 1,3,4,6,7,18,19,21,23 | `HNGNPNHNFDTNNNFNNNFNNTANNHPNNHPNNHPNHNN` | 39 | A-104 | 1.30× | — | — | Heavy-first and second heavy later |
 | 105 | M07-L | R | 25 | 1,2,3,5,6,13,15,16,17 | `DNHNFNGNTAPNNNFNHNFNNDPNNHPNNDPNNDPNNNN` | 39 | B-105 | 1.30× | — | — | Diamond with delayed traffic |
 | 106 | M03-L | F | 31 | 1,3,5,6,8,18,19,21,23 | `FNDNHPNGNANNNHPNNDPNNGNNNGNNNHPNNGNNNDNN` | 40 | C-106 | 1.30× | — | — | Tall loop and clearance order |
-| 107 | M01-L | R | 33 | 1,3,4,6,9,18,19,21,22 | `HNANPGNFNDHNNNFNHNFNNTANNHPNNTANNHPNNTNN` | 40 | A-107 | 1.30× | — | — | Two heavy windows and all relief types |
+| 107 | M01-L | R | 33 | 1,3,4,6,9,18,19,21,22 | `HNANPGNFNDHNNNFNHNFNNTANNHPXXTANNHPNNTNN` | 40 | A-107 | 1.30× | — | — | Two heavy windows and all relief types |
 | 108 | M12-L | F | 30 | 1,3,4,6,7,16,18,21,22 | `PNHNFNGNDTANNHPNNTANNGNNNTANNNFNNHPNNGNNN` | 41 | B-108 | 1.30× | — | — | Chapter finale: dense mixed traffic |
 
 ### Chapter 10 — Grand Circuit (Levels 109–120)
 
 | Level | Map | Dir | C | Start slots | Queue | Q | Scene | Speed | New vehicle | Skin reward after win | Focus |
 |---:|---|:---:|---:|---|---|---:|---|---:|---|---|---|
-| 109 | M09-L | R | 24 | 1,2,3,5,6,13,15,16,17 | `HNPNDTFNAGNHNFNNDPNNHPNNNFNNNFNNDPNHNN` | 38 | A-109 | 1.25× | — | — | Finale chapter warm-up |
+| 109 | M09-L | R | 24 | 1,2,3,5,6,13,15,16,17 | `HNPNDTFNAGNHNFNNDPNNHPNNXFNNNFNNDPNHNN` | 38 | A-109 | 1.25× | — | — | Finale chapter warm-up |
 | 110 | M06-A | F | 30 | 1,3,4,6,8,17,18,20,21 | `GNHNFDNPNATNHNFNHNFNNHPNNTANNHPNNGNNNNN` | 39 | B-110 | 1.30× | — | Kart Oozi | Long bridge approach and rear targeting |
 | 111 | M10-L | R | 29 | 1,4,6,10,13,16,18,22,25 | `DNHNANPNFGHNNNFNNHPNNGNNNDPNNDPNNNFNNNN` | 39 | C-111 | 1.30× | — | — | Two heavy trucks in reverse hexagon |
-| 112 | M11-L | F | 30 | 1,3,4,6,7,16,17,20,21 | `FNHNDTNGNPHNNTANNTANNNFNHNFNHNFNHNFNNGNN` | 40 | A-112 | 1.30× | — | — | Late heavy after multiple exits |
+| 112 | M11-L | F | 30 | 1,3,4,6,7,16,17,20,21 | `FNHNDTNGNPHNNTANNTANNNFXHNFNHNFNHNFNNGNN` | 40 | A-112 | 1.30× | — | — | Late heavy after multiple exits |
 | 113 | M04-A | R | 32 | 1,3,4,6,8,17,18,20,22 | `ANHNFNGNPDHNNHPNNNFNHNFNNTANNTANNDPNHNFNN` | 41 | B-113 | 1.30× | — | — | Long approach on rounded square |
 | 114 | M08-L | F | 31 | 1,3,4,6,8,17,18,20,21 | `HNPNGNFDNHATHNFNNNFNNDPNNHPNNDPNNTANNHPNNN` | 42 | C-114 | 1.35× | — | — | Two large gaps on keyhole |
 | 115 | M02-L | R | 30 | 1,4,7,10,15,18,21,24,27 | `GNFNHPNDNHTNNHPNHNFNHNFNNDPNHNFNNNFNNDPNNN` | 42 | A-115 | 1.30× | — | — | Wide oval, front and rear clearance |
-| 116 | M07-L | F | 30 | 1,2,4,5,8,16,17,19,20 | `DNHNPNFNGANHNTANNTANNNFNNNFNNDPNNNFNNGNNNNN` | 43 | B-116 | 1.35× | — | — | Last heavy after a clearance chain |
-| 117 | M05-A | R | 29 | 1,3,4,6,7,16,17,20,21 | `HNFNDTNGNPANNDPNNDPNNDPNNGNNNHPNNDPNNTANNTNN` | 44 | C-117 | 1.35× | — | — | Long approach endurance |
+| 116 | M07-L | F | 30 | 1,2,4,5,8,16,17,19,20 | `DNHNPNFNGANHNTANNTANNNFNNNFXXDPNNNFNNGNNNNN` | 43 | B-116 | 1.35× | — | — | Last heavy after a clearance chain |
+| 117 | M05-A | R | 29 | 1,3,4,6,7,16,17,20,21 | `HNFNDTNGNPANNDPNNDPNNDPNNGNNNHPXNDPNNTANNTNN` | 44 | C-117 | 1.35× | — | — | Long approach endurance |
 | 118 | M01-L | F | 24 | 1,2,3,5,6,12,14,15,16 | `PNHNGNDFNHTANNDPNNNFNNNFNNNFNNDPNNNFNNDPNNGNN` | 45 | A-118 | 1.35× | — | — | Dense circle mastery |
-| 119 | M06-L | R | 32 | 1,3,4,6,8,17,18,20,22 | `FNHNPGNDTNAHNNGNNNGNNHNFNNTANHNFNNNFNNNFNNDNN` | 45 | B-119 | 1.35× | — | — | Reverse figure-eight mastery |
-| 120 | M12-L | F | 32 | 1,3,4,6,7,17,19,20,23 | `HNPNFNDNGNATNHNDPNNDPNNGNNNDPNHNFNNHPNNNFNNTNN` | 46 | C-120 | 1.35× | — | — | Grand finale uses every approved ability |
+| 119 | M06-L | R | 32 | 1,3,4,6,8,17,18,20,22 | `FNHNPGNDTNAHNNGNNNGNNHNFNNTAXHNFNNNFNNNFNNDNN` | 45 | B-119 | 1.35× | — | — | Reverse figure-eight mastery |
+| 120 | M12-L | F | 32 | 1,3,4,6,7,17,19,20,23 | `HNPNFNDNGNATNHNDPNNDPNNGNNNDPXHXFNNHPNNNFNNTNN` | 46 | C-120 | 1.35× | — | — | Grand finale uses every approved ability |
 
 ## 6. Progression, tutorials and minimal UI
 
 ### 6.1 Introduction schedule
 
-Levels 1–5 normal traffic; 6–9 taxi; 10–14 police; 15–19 ambulance; 20–24 fire truck; 25–29 delivery; 30–34 garbage truck; 35–39 heavy truck; 40–120 combinations. Continue using previously taught roles as specified in each queue. On first appearance, show one short dismissible card with actual vehicle preview and one sentence: Sedan “Tap to merge. Avoid crashes”; Taxi “Drives one lap, then exits”; Police “Sends one car ahead to the exit”; Ambulance “Takes the first available exit”; Fire truck “Sends two cars ahead to the exit”; Delivery “Drives two laps, then exits”; Garbage truck “Sends one car behind to the exit”; Heavy truck “Needs a bigger gap.” Show a small direction/target animation where useful. The tutorial never adds a second gameplay action. SUV's Level 2 appearance does not require a new ability tutorial. Replay should allow tutorial skip; store viewed state separately from completion.
+Levels 1–5 normal traffic; 6–9 taxi; 10–14 police; 15–19 ambulance; 20–24 fire truck and exit-sign car (first at Level 21); 25–29 delivery; 30–34 garbage truck; 35–39 heavy truck; 40–120 combinations. Continue using previously taught roles as specified in each queue. On first appearance, show one short dismissible card with actual vehicle preview and one sentence: Sedan “Tap to merge. Avoid crashes”; Taxi “Yellow taxis stay in the loop until a clearance vehicle sends them to the exit”; Police “Sends the nearest unmarked normal car ahead to the exit”; Ambulance “Takes the first available exit”; Fire truck “Sends up to two unmarked normal cars ahead to the exit”; Exit-sign car “Cars painted to match the exit sign leave at the first available exit”; Delivery “Drives two laps, then exits”; Garbage truck “Sends the nearest unmarked normal car behind to the exit”; Heavy truck “Needs a bigger gap.” Show a small direction/target animation where useful. The tutorial never adds a second gameplay action. SUV's Level 2 appearance does not require a new ability tutorial. Replay should allow tutorial skip; store viewed state separately from completion.
 
 ### 6.2 Level-select map
 
-Ten chapters, each showing twelve connected numbered road nodes. Keep lightweight chapter navigation, progress `n / 120`, Play Next, replay of completed/unlocked levels, and the optional compact skin selector. Locked nodes show a lock; completed nodes show a check; next node is clearly emphasized. Level 1 available by default. Completing a level unlocks the next; completing a chapter opens the next chapter and shows a brief completion state. Level 120 is final completion with replay and map access. Persist completion IDs, unlocked levels, selected role skins and tutorial state under existing DareHop save conventions. Migrate old saves without resetting completion. No shop, ads, lives, currencies, fake future levels, leaderboard or required secondary controls.
+Show Levels 1–120 in one draggable horizontal row with progress, Play Next, replay of completed and unlocked levels, and the skin selector. Locked nodes show a lock, completed nodes show a check, and the next node is highlighted. Level 1 is available by default. Completing a level unlocks the next. Level 120 is final completion with replay and map access. Persist completion IDs, unlocked levels, selected role skins and tutorial state under existing DareHop save conventions. Migrate old saves without resetting completion. No shop, ads, lives, currencies, fake future levels, leaderboard or required secondary controls.
 
 ### 6.3 Gameplay and UI
 
-Preserve the approved vehicle/camera style while upgrading the scenery to the richer city/nature compositions in §4.4. Hybrid soft 3D arcade buttons and simple flat icons/text; orange primary, dark navy/green secondary, green success, coral red failure, light cream panels. Small logo, level number, queue count, pause/map icon, optional release button; tap anywhere in board also releases. Main road remains unobstructed. Pause includes Resume/Restart/Map and existing sound control. Success includes Continue/Map; failure includes Retry/Map. No complicated UI. Button assets must be blank with text/icons separate if generated. Make controls accessible and large enough for touch. Effects: subtle police/fire/ambulance beacon, target pulse and green conversion, garbage rear indicator, delivery lap cue, compact collision flash/sparks and brief freeze, restrained victory feedback. Use original or properly licensed sounds. Do not copy proprietary Car Circle assets/code or exact levels.
+Preserve the approved vehicle/camera style while upgrading the scenery to the richer city/nature compositions in §4.4. Hybrid soft 3D arcade buttons and simple flat icons/text; orange primary, dark navy/green secondary, green success, coral red failure, light cream panels. Small logo, level number, queue count, pause/map icon, optional release button; tap anywhere in board also releases. Main road remains unobstructed. Pause includes Resume/Restart/Map and existing sound control. Success includes Continue/Map; failure includes Retry/Map. No complicated UI. Button assets must be blank with text/icons separate if generated. Make controls accessible and large enough for touch. Effects: subtle police/fire/ambulance beacon, target pulse and exit-color conversion, garbage rear indicator, delivery lap cue, compact collision flash/sparks and brief freeze, restrained victory feedback. Use original or properly licensed sounds. Do not copy proprietary Car Circle assets/code or exact levels.
 
 ## 7. Codex implementation and verification
 
 1. Inspect current repository, game instructions, asset paths, loader, Three.js version, current levels and save format. Preserve working architecture, camera, input, renderer and scene; do not rewrite from scratch. Use actual supplied `kenney_car-kit.zip` and `kenney_city-kit-roads.zip` with their license files, plus the required official City Suburban, Commercial, Industrial and Nature packs in §4.4. Inspect and document actual asset files and licenses before integrating.
-2. Implement player-controlled merge and all nine approved role groups, exit branch state machine, deterministic target selection and heavy footprints. Cache GLBs; normalize forward axis, pivot, dimensions and wheels. Share immutable geometry/materials; clone per-instance color where needed. Single animation loop, fixed/bounded substeps, arc-length positions and swept collision. Clean up resources on retry/level switching.
-3. Implement all 12 map geometries and all 120 explicit level records above. Do not publish filler levels or a random generator. Build chapter-by-chapter, verifying before proceeding. All 120 retain their map family, variant, direction, original queue prefix, speed, role introduction and skin milestones; expanded queues, revised capacity/starting positions and authored scenery IDs replace V3. Implement every environment recipe and validate all 120 scenes. All actual implementation adjustments must be recorded.
-4. Test each role independently and in combinations: forward and reverse target selection, wrapped arc order, no/one eligible target, duplicate target lock, conversion of H, green car exits without extra lap, taxi one lap, delivery two laps, ambulance first available branch, blocked exit fallback, last queued special, counters, pause/reset. Verify bad taps launch and crash, correct taps succeed; no blanket auto-protection. Test heavy fits wide gap/fails small gap. Verify no false collisions on grade-separated bridge. Run repeated loops at 30/60/120 FPS and check same speed/spacing/orientation.
-5. Validate all 120 levels with actual physics and legal inputs, not a bypass: store reproducible successful replays, check initial separation, queue order and level-specific exits, prove every selected skin preserves gameplay footprints, and test deliberately bad merge timings. Record actual test results; do not claim completion before verification. Test maps, all environment compositions and per-level scene IDs, mobile/desktop framing, unlocks, persistence, chapter navigation, all reward milestones and repeated retry/scene navigation. No public level nodes before verified implementation.
+2. Implement player-controlled merge and normal and special vehicle roles, exit branch state machine, deterministic target selection and heavy footprints. Cache GLBs; normalize forward axis, pivot, dimensions and wheels. Share immutable geometry/materials; clone per-instance color where needed. Single animation loop, fixed/bounded substeps, arc-length positions and swept collision. Clean up resources on retry/level switching.
+3. Implement all 12 map geometries and all 120 explicit level records above. Do not publish filler levels or a random generator. Build chapter-by-chapter, verifying before proceeding. All 120 retain their map family, variant, direction, queue lengths, taxi positions, speed, role introduction and skin milestones; expanded queues, revised capacity/starting positions and authored scenery IDs replace V3. Implement every environment recipe and validate all 120 scenes. All actual implementation adjustments must be recorded.
+4. Test each role independently and in combinations: forward and reverse target selection, wrapped arc order, no/one eligible target, duplicate target lock, heavy and special vehicle exclusion, color-marked car exits without extra lap, normal taxi circulation and conversion, delivery two laps, ambulance first available branch, blocked exit fallback, last queued special, counters, pause/reset. Verify bad taps launch and crash, correct taps succeed; no blanket auto-protection. Test heavy fits wide gap/fails small gap. Verify no false collisions on grade-separated bridge. Run repeated loops at 30/60/120 FPS and check same speed/spacing/orientation.
+5. Validate all 120 levels with actual physics and legal inputs, not a bypass: store reproducible successful replays, check initial separation, queue order and level-specific exits, prove every selected skin preserves gameplay footprints, and test deliberately bad merge timings. Record actual test results; do not claim completion before verification. Test maps, all environment compositions and per-level scene IDs, mobile/desktop framing, unlocks, persistence, single-row map navigation, all reward milestones and repeated retry/scene navigation. No public level nodes before verified implementation.
 6. Update the repository README and relevant existing technical documentation to match the actual code (run/build/test commands, role/skin mappings, 12 maps and their environment recipes, 120 levels and revised queue sizes, asset manifest, progression storage/migration, effects, test results, known limitations). This is the only design input file; normal repository documentation updates remain required. Final Codex report: changed files, implementation status, tests run, actual failures or deferred items, screenshots and launch instructions. No false claim of completion.
 
 ## 8. Design provenance and validation status
 
-V4 updates V3 in place and supersedes all earlier requirements. Approved vehicle roles, first appearances, skin milestones, road types, map assignments, travel directions and speed targets remain unchanged. All 120 original queue sequences are preserved as prefixes, extended with deterministic traffic sequences; some capacity and starting placements are revised to fit the larger queues. Scene compositions, seed assignments, prop budgets and new asset dependencies are V4 design decisions. Four reserved vehicle models remain reserved. No original reference game's exact level data, code or assets are reused.
+V4 updates V3 in place and supersedes all earlier requirements. Approved vehicle roles, first appearances, skin milestones, road types, map assignments, travel directions and speed targets remain unchanged. The taxi correction retains every taxi position and queue length. Selected normal slots use exit-sign cars in the authored rows to keep dense waves solvable. Scene compositions, seed assignments, prop budgets and new asset dependencies are V4 design decisions. Four reserved vehicle models remain reserved. No original reference game's exact level data, code or assets are reused.
 
 **Design-time checks:** Exactly 120 consecutive levels; all 12 map families; all queue counts increased and match their explicit strings; role introductions and rewards unchanged; initial slots unique and in range; conservative discrete placement witness for each queue with an explicit 8–14% minimum headway reserve by chapter (normal occupies one slot, heavy occupies two contiguous slots; clearance target chosen by wrapped order, temporary/special exits finish before next release). This witness tests abstract slot feasibility only. It is not a proof of continuous physical merge timing, actual difficulty, exit congestion, or visual quality. The extra city/nature archives were not supplied; their official catalog pages were checked, but actual models and fit remain for Codex to inspect. Codex must validate every level with legal input replays in the actual game, including bad taps that cause collisions, and inspect every scene. No runtime testing or asset integration was performed in this document revision.
