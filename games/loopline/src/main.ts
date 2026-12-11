@@ -73,7 +73,6 @@ async function boot() {
   let stageReady = false;
   let startRequested = false;
   let transition = 0;
-  let pinnedLevel: number | undefined;
   let onMap = true;
   const lesson = el<HTMLDialogElement>('lesson-dialog');
   const vehicleHelp = button('vehicle-help');
@@ -112,10 +111,12 @@ async function boot() {
       overlay.hidden = !screen;
       overlay.dataset.screen = screen;
       el('reward-preview').hidden = true;
+      overlay.removeAttribute('data-reward');
       if (screen) {
         const earned = screen === 'complete' && !progress.completed.includes(traffic.level.id)
           ? rewards.find(([id]) => id === traffic.level.id) : undefined;
         if (earned) {
+          overlay.setAttribute('data-reward', '');
           const preview = el<HTMLImageElement>('reward-preview');
           preview.src = stage.preview(earned[1]);
           preview.alt = traffic.level.reward ?? '';
@@ -124,7 +125,7 @@ async function boot() {
         const finale = traffic.level.id === levels.length;
         const [icon, title, detail, label] = screen === 'complete'
           ? ['✓', finale ? 'LOOPLINE complete' : 'Loop complete',
-            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'You did it!\nTap for the next round.']
+            earned ? `New skin unlocked · ${traffic.level.reward}` : finale ? '120 levels cleared.' : '', finale ? 'Replay level' : 'You did it!\nTap for the next round.']
           : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Tap to restart']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
@@ -195,13 +196,11 @@ async function boot() {
     const level = levels[id - 1];
     if (!level || hostPaused || (!practice && id > highestUnlocked(progress))) return;
     const sequence = ++transition;
-    levelChip.getAnimations().forEach(animation => animation.cancel());
     if (!fromSplash) {
       splash.hidden = true;
       identity.style.visibility = '';
     }
-    const showTitle = !autoplay && pinnedLevel !== id && (id !== 1 || pinnedLevel !== undefined);
-    introPending = fromSplash || showTitle;
+    introPending = fromSplash;
     closeRound();
     onMap = false;
     userPaused = false;
@@ -212,24 +211,19 @@ async function boot() {
     save();
     game.dataset.screen = 'playing';
     levelChip.hidden = false;
-    levelChip.style.visibility = fromSplash && showTitle ? 'hidden' : '';
     levelMap.hidden = true;
     board.hidden = false;
     el('controls').hidden = false;
     mapToggle.hidden = false;
     viewToggle.hidden = false;
     pause.hidden = false;
-    if (pinnedLevel !== id) {
-      const number = el('level-number');
-      number.textContent = String(id);
-      number.title = level.title;
-    }
+    el('level-number').textContent = String(id);
     const exitBadge = el('exit-badge');
     exitBadge.hidden = !level.course.exit;
     const routeColor = exitColor(id);
     exitBadge.textContent = `${routeColor.name} exit`;
     exitBadge.style.setProperty('--exit-color', '#' + routeColor.hex.toString(16).padStart(6, '0'));
-    board.setAttribute('aria-label', `Level ${id}, ${level.title}`);
+    board.setAttribute('aria-label', `Level ${id}`);
     traffic.reset(level, progress.skins);
     playedImpacts = 0;
     hitStop = 0;
@@ -244,20 +238,6 @@ async function boot() {
       splash.hidden = true;
       identity.style.visibility = '';
     }
-    levelChip.style.visibility = '';
-    if (showTitle && !motion.matches) {
-      const badge = levelChip.getBoundingClientRect();
-      const dx = (innerWidth - badge.width) / 2 - badge.x;
-      const dy = (innerHeight - badge.height) / 2 - badge.y;
-      const centered = `translate(${dx}px, ${dy}px) scale(2.5)`;
-      await levelChip.animate([
-        { transform: centered, offset: 0 },
-        { transform: centered, offset: 700 / 1040, easing: 'cubic-bezier(.29,.06,.24,1)' },
-        { transform: 'none', offset: 1 },
-      ], { duration: 1040 }).finished.catch(() => {});
-      if (sequence !== transition) return;
-    }
-    pinnedLevel = id;
     introPending = false;
     platform.start();
     roundOpen = true;
@@ -301,7 +281,6 @@ async function boot() {
     ++transition;
     introPending = false;
     game.dataset.screen = 'map';
-    levelChip.getAnimations().forEach(animation => animation.cancel());
     splash.hidden = true;
     identity.style.visibility = '';
     levelChip.hidden = true;
@@ -328,11 +307,10 @@ async function boot() {
       if (level.id === progress.selected) node.classList.add('last-played');
       const badge = document.createElement('strong');
       badge.textContent = String(level.id);
-      const name = document.createElement('span');
-      name.textContent = level.title;
+      node.setAttribute('aria-label', `Level ${level.id}`);
       const indicator = document.createElement('small');
       indicator.textContent = completed ? '✓' : node.disabled ? '🔒' : level.id === next ? 'Next' : '';
-      node.append(badge, name, indicator);
+      node.append(badge, indicator);
       item.append(node);
       return item;
     }));
