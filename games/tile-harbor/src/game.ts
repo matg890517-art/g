@@ -750,8 +750,9 @@ function render(now: number) {
 let secAcc = 0;
 function loop(delta: number) {
   const dt = Math.min(0.1, delta / 1000);
-  if (!G?.on) return;
-  var running = !G.over && !TH.popupOpen() && !TH.paused;
+  if (!G?.on) { TH.sdk.gameplay(false); return; }
+  var running = !G.over && !TH.popupOpen() && !TH.paused && !document.hidden;
+  TH.sdk.gameplay(running && G.tutorial == null);
   if (G.mode === "rush" && running) {
     G.time -= dt;
     if (Math.ceil(G.time) !== G.lastTick) { G.lastTick = Math.ceil(G.time); if (G.time <= 10 && G.time > 0) TH.sfx.tick(); }

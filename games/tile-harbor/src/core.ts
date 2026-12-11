@@ -39,30 +39,72 @@ export function rng(seed: number) {
 }
 
 // ---------- DareHop SDK wrapper ----------
-var sdk = (TH.sdk = {
-  ready: false, signedIn: false,
+let roundId: string | undefined;
+let roundQueue = Promise.resolve();
+let gameplayActive = false;
+function queueRound(action: () => Promise<void>) {
+  roundQueue = roundQueue.then(action).catch((error: { code?: string }) => {
+    console.warn("Tile Harbor: DareHop round unavailable", error?.code);
+  });
+  return roundQueue;
+}
+
+const sdk = TH.sdk = {
+  ready: false,
+  signedIn: false,
+  capabilities: [] as string[],
   reportLoading(progress: number) {
-    try { window.DareHop?.loading(progress); } catch {}
+    window.DareHop?.game?.loading(progress);
   },
-  init: function () {
-    if (!window.DareHop) return Promise.resolve(sdk);
+  async init() {
+    if (!window.DareHop) return;
     sdk.reportLoading(0.5);
-    return DareHop.init().then(function (info) {
-      sdk.ready = true; sdk.signedIn = info.player ? info.player.status === "signed_in" : !!info.signedIn;
+    try {
+      const info = await DareHop.init();
+      sdk.ready = true;
+      sdk.signedIn = info.player?.status === "signed_in";
+      sdk.capabilities = info.capabilities ?? [];
+      TH.setPortalMute(Boolean(info.settings?.muted));
       sdk.reportLoading(1);
-      return sdk;
-    }, function () { return sdk; });
+    } catch (error) {
+      console.warn("Tile Harbor: DareHop SDK initialization failed", (error as { code?: string })?.code);
+    }
   },
-  start: function () { return sdk.ready ? DareHop.sessionStart().catch(function () { return null; }) : Promise.resolve(null); },
-  end: function (score) { return sdk.ready ? DareHop.sessionEnd({ score: Math.floor(score) }).catch(function () { return null; }) : Promise.resolve(null); },
-  event: function (name, data) { if (sdk.ready) { try { DareHop.event(name, data || {}); } catch (e) {} } },
-  /** Rewarded ad; resolves true when the bonus should be given (always true offline: the MVP ad is a placeholder). */
-  rewarded: function () {
-    if (!sdk.ready) return Promise.resolve(true);
-    return DareHop.ad({ kind: "rewarded" }).then(function (r) { return !(r && r.ok === false); }, function () { return true; });
+  start() {
+    if (!sdk.ready || !DareHop.game) return;
+    return queueRound(async () => {
+      try {
+        roundId = (await DareHop.game.start()).sessionId;
+      } catch (error) {
+        const details = error as { code?: string; details?: { sessionId?: string } };
+        if (details.code !== "session_already_open" || !details.details?.sessionId) throw error;
+        await DareHop.game.end(details.details.sessionId);
+        roundId = (await DareHop.game.start()).sessionId;
+      }
+    });
   },
-  on: function (name, fn) { if (window.DareHop) { try { DareHop.on(name, fn); } catch (e) {} } },
-});
+  end(score: number) {
+    if (!sdk.ready || !DareHop.game) return;
+    return queueRound(async () => {
+      if (!roundId) return;
+      const id = roundId;
+      roundId = undefined;
+      await DareHop.game.end(id, { score: Math.floor(score) });
+    });
+  },
+  gameplay(active: boolean) {
+    if (!sdk.ready || !DareHop.game || gameplayActive === active) return;
+    gameplayActive = active;
+    if (active) DareHop.game.gameplayStart();
+    else DareHop.game.gameplayStop();
+  },
+  event(name: string, data: object) {
+    if (sdk.ready) void DareHop.analytics?.event(name, data).catch(() => {});
+  },
+  on(name: string, callback: (data?: any) => void) {
+    window.DareHop?.on(name, callback);
+  },
+};
 
 // ---------- Profile (everything the game remembers) ----------
 var KEY = "tile-harbor.profile.v1";
@@ -127,11 +169,35 @@ TH.refreshWallet = async function () {
       walletBalance = coins;
       TH.refreshCoinDisplays?.();
     }
-  } catch {
-    // Guests and games without the economy grant retain their local balance.
+  } catch (error) {
+    if (walletBalance === undefined) console.warn("Tile Harbor: DareHop Coins unavailable", (error as { code?: string })?.code);
   } finally {
     refreshingCoins = false;
   }
+};
+
+TH.coinPackages = async function () {
+  if (!sdk.ready) return { message: "Open Tile Harbor on DareHop to buy Coins." };
+  if (!sdk.signedIn) return { message: "Sign in on DareHop to buy Coins." };
+  if (!DareHop.economy || !sdk.capabilities.includes("economy.exchange")) {
+    return { message: "Coin purchases are unavailable for this game." };
+  }
+  try {
+    return await DareHop.economy.getPackages();
+  } catch {
+    return { message: "DareHop could not load the Coin packages." };
+  }
+};
+
+TH.buyCoinPackage = async function (id: string) {
+  if (!sdk.ready || !sdk.signedIn || !sdk.capabilities.includes("economy.exchange")) return;
+  const result = await DareHop.economy.buyPackage(id);
+  if (typeof result.coinsTotal === "number" && !saving) {
+    walletBalance = result.coinsTotal;
+    TH.refreshCoinDisplays?.();
+  }
+  // Re-read after the purchase so the final balance also includes any overlapping save.
+  await TH.refreshWallet();
 };
 
 async function flushProfile() {

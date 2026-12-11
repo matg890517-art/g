@@ -19,10 +19,10 @@ Also included:
 
 - **Stash.** It holds one piece. Drag a tray piece onto it to store the piece; if the stash is full, the two pieces swap.
 - **Replace.** It deals new pieces into the tray slots that are still full.
-- **Continue.** Once per run (not in Zen), a rewarded ad clears the middle rows.
+- **Continue.** Once per run (not in Zen), a free Continue clears the middle rows.
 - **Menus.** Daily login Rewards (7 days, coins), Themes (harbor environments bought with coins or unlocked in Adventure), Ranking (your top 10 runs per mode), Stats, Settings (music, sound, vibration), and a playable How to Play tutorial.
 
-The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Guests use the local in-game balance.
+The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Tap the Coins counter to see packages supplied by DareHop. Guests use the local in-game balance.
 
 ## Art
 
@@ -41,13 +41,13 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 
 | Call | When |
 |---|---|
-| `DareHop.init()`, `DareHop.loading()` | On load |
-| `DareHop.sessionStart()` | At the start of each run |
-| `DareHop.sessionEnd({ score })` | When a run ends: game over, level complete, or leaving or restarting a run |
-| `DareHop.save.get/set("profile")` | Best scores, coins, Adventure stars, streaks, settings (for signed-in players; local storage otherwise) |
-| `DareHop.ad({ kind: "rewarded" })` | Continue after game over |
-| `DareHop.event(...)` | `run_start`, `game_over`, `daily_complete`, `daily_reward` |
-| `DareHop.on("pause" / "resume" / "mute")` | Pause veil, audio suspend, mute |
+| `DareHop.init()`, `DareHop.game.loading()` | On load |
+| `DareHop.game.start()` / `end(sessionId, { score })` | Start and finish a scored run |
+| `DareHop.game.gameplayStart()` / `gameplayStop()` | Track active play and breaks |
+| `DareHop.storage.get/set("profile")` | Save progress with a revision check and apply changes to the Coin balance |
+| `DareHop.economy.getCoins()` / `getPackages()` / `buyPackage(id)` | Read the balance and packages, and open the host’s purchase dialog |
+| `DareHop.analytics.event(...)` | `run_start`, `game_over`, `daily_complete`, `daily_reward` |
+| `DareHop.on("pause" / "resume" / "settings" / "player")` | Sync pause, mute, and player state |
 
 ## Run locally and build
 
@@ -55,7 +55,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 pnpm dev tile-harbor
 pnpm --filter tile-harbor test
 pnpm --filter tile-harbor build:pages
-pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.1.0-darehop.zip
+pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.1.2-darehop.zip
 ```
 
 Manifest values for the developer console:
@@ -75,3 +75,5 @@ Manifest values for the developer console:
 
 - 2026-12-10 · 1.0.0 · Migrated Tile Harbor to Vite, Phaser 4 and TypeScript for the DareHop games workspace.
 - 2026-12-11 · 1.1.0 · Added the playable tutorial, continuous Adventure map and blocker goals, generated board grids, and revised the HUD, including an all-mode high score.
+- 2026-12-11 · 1.1.1 · Formatted the bundled Fredoka license references as plain text for DareHop validation.
+- 2026-12-11 · 1.1.2 · Switched to current DareHop SDK calls and added a Coin package picker backed by the SDK.
