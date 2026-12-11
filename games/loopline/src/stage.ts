@@ -591,7 +591,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           world.add(vehicle.root);
         }
         vehicle.root.visible = true;
-        vehicle.paint(car.exitColor);
+        const keepsLivery = car.role === 'police' || car.role === 'fire' || car.role === 'garbage';
+        vehicle.paint(keepsLivery ? null : car.exitColor);
         const desired = Math.atan2(tangent.x, tangent.z);
         const previous = headings.get(car.id) ?? desired;
         const heading = previous + angleDelta(previous, desired);

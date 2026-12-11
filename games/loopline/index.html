@@ -10,27 +10,27 @@
 <body>
   <main class="game" aria-label="LOOPLINE traffic puzzle">
     <header class="header">
-      <div class="identity">
+      <div class="identity" id="identity">
         <span class="logo" aria-hidden="true">∞</span>
         <h1>LOOPLINE</h1>
       </div>
-      <div class="header-track"><div class="level chip" id="level-chip" hidden><span>LEVEL</span><strong id="level-number">1</strong></div></div>
+      <div class="header-track"><div class="level chip" id="level-chip" hidden><span>Level</span><strong id="level-number">1</strong></div></div>
       <button class="secondary" id="view-toggle" type="button" aria-expanded="false" aria-controls="camera-controls" hidden>View</button>
       <button class="secondary" id="map-toggle" type="button" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></svg>Map</button>
       <button class="pause" id="pause" type="button" aria-label="Pause" title="Pause" disabled><span aria-hidden="true"></span></button>
     </header>
 
-    <section class="chapter board" id="chapter" aria-labelledby="chapter-title" hidden>
-      <div class="chapter-heading">
-        <div><h2 id="chapter-title">Chapter 1 — Starter Circuit</h2><p id="chapter-progress"></p></div>
-        <button class="primary" id="play-next" type="button">Play next</button>
+    <section class="level-map board" id="level-map" aria-labelledby="map-title" hidden>
+      <div class="map-heading">
+        <div><h2 id="map-title">Levels</h2><p id="map-progress"></p></div>
+        <div class="map-actions">
+          <button class="secondary" id="garage" type="button">Skins</button>
+          <button class="primary" id="play-next" type="button">Play next</button>
+        </div>
       </div>
-      <div class="chapter-tools">
-        <button class="secondary" id="previous-chapter" type="button" aria-label="Previous chapter">←</button>
-        <button class="secondary" id="next-chapter" type="button" aria-label="Next chapter">→</button>
-        <button class="secondary" id="garage" type="button">Skins</button>
+      <div class="map-scroll" id="map-scroll" tabindex="0" role="region" aria-label="Levels 1 to 120">
+        <ol class="route" id="route"></ol>
       </div>
-      <ol class="route" id="route" aria-label="Starter Circuit levels"></ol>
     </section>
     <section class="board" id="board" aria-label="Traffic loop">
       <div class="hud">
@@ -54,15 +54,13 @@
       </div>
     </section>
 
-    <footer class="home-controls" id="home-controls" hidden>
-      <div class="home-chapter"><strong class="chip" id="home-chapter"></strong></div>
-      <p id="home-levels"></p>
-      <div class="home-actions">
-        <button class="secondary" id="home-map" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></svg>Map</button>
-        <button class="primary" id="home-play" type="button">Play <span aria-hidden="true">→</span></button>
-        <button class="secondary" id="home-sound" type="button" aria-pressed="false"><svg class="ui-icon sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>Sound</button>
+    <div class="splash" id="splash" hidden>
+      <div class="identity splash-brand" id="splash-brand" aria-hidden="true">
+        <span class="logo">∞</span><span class="wordmark">LOOPLINE</span>
       </div>
-    </footer>
+      <button class="primary" type="button" id="tap-start">Tap to start</button>
+    </div>
+    <div class="level-intro chip" id="level-intro" aria-hidden="true" hidden></div>
     <footer class="controls" id="controls">
       <div class="hint">
         <div class="status" id="status" data-state="loading" aria-live="polite"><i></i><span id="status-text">Getting ready</span></div>

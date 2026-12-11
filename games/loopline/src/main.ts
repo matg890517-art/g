@@ -6,7 +6,7 @@ import { createStage, type ViewAction } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
 import { Traffic } from './traffic.ts';
-import { chapterNames, levels, rewards, type Model } from './levels.ts';
+import { levels, rewards, type Model } from './levels.ts';
 import { highestUnlocked, markComplete, readProgress } from './progress.ts';
 import './style.css';
 
@@ -18,7 +18,7 @@ const pause = button('pause');
 const mapToggle = button('map-toggle');
 const viewToggle = button('view-toggle');
 const cameraControls = el('camera-controls');
-const chapter = el('chapter');
+const levelMap = el('level-map');
 const playNext = button('play-next');
 const overlay = el('overlay');
 const action = button('action');
@@ -68,18 +68,36 @@ async function boot() {
   const progress = readProgress(saved);
   const game = document.querySelector<HTMLElement>('.game')!;
   const levelChip = el('level-chip');
-  const homeControls = el('home-controls');
+  const splash = el('splash');
+  const splashBrand = el('splash-brand');
+  const tapStart = button('tap-start');
+  const identity = el('identity');
+  const levelIntro = el('level-intro');
+  const mapScroll = el('map-scroll');
+  const [logo] = Object.values(import.meta.glob<string>('./art/loopline-logo.{png,webp}', {
+    eager: true, import: 'default', query: '?url',
+  }));
+  if (logo) {
+    for (const brand of [identity, splashBrand]) {
+      const image = document.createElement('img');
+      image.className = 'brand-art';
+      image.src = logo;
+      image.alt = brand === identity ? 'LOOPLINE' : '';
+      brand.replaceChildren(image);
+    }
+  }
+  const route = el('route');
+  let introPending = false;
+  let transition = 0;
+  let firstLevel = true;
   let onMap = true;
-  let chapterIndex = Math.floor((progress.selected - 1) / 12);
-  const previousChapter = button('previous-chapter');
-  const nextChapter = button('next-chapter');
   const lesson = el<HTMLDialogElement>('lesson-dialog');
   const garage = el<HTMLDialogElement>('garage-dialog');
   let roundOpen = false;
   let lastScreen = '';
   let lastStatus = '';
   let lastQueue = -1;
-  const running = () => !onMap && !hostPaused && !userPaused && !lesson.open && !document.hidden && traffic.state === 'playing';
+  const running = () => !introPending && !onMap && !hostPaused && !userPaused && !lesson.open && !document.hidden && traffic.state === 'playing';
   const nextLevel = () => practice ? Math.min(traffic.level.id + 1, levels.length) : highestUnlocked(progress);
 
   function save() {
@@ -97,7 +115,7 @@ async function boot() {
   function sync() {
     const playable = running();
     platform.gameplay(playable);
-    button('home-play').disabled = hostPaused;
+    tapStart.disabled = hostPaused || introPending;
     if (onMap) return;
     const firstImpact = traffic.impacts[0];
     const revealingCrash = firstImpact && !motion.matches && traffic.time - firstImpact.time < CRASH_REVEAL_SECONDS;
@@ -118,10 +136,9 @@ async function boot() {
           preview.hidden = false;
         }
         const finale = traffic.level.id === levels.length;
-        const chapterEnd = traffic.level.id % 12 === 0;
         const [icon, title, detail, label] = screen === 'complete'
-          ? ['✓', finale ? 'LOOPLINE complete' : chapterEnd ? 'Chapter complete' : 'Loop complete',
-            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'You did it! Tap for the next round']
+          ? ['✓', finale ? 'LOOPLINE complete' : 'Loop complete',
+            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'You did it!\nTap for the next round.']
           : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Tap to restart']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
@@ -175,9 +192,31 @@ async function boot() {
     }
   }
 
-  function startLevel(id: number) {
+  async function flyTo(from: HTMLElement, target: HTMLElement, duration: number) {
+    if (motion.matches) return;
+    const start = from.getBoundingClientRect();
+    const end = target.getBoundingClientRect();
+    const dx = end.x + end.width / 2 - start.x - start.width / 2;
+    const dy = end.y + end.height / 2 - start.y - start.height / 2;
+    await from.animate(
+      [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${end.width / start.width}, ${end.height / start.height})` }],
+      { duration, easing: 'cubic-bezier(.29,.06,.24,1)', fill: 'forwards' },
+    ).finished.catch(() => {});
+  }
+
+  async function startLevel(id: number, fromSplash = false) {
     const level = levels[id - 1];
     if (!level || hostPaused || (!practice && id > highestUnlocked(progress))) return;
+    const sequence = ++transition;
+    levelIntro.hidden = true;
+    levelIntro.getAnimations().forEach(animation => animation.cancel());
+    if (!fromSplash) {
+      splash.hidden = true;
+      identity.style.visibility = '';
+    }
+    const showTitle = !autoplay && (id !== 1 || !firstLevel);
+    firstLevel = false;
+    introPending = fromSplash || showTitle;
     closeRound();
     onMap = false;
     userPaused = false;
@@ -187,9 +226,9 @@ async function boot() {
     progress.selected = id;
     save();
     game.dataset.screen = 'playing';
-    homeControls.hidden = true;
     levelChip.hidden = false;
-    chapter.hidden = true;
+    levelChip.style.visibility = showTitle ? 'hidden' : '';
+    levelMap.hidden = true;
     board.hidden = false;
     el('controls').hidden = false;
     mapToggle.hidden = false;
@@ -206,12 +245,33 @@ async function boot() {
     traffic.reset(level, progress.skins);
     playedImpacts = 0;
     hitStop = 0;
-    chapterIndex = Math.floor((id - 1) / 12);
     stage.reset();
+    overlay.hidden = true;
+    sync();
+    stage.render(motion.matches);
+    if (fromSplash) {
+      tapStart.hidden = true;
+      await flyTo(splashBrand, identity, 520);
+      if (sequence !== transition) return;
+      splash.hidden = true;
+      identity.style.visibility = '';
+    }
+    if (showTitle && !motion.matches) {
+      levelIntro.textContent = `Level ${id}`;
+      levelIntro.hidden = false;
+      await new Promise(resolve => window.setTimeout(resolve, 700));
+      if (sequence !== transition) return;
+      await flyTo(levelIntro, levelChip, 340);
+      if (sequence !== transition) return;
+      levelIntro.hidden = true;
+      levelIntro.getAnimations().forEach(animation => animation.cancel());
+    }
+    levelChip.style.visibility = '';
+    introPending = false;
     platform.start();
     roundOpen = true;
     const tutorial: Record<number, [string,string]> = {
-      1:['Sedan','Tap to merge. Avoid crashes.'],6:['Taxi','Drives one lap, then exits.'],
+      6:['Taxi','Drives one lap, then exits.'],
       10:['Police','Sends one car ahead to the exit and takes the first available exit.'],15:['Ambulance','Takes the first available exit.'],
       20:['Fire truck','Sends two cars ahead to the exit.'],25:['Delivery','Drives two laps, then exits.'],
       30:['Garbage truck','Sends one car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
@@ -230,34 +290,30 @@ async function boot() {
     launch.focus({ preventScroll: true });
   }
 
-  function showHome() {
-    onMap = true;
-    game.dataset.screen = 'home';
-    chapter.hidden = true;
-    board.hidden = false;
-    overlay.hidden = true;
+  function showSplash() {
+    game.dataset.screen = 'splash';
     levelChip.hidden = true;
     el('controls').hidden = true;
     pause.hidden = true;
-    homeControls.hidden = false;
-    const chapterNumber = Math.ceil(highestUnlocked(progress) / 12);
-    el('home-chapter').textContent = `Chapter ${chapterNumber}`;
-    el('home-levels').textContent = '12 levels';
-    traffic.reset(levels[chapterNumber * 12 - 1], progress.skins);
-    stage.reset();
-    requestAnimationFrame(() => {
-      if (game.dataset.screen === 'home') stage.render(motion.matches);
-    });
+    overlay.hidden = true;
+    splash.hidden = false;
+    identity.style.visibility = 'hidden';
+    tapStart.focus({ preventScroll: true });
     sync();
   }
 
   function showMap() {
     closeRound();
     onMap = true;
+    ++transition;
+    introPending = false;
     game.dataset.screen = 'map';
-    homeControls.hidden = true;
+    levelIntro.hidden = true;
+    levelIntro.getAnimations().forEach(animation => animation.cancel());
+    splash.hidden = true;
+    identity.style.visibility = '';
     levelChip.hidden = true;
-    chapter.hidden = false;
+    levelMap.hidden = false;
     board.hidden = true;
     el('controls').hidden = true;
     mapToggle.hidden = true;
@@ -266,12 +322,9 @@ async function boot() {
     pause.hidden = true;
     const next = highestUnlocked(progress);
     const finished = progress.completed.length === levels.length;
-    el('chapter-progress').textContent = `${progress.completed.length} / ${levels.length} completed`;
-    el('chapter-title').textContent = `Chapter ${chapterIndex + 1} — ${chapterNames[chapterIndex]}`;
-    previousChapter.disabled = chapterIndex === 0;
-    nextChapter.disabled = chapterIndex >= (testUnlock ? chapterNames.length - 1 : Math.floor((next - 1) / 12));
+    el('map-progress').textContent = `${progress.completed.length} / ${levels.length} completed`;
     playNext.textContent = finished ? 'Replay Grand Circuit' : 'Play next';
-    el('route').replaceChildren(...levels.slice(chapterIndex * 12, chapterIndex * 12 + 12).map(level => {
+    route.replaceChildren(...levels.map(level => {
       const item = document.createElement('li');
       const node = document.createElement('button');
       node.type = 'button';
@@ -282,7 +335,7 @@ async function boot() {
       node.dataset.state = completed ? 'completed' : node.disabled ? 'locked' : level.id === next ? 'next' : 'available';
       if (level.id === progress.selected) node.classList.add('last-played');
       const badge = document.createElement('strong');
-      badge.textContent = String(level.id).padStart(3, '0');
+      badge.textContent = String(level.id);
       const name = document.createElement('span');
       name.textContent = level.title;
       const indicator = document.createElement('small');
@@ -291,10 +344,31 @@ async function boot() {
       item.append(node);
       return item;
     }));
+    const selected = route.querySelector<HTMLElement>(`[data-level="${progress.selected}"]`);
+    if (selected) mapScroll.scrollLeft = selected.offsetLeft - (mapScroll.clientWidth - selected.offsetWidth) / 2;
   }
 
-  previousChapter.addEventListener('click', () => { chapterIndex--; showMap(); });
-  nextChapter.addEventListener('click', () => { chapterIndex++; showMap(); });
+  let drag: { id: number; x: number; scroll: number; moved: boolean } | undefined;
+  mapScroll.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    drag = { id: event.pointerId, x: event.clientX, scroll: mapScroll.scrollLeft, moved: false };
+  });
+  mapScroll.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const delta = event.clientX - drag.x;
+    if (!drag.moved && Math.abs(delta) < 6) return;
+    if (!drag.moved) mapScroll.setPointerCapture(event.pointerId);
+    drag.moved = true;
+    mapScroll.classList.add('dragging');
+    mapScroll.scrollLeft = drag.scroll - delta;
+  });
+  function endDrag() {
+    drag = undefined;
+    mapScroll.classList.remove('dragging');
+  }
+  window.addEventListener('pointerup', endDrag);
+  mapScroll.addEventListener('pointercancel', endDrag);
+
   lesson.addEventListener('close', () => {
     if (!progress.tutorials.includes(traffic.level.id)) progress.tutorials.push(traffic.level.id);
     save();
@@ -440,16 +514,15 @@ async function boot() {
   });
   function toggleSound() {
     soundOff = !soundOff;
-    for (const id of ['sound', 'home-sound']) {
-      button(id).setAttribute('aria-pressed', String(soundOff));
-      button(id).setAttribute('aria-label', soundOff ? 'Unmute sound' : 'Mute sound');
-    }
+    button('sound').setAttribute('aria-pressed', String(soundOff));
+    button('sound').setAttribute('aria-label', soundOff ? 'Unmute sound' : 'Mute sound');
     syncSound();
   }
   button('sound').addEventListener('click', toggleSound);
-  button('home-sound').addEventListener('click', toggleSound);
-  button('home-map').addEventListener('click', showMap);
-  button('home-play').addEventListener('click', () => startLevel(nextLevel()));
+  tapStart.addEventListener('click', () => {
+    audio.unlock();
+    void startLevel(nextLevel(), true);
+  });
   restart.addEventListener('click', () => startLevel(traffic.level.id));
   function showCameraControls(open: boolean) {
     cameraControls.hidden = !open;
@@ -504,11 +577,11 @@ async function boot() {
       platform.loading(1);
       if (!hostPaused && (selectedTestLevel || autoplay)) startLevel(selectedTestLevel?.id ?? 1);
       else if (testUnlock) showMap();
-      else showHome();
+      else showSplash();
     }
 
     update(_time: number, delta: number) {
-      if (onMap) return;
+      if (onMap || introPending) return;
       if (running()) {
         const dt = Math.min(delta / 1000, 0.05);
         for (let i = 0; i < speed; i++) {
