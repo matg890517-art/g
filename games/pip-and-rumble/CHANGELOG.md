@@ -1,7 +1,6 @@
-# Pip & Rumble changelog
+# Milo & Toto / Pip & Rumble changelog
 
-## Preview — 11 Dec 2026
-- Added a dev/Pages Milo & Toto animation lab using the supplied cutout art. No release version bump.
+- 2.0.0 (2026-12-11): Milo & Toto: Lost Treasure replaces the default game in this project with one complete Temple Gate room, a new jungle scene, and input-driven Milo/Toto animation.
 
 One line per version. Details: CHOICES.md and docs/STATUS.md.
 
