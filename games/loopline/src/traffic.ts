@@ -1,5 +1,5 @@
 import { exitColor } from './exit-colors.ts';
-import { exitAfterLaps, levels, type Level, type Model, type Role, type Skins, type VehicleSpec } from './levels.ts';
+import { exitAfterLaps, isNormalTraffic, levels, type Level, type Model, type Role, type Skins, type VehicleSpec } from './levels.ts';
 import { Vector3 } from 'three';
 import { bodyLength, ContactDetector, queueAdvance, queueTarget, sampleCar } from './contact.ts';
 import { bounce, stepWreck, type Wreck } from './wreck.ts';
@@ -60,6 +60,7 @@ export class Traffic {
     this.level = level;
     const { initial, queue, course, id } = level;
     const variant = (spec: VehicleSpec): VehicleSpec => {
+      if (spec.model === 'taxi') return spec;
       const model = skins[spec.role ?? 'normal'];
       return model ? { ...spec, model } : spec;
     };
@@ -243,8 +244,8 @@ export class Traffic {
   }
 
   private canUseExit(car: Car) {
-    const autonomous = car.role !== 'exit' && exitAfterLaps[car.role] !== undefined;
-    return autonomous || car.exitColor === exitColor(this.level.id).hex;
+    const emergency = car.role !== 'exit' && exitAfterLaps[car.role] !== undefined;
+    return emergency || car.exitColor === exitColor(this.level.id).hex;
   }
 
   private advanceLoop(step: number) {
@@ -286,7 +287,7 @@ export class Traffic {
     if (!exit) return;
     const direction = special.role === 'garbage' ? -1 : 1;
     const distance = (car: Car) => wrap((car.distance - special.distance) * direction, loop.length);
-    const targets = this.loop.filter(car => car.role === 'normal' && car.exitColor === null &&
+    const targets = this.loop.filter(car => isNormalTraffic(car.role) && car.exitColor === null &&
       car.exitAfter === null && !car.wreck && distance(car) > 0);
     targets.sort((a,b) => distance(a) - distance(b) || a.id - b.id);
     for (const target of targets.slice(0, special.role === 'fire' ? 2 : 1)) {

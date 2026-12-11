@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
 import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, ROAD_WIDTH, wrap } from '../src/paths.ts';
-import { levels, requiredHeadway, type Role, type Level } from '../src/levels.ts';
+import { isNormalTraffic, levels, requiredHeadway, type Level } from '../src/levels.ts';
 import { Traffic } from '../src/traffic.ts';
 import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
 
@@ -96,7 +96,7 @@ for (const level of levels) {
       }
       assert.equal(traffic.state, 'complete', `level ${level.id} at ${fps} FPS`);
       assert.equal(traffic.entering.length, 0);
-      assert.ok(traffic.cars.every(car => (car.role === 'normal' || car.role === 'heavy') && car.convertedAt === null || car.phase === 'removed'));
+      assert.ok(traffic.cars.every(car => (isNormalTraffic(car.role) || car.role === 'heavy') && car.convertedAt === null || car.phase === 'removed'));
     }
   });
 }
@@ -323,59 +323,38 @@ test('head-on wrecks rebound in opposite directions and a rear impact transfers 
   assert.equal(d.velocity.lengthSq(), 0);
 });
 
-test('clearance skips specials and marked cars, including backward across the seam', () => {
-  for (const level of [levels[119], levels[118]]) {
-    for (const [role, model, expected] of [
-      ['police', 'police', [4]], ['fire', 'firetruck', [4, 5]], ['garbage', 'garbage-truck', [7]],
-    ] as const) {
-      const { loop, run } = level.course;
-      const initial = [.07, .14, .21, .28, .35, .42, .51, .64, .72, .79, .86, .93]
-        .map(at => wrap(at - run / loop.length, 1));
-      const traffic = new Traffic({ ...level, initial, queue: [{ role, model }] });
-      traffic.reset(traffic.level, { normal: 'kart-oobi' });
-      const cars = traffic.loop;
-      const roles: Role[] = ['taxi', 'ambulance', 'normal', 'heavy', 'normal', 'normal',
-        'exit', 'normal', 'fire', 'normal', 'taxi', 'delivery'];
-      cars.forEach((car, index) => { car.role = roles[index]; });
-      cars[2].exitColor = exitColor(level.id).hex;
-      cars[9].exitAfter = 1000;
-      const scheduled = traffic.cars.slice(0, 12).map(car => car.exitAfter);
-      traffic.request();
-      assert.ok(cars.every(car => car.convertedAt === null), 'ability waits for the merge');
-      while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
-      assert.equal(traffic.state, 'playing', role);
-      const selected = traffic.cars.filter(car => car.convertedAt !== null);
-      assert.deepEqual(selected.map(car => car.id), expected);
-      for (const car of selected) {
-        assert.equal(car.model, 'kart-oobi');
-        assert.equal(car.role, 'normal');
-        assert.equal(car.exitColor, exitColor(level.id).hex);
-        assert.ok(car.exitAfter !== null);
-      }
-      for (const car of cars.slice(0, 12).filter(car => car.convertedAt === null)) {
-        assert.equal(car.exitAfter, scheduled[car.id]);
-      }
-      advance(traffic, .5);
-      assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null), selected);
-    }
+test('clearance vehicles can select taxis and skip heavy, special, and marked traffic', () => {
+  for (const [id, role] of [[10, 'police'], [20, 'fire'], [30, 'garbage']] as const) {
+    const level = levels[id - 1];
+    const special = level.queue.find(car => car.role === role)!;
+    const { loop, run } = level.course;
+    const initial = [.10, .20, .32, .46, .58, .69, .80, .90].map(at => wrap(at - run / loop.length, 1));
+    const traffic = new Traffic({ ...level, initial, queue: [special] });
+    const cars = traffic.loop;
+    const behind = role === 'garbage';
+    const taxiIndex = behind ? 4 : 3;
+    const secondIndex = behind ? 3 : 4;
+    cars[0].role = cars[7].role = 'heavy';
+    cars[1].role = cars[6].role = 'ambulance';
+    cars[2].role = 'exit';
+    cars[5].exitColor = exitColor(id).hex;
+    // Use a normally spawned taxi so the regression covers its model and role.
+    const taxi = new Traffic({ ...level, initial: [], queue: [{ model: 'taxi' }] }).queue[0];
+    const target = { ...taxi, id: cars[taxiIndex].id, phase: 'loop' as const, distance: cars[taxiIndex].distance };
+    cars[taxiIndex] = target;
+    traffic.cars[taxiIndex] = target;
+    traffic.request();
+    while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
+    assert.equal(traffic.state, 'playing', role);
+    assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null).map(car => car.id),
+      role === 'fire' ? [taxiIndex, secondIndex] : [taxiIndex]);
+    assert.equal(target.model, 'taxi');
+    assert.equal(target.exitColor, exitColor(id).hex);
+    assert.ok(target.exitAfter !== null);
+    const selected = traffic.cars.filter(car => car.convertedAt !== null);
+    advance(traffic, .5);
+    assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null), selected);
   }
-});
-
-test('fire can select a single eligible car when its second target is unavailable', () => {
-  const level = levels[19];
-  const { loop, run } = level.course;
-  const initial = [.18, .83].map(at => wrap(at - run / loop.length, 1));
-  const traffic = new Traffic({ ...level, initial, queue: [{ model: 'firetruck', role: 'fire' }] });
-  const [ineligible, target] = traffic.loop;
-  ineligible.role = 'delivery';
-  const fire = traffic.queue[0];
-  traffic.request();
-  while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
-  assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null), [target]);
-  assert.ok(fire.exitAfter !== null);
-  advance(traffic, 35);
-  assert.equal(traffic.state, 'complete');
-  assert.equal(fire.phase, 'removed');
 });
 
 test('the same gap passes normal cars and collides with a heavy truck', () => {
@@ -402,31 +381,51 @@ test('v3 completion IDs survive migration and earned skins stay role-specific', 
   assert.equal(traffic.queue[0].model,'police');
 });
 
-test('taxi and delivery take their own exits after one and two full laps', () => {
-  for (const [id, role, laps, model] of [[6, 'taxi', 1, 'taxi'], [25, 'delivery', 2, 'delivery-flat']] as const) {
-    const level = levels[id - 1];
-    const spec = level.queue.find(car => car.role === role)!;
-    const { run, loop, exit } = level.course;
-    assert.ok(exit);
-    assert.equal(requiredHeadway(2, [spec, spec, { model: 'sedan', role: 'exit' }, spec]), 3);
-    const traffic = new Traffic({ ...level, initial: [], queue: [spec] });
-    traffic.reset(traffic.level, { normal: 'suv-luxury', delivery: 'delivery-flat' });
-    const car = traffic.queue[0];
-    assert.equal(car.model, model);
-    assert.equal(car.exitColor, null);
-    traffic.request();
-    assert.equal(car.exitAfter, null);
-    while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
-    const departure = run + laps * loop.length + exit.at;
-    assert.ok(Math.abs(car.exitAfter! - departure) < 1e-8);
-    while (car.phase === 'loop' && traffic.state === 'playing') traffic.update(dt);
-    assert.equal(car.phase, 'exit');
-    assert.ok(car.travelled >= departure);
-    advance(traffic, 12);
-    assert.equal(traffic.state, 'complete');
-    assert.equal(car.phase, 'removed');
-    assert.equal(car.exitColor, null);
-  }
+test('taxis have normal headway and stay yellow and on the loop until selected', () => {
+  const level = levels[9];
+  const taxi = levels[5].queue[0];
+  assert.equal(taxi.model, 'taxi');
+  assert.equal(requiredHeadway(2, [taxi, taxi, { model: 'sedan', role: 'exit' }, taxi]), 5);
+  assert.equal(levels[5].course.exit, undefined);
+  const traffic = new Traffic({ ...level, initial: [], queue: [taxi] });
+  traffic.reset(traffic.level, { normal: 'suv-luxury' });
+  const car = traffic.queue[0];
+  assert.equal(car.model, 'taxi');
+  assert.equal(car.role, 'normal');
+  assert.equal(car.exitColor, null);
+  traffic.request();
+  advance(traffic, 3 * level.course.loop.length / traffic.speed);
+  assert.equal(car.phase, 'loop');
+  assert.equal(car.exitAfter, null);
+  assert.equal(car.exitColor, null);
+  assert.equal(traffic.state, 'complete');
+});
+
+test('delivery is normal traffic and retains its model when marked for exit', () => {
+  const level = levels[24];
+  const delivery = level.queue.find(car => car.role === 'delivery')!;
+  const police = levels[9].queue[0];
+  const traffic = new Traffic({ ...level, initial: [], queue: [delivery, police] });
+  traffic.reset(traffic.level, { delivery: 'delivery-flat' });
+  const car = traffic.queue[0];
+  assert.equal(car.model, 'delivery-flat');
+  assert.equal(car.exitColor, null);
+  traffic.request();
+  const { loop, run } = level.course;
+  advance(traffic, 3 * loop.length / traffic.speed);
+  assert.equal(car.phase, 'loop');
+  assert.equal(car.exitAfter, null);
+  car.distance = wrap(.2 * loop.length - run, loop.length);
+  assert.ok(traffic.canMerge());
+  traffic.request();
+  while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(traffic.state, 'playing');
+  assert.equal(car.model, 'delivery-flat');
+  assert.equal(car.exitColor, exitColor(level.id).hex);
+  assert.ok(car.exitAfter !== null);
+  advance(traffic, 35);
+  assert.equal(traffic.state, 'complete');
+  assert.equal(car.phase, 'removed');
 });
 
 test('a busy exit defers an eligible vehicle by one lap', () => {

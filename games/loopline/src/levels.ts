@@ -7,9 +7,13 @@ export const models = ['sedan','suv','taxi','police','ambulance','firetruck','de
   'sedan-sports','suv-luxury','hatchback-sports','race','delivery-flat','truck-flat','race-future',
   'kart-oobi','kart-oodi','kart-ooli','kart-oopi','kart-oozi'] as const;
 export type Model = typeof models[number];
-export type Role = 'normal' | 'taxi' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
+export type Role = 'normal' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
+export function isNormalTraffic(role: Role) {
+  return role === 'normal' || role === 'delivery';
+}
+
 export const exitAfterLaps: Partial<Record<Role, number>> = {
-  exit: 0, ambulance: 0, police: 0, fire: 1, garbage: 1, taxi: 1, delivery: 2,
+  exit: 0, ambulance: 0, police: 0, fire: 1, garbage: 1,
 };
 
 export interface VehicleSpec { model: Model; role?: Role }
@@ -35,7 +39,7 @@ export const rewards = [
 ] as const;
 export type Skins = Partial<Record<Role, Model>>;
 const roles: Record<string, VehicleSpec> = {
-  T:{model:'taxi',role:'taxi'}, P:{model:'police',role:'police'}, A:{model:'ambulance',role:'ambulance'},
+  T:{model:'taxi'}, P:{model:'police',role:'police'}, A:{model:'ambulance',role:'ambulance'},
   F:{model:'firetruck',role:'fire'}, D:{model:'delivery',role:'delivery'},
   G:{model:'garbage-truck',role:'garbage'}, H:{model:'truck',role:'heavy'},
 };
@@ -118,8 +122,6 @@ export function requiredHeadway(initial: number, queue: readonly VehicleSpec[]) 
       case 'fire': normal = Math.max(0, normal - 2); break;
       case 'exit':
       case 'ambulance':
-      case 'taxi':
-      case 'delivery':
         break;
       default: normal++;
     }
@@ -127,14 +129,8 @@ export function requiredHeadway(initial: number, queue: readonly VehicleSpec[]) 
   return peak;
 }
 
-// Preserve the approved loop sizes where the restored departures lower the
-// settled traffic estimate below the previously verified layout.
-const layoutHeadwayFloor: Partial<Record<number, number>> = {
-  7: 16, 9: 16, 12: 14, 24: 15, 26: 19, 27: 15, 29: 17, 42: 17, 46: 24,
-  51: 19, 62: 23, 63: 21, 68: 21, 73: 23, 77: 30, 80: 26, 82: 30, 83: 26,
-  88: 24, 98: 30, 100: 27, 102: 31, 105: 28, 106: 32, 108: 32, 109: 26,
-  110: 32, 113: 33, 115: 32, 117: 31, 118: 28,
-};
+// Preserve the usable merge windows verified with exit-sign relief on these courses.
+const replayHeadwayFloor: Partial<Record<number, number>> = { 105: 28, 109: 26 };
 const bases = shapeNames.map((_,i) => shape(i+1));
 export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,queue,scene,speed,title,focus,reward]) => {
   const family = Number(map.slice(1,3));
@@ -146,7 +142,7 @@ export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,q
   });
   const variantScale = variant === 'L' ? 1.18 : variant === 'C' ? .93 : id === 2 ? 1.1 : 1;
   // Sized by usable headway, with room for the swept width at corners.
-  const headway = Math.max(capacity, requiredHeadway(slots.length, vehicles), layoutHeadwayFloor[id] ?? 0);
+  const headway = Math.max(capacity, requiredHeadway(slots.length, vehicles), replayHeadwayFloor[id] ?? 0);
   const scale = Math.max(variantScale, headway * 1.85 / base.length) * ([54,80,82,83,106,108,118].includes(id) ? 1.35 : 1);
   const position = new Vector3();
   const tangent = new Vector3();
