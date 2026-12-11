@@ -4,6 +4,11 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.10.0 — 11 Dec 2026
+- Rebuilt World 1 room 12, Sunstone Vault, into a two-floor finale. Clear the patrol and hold the lower green plate with the stone, ride up, then split again: Milo kicks into the east chamber and holds its gold plate while Toto climbs to the high west seal. Once the seal latches, the lift docks as a bridge for both to reach the west exit.
+- Kept rooms 01–11 and both keyboard control sets unchanged. The chamber creates difficulty through handoffs and logical dependencies, not an added timer or enemy type.
+- Room 12 input replay proves that the patrol, lift, broken door, and Toto’s seal by themselves do not win, and both players must reach the exit.
+
 ## 2.9.4 — 11 Dec 2026
 - Toto now braces upright with a forward palm and short weight-bearing steps when moving Milo, instead of using his crawl poses. The push rules, reverse push, and narrow-passage crawl are unchanged.
 

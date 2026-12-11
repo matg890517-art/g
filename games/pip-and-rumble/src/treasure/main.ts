@@ -252,7 +252,7 @@ async function boot(){
   get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
-  selectRoom(platform.isPortal?1:parseLaunchRoom(query.get("level")),false);
+  selectRoom(platform.isPortal?1:parseLaunchRoom(query.get("level")??document.body.dataset.startRoom??null),false);
   platform.loading(1);showScreen("menu");requestAnimationFrame(tick);
 }
 void boot().catch(()=>{get("title-note").hidden=false;get("title-note").textContent="The art didn’t load. Reload this page to try again.";});

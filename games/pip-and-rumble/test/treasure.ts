@@ -474,11 +474,31 @@ for(let i=0;i<620&&!vault.s.chars.every(c=>vault.liftUnder(c));i++){
 }
 assert.ok(vault.s.chars.every(c=>vault.liftUnder(c)),"both heroes can board the vault lift");
 until(vault,()=>VL.y===VL.y2,1,{},400);
-for(let i=0;i<350&&vault.s.status==="play";i++){
-  const pair=inputs();pair[0].R=!vaultToto.inExit;pair[1].R=!vaultMilo.inExit;
+assert.equal(vault.switched,false,"riding the lift does not open the vault");
+// Toto takes the west gallery while Milo crosses right to the plate chamber.
+for(let i=0;i<100;i++){
+  const pair=inputs();
+  pair[0].L=vaultToto.x>10.5*32;
+  pair[1].R=!vault.kickReachable;
+  if(vault.kickReachable&&vaultMilo.y+vaultMilo.h===4*32)break;
   vault.step(pair);
 }
+assert.ok(vault.kickReachable&&vaultMilo.y+vaultMilo.h===4*32,"Milo reaches the upper door");
+active(vault,1,1,{K:true});active(vault,16);
+assert.equal(vault.s.breaks[0].broken,true);
+assert.equal(vault.switched,false,"the upper door does not open the exit on its own");
+until(vault,()=>vaultToto.x<=8.6*32&&vaultToto.grounded&&vaultToto.y+vaultToto.h===2*32,0,{L:true,J:true},95);
+assert.equal(vault.switched,false,"Toto cannot power the upper seal alone");
+until(vault,()=>vault.vaultUpperReady,1,right,100);
+until(vault,()=>vault.switched,0,{L:true},65);
+assert.equal(VL.linked,true,"the lift is pinned as a bridge after the final handoff");
+until(vault,()=>vaultToto.inExit,0,{L:true},350);
+assert.equal(vault.starCount(),1);
+assert.equal(vault.s.status,"play","Milo still has to return from the plate");
+until(vault,()=>vault.s.status==="won",1,{L:true},440);
 bothOut(vault);
+assert.equal(vault.s.pressed[1],false,"the west seal remains latched after Milo leaves the gold plate");
+assert.equal(new TreasureRoom(12).switched,false,"restart clears the vault seal");
 for(const id of [9,10,11,12])assert.equal(parseRoom(String(id)),id);
 console.log("Jungle Temple finale: glass blocks bodies not sight, catch/restart, rear-only KO, two riders and entire vault routing verified.");
 

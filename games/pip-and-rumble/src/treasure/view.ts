@@ -292,6 +292,15 @@ export class View {
       g.beginPath();for(let j=0;j<10;j++){const a=j*TAU/10-Math.PI/2,r=j%2?4.8:10;const px=x+r*Math.cos(a),py=y+r*Math.sin(a);j?g.lineTo(px,py):g.moveTo(px,py);}
       g.closePath();g.fillStyle="#ffd760";g.fill();g.strokeStyle="#82582a";g.lineWidth=1.35;g.stroke();
     }
+    if(room.id===12){
+      // A fixed overhead circuit makes the remote pressure-plate connection readable.
+      const live=room.vaultUpperReady||room.switched, dark="#748876";
+      g.save();g.strokeStyle=live?"#ffcf70":"#81917b68";g.lineWidth=live?2:1.3;g.setLineDash([5,4]);
+      g.beginPath();g.moveTo(20.5*TILE,3.55*TILE);g.lineTo(20.5*TILE,23);g.lineTo(8.5*TILE,23);g.lineTo(8.5*TILE,39);g.stroke();g.restore();
+      this.text("GOLD PLATE",20.0*TILE,80,9,live?accent:dark);
+      this.text("WEST VAULT",1.5*TILE,24,10,room.switched?accent:dark);
+      this.text("GROUND ROUTE",2.0*TILE,178,9,accent);
+    }
     for(const b of room.s.breaks)crackedDoor(g,b,reduced);
     for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
     for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate,crystal);
