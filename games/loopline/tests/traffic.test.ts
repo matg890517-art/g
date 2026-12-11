@@ -1,9 +1,10 @@
+import { EXIT_SIGN_RADIUS, findExitSignPosition } from '../src/exit-sign.ts';
 import { exitColor } from '../src/exit-colors.ts';
 import { bounce, stepWreck, type Wreck } from '../src/wreck.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
-import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, wrap } from '../src/paths.ts';
+import { Box3, Vector3 } from 'three';
+import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, ROAD_WIDTH, wrap } from '../src/paths.ts';
 import { levels, type Level } from '../src/levels.ts';
 import { Traffic } from '../src/traffic.ts';
 import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
@@ -28,6 +29,26 @@ test('cardinal tangents point forward through ten continuous laps', () => {
     assert.ok(Math.abs(change - Math.PI / 300) < 1e-11);
     heading += change;
     assert.ok(Math.abs(Math.hypot(pos.x, pos.z) - RADIUS) < 1e-11);
+  }
+});
+
+test('every exit sign clears the paved roads and shoulders', () => {
+  for (const { id, course: { loop, entry, exit } } of levels) {
+    if (!exit) continue;
+    const paths = [loop, entry, exit.path];
+    const samples = paths.flatMap(path => Array.from({ length: 121 }, (_, index) => {
+      path.sample(path.length * index / 120, pos, tangent);
+      return pos.clone();
+    }));
+    const sign = findExitSignPosition(exit.path, samples, new Box3().setFromPoints(samples));
+    assert.ok(sign, `Level ${id} needs an exit sign`);
+    for (const path of paths) {
+      for (let index = 0; index <= 1000; index++) {
+        path.sample(path.length * index / 1000, pos, tangent);
+        const distance = Math.hypot(sign.x - pos.x, sign.z - pos.z);
+        assert.ok(distance > (ROAD_WIDTH + .3) / 2 + EXIT_SIGN_RADIUS, `Level ${id} sign overlaps a shoulder`);
+      }
+    }
   }
 });
 
