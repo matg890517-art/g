@@ -1,6 +1,8 @@
 import { TILE } from "../sim/types";
 import { Actors, drawBoostHands } from "./actor";
 import backdrop from "./art/temple.webp";
+import firstBackdrop from "./art/temple-gate-backdrop.webp";
+import firstBlock from "./art/temple-gate-block.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
@@ -18,6 +20,8 @@ export type Scene="intro"|"play"|"outro"|"win";
 export class View {
   private g:CanvasRenderingContext2D;
   private background=document.createElement("canvas");
+  private readonly gateBackdrop=new Image();
+  private readonly gateBlock=new Image();
   private cave=document.createElement("canvas");
   get crystalArt(){return this.cave.toDataURL("image/webp",.87);}
   private actors:Actors;
@@ -56,7 +60,9 @@ export class View {
   }
   async load(){
     const painted=new Image();painted.src=backdrop;
-    await Promise.all([painted.decode(),this.actors.load()]);
+    this.gateBackdrop.src=firstBackdrop;
+    this.gateBlock.src=firstBlock;
+    await Promise.all([painted.decode(),this.gateBackdrop.decode(),this.gateBlock.decode(),this.actors.load()]);
     const g=this.background.getContext("2d")!;
     g.drawImage(painted,0,0,this.w,this.h);
     g.fillStyle="#15433c38";g.fillRect(0,0,this.w,this.h);
@@ -164,6 +170,21 @@ export class View {
       for(let y=26;y<70;y+=12){g.fillStyle="#639451";g.beginPath();g.ellipse(x+9+(y%3?2:-4),y,6,2.4,y*.13,0,TAU);g.fill();}
     }
   }
+  private templeGateBackground(){
+    const g=this.g, img=this.gateBackdrop;
+    // Crop at the original resolution, so the image stays sharp on dense displays.
+    const zoom=Math.max(this.w/img.naturalWidth,this.h/img.naturalHeight);
+    const w=img.naturalWidth*zoom,h=img.naturalHeight*zoom;
+    g.drawImage(img,(this.w-w)*.5,(this.h-h)*.5,w,h);
+  }
+  private templeGateBlock(x:number,y:number,surface:boolean){
+    const g=this.g;
+    // One opaque bitmap for each solid collision cell. A visual mirror adds variety without a second asset.
+    if((x/TILE+y/TILE*3)%3===1){
+      g.save();g.translate(x+TILE,y);g.scale(-1,1);g.drawImage(this.gateBlock,0,0,TILE,TILE);g.restore();
+    }else g.drawImage(this.gateBlock,x,y,TILE,TILE);
+    if(!surface){g.fillStyle="#27231424";g.fillRect(x,y,TILE,TILE);}
+  }
   private tile(x:number,y:number,surface:boolean,palette:readonly string[],crystal=false){
     const g=this.g, size=TILE, tint=(Math.floor(x/32)*13+Math.floor(y/32)*17)%3;
     g.fillStyle=crystal?"#232744":"#293d32";g.fillRect(x,y,size,size);
@@ -198,7 +219,9 @@ export class View {
       const focus=scene==="intro"?room.s.chars[room.puzzle.first].x+18:exitCenter;
       g.translate(focus,214);g.scale(zoom,zoom);g.translate(-focus,-214);
     }
-    g.drawImage(crystal?this.cave:this.background,0,0);
+    const first=room.id===1;
+    if(first)this.templeGateBackground();
+    else g.drawImage(crystal?this.cave:this.background,0,0);
     if(!crystal&&room.id!==1){
       const tint=g.createLinearGradient(0,0,this.w,this.h);
       tint.addColorStop(0,room.id===2?"#15574934":"#fdb34e42");
@@ -211,7 +234,11 @@ export class View {
     }
     for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
       const kind=room.tileAt(x,y);
-      if(kind===1)this.tile(x*TILE,y*TILE,room.tileAt(x,y-1)!==1,room.puzzle.palette,crystal);
+      if(kind===1){
+        const surface=room.tileAt(x,y-1)!==1;
+        if(first)this.templeGateBlock(x*TILE,y*TILE,surface);
+        else this.tile(x*TILE,y*TILE,surface,room.puzzle.palette,crystal);
+      }
       if(kind===3)glass(g,x*TILE,y*TILE);
       if(kind===2){
         g.fillStyle=crystal?"#323459":"#49372c";g.fillRect(x*TILE,y*TILE,TILE,9);
