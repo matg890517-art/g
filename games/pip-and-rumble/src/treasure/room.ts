@@ -234,7 +234,7 @@ export class TreasureRoom extends World {
   protected override stepCharacters(pair:[CharInput,CharInput]){
     const site=this.puzzle.boost;
     if(!site){
-      const m=this.s.chars[1],start=!!this.puzzle.kick&&pair[1].K&&m.grounded&&!m.inExit&&!m.kickCd;
+      const m=this.s.chars[1],start=!!this.puzzle.kick&&pair[1].K&&(m.grounded||this.blockedBelow(m))&&!m.inExit&&!m.kickCd;
       if(start||m.kickT>0){
         m.vx=0;m.rx=0;m.jumpBuf=0;
         super.stepCharacters([pair[0],{L:false,R:false,J:false,K:start}]);

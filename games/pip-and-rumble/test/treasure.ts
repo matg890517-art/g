@@ -329,7 +329,6 @@ until(cracked,()=>cracked.s.status==="won",1,right,330);
 bothOut(cracked);
 
 const gap=new TreasureRoom(7),[gapToto,gapMilo]=gap.s.chars;
-active(gap,4);
 assert.equal(gap.kickReachable,true);
 active(gap,1,1,{K:true});
 let impulse=0,airborne=false;
