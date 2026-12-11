@@ -22,6 +22,7 @@ export function queueAdvance(distance: number, target: number, travel: number) {
 export function sampleCar(course: Course, car: Car, position: Vector3, forward: Vector3,
   travel = 0, queueIndex = -1, launching = false) {
   const { loop, entry, exit, stop, run } = course;
+  if (car.wreckedAt !== null) travel = 0;
   switch (launching ? 'entry' : car.phase) {
     case 'removed': return false;
     case 'queue': {
@@ -83,9 +84,11 @@ export class ContactDetector {
       box.center.addScaledVector(this.up, box.halfSize.y);
       box.rotation.setFromMatrix4(this.basis.makeBasis(this.right, this.up, this.forward));
       for (let j = 0; j < index; j++) {
+        const otherCar = this.active[j];
+        if (car.wreckedAt !== null && otherCar.wreckedAt !== null) continue;
         const other = this.boxes[j];
         if (box.center.distanceToSquared(other.center) > 2 || !box.intersectsOBB(other, 1e-8)) continue;
-        this.pair = [this.active[j], car];
+        this.pair = [otherCar, car];
         other.clampPoint(box.center, this.pointA);
         box.clampPoint(other.center, this.pointB);
         this.point.copy(this.pointA).lerp(this.pointB, .5);

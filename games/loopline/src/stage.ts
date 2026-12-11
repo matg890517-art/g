@@ -1,5 +1,5 @@
 import { sampleCar } from './contact.ts';
-import { createCrashEffect } from './crash.ts';
+import { CRASH_REVEAL_SECONDS, createCrashEffect } from './crash.ts';
 import * as T from 'three';
 import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.ts';
 import type { Traffic } from './traffic.ts';
@@ -128,8 +128,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   scene.add(ground);
   const world = new T.Group();
   scene.add(world);
-  const crash = createCrashEffect();
-  scene.add(crash.root);
+  const effects: ReturnType<typeof createCrashEffect>[] = [];
   const vehicles = new Map<number, Vehicle>();
   const headings = new Map<number, number>();
   let nominalWidth = 23.4;
@@ -184,25 +183,26 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         bounds.expandByPoint(position);
       }
     }
-    const width = isStarter ? 20.8 : bounds.max.x - bounds.min.x + 3.7;
+    const width = bounds.max.x - bounds.min.x + 4.5;
     const depth = isStarter ? 17.6 : bounds.max.z - bounds.min.z + 3.7;
     const midpoint = bounds.getCenter(new T.Vector3());
-    const cx = isStarter ? -3.15 : midpoint.x;
+    const cx = midpoint.x;
     const cz = isStarter ? 1.28 : midpoint.z;
     world.add(plinth(width, depth, cx, cz));
-    if (isStarter) focus.copy(center);
-    else focus.set(cx, 0, cz);
+    focus.set(cx, 0, cz);
     viewBounds.min.set(cx - width / 2, -.7, cz - depth / 2);
     viewBounds.max.set(cx + width / 2, Math.max(1.55, bounds.max.y + .75), cz + depth / 2);
     sun.target.position.copy(focus);
-    nominalWidth = isStarter ? 23.4 : width + depth * .24 + 1.4;
-    nominalHeight = isStarter ? 13.5 : depth * .65 + width * .14 + 2.6;
+    nominalWidth = width + depth * .24 + 1.4;
+    nominalHeight = depth * .65 + width * .14 + 2.6;
     updateView();
     resize();
 
     if (isStarter) {
-      world.add(flatCircle(RADIUS - 0.95, 0xc0d797, 0.13));
-      world.add(flatCircle(3.38, 0xafc889, 0.145));
+      const outer = flatCircle(RADIUS - .95, 0xc0d797, .13);
+      const inner = flatCircle(3.38, 0xafc889, .145);
+      outer.scale.x = inner.scale.x = 1.14;
+      world.add(outer, inner);
     }
     world.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.166));
     world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.167));
@@ -388,7 +388,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       headings.clear();
       if (displayedLevel !== traffic.level.id) buildCourse();
     },
-    render(crashElapsed = 0) {
+    render(reducedMotion = false) {
       if (displayedLevel !== traffic.level.id) buildCourse();
 
       pulse.visible = false;
@@ -417,13 +417,30 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           pulse.scale.setScalar(1 + age * .4);
           pulse.material.opacity = .85 * (1 - age);
         }
-        vehicle.root.scale.setScalar(1);
+        if (car.wreckedAt !== null) {
+          const elapsed = reducedMotion ? CRASH_REVEAL_SECONDS : traffic.time - car.wreckedAt;
+          const force = 1 - (1 - Math.min(elapsed / .22, 1)) ** 2;
+          const side = car.id % 2 ? 1 : -1;
+          vehicle.root.rotation.x += .10 * force;
+          vehicle.root.rotation.z = side * .16 * force;
+          vehicle.root.scale.set(1, 1 - .13 * force, 1);
+        } else {
+          vehicle.root.scale.setScalar(1);
+        }
         vehicle.roll(car.travelled);
       }
-      crash.root.visible = false;
-      if (traffic.crash) {
-        const [first, second] = traffic.crash;
-        crash.draw(vehicles.get(first.id)!.root, vehicles.get(second.id)!.root, crashElapsed, traffic.impact);
+      for (const effect of effects) effect.root.visible = false;
+      if (!reducedMotion) {
+        traffic.impacts.forEach(({ point, time }, i) => {
+          const elapsed = traffic.time - time;
+          if (elapsed >= 2.2) return;
+          let effect = effects[i];
+          if (!effect) {
+            effect = effects[i] = createCrashEffect();
+            scene.add(effect.root);
+          }
+          effect.draw(point, elapsed);
+        });
       }
       renderer.render(scene, camera);
     },

@@ -19,23 +19,13 @@ export function createCrashEffect() {
 
   return {
     root,
-    draw(first: Group, second: Group, elapsed: number, impact: Vector3) {
-      root.visible = true;
+    draw(impact: Vector3, elapsed: number) {
+      root.visible = elapsed < 2.2;
+      if (!root.visible) return;
       root.position.copy(impact);
       root.position.y -= .24;
-      const skid = Math.min(elapsed / 0.22, 1);
+      const skid = Math.max(0, Math.min(elapsed / .22, 1));
       const force = 1 - (1 - skid) ** 2;
-      for (const [i, car] of [first, second].entries()) {
-        const side = i === 0 ? -1 : 1;
-        const heading = car.rotation.y;
-        const rear = (impact.x - car.position.x) * Math.sin(heading)
-          + (impact.z - car.position.z) * Math.cos(heading) > 0;
-        car.position.x += Math.cos(heading) * side * 0.33 * force;
-        car.position.z -= Math.sin(heading) * side * 0.33 * force;
-        car.position.y += 0.14 * force;
-        car.rotation.set((rear ? 0.27 : -0.15) * force, heading + side * 0.54 * force, side * 0.42 * force, 'YXZ');
-        car.scale.set(1 + 0.12 * force, 1 - 0.32 * force, 1 - 0.23 * force);
-      }
       fragments.forEach((mesh, i) => {
         const angle = i * 2.4;
         const distance = (0.42 + i * 0.10) * force;
@@ -47,7 +37,7 @@ export function createCrashEffect() {
         mesh.position.set(Math.sin(i * 2) * 0.22 + 0.32 * phase, 0.22 + phase * 1.25, Math.cos(i * 2) * 0.22);
         mesh.scale.setScalar(0.12 + phase * 0.26);
         mesh.rotation.y = i + phase;
-        mesh.material.opacity = 0.58 * Math.sin(Math.PI * phase);
+        mesh.material.opacity = 0.58 * Math.sin(Math.PI * phase) * Math.min(1, (2.2 - elapsed) / .6);
       });
       flash.visible = elapsed < 0.16;
       flash.position.y = 0.29;

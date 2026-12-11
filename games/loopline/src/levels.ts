@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { makeCourse, ROAD_Y, sampledPath, starterCourse, type Course } from './paths.ts';
+import { makeCourse, ROAD_Y, sampledPath, starterCourse, widenCourse, type Course } from './paths.ts';
 
 export type Model = 'sedan' | 'taxi' | 'suv' | 'hatchback-sports' | 'police';
 export type Role = 'normal' | 'exit' | 'police';
@@ -88,5 +88,5 @@ const definitions: Definition[] = [
 
 export const levels: Level[] = definitions.map(([title, shape, speed, initial, queue, loop, run = DEFAULT_APPROACH, exit, bridge, hint], index) => ({
   id: index + 1, title, shape, speed, initial, queue, hint,
-  course: loop ? makeCourse(loop, queue.length, run, exit === undefined ? undefined : loop.length * exit, bridge) : starterCourse,
+  course: widenCourse(loop ? makeCourse(loop, queue.length, run, exit === undefined ? undefined : loop.length * exit, bridge) : starterCourse),
 }));

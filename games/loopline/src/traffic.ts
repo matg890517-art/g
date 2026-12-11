@@ -22,10 +22,17 @@ export interface Car {
   travelled: number;
   exitAfter: number | null;
   convertedAt: number | null;
+  wreckedAt: number | null;
 }
 
 function makeCar(id: number, spec: VehicleSpec, phase: Phase, distance: number): Car {
-  return { id, model: spec.model, role: spec.role ?? 'normal', phase, distance, travelled: 0, exitAfter: null, convertedAt: null };
+  return { id, model: spec.model, role: spec.role ?? 'normal', phase, distance, travelled: 0, exitAfter: null, convertedAt: null, wreckedAt: null };
+}
+
+export interface Impact {
+  pair: [Car, Car];
+  point: Vector3;
+  time: number;
 }
 
 export class Traffic {
@@ -34,8 +41,8 @@ export class Traffic {
   loop: Car[] = [];
   entering: Car | null = null;
   state: 'playing' | 'failed' | 'complete' = 'playing';
-  crash: [Car, Car] | null = null;
-  readonly impact = new Vector3();
+  impacts: Impact[] = [];
+  get crash() { return this.impacts[0]?.pair ?? null; }
   private contact = new ContactDetector();
   buffered = 0;
   time = 0;
@@ -59,8 +66,7 @@ export class Traffic {
     this.cars = [...this.loop, ...this.queue];
     this.entering = null;
     this.state = 'playing';
-    this.crash = null;
-    this.impact.set(0, 0, 0);
+    this.impacts.length = 0;
     this.firstRequest = true;
     this.grace = 0;
     this.buffered = 0;
@@ -112,57 +118,30 @@ export class Traffic {
   }
 
   update(delta: number) {
-    if (this.state !== 'playing') return;
-    const frame = Math.max(0, Math.min(delta, 0.05));
-    const firstHit = this.findContact(this.speed * frame);
-    const dt = firstHit === null ? frame : firstHit / this.speed;
-    const step = this.speed * dt;
-    const { loop, stop, exit } = this.level.course;
-    this.time += dt;
-    if (this.feedback) {
-      this.feedback.remaining -= dt;
-      if (this.feedback.remaining <= 0) this.feedback = null;
-    }
-
-    if (exit) {
-      for (const car of this.cars) {
-        if (car.phase !== 'exit') continue;
-        car.distance = Math.min(exit.path.length, car.distance + step);
-        car.travelled += step;
-        if (car.distance >= exit.path.length) car.phase = 'removed';
-      }
-    }
-
-    const entrant = this.entering;
-    this.advanceLoop(step);
-    if (entrant) {
-      entrant.travelled += step;
-      entrant.distance += step;
-      if (entrant.distance >= 0) {
-        entrant.phase = 'loop';
-        this.loop.push(entrant);
-        this.entering = null;
-        if (firstHit === null && entrant.role !== 'normal' && exit) {
-          // A queued special completes a full lap from the merge before taking the ramp.
-          entrant.exitAfter = this.level.course.run + loop.length + exit.at;
-          if (entrant.role === 'police') this.convertTarget(entrant);
-        }
-      }
-    }
-
-    this.queue.forEach((car, index) => {
-      const advance = queueAdvance(car.distance, stop - index * QUEUE_SPACING, step);
-      car.distance += advance;
-      car.travelled += advance;
-    });
-
-    if (firstHit !== null) {
-      this.crash = this.contact.pair;
-      this.impact.copy(this.contact.point);
-      this.state = 'failed';
+    if (this.state === 'complete') return;
+    const frame = Math.max(0, Math.min(delta, .05));
+    if (this.state === 'failed' && !this.moving) {
+      this.time += frame;
       return;
     }
+    let remaining = frame * this.speed;
+    while (this.state === 'playing' || this.moving) {
+      const hit = this.findContact(remaining);
+      const pair = hit === null ? null : this.contact.pair;
+      const point = pair ? this.contact.point.clone() : null;
+      const step = hit ?? remaining;
+      this.advance(step, !pair);
+      if (!pair || !point) break;
 
+      this.impacts.push({ pair, point, time: this.time });
+      for (const car of pair) car.wreckedAt ??= this.time;
+      this.buffered = 0;
+      this.grace = 0;
+      this.state = 'failed';
+      remaining = Math.max(0, remaining - step);
+    }
+
+    if (this.state !== 'playing') return;
     if (!this.queue.length && !this.entering && !this.cars.some(car =>
       car.phase === 'exit' || (car.phase === 'loop' && car.exitAfter !== null))) {
       this.state = 'complete';
@@ -170,7 +149,7 @@ export class Traffic {
     }
 
     if (this.grace > 0) {
-      this.grace = Math.max(0, this.grace - dt);
+      this.grace = Math.max(0, this.grace - frame);
       if (this.grace <= 1e-9 || this.approachClear()) {
         this.grace = 0;
         this.launch();
@@ -181,9 +160,58 @@ export class Traffic {
     }
   }
 
+  get moving() {
+    // Waiting cars remain queued when a round ends. Exiting cars may still clear the board.
+    return this.cars.some(car => car.wreckedAt === null && car.phase !== 'queue' && car.phase !== 'removed');
+  }
+
+  private advance(step: number, allowSpecial: boolean) {
+    const dt = step / this.speed;
+    const { loop, stop, exit } = this.level.course;
+    this.time += dt;
+    if (this.feedback) {
+      this.feedback.remaining -= dt;
+      if (this.feedback.remaining <= 0) this.feedback = null;
+    }
+
+    if (exit) {
+      for (const car of this.cars) {
+        if (car.phase !== 'exit' || car.wreckedAt !== null) continue;
+        car.distance = Math.min(exit.path.length, car.distance + step);
+        car.travelled += step;
+        if (car.distance >= exit.path.length) car.phase = 'removed';
+      }
+    }
+
+    const entrant = this.entering;
+    this.advanceLoop(step);
+    if (entrant && entrant.wreckedAt === null) {
+      entrant.travelled += step;
+      entrant.distance += step;
+      if (entrant.distance >= 0) {
+        entrant.phase = 'loop';
+        this.loop.push(entrant);
+        this.entering = null;
+        if (allowSpecial && this.state === 'playing' && entrant.role !== 'normal' && exit) {
+          // A queued special completes a full lap from the merge before taking the ramp.
+          entrant.exitAfter = this.level.course.run + loop.length + exit.at;
+          if (entrant.role === 'police') this.convertTarget(entrant);
+        }
+      }
+    }
+
+    if (this.state === 'playing') {
+      this.queue.forEach((car, index) => {
+        const advance = queueAdvance(car.distance, stop - index * QUEUE_SPACING, step);
+        car.distance += advance;
+        car.travelled += advance;
+      });
+    }
+  }
+
   private findContact(travel: number): number | null {
     const { course } = this.level;
-    const collides = (at: number) => this.contact.check(course, this.cars, this.queue, at);
+    const collides = (at: number) => this.contact.check(course, this.cars, this.state === 'playing' ? this.queue : [], at);
     if (collides(0)) return 0;
     const samples = Math.ceil(travel / CONTACT_STEP);
     for (let i = 1; i <= samples; i++) {
@@ -205,6 +233,7 @@ export class Traffic {
   private advanceLoop(step: number) {
     const { loop, exit } = this.level.course;
     for (const car of this.loop) {
+      if (car.wreckedAt !== null) continue;
       car.distance = wrap(car.distance + step, loop.length);
       car.travelled += step;
       if (exit && car.exitAfter !== null && car.travelled >= car.exitAfter) {
