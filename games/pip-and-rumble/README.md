@@ -18,11 +18,11 @@ A twelve-room co-op platform puzzle in the existing `pip-and-rumble` project. Mi
 | 12 · Sunstone Vault | Clear a patrol, weigh down a plate, and reach the vault together. | `?level=12` |
 
 
-Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. The five-world picker follows the campaign reference. Jungle Temple has all 12 playable rooms. Worlds 2–5 are placeholders on the map labeled “Will develop in the future.” The Crystal Caves prototypes remain in source and are not selectable or reachable by direct link.
+Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. The five-world picker follows the campaign reference. Jungle Temple has all 12 playable rooms. Worlds 2–5 are not shown in the current build. The Crystal Caves prototypes remain in source and are not selectable or reachable by direct link.
 
 ## Start menu
 
-The approved menu art is a clean background; Play, Levels, 2 Players and Settings are real buttons. Use Levels to pick a Jungle Temple room and Play to start it. Two-player mode requires a shared keyboard.
+The approved menu art is a clean background; Play, Levels, 2 Players and Settings are real buttons. Use Levels to open the illustrated Jungle Temple grid. Choose any tile to start that room directly. The map marks cleared rooms and found relics during the current session. Two-player mode requires a shared keyboard.
 
 ## Play
 

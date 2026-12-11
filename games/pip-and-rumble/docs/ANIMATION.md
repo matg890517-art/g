@@ -37,7 +37,7 @@
 
 ## Campaign reference
 
-The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. World 1 contains all 12 playable rooms. Worlds 2–5 are level-map placeholders labeled “Will develop in the future.”
+The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. The launch Level Select contains all 12 playable Jungle Temple rooms. Worlds 2–5 are not shown in the current build.
 
 ## Art and pipeline
 

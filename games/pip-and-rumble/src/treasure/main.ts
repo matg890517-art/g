@@ -15,7 +15,7 @@ const titlePlay=get<HTMLButtonElement>("title-play"), titleCoop=get<HTMLButtonEl
 const pause=get<HTMLButtonElement>("pause"), swap=get<HTMLButtonElement>("swap");
 const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
-const cleared=new Set<RoomId>();
+const cleared=new Set<RoomId>(), relics=new Set<RoomId>();
 const boost=get<HTMLButtonElement>("boost");
 const campaign=get<HTMLDialogElement>("campaign");
 const settings=get<HTMLDialogElement>("settings-dialog"), keyboard=get<HTMLDialogElement>("keyboard-dialog");
@@ -54,19 +54,27 @@ function selectRoom(id:RoomId,updateLink:boolean){
   const titleNote=get("title-note");
   titleNote.textContent=id===1?"":"Selected: "+roomNumber(id)+" · "+room.lv.name;
   titleNote.hidden=id===1;
-  showWorld(1);
   get("room-frame").setAttribute("aria-label",room.lv.name);
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
-  for(const b of roomButtons){
-    b.toggleAttribute("data-cleared",cleared.has(Number(b.dataset.room) as RoomId));
-    if(Number(b.dataset.room)===id)b.setAttribute("aria-current","step");
-    else b.removeAttribute("aria-current");
-  }
+  updateLevelCards();
   if(updateLink&&!platform.isPortal){
     const url=new URL(location.href);url.searchParams.set("level",String(id));
     try{history.replaceState(history.state,"",url);}catch{/* The local file picker still works. */}
   }
   note();buttonState();
+}
+function updateLevelCards(){
+  get<HTMLOutputElement>("level-relics").value=`${relics.size} / 12`;
+  get("level-progress").textContent=`${cleared.size} of 12 rooms cleared`;
+  for(const b of roomButtons){
+    const id=parseLaunchRoom(b.dataset.room??null);
+    const status=relics.has(id)?" · Relic found":cleared.has(id)?" · Cleared":"";
+    b.toggleAttribute("data-cleared",cleared.has(id));
+    b.toggleAttribute("data-relic",relics.has(id));
+    b.setAttribute("aria-label",`${roomNumber(id)} · ${rooms[id].level.name}${status}`);
+    if(id===selected)b.setAttribute("aria-current","step");
+    else b.removeAttribute("aria-current");
+  }
 }
 function note(){
   const goals=room.goals;
@@ -178,7 +186,7 @@ function scan(){
 }
 function tick(now:number){
   const delta=before?Math.min(.10,(now-before)/1000):0;before=now;
-  if((state==="intro"||state==="outro"||state==="caught")&&!byHost){
+  if((state==="intro"||state==="outro"||state==="caught")&&!byHost&&!campaign.open){
     beat+=delta;
     if(state==="intro"&&beat>=sceneSeconds.intro)enterPlay();
     else if(state==="outro"&&beat>=sceneSeconds.outro)showScreen("won");
@@ -189,7 +197,7 @@ function tick(now:number){
     while(stepBudget>=DT && state==="playing"){
       stepBudget-=DT;room.step(scan());view.tick(room);note();
       if(room.s.status==="won"){
-        clearInput();cleared.add(selected);roomButtons[selected-1].setAttribute("data-cleared","");platform.gameplayStop();showScreen(reduced?"won":"outro");
+        clearInput();cleared.add(selected);if(room.starCount())relics.add(selected);updateLevelCards();platform.gameplayStop();showScreen(reduced?"won":"outro");
         const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
       }else if(room.s.status==="caught"||room.s.status==="fell"){
         clearInput();platform.gameplayStop();
@@ -238,22 +246,11 @@ document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
   b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){fingers.delete(-1);delete b.dataset.held;}});
 });
 play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start((state==="won"||state==="failed")&&dual);play.blur();});
-const worlds=["Jungle Temple","Crystal Caves","Lava Ruins","Sunken Kingdom","Lost City"];
-const worldButtons=[...campaign.querySelectorAll<HTMLButtonElement>("[data-world]")];
-function showWorld(world:number){
-  for(const b of worldButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.world)===world));
-  const panel=get("world-panel");panel.dataset.theme=String(world);
-  get("world-title").textContent="World "+world+" · "+worlds[world-1];
-  get("world-note").textContent=world===1?"All 12 Jungle Temple rooms are playable.":"Will develop in the future";
-  get("jungle-rooms").hidden=world!==1;
-  get("future-rooms").hidden=world===1;
-}
 function openMap(){
   if(state==="playing")setPause(true);
-  showWorld(1);
+  updateLevelCards();
   if(!campaign.open)campaign.showModal();
 }
-for(const b of worldButtons)b.addEventListener("click",()=>showWorld(Number(b.dataset.world)));
 titlePlay.addEventListener("click",()=>start(false));
 titleLevels.addEventListener("click",openMap);
 get("game-levels").addEventListener("click",openMap);
@@ -274,14 +271,11 @@ get("return-title").addEventListener("click",()=>{
 });
 next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==null)start(dual,id);next.blur();});
 for(const button of roomButtons)button.addEventListener("click",()=>{
+  if(state==="loading"||byHost)return;
   const id=parseLaunchRoom(button.dataset.room??null);
-  if(state==="loading")return;
+  const coopMode=state!=="menu"&&dual;
   campaign.close();
-  if(id===selected)return;
-  const abandon=state==="playing"||state==="paused"||state==="intro";
-  clearInput();platform.gameplayStop();
-  if(abandon)flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
-  selectRoom(id,true);showScreen("menu");
+  start(coopMode,id);
 });
 skip.addEventListener("click",skipScene);
 pause.addEventListener("click",()=>setPause(true));
@@ -297,7 +291,6 @@ async function boot(){
     platform.loading(1);return;
   }
   await view.load();
-  get("game").style.setProperty("--cave-art",`url(${view.crystalArt})`);
   get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
