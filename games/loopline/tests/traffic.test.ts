@@ -105,7 +105,7 @@ for (const level of levels) {
 test('an ordinary unsafe tap launches immediately and hits before the merge', () => {
   const traffic = new Traffic();
   traffic.request();
-  advance(traffic, .8);
+  while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
   assert.ok(traffic.ready);
   traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
   assert.equal(traffic.canMerge(), false);
@@ -132,21 +132,30 @@ test('an unsafe first tap starts immediately', () => {
   assert.equal(traffic.state, 'failed');
 });
 
-test('rapid taps release every car immediately from its current position', () => {
-  const traffic = new Traffic();
-  const { course } = traffic.level;
-  const cars = [...traffic.queue];
-  const positions = cars.map(car => car.distance);
-  for (let i = 0; i < cars.length; i++) {
-    traffic.request();
-    assert.equal(traffic.entering[i], cars[i]);
-    assert.equal(cars[i].distance, positions[i] - course.entry.length);
-  }
-  assert.equal(traffic.queue.length, 0);
+test('rapid taps during a merge are discarded and a fresh tap launches the next car', () => {
+  const traffic = new Traffic({ ...levels[0], initial: [] });
+  const [first, second] = traffic.queue;
+  const start = first.distance;
+  traffic.request();
+  assert.deepEqual(traffic.entering, [first]);
+  assert.equal(first.distance, start - traffic.level.course.entry.length);
   assert.equal(traffic.time, 0);
-  traffic.update(dt);
-  assert.equal(traffic.state, 'playing');
-  assert.ok(cars.every(car => car.travelled > 0));
+
+  for (let i = 0; i < 4; i++) {
+    assert.equal(traffic.ready, false);
+    traffic.request();
+    traffic.update(dt);
+    assert.deepEqual(traffic.entering, [first]);
+    assert.equal(traffic.queue[0], second);
+  }
+  advance(traffic, 1);
+  assert.equal(first.phase, 'loop');
+  assert.equal(second.phase, 'queue');
+  assert.equal(traffic.entering.length, 0);
+  assert.equal(traffic.ready, true);
+
+  traffic.request();
+  assert.deepEqual(traffic.entering, [second]);
 });
 
 test('the two branches of each bridge cross horizontally with vertical clearance', () => {
