@@ -65,6 +65,7 @@ h1 { margin: 0; font: 950 clamp(23px, 3.2vw, 46px)/.94 system-ui, sans-serif; le
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: .55em; padding: .32em .9em; white-space: nowrap; }
 .chip span { font-size: clamp(9px, 1.2vw, 14px); letter-spacing: .12em; font-weight: 900; }
 .chip strong { font: 950 clamp(19px, 2.8vw, 40px)/1 system-ui, sans-serif; }
+.level.chip span { font-size: clamp(16px, 2.1vw, 30px); letter-spacing: .015em; line-height: 1; }
 .ui-icon { width: 1.3em; height: 1.3em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .queue .ui-icon { width: 1.5em; height: 1.5em; }
 .sound-off, [aria-pressed="true"] .sound-waves { display: none; }
