@@ -92,14 +92,16 @@ function templeReplay(clip:TempleClip){
   if(hold){
     const b=room.lv.buttons![plateIndex];
     hero.x=b.x*TILE-hero.w-12;
-    for(const [i,b] of room.s.boxes.entries())b.x=96+80*i;
+    if(!heavy)room.s.chars[1].x=68;
+    if(heavy)for(const [i,b] of room.s.boxes.entries())b.x=96+80*i;
   }
   for(let i=0;i<4;i++)room.step(inputs());
   const samples=[];
   for(let f=0;f<=frames(clip);f++){
     const pair=inputs(), b=room.lv.buttons?.[plateIndex];
     if(kick)pair[who].K=f===12;
-    else if(f>=7)pair[who].R=!hold||hero.x+hero.w/2<b!.x*TILE+16;
+    else if(clip==="plate_light_hold"&&f>=81&&f<=103)pair[who].L=true;
+    else if(f>=7&&(clip!=="plate_light_hold"||f<81))pair[who].R=!hold||hero.x+hero.w/2<b!.x*TILE+16;
     room.step(pair);
     samples.push({char:{...hero},context:room.motionContext(hero),state:room.snapshot()});
   }
@@ -160,7 +162,7 @@ function pairedStackReplay(top:Who){
   return samples;
 }
 
-export async function mountReview(){
+export async function mountReview(initialClip:string|null=null){
   const stage=document.querySelector<HTMLCanvasElement>("#review-canvas")!;
   const ctx=stage.getContext("2d",{alpha:false})!;
   const actors=new Actors(ctx);
@@ -188,7 +190,8 @@ export async function mountReview(){
   const partnerPushes=[partnerPushReplay(0),partnerPushReplay(1)];
   const stackOnMilo=pairedStackReplay(0),stackOnToto=pairedStackReplay(1);
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
-  let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
+  let clip:ClipId=ids.find(id=>id===initialClip)??"idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
+  select.value=clip;
   function draw(){
     const rect=stage.getBoundingClientRect(),size=backingSize(rect.width,rect.height,devicePixelRatio);
     if(stage.width!==size.width)stage.width=size.width;
@@ -298,7 +301,10 @@ export async function mountReview(){
     if(temple){
       const sample=temple.samples[f], room=temple.room;
       actors.reset();
-      for(let i=0;i<=f;i++)actors.tick([temple.samples[i].char]);
+      for(let i=0;i<=f;i++){
+        const frame=temple.samples[i];
+        actors.tick(clip==="plate_light_hold"?frame.state.chars:[frame.char],frame.context.totoPlate);
+      }
       const enlargement=Number(zoom.value)>1?(room.id===7?1.09:1.45):1;
       ctx.save();ctx.translate(W/2,BASE-7);ctx.scale(face*enlargement,enlargement);
       ctx.translate(-temple.focus,-256);
@@ -309,11 +315,16 @@ export async function mountReview(){
       for(const b of sample.state.breaks)crackedDoor(ctx,b,false);
       for(const [i,b] of (room.lv.buttons??[]).entries())plate(ctx,b,sample.state.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
       for(const b of sample.state.boxes)stone(ctx,b);
-      const shown=actors.draw(sample.char,f/60,false,"play",false,false,sample.context);
+      if(clip==="plate_light_hold")actors.draw(sample.state.chars[1],f/60,false,"play",false,false);
+      const shown=actors.draw(sample.char,f/60,false,"play",false,clip==="plate_light_hold"&&reduced,sample.context);
       ctx.restore();
       ctx.fillStyle="#f0dfb0";ctx.fillText(CLIPS[clip].label,W/2,270);
       const events=sample.state.events.filter(e=>/kick|break|button|box/.test(e));
       let beat=shown.clip??shown.pose as string;
+      if(clip==="plate_light_hold"&&shown.clip===clip){
+        beat=shown.pose==="land"?"Plant both feet":sample.context.totoPlate
+          ? "Hold and look to Milo" : "Spring off";
+      }
       if((clip==="milo_kick_door"||clip==="milo_kick_box")&&sample.char.kickT){
         const kickFrame=kickElapsed(sample.char.kickT);
         beat=kickFrame<T.kickHitFrame?"Plant and chamber the knee":kickFrame===T.kickHitFrame?"Foot contact":kickFrame===T.kickHitFrame+1?"Follow-through":"Retract and plant";

@@ -5,7 +5,7 @@ export const CLIPS = {
   milo_kick_box:{label:"Milo kicks a small stone",seconds:1.35,loop:false,category:"Temple actions",actors:"milo"},
   milo_push_small:{label:"Milo pushes a small stone",seconds:1.8,loop:false,category:"Temple actions",actors:"milo"},
   toto_push_small:{label:"Toto pushes a small stone",seconds:2.5,loop:false,category:"Temple actions",actors:"toto"},
-  plate_light_hold:{label:"Toto holds a light plate",seconds:2.0,loop:false,category:"Temple actions",actors:"toto"},
+  plate_light_hold:{label:"Toto • Plant, hold and release the moon plate",seconds:2.3,loop:false,category:"Temple actions",actors:"toto"},
   plate_heavy_hold:{label:"Milo holds a heavy plate",seconds:2.0,loop:false,category:"Temple actions",actors:"milo"},
   milo_knockout:{label:"Milo’s rear knockout",seconds:1.1,loop:false,category:"Guardian & lift",actors:"milo"},
   guard_patrol:{label:"Guardian patrol and turn",seconds:5,loop:true,category:"Guardian & lift",actors:"both"},

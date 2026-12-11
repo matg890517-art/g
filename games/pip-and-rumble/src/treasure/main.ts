@@ -254,7 +254,7 @@ async function boot(){
   const query=new URLSearchParams(location.search);
   if(query.has("anim")&&!platform.isPortal){
     title.hidden=true;game.hidden=true;get("motion-review").hidden=false;
-    try{await mountReview();}catch{get("review-status").textContent="The character art didn’t load. Try reloading.";}
+    try{await mountReview(query.get("anim"));}catch{get("review-status").textContent="The character art didn’t load. Try reloading.";}
     platform.loading(1);return;
   }
   await view.load();

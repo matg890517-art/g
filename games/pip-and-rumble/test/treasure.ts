@@ -329,6 +329,42 @@ Object.assign(personPlate.s.chars[0],{x:12*32+5});
 active(personPlate,3);
 assert.equal(personPlate.linkActive("moon-shutter"),false);
 
+// Replay the same contacts that drive the renderer. Test both kinds of release.
+for(const jumpOff of [false,true]){
+  const r=new TreasureRoom(5),[t,m]=r.s.chars, animated=new Choreography();
+  let beat=0;
+  const frame=(keys:Partial<CharInput>={},reduced=false)=>{
+    const pair=inputs();Object.assign(pair[0],keys);
+    r.step(pair);animated.tick(r.s.chars,r.totoPlate());
+    return animated.sample(t,++beat/60,"play",r.inLowPassage(t.x,t.y,t.w,t.y+t.h),reduced,r.motionContext(t));
+  };
+  for(let i=0;i<5;i++)frame();
+  const b=r.lv.buttons![0];
+  assert.notEqual(frame().clip,"plate_light_hold","Toto does not animate before the plate depresses");
+  t.x=b.x*32+16-t.w/2;
+  const press=frame();
+  assert.equal(press.clip,"plate_light_hold");
+  assert.equal(press.pose,"land");
+  assert.ok(press.sy<.88);
+  for(let i=0;i<18;i++)frame();
+  const hold=frame();
+  assert.equal(hold.pose,"idle");
+  assert.equal(hold.facing,-1,"Toto checks on Milo to the left");
+  assert.equal(hold.y,0,"soles stay anchored during the hold");
+  assert.equal(frame({},true).sy,1,"reduced motion uses a static pose");
+  const oldX=m.x;
+  let sprung=false;
+  for(let i=0;i<25;i++){
+    const pose=frame({L:true,J:jumpOff&&i===0});
+    sprung ||= !r.totoPlate()&&pose.clip==="plate_light_hold"&&pose.sy>1;
+  }
+  assert.ok(sprung,jumpOff?"spring on takeoff":"spring on step-off");
+  assert.equal(m.x,oldX);
+  assert.ok(!r.linkActive("moon-shutter"),"plate and gate release normally");
+  animated.reset();
+  assert.notEqual(animated.sample(t,0,"play",false,false,r.motionContext(t)).clip,"plate_light_hold");
+}
+
 const cracked=new TreasureRoom(6),[crackToto,crackMilo]=cracked.s.chars;
 active(cracked,4);
 until(cracked,()=>crackToto.x+crackToto.w===crackMilo.x,0,right);

@@ -82,7 +82,7 @@ export class View {
     }
   }
   tick(world:TreasureRoom) {
-    this.actors.tick(world.s.chars);
+    this.actors.tick(world.s.chars,world.totoPlate());
     if(world.s.events.includes("box-land"))for(const b of world.s.boxes){
       if(!b.gone&&b.grounded)this.plume(b.x+b.w/2,b.y+b.h,b.big?1.2:.7);
     }

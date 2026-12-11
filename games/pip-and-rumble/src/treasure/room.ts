@@ -552,6 +552,14 @@ export class TreasureRoom extends World {
     if(id==="stone-gate")return this.sealActive(0);
     return super.linkActive(id);
   }
+  totoPlate():MotionContext["totoPlate"]{
+    const [t,m]=this.s.chars;
+    if(!t.grounded)return;
+    const index=(this.lv.buttons??[]).findIndex((b,i)=>!b.heavy&&this.s.pressed[i]
+      &&t.y+t.h===(b.y+1)*TILE&&t.x+t.w>b.x*TILE+4&&t.x<(b.x+1)*TILE-4);
+    if(index<0)return;
+    return {index,towardMilo:m.x+m.w/2<t.x+t.w/2?-1:1};
+  }
   motionContext(c:CharState):MotionContext{
     const pair=stackPair(this.s.chars);
     const feet=c.y+c.h;
@@ -563,7 +571,7 @@ export class TreasureRoom extends World {
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
     const mate=this.s.chars[c.who===1?0:1];
     const exitWait=c.inExit&&!mate.inExit?(mate.x+mate.w/2<c.x+c.w/2?-1:1) as 1|-1:undefined;
-    return {edge,exitWait,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
+    return {edge,exitWait,totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);

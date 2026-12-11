@@ -96,7 +96,7 @@ export class Actors {
     })));
   }
   reset(){this.motion.reset();}
-  tick(chars:readonly CharState[]){this.motion.tick(chars);}
+  tick(chars:readonly CharState[],totoPlate?:MotionContext["totoPlate"]){this.motion.tick(chars,totoPlate);}
 
   stackOffset(base:CharState,t:number,reduced:boolean,context:MotionContext){
     const big=base.who===1;

@@ -6,7 +6,7 @@ import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number; opacity?:number };
-export type MotionContext={exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
+export type MotionContext={exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -30,19 +30,31 @@ export function kickKeyframe(tick:number){
   return {x:blend("x"),lean:blend("lean"),sy:blend("sy"),kneeX:blend("kneeX"),kneeY:blend("kneeY"),footX:blend("footX"),footY:blend("footY")};
 }
 const state=():Motion=>({x:0,distance:0,grounded:true,land:0,brace:0,pace:0,ready:false,
-  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false,heavyRider:false,heavySlip:0});
+  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false,heavyRider:false,heavySlip:0,plateIndex:-1,platePlant:0,plateRelease:0,plateJump:false});
 type Motion={x:number;distance:number;grounded:boolean;land:number;brace:number;pace:number;ready:boolean;
   vx:number;vy:number;face:1|-1;entry:number;entered:boolean;takeoff:number;idle:number;turn:number;
-  oldFace:1|-1;start:number;brake:number;hard:boolean;stackTicks:number;unload:number;stackBase:boolean;heavyRider:boolean;heavySlip:number};
+  oldFace:1|-1;start:number;brake:number;hard:boolean;stackTicks:number;unload:number;stackBase:boolean;heavyRider:boolean;heavySlip:number;
+  plateIndex:number;platePlant:number;plateRelease:number;plateJump:boolean};
 export class Choreography {
   private track=[state(),state()];
   reset(){this.track=[state(),state()];}
-  tick(chars:readonly CharState[]){
+  tick(chars:readonly CharState[],totoPlate?:MotionContext["totoPlate"]){
     const pair=stackPair(chars);
     for(const c of chars){
       const m=this.track[c.who], big=c.who===1, delta=m.ready?Math.abs(c.x-m.x):0;
       const speed=Math.abs(c.vx), previous=Math.abs(m.vx);
       const base=pair?.base===c.who;
+      if(!big){
+        const index=totoPlate?.index??-1;
+        if(index<0&&m.platePlant>=5&&(c.grounded||c.vy<-95)){
+          m.plateRelease=7;
+          m.plateJump=!c.grounded;
+        }else m.plateRelease=Math.max(0,m.plateRelease-1);
+        const planted=index>=0&&index===m.plateIndex?m.platePlant:0;
+        m.platePlant=index<0?0:speed<36?Math.min(24,planted+1):planted;
+        m.plateIndex=index;
+        if(index>=0)m.plateRelease=0;
+      }
       m.unload=big&&m.stackBase&&!base?10:Math.max(0,m.unload-1);
       const heavyRider=big&&pair?.top===1;
       m.heavySlip=m.heavyRider&&!heavyRider&&!c.grounded&&c.vy>=0?6:c.grounded?0:Math.max(0,m.heavySlip-1);
@@ -134,6 +146,21 @@ export class Choreography {
       return {...neutral,clip:big?"milo_push_small":"toto_push_small",pose:plant?"land":stride<0&&Math.abs(c.vx)>8?"action-step":"action",
         sy:plant?.945:1-.026*m.pace*(.5+.5*stride),lean:big?.035:.085,x:Math.min(3,m.brace*.4)};
     }
+    // A grounded plate is a teamwork cue even beneath a low ceiling.
+    if(!big&&!context.stack&&!c.inExit&&!c.pushing){
+      if(context.totoPlate&&m.platePlant>0&&Math.abs(c.vx)<36){
+        const impact=m.platePlant<=7;
+        const compression=impact?.065+.115*(1-smooth((m.platePlant-1)/7)):.035;
+        return {...neutral,clip:"plate_light_hold",pose:!reduced&&impact?"land":"idle",
+          sy:reduced?1:1-compression,sx:reduced?1:1+compression*.38,
+          facing:m.platePlant>=12?context.totoPlate.towardMilo:c.face};
+      }
+      if(!reduced&&m.plateRelease>0&&(m.plateJump?(!c.grounded&&c.vy<-95):c.grounded&&Math.abs(c.vx)>6)){
+        const spring=m.plateRelease/7;
+        return {...neutral,clip:"plate_light_hold",pose:m.plateJump?"leap":stridePose(m.distance/39),
+          sy:1+.075*spring,sx:1-.035*spring,lean:.09*spring};
+      }
+    }
     if(!big&&low){
       const moving=Math.abs(c.vx)>8;
       const crawl=m.distance/39*Math.PI*4;
@@ -207,7 +234,7 @@ export class Choreography {
         lean:.03*settle,sy:1-.032*settle};
     }
     if(context.lift&&Math.abs(c.vx)<6)return {...neutral,clip:"lift_ride",pose:"idle",sy:.98};
-    if(context.plate&&Math.abs(c.vx)<6){
+    if(context.plate&&(big||context.plate==="heavy")&&Math.abs(c.vx)<6){
       const heavy=context.plate==="heavy";
       return {...neutral,clip:heavy?"plate_heavy_hold":"plate_light_hold",pose:heavy?"land":"idle",
         sy:heavy?.94:.98};
