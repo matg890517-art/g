@@ -56,3 +56,15 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 #next{background:linear-gradient(#22aacd,#11698e);border-color:#71dce5;color:#fbfeff}
 @media(orientation:portrait){.room-pick button{min-height:44px}}
 @media(max-height:470px) and (orientation:landscape){.room-pick{margin:4px 0 0}.room-pick button{min-height:26px}}
+
+.review-link{display:inline-block;margin:.34rem 0;color:#e5daa0;font-size:.75rem}
+.motion-review{width:min(100% - 24px,900px);margin:18px auto;color:#fbefcf}
+.motion-review header a{color:#ffe38f;font-size:.86rem}
+.motion-review p{font-size:.88rem;color:#d5e4ce}
+.review-tools,.review-timeline{display:flex;align-items:flex-end;flex-wrap:wrap;gap:7px 10px;margin:8px 0}
+.review-tools label,.review-timeline label{display:flex;flex-direction:column;gap:4px;color:#e7e9bf;font-size:.74rem;font-weight:700}
+.review-tools select{min-height:34px;background:#1b382e;color:#fff2bc;border:1px solid #7c986b;border-radius:6px;font:inherit;padding:4px 6px}
+#review-canvas{width:100%;height:auto;aspect-ratio:12/5;border:1px solid #7a8e61;border-radius:10px}
+.review-timeline label{flex:1;min-width:110px;margin:auto 0}.review-timeline input{width:100%;accent-color:#efcb67}
+#review-status{display:block;color:#f5d67f;font:700 .76rem system-ui;min-height:1.2em}
+.motion-review .review-footnote{font-size:.76rem;color:#d1ddb8}

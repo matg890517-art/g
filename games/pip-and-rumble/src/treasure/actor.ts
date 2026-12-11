@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import type { CharState } from "../sim/types";
-import { Choreography } from "./choreography";
+import { Choreography, type MotionContext } from "./choreography";
 
 const assets = import.meta.glob<string>("./art/*-*.webp",{eager:true,query:"?url",import:"default"});
 const TAU=Math.PI*2;
@@ -43,12 +43,13 @@ export class Actors {
   reset(){this.motion.reset();}
   tick(chars:readonly CharState[]){this.motion.tick(chars);}
 
-  draw(c:CharState,t:number,active:boolean,phase:Phase,low:boolean,reduced:boolean){
+  draw(c:CharState,t:number,active:boolean,phase:Phase,low:boolean,reduced:boolean,context:MotionContext={}){
     const big=c.who===1,g=this.g,key=big?"milo":"toto";
-    const p=this.motion.sample(c,t,phase,low,reduced);
-    const cx=c.x+c.w/2+c.face*p.x,cy=c.y+c.h;
+    const p=this.motion.sample(c,t,phase,low,reduced,context);
+    const face=p.facing??c.face;
+    const cx=c.x+c.w/2+face*p.x,cy=c.y+c.h;
     const img=this.art.get(key+"-"+p.pose)??this.art.get(key+"-idle");
-    if(!img)return;
+    if(!img)return p;
     const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
     if(c.grounded){
       g.save();g.globalAlpha=visibility;g.beginPath();g.ellipse(cx,cy-1,big?18:12,big?4:2.5,0,0,TAU);
@@ -58,8 +59,8 @@ export class Actors {
     }
     const baseline=big?66:37; // Height of the neutral artwork; includes its original transparent padding.
     const scale=baseline/img.height, width=img.width*scale, edge=img.stroke*scale;
-    g.save();g.globalAlpha=visibility;g.translate(cx,cy+p.y);g.scale(c.face*p.sx,p.sy);g.rotate(p.lean);
+    g.save();g.globalAlpha=visibility;g.translate(cx,cy+p.y);g.scale(face*p.sx,p.sy);g.rotate(p.lean);
     g.drawImage(img.art,-width/2-edge,-baseline-edge,width+2*edge,baseline+2*edge);
-    g.restore();
+    g.restore();return p;
   }
 }

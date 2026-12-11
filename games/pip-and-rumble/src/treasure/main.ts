@@ -4,6 +4,7 @@ import { DT, type Key, type Who } from "../sim/types";
 import { inputs, parseRoom, TreasureRoom, type RoomId } from "./room";
 import { View, type Scene } from "./view";
 import { sceneSeconds } from "./choreography";
+import { mountReview } from "./review";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const view=new View(get<HTMLCanvasElement>("stage"));
@@ -202,10 +203,17 @@ swap.addEventListener("click",()=>{switchHero();swap.blur();});
 get("reset").addEventListener("click",()=>start(dual));
 async function boot(){
   platform.loading(.1);
-  await Promise.all([platform.init(),view.load()]);
+  await platform.init();
+  const query=new URLSearchParams(location.search);
+  if(query.has("anim")&&!platform.isPortal){
+    get("game").hidden=true;get("motion-review").hidden=false;
+    try{await mountReview();}catch{get("review-status").textContent="The character art didn’t load. Try reloading.";}
+    platform.loading(1);return;
+  }
+  await view.load();
+  get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
-  const query=new URLSearchParams(location.search);
   selectRoom(platform.isPortal?1:parseRoom(query.get("level")),false);
   platform.loading(1);showScreen("menu");requestAnimationFrame(tick);
 }

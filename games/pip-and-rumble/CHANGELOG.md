@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.2.0 (2026-12-11): Named movement states, start/brake/turn, soft and hard landings, idle and balance studies, partner support and a frame-by-frame animation review.
+
 - 2.1.0 (2026-12-11): A three-room demo with Canopy Passage and Sunstone Relay, direct room selection, and clearer shove, landing, seal, and gate feedback.
 
 - 2.0.0 (2026-12-11): Milo & Toto: Lost Treasure replaces the default game in this project with one complete Temple Gate room, a new jungle scene, and original animation from the approved title illustration: distance-driven running, contact shoves, a low crawl, and skippable opening and victory beats. High-DPI rendering and a fine ink outline keep both characters clear against the jungle. Distinct passing strides, jump apex and descent, and alternating shove/crawl poses give each explorer a more readable motion.

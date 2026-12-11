@@ -1,5 +1,5 @@
 import { World } from "../sim/world";
-import { TILE, type CharInput, type LevelDef, type Who } from "../sim/types";
+import { TILE, type CharState, type CharInput, type LevelDef, type Who } from "../sim/types";
 
 export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
@@ -122,6 +122,14 @@ export class TreasureRoom extends World {
     if(id==="exit-gate")return this.switched;
     if(id==="stone-gate")return this.sealActive(0);
     return super.linkActive(id);
+  }
+  motionContext(c:CharState){
+    const [toto,milo]=this.s.chars;
+    const pair=toto.grounded&&toto.y+toto.h===milo.y&&toto.x<milo.x+milo.w&&toto.x+toto.w>milo.x;
+    const feet=c.y+c.h;
+    const supported=(x:number)=>this.tileAt(Math.floor(x/TILE),Math.floor(feet/TILE))>0;
+    const edge=c.grounded&&feet%TILE===0&&(supported(c.x+2)!==supported(c.x+c.w-3));
+    return {edge,loaded:pair&&c.who===1,onPartner:pair&&c.who===0};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);
