@@ -11,7 +11,7 @@
   <main class="game" aria-label="LOOPLINE traffic puzzle">
     <header class="header">
       <div class="identity" id="identity">
-        <h1><img class="brand-art" src="/src/art/loopline-logo.png" width="2048" height="683" alt="LOOPLINE"></h1>
+        <h1><img class="brand-art" src="/src/art/loopline-logo.webp" width="1024" height="342" alt="LOOPLINE"></h1>
       </div>
       <div class="header-track"><div class="level chip" id="level-chip" hidden><span>Level</span><strong id="level-number">1</strong></div></div>
       <button class="secondary" id="view-toggle" type="button" aria-expanded="false" aria-controls="camera-controls" hidden>View</button>
@@ -53,13 +53,12 @@
       </div>
     </section>
 
-    <div class="splash" id="splash" hidden>
-      <div class="identity splash-brand" id="splash-brand" aria-hidden="true">
-        <img class="brand-art" src="/src/art/loopline-logo.png" width="2048" height="683" alt="">
-      </div>
-      <button class="primary" type="button" id="tap-start">Tap to start</button>
-    </div>
-    <div class="level-intro chip" id="level-intro" aria-hidden="true" hidden></div>
+    <button class="splash" type="button" id="splash" aria-label="Tap to start" hidden>
+      <span class="identity splash-brand" id="splash-brand" aria-hidden="true">
+        <img class="brand-art" src="/src/art/loopline-logo.webp" width="1024" height="342" alt="" fetchpriority="high">
+      </span>
+      <span id="tap-start" aria-hidden="true">Tap to start</span>
+    </button>
     <footer class="controls" id="controls">
       <div class="hint">
         <div class="status" id="status" data-state="loading" aria-live="polite"><i></i><span id="status-text">Getting ready</span></div>
