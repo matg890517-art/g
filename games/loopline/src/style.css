@@ -253,7 +253,6 @@ dialog::backdrop { background: #203c3360; }
   color: inherit;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at center, #fffff4, #edf3e2 85%);
 }
 .splash:disabled { opacity: 1; }
 .splash:focus-visible { outline-offset: -6px; }
@@ -291,8 +290,7 @@ dialog::backdrop { background: #203c3360; }
 .brand-art { display: block; width: clamp(110px, 18vw, 245px); height: auto; }
 .splash-brand .brand-art { width: min(86vw, 850px, 140vh); }
 
-.lesson-pages { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
-.lesson-pages [aria-pressed="true"] { background: #dce8c2; }
+.lesson-pages { margin-block: 12px; gap: 8px; }
 
 /* Bright miniature-town presentation. The canvas remains the live traffic board. */
 :root {
@@ -300,9 +298,8 @@ dialog::backdrop { background: #203c3360; }
   --rim: #64864c;
   --highlight: #fffceb;
 }
-.game[data-screen="playing"] {
-  isolation: isolate;
-  background:
+:root {
+  --loopline-sky:
     radial-gradient(ellipse 105px 36px at 8% 18%, #eafaff 98%, transparent),
     radial-gradient(ellipse 46px 46px at 8% 15%, #f7fdff 98%, transparent),
     radial-gradient(ellipse 120px 42px at 84% 13%, #ecfbff 98%, transparent),
@@ -310,6 +307,10 @@ dialog::backdrop { background: #203c3360; }
     radial-gradient(ellipse 135px 52px at 95% 93%, #edfbff 98%, transparent),
     radial-gradient(ellipse 65px 68px at 95% 90%, #f7fcff 98%, transparent),
     linear-gradient(#43baf1, #8edcf7 49%, #2698db);
+}
+.game[data-screen="playing"] { isolation: isolate; }
+.game:is([data-screen="playing"], [data-screen="map"]), .splash {
+  background: var(--loopline-sky);
 }
 .game[data-screen="playing"] #board { grid-area: 1 / 1 / -1; margin-block: calc(-1 * clamp(12px, 2.5vw, 34px)); }
 .game[data-screen="playing"] .header { grid-area: 1 / 1; z-index: 3; }
@@ -370,7 +371,6 @@ dialog::backdrop { background: #203c3360; }
 .controls:has(.camera-controls:not([hidden])) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .camera-controls { pointer-events: auto; background: #f3fbefed; border-radius: 14px; padding: 8px; }
 #tap-start { color: #16466b; }
-.splash { background: radial-gradient(ellipse at center, #c9f5ff, #49afe8 90%); }
 
 @media (max-width: 680px) {
   .game[data-screen="playing"] .canvas { inset: 108px 0 120px; }
@@ -393,3 +393,70 @@ dialog::backdrop { background: #203c3360; }
   .game[data-screen="playing"] .hud { top: 54px; }
   #quick-skin-preview { max-height: 44px; }
 }
+
+#lesson-dialog[data-help] {
+  width: min(92vw, 35rem);
+  max-width: none;
+  max-height: calc(100dvh - 30px);
+  padding: clamp(12px, 4vw, 24px);
+  text-align: center;
+  border: 4px solid #53a41e;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 55% 10%, #fffdf3, #fff2d4);
+  box-shadow: inset 0 0 0 2px #fffdf3, 0 6px #286717, 0 12px 28px #163b3270;
+}
+.help-logo { display: none; }
+#lesson-dialog[data-help] .help-logo { display: block; width: min(60%, 220px); height: auto; margin: 0 auto 10px; }
+#lesson-dialog[data-help] #lesson-title {
+  margin: 0 auto;
+  padding: .34em .7em;
+  border: 2px solid #458303;
+  border-radius: 999px;
+  background: linear-gradient(#8cd528, #327809);
+  box-shadow: inset 0 2px #c9f98d, 0 3px #285a13;
+  color: #fffef4;
+  font-size: clamp(20px, 5vw, 32px);
+  font-weight: 950;
+  text-shadow: 0 2px #164623;
+}
+#lesson-dialog[data-help="gold"] #lesson-title { background: linear-gradient(#ffd93b, #f39512); color: #452b0d; border-color: #ac650c; box-shadow: inset 0 2px #fff1a0, 0 3px #a55705; text-shadow: none; }
+#lesson-dialog[data-help="violet"] #lesson-title { background: linear-gradient(#b94df1, #7321aa); border-color: #64178f; box-shadow: inset 0 2px #ecd0ff, 0 3px #571b7b; }
+#lesson-dialog[data-help="blue"] #lesson-title { background: linear-gradient(#44b9ff, #136db7); border-color: #075f9e; box-shadow: inset 0 2px #a5eaff, 0 3px #124e82; }
+#lesson-dialog[data-help] #lesson-copy { margin: 12px 0; font-weight: 800; }
+.help-board {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  overflow: hidden;
+  padding: 10px 6px 13px;
+  border-radius: 20px;
+  background: linear-gradient(#6fc9f1 0 24%, #a5d848 24% 58%, #444c5e 58% 90%, #88c542 90%);
+  box-shadow: inset 0 0 0 2px #48792e60;
+}
+.help-cars { display: flex; align-items: end; justify-content: center; width: 100%; }
+.help-cars img { width: min(32%, 118px); aspect-ratio: 1.6; object-fit: contain; filter: drop-shadow(0 4px 3px #142a4a60); }
+.help-cue { border-radius: 99px; background: #fff7d8; border: 2px solid #307d29; padding: 3px 11px; font-weight: 950; }
+.help-tip { border-radius: 12px; padding: 8px; margin: 10px 0; background: #e1f2b5; color: #244629; font-weight: 750; }
+.lesson-pages { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.lesson-pages select { padding: 6px; background: #fffef2; border: 1px solid #88a068; border-radius: 10px; font: inherit; color: inherit; }
+#lesson-dialog[data-help] form button { min-height: 40px; }
+
+#lesson-dialog[data-illustrated] { background: var(--loopline-sky); }
+#lesson-dialog[data-illustrated] .help-logo { display: none; }
+#lesson-dialog[data-illustrated] :is(#lesson-title, #lesson-copy) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.help-artwork {
+  display: block;
+  width: 100%;
+  height: min(66dvh, 580px);
+  object-fit: contain;
+}
+@media (max-height: 520px) {
+  .help-artwork { height: 52dvh; }
+}
+#tap-start { top: calc(50% + min(19vw, 182px, 30vh) + 18px); }
