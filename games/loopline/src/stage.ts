@@ -559,7 +559,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       anchor?: { x: number; y: number };
     }) {
     yaw = (yaw - orbitX * .009) % (2 * Math.PI);
-    pitch = T.MathUtils.clamp(pitch + orbitY * .006, .03, Math.PI - .03);
+    pitch = T.MathUtils.clamp(pitch - orbitY * .006, .03, Math.PI - .03);
     roll = (roll + twist) % (2 * Math.PI);
     const nextZoom = T.MathUtils.clamp(zoom * scale, MIN_ZOOM, MAX_ZOOM);
     if (anchor && nextZoom !== zoom) {

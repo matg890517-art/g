@@ -4,7 +4,7 @@ import { bounce, stepWreck, type Wreck } from '../src/wreck.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
-import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, ROAD_WIDTH, wrap } from '../src/paths.ts';
+import { angleDelta, circle, makeCourse, LOOP_LENGTH, QUEUE_SPACING, RADIUS, ROAD_WIDTH, widenCourse, wrap } from '../src/paths.ts';
 import { levels, requiredHeadway, type Role, type Level } from '../src/levels.ts';
 import { Traffic } from '../src/traffic.ts';
 import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
@@ -31,6 +31,24 @@ test('cardinal tangents point forward through ten continuous laps', () => {
     heading += change;
     assert.ok(Math.abs(Math.hypot(pos.x, pos.z) - RADIUS) < 1e-11);
   }
+});
+
+test('the entry and exit tips each extend six units without moving the merge', () => {
+  const base = makeCourse(circle, 8, 2.5, LOOP_LENGTH / 2);
+  const course = widenCourse(base);
+  const original = new Vector3();
+  const wider = new Vector3();
+  base.entry.sample(0, original, tangent);
+  original.x *= 1.14;
+  course.entry.sample(0, wider, tangent);
+  assert.ok(Math.abs(original.distanceTo(wider) - 6) < 1e-8);
+  base.exit!.path.sample(base.exit!.path.length, original, tangent);
+  original.x *= 1.14;
+  course.exit!.path.sample(course.exit!.path.length, wider, tangent);
+  assert.ok(Math.abs(original.distanceTo(wider) - 6) < 1e-8);
+  course.entry.sample(course.entry.length, wider, tangent);
+  course.loop.sample(0, original, tangent);
+  assert.ok(wider.distanceTo(original) < 1e-8);
 });
 
 test('every exit sign clears the paved roads and shoulders', () => {
