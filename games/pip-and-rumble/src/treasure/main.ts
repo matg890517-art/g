@@ -6,6 +6,7 @@ import { View, type Scene } from "./view";
 import { sceneSeconds } from "./choreography";
 import { BOOST } from "./boost";
 import { mountReview } from "./review";
+import { celebrationSeconds } from "./celebration";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const view=new View(get<HTMLCanvasElement>("stage"));
@@ -14,6 +15,7 @@ const title=get("title-screen"), game=get("game");
 const titlePlay=get<HTMLButtonElement>("title-play"), titleLevels=get<HTMLButtonElement>("title-levels");
 const pause=get<HTMLButtonElement>("pause");
 const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
+const celebration=get<HTMLCanvasElement>("win-celebration");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
 const cleared=new Set<RoomId>(), relics=new Set<RoomId>();
 const actionStatus=get<HTMLOutputElement>("action-status");
@@ -101,6 +103,8 @@ function clearInput(){
 }
 function showScreen(which:typeof state){
   state=which;
+  celebration.hidden=which!=="won";
+  if(which==="won")beat=0;
   const front=which==="menu"||which==="loading";
   title.hidden=!front;
   game.hidden=front;
@@ -198,6 +202,11 @@ function tick(now:number){
   if(state!=="paused"&&!reduced)drawTime+=delta;
   const scene:Scene=state==="intro"?"intro":state==="outro"?"outro":state==="won"?"win":"play";
   view.draw(room,null,drawTime,scene,beat,reduced);
+  if(state==="won"&&!campaign.open){
+    // Keep the Next Room button available throughout. No gameplay or portal timer waits on this.
+    if(!byHost)beat=Math.min(celebrationSeconds,beat+delta);
+    view.drawWinCelebration(celebration,beat,reduced);
+  }
   requestAnimationFrame(tick);
 }
 

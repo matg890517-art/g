@@ -71,6 +71,15 @@ export class View {
     g.drawImage(painted,0,0,this.w,this.h);
     g.fillStyle="#15433c38";g.fillRect(0,0,this.w,this.h);
   }
+  drawWinCelebration(canvas:HTMLCanvasElement,t:number,reduced:boolean){
+    const size=backingSize(canvas.clientWidth||148,canvas.clientHeight||80,window.devicePixelRatio);
+    if(canvas.width!==size.width)canvas.width=size.width;
+    if(canvas.height!==size.height)canvas.height=size.height;
+    const g=canvas.getContext("2d")!;
+    g.setTransform(size.width/148,0,0,size.height/80,0,0);
+    g.clearRect(0,0,148,80);
+    this.actors.drawCelebration(g,t,reduced);
+  }
   reset(){
     this.actors.reset();this.dust=[];this.cues=[];this.seals=[];this.pressed=[];
     this.grounded=[true,true];this.falling=[0,0];this.seated=false;this.crateX=undefined;

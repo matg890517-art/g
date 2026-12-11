@@ -825,3 +825,19 @@ for(const who of [0,1] as const){
   assert.equal(reduced.x,0);assert.equal(reduced.pose,"cheer");
 }
 console.log("Shared exit: wait/beckon, paired entry, fade, and reduced-motion handling verified.");
+
+const { celebrationFrame,celebrationSeconds }=await import("../src/treasure/celebration");
+const { SPECIAL_CLIPS,CLIPS }=await import("../src/treasure/motion-clips");
+assert.equal(SPECIAL_CLIPS.length,8,"seven special moves, with two directional shove replays");
+assert.equal(new Set(SPECIAL_CLIPS).size,SPECIAL_CLIPS.length);
+for(const clip of SPECIAL_CLIPS)assert.ok(CLIPS[clip].seconds>0);
+assert.equal(celebrationFrame(0).pose,"land");
+assert.equal(celebrationFrame(.56).flash,0,"no contact flash during the reach");
+assert.equal(celebrationFrame(.57).beat,"Fists meet");
+assert.equal(celebrationFrame(.57).reach,1);
+assert.equal(celebrationFrame(.57).flash,1);
+assert.equal(celebrationFrame(.92).reach,0,"both fists retract before the cheer");
+assert.ok(celebrationFrame(1.14).hop>.95);
+assert.ok(Math.abs(celebrationFrame(celebrationSeconds).hop)<.0001);
+assert.deepEqual(celebrationFrame(0,true),celebrationFrame(.57,true),"reduced motion holds a static cheer");
+console.log("Special moves: all direct replays, paired celebration timing, and reduced motion verified.");

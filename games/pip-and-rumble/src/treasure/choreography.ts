@@ -6,7 +6,7 @@ import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number; opacity?:number };
-export type MotionContext={exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
+export type MotionContext={celebrate?:{pose:Pose; hop:number;rig:boolean};exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -81,6 +81,10 @@ export class Choreography {
   sample(c:CharState,t:number,phase:"intro"|"play"|"outro"|"win",low:boolean,reduced:boolean,context:MotionContext={}):Sample{
     const big=c.who===1,m=this.track[c.who];
     const neutral:Sample={pose:"idle",x:0,y:0,lean:0,sx:1,sy:1,clip:"idle_loop"};
+    if(context.celebrate){
+      const {pose,hop}=context.celebrate;
+      return {...neutral,pose,y:-hop*(big?6:11),clip:"partner_celebrate",sy:pose==="land"?.93:1};
+    }
     if(phase==="outro"||phase==="win"){
       const beat=phase==="win"?2:t;
       if(context.duoExit){

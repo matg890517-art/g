@@ -16,6 +16,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:21/10}
 .card{width:min(91%,375px);border:1px solid #b19451;border-radius:12px;background:#1b3528;padding:clamp(4px,1.5vw,14px);box-shadow:0 4px 20px #102719b8}
 .card h2{margin:0;color:#ffdb82;font-size:clamp(1.22rem,4.3vw,2.2rem);letter-spacing:-.045em}
 .card p{margin:4px 3px;color:#e4ebc4;font-size:clamp(.65rem,1.8vw,.87rem)}#kicker{font-size:.55rem;letter-spacing:.16em;font-weight:800;color:#c7de97}
+.win-celebration{width:min(148px,48%);height:auto;aspect-ratio:148/80;margin:1px auto -2px;pointer-events:none}
+@media(max-height:500px) and (orientation:landscape){.win-celebration{width:95px}}
 .card-actions{display:flex;justify-content:center;gap:6px;padding-top:3px}
 button{font:inherit;font-weight:760;color:#f7e7bc;background:#31503b;border:1px solid #82905a;border-radius:8px;min-height:36px;padding:4px 10px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{background:#e7bd6a;color:#25351d}button:disabled{opacity:.5;cursor:wait}

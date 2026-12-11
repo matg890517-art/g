@@ -1,7 +1,7 @@
 import { T } from "../sim/world";
 import { kickElapsed, smooth } from "./choreography";
 import { Actors, drawBoostHands } from "./actor";
-import { CLIPS, type ClipId } from "./motion-clips";
+import { CLIPS, SPECIAL_CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
 import { TILE, type CharState, type Who, type WorldState } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
@@ -178,9 +178,13 @@ export async function mountReview(initialClip:string|null=null){
   const status=document.querySelector<HTMLOutputElement>("#review-status")!;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ids=(Object.keys(CLIPS) as ClipId[]).filter(id=>!id.startsWith("crystal_"));
+  const specials=document.createElement("optgroup");specials.label="Special moves";
+  const featured=new Set<ClipId>(SPECIAL_CLIPS);
+  for(const id of SPECIAL_CLIPS)specials.append(new Option(CLIPS[id].label,id));
+  select.append(specials);
   for(const group of [...new Set(ids.map(id=>CLIPS[id].category))]){
     const options=document.createElement("optgroup");options.label=group;
-    for(const id of ids.filter(id=>CLIPS[id].category===group))options.append(new Option(CLIPS[id].label,id));
+    for(const id of ids.filter(id=>CLIPS[id].category===group&&!featured.has(id)))options.append(new Option(CLIPS[id].label,id));
     select.append(options);
   }
   await Promise.all([actors.load(),bg.decode()]);
@@ -207,6 +211,16 @@ export async function mountReview(initialClip:string|null=null){
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
     if(!clip.startsWith("partner_")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="partner_celebrate"){
+      ctx.save();
+      const z=Number(zoom.value)>1?2.32:1.45;
+      ctx.translate(W/2,BASE-8);ctx.scale(face*z,z);ctx.translate(-74,-72);
+      const beat=actors.drawCelebration(ctx,f/60,reduced);
+      ctx.restore();
+      ctx.fillText(meta.label,W/2,270);scrub.value=String(f);
+      status.value=beat+" · "+f+"/"+frames(clip);stage.dataset.clip=clip;
+      return;
+    }
     if(clip==="exit_duo"){
       const t=f/60, middle=W/2, top=BASE-114;
       ctx.save();ctx.translate(middle,BASE);const z=Number(zoom.value)>1?1.42:1;

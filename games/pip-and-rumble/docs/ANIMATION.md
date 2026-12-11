@@ -8,6 +8,12 @@
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
 - Animation Review in the local and Pages builds. Inspect 33 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
 
+## Seven special moves
+
+Open **Animation Review → Special moves** to jump straight to the barrier kick, both partner stacks, the slow partner shove in both directions, Toto’s plate handoff, the paired celebration, or the shared exit.
+
+After the pair steps through the exit, an original fist bump plays once on the Room Complete card. Milo stoops to Toto’s height, their fists meet, then they hop and cheer. It uses the existing character art and jointed arms, never delays Next Room, and becomes a static pose with reduced motion. Use `?anim=partner_celebrate` for a direct replay.
+
 ## Toto and the moon plate
 
 Toto compresses into his existing painted landing pose, plants both feet, and looks toward Milo after settling. Stepping off gives a quick push-off; jumping adds a short spring to the normal takeoff. The clip follows actual light-plate contact, not a cutscene timer, and never changes movement, a linked gate, or Milo's kick. Choose **Toto • Plant, hold and release the moon plate** under **Temple actions** in Animation Review. It replays the game simulation in Room 5.

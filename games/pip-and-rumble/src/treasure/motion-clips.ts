@@ -1,4 +1,7 @@
+import { celebrationSeconds } from "./celebration";
+
 export const CLIPS = {
+  partner_celebrate:{label:"Paired celebration • fist bump",seconds:celebrationSeconds,loop:false,category:"Finish",actors:"both"},
   hand_boost:{label:"Hand boost • synchronized pair",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   hand_boost_cancel:{label:"Hand boost • safe lowering",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   milo_kick_door:{label:"Milo kicks a cracked door",seconds:.8,loop:false,category:"Temple actions",actors:"milo"},
@@ -41,3 +44,9 @@ export const CLIPS = {
 } as const;
 
 export type ClipId=keyof typeof CLIPS;
+
+// Seven behaviors; the shove is shown in both directions.
+export const SPECIAL_CLIPS=[
+  "milo_kick_door","partner_support","partner_support_reverse","partner_push","partner_push_reverse",
+  "plate_light_hold","partner_celebrate","exit_duo",
+] as const satisfies readonly ClipId[];
