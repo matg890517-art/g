@@ -2,6 +2,7 @@ import { TILE } from "../sim/types";
 import { Actors, drawBoostHands } from "./actor";
 import backdrop from "./art/temple.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
+import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import type { TreasureRoom } from "./room";
 
@@ -68,11 +69,15 @@ export class View {
   }
   tick(world:TreasureRoom) {
     this.actors.tick(world.s.chars);
-    if(world.s.events.some(e=>e==="break"||e==="kick-box")){
+    if(world.s.events.some(e=>e==="break"||e==="kick-box"||e==="ko")){
       const door=world.s.breaks[0],box=world.s.boxes[0],hit=world.s.events.includes("break")?door:box;
       if(hit){
         const x=hit.x+hit.w/2,y=hit.y+hit.h/2;
         this.cues.push({x,y,time:18,color:"#ffda8e"});this.plume(x,y,1.45);
+      }
+      if(world.s.events.includes("ko")){
+        const k=world.s.guards.find(guard=>guard.mode==="ko"&&guard.t<=1);
+        if(k){this.plume(k.x,k.feet-14,1.5);this.cues.push({x:k.x,y:k.feet-28,time:21,color:"#ffe4a5"});}
       }
     }
     for(const [i,b] of (world.lv.buttons??[]).entries()){
@@ -195,6 +200,7 @@ export class View {
     for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
       const kind=room.tileAt(x,y);
       if(kind===1)this.tile(x*TILE,y*TILE,room.tileAt(x,y-1)!==1,room.puzzle.palette);
+      if(kind===3)glass(g,x*TILE,y*TILE);
       if(kind===2){
         g.fillStyle="#49372c";g.fillRect(x*TILE,y*TILE,TILE,9);
         g.fillStyle="#b28859";g.fillRect(x*TILE+1,y*TILE+2,TILE-2,5);
@@ -249,6 +255,12 @@ export class View {
     for(const b of room.s.breaks)crackedDoor(g,b,reduced);
     for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
     for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate);
+    for(const l of room.s.lifts)liftPlatform(g,l,reduced?1:.5+.5*Math.sin(t*5));
+    for(const [i,k] of room.s.guards.entries()){
+      const seen=room.s.caught?.guard===i;
+      lanternBeam(g,room,i,seen);
+      sentinel(g,k,room.s.frame,seen,reduced);
+    }
     const boostSite=room.puzzle.boost,hand=room.hand;
     if(boostSite){
       const x=boostSite.stand,y=8*TILE;

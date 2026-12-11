@@ -17,7 +17,7 @@ export interface BoxDef { x: number; y: number; big?: boolean } // tile of the t
 export interface ButtonDef { x: number; y: number; heavy?: boolean; links: string[] } // y = row the button sits in
 /** Floor switch: latches. Each time a toy or crate steps onto it, it flips its gates and lifts (two switches on one gate work like two-way light switches). */
 export interface SwitchDef { x: number; y: number; links: string[]; on?: boolean }
-export interface LiftDef { id: string; x: number; y: number; w: number; y2: number } // rest top row y, moves to row y2
+export interface LiftDef { id: string; x: number; y: number; w: number; y2: number; stopFrames?: number; guardedShaft?: boolean } // rest top row y, moves to row y2
 export interface GuardDef { x: number; y: number; x2?: number; face?: 1 | -1; wait?: number; turn?: number; bell?: number }
 // guard: feet on the floor under row y; walks between tile columns x and x2 (or stands and turns every `turn` s).
 // bell: tile column of an alarm bell on his floor. When he sees a toy he runs to ring it instead of catching it at once;
@@ -69,7 +69,7 @@ export interface CharState extends Body {
 export interface BoxState extends Body { big: boolean; gone: boolean }
 export interface DoorState { id: string; x: number; y: number; w: number; h: number; open: number } // open = px raised
 export interface BreakState { x: number; y: number; w: number; h: number; broken: boolean; t: number }
-export interface LiftState { id: string; x: number; y: number; w: number; h: number; y1: number; y2: number; ry: number; dir: number; wait: number; linked: boolean }
+export interface LiftState { id: string; x: number; y: number; w: number; h: number; y1: number; y2: number; ry: number; dir: number; wait: number; stopFrames?: number; guardedShaft?: boolean; linked: boolean }
 export interface GuardState {
   x: number; feet: number; x1: number; x2: number; face: 1 | -1;
   mode: "walk" | "wait" | "run" | "ko"; t: number; wait: number; turn: number; rx: number;

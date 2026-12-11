@@ -100,3 +100,8 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 #boost{background:#473e2b;border-color:#a99258}
 #boost[data-ready="true"]{background:linear-gradient(#ffdc80,#e9a84b);color:#332518;border-color:#ffdc80}
 @media(max-width:380px){.controls button{padding:3px 5px;min-width:34px}.controls .swap{font-size:.73rem}}
+
+.room-pick [data-room="12"]{border-color:#efbb6c;background:linear-gradient(#805e36,#523b27)}
+.room-pick [data-room="12"] b{color:#ffe189}
+.overlay[data-screen="failed"] .card{border-color:#a97a52}
+.controls.dual #boost{min-width:62px}

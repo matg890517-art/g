@@ -6,7 +6,7 @@
 - Takeoff compression without input delay, velocity-driven rise/apex/fall, and distinct soft and hard landing recovery.
 - Ledge-balance and partner-support reactions selected from actual stage contact. Standing on Milo is not the hand boost.
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
-- Animation Review in the local and Pages builds. Inspect 28 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+- Animation Review in the local and Pages builds. Inspect 32 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
 
 ## Hand boost: The Helping Hand
 
@@ -22,9 +22,16 @@
 - Pressure plates depress with real weight, release once unloaded, and distinguish light and heavy requirements. A stepping/holding clip samples the live plate state.
 - The six additional review clips render the same simulation outcomes as the rooms. The kick and plate clips are in-game studies using approved body art and layered motion, not final hand-painted sprite sheets.
 
+## Temple finale: rooms 09–12
+
+- Glass blocks characters but not the lantern beams. The beam stops at the same opaque walls, doors and stones as the guard’s sight test.
+- The original stone sentinel has separate patrol, wait/turn, caught alert, knockout and asleep presentations. Milo’s rear knockout hits on the same kick marker used for crates and walls; a front kick does not interrupt the guardian.
+- Two linked-to-the-puzzle automatic lifts physically carry both heroes. Guarded boarding edges prevent a waiting explorer from blocking the lowered deck. A short caught reaction leads to a retry without replaying earlier rooms.
+- Four new review replays show the patrol, catch through glass, rear knockout, and lift ride. Alarm/bell gameplay is not added here.
+
 ## Campaign reference
 
-The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. World 1 contains eight playable preview rooms; worlds 2–5 and remaining cells are clearly marked unavailable.
+The new world picker and 4 × 3 stone-style room grid are based on the supplied Jungle Temple / Crystal Caves / Lava Ruins / Sunken Kingdom / Lost City concept. The screenshot is not used as a game texture. No change to Milo or Toto’s approved design. World 1 contains all 12 playable Jungle Temple rooms; worlds 2–5 are clearly marked unavailable.
 
 ## Art and pipeline
 
@@ -32,4 +39,4 @@ Retains the approved full-body transparent frames and physics tuning. The action
 
 ## Not implemented
 
-Final illustrated 24-pose production sheets, guardian presentation and knockout, lifts, action sounds, fully illustrated world cards, and the remaining campaign rooms. Some of these have legacy simulation hooks, but are not features of the three-room demo.
+Final illustrated 24-pose production sheets, alarm patrols, action sounds, fully illustrated world cards, and the remaining campaign rooms. Some of these have legacy simulation hooks, but are not features of the three-room demo.

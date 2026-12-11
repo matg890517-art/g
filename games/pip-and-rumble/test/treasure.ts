@@ -81,7 +81,7 @@ console.log("Milo & Toto animation: gait, brace, launch, landing, crawl, intro a
 const { parseRoom } = await import("../src/treasure/room");
 assert.equal(parseRoom("2"),2);
 assert.equal(parseRoom("3"),3);
-for(const invalid of [null,"0","9","2abc","-1"])assert.equal(parseRoom(invalid),1);
+for(const invalid of [null,"0","13","2abc","-1"])assert.equal(parseRoom(invalid),1);
 
 const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
@@ -390,3 +390,84 @@ assert.deepEqual(new TreasureRoom(8).goals,[false,false,false]);
 for(const id of [5,6,7,8])assert.equal(parseRoom(String(id)),id);
 
 console.log("Action rooms: light plate releases, kick frame and cancellation gates, real projectile path and heavy threshold verified.");
+
+const panes=new TreasureRoom(9),[paneToto,paneMilo]=panes.s.chars;
+active(panes,4);
+assert.equal(panes.tileAt(10,3),3);
+assert.equal(panes.solidIn(10*32,3*32,12,20),true);
+const ray=panes.cone(0);
+assert.equal(panes.lineBlocked(ray.ex,ray.ey,9*32-2,ray.ey),false,"glass transmits the beam");
+const seen=new TreasureRoom(9), visible=seen.s.chars[0];
+Object.assign(visible,{x:9*32,y:5*32-visible.h});
+active(seen,1);
+assert.equal(seen.s.status,"caught");
+assert.equal(seen.motionContext(visible).caught,true);
+assert.equal(new TreasureRoom(9).s.status,"play");
+until(panes,()=>panes.switched,0,right,360);
+until(panes,()=>paneToto.inExit,0,right,280);
+until(panes,()=>panes.s.status==="won",1,right,390);
+bothOut(panes);
+assert.ok(paneMilo.inExit);
+
+const patrol=new TreasureRoom(10),patrolStart=patrol.s.guards[0].x;
+active(patrol,4);
+until(patrol,()=>patrol.kickReachable,1,right,150);
+assert.ok(patrol.s.guards[0].x>patrolStart,"the guardian really patrols");
+active(patrol,1,1,{K:true});
+for(let i=0;i<4;i++){active(patrol,1);assert.equal(patrol.guardianDown,false,"KO waits for contact");}
+active(patrol,1);
+assert.equal(patrol.guardianDown,true);
+assert.ok(patrol.s.events.includes("kick_contact")&&patrol.s.events.includes("ko"));
+until(patrol,()=>patrol.s.chars[1].inExit,1,right,300);
+assert.equal(patrol.s.status,"play");
+until(patrol,()=>patrol.s.status==="won",0,right,390);
+bothOut(patrol);
+
+const frontal=new TreasureRoom(10);
+const fg=frontal.s.guards[0],fm=frontal.s.chars[1];
+Object.assign(fm,{x:fg.x+T.guard.w/2+7,face:-1});
+active(frontal,20,1,{K:true});
+assert.equal(frontal.guardianDown,false);
+assert.equal(frontal.s.status,"caught");
+
+const stairs=new TreasureRoom(11),lift=stairs.s.lifts[0];
+for(let i=0;i<120 && !stairs.s.chars.every(c=>stairs.liftUnder(c));i++){
+  const pair=inputs();
+  for(const c of stairs.s.chars)pair[c.who].R=c.x+c.w/2<lift.x+30;
+  stairs.step(pair);
+}
+assert.ok(stairs.s.chars.every(c=>stairs.liftUnder(c)));
+const low=lift.y;
+until(stairs,()=>lift.y===lift.y2,1,{},300);
+assert.ok(lift.y<low&&stairs.goals[0]);
+assert.ok(stairs.s.chars.every(c=>c.grounded&&c.y+c.h===lift.y),"lift carries both bodies without separation");
+for(let i=0;i<300&&stairs.s.status==="play";i++){
+  const pair=inputs();pair[0].R=!stairs.s.chars[0].inExit;pair[1].R=!stairs.s.chars[1].inExit;
+  stairs.step(pair);
+}
+bothOut(stairs);
+
+const vault=new TreasureRoom(12),[vaultToto,vaultMilo]=vault.s.chars;
+active(vault,4);
+until(vault,()=>vault.kickReachable,1,right,120);
+active(vault,1,1,{K:true});active(vault,18);
+assert.equal(vault.guardianDown,true);
+assert.equal(vault.linkActive("lift-route"),false,"KO alone must not open the lift route");
+until(vault,()=>vault.s.boxes[0].x+32===7*32,0,right);
+assert.equal(vault.linkActive("lift-route"),true);
+until(vault,()=>vaultToto.x>=8*32,0,jump,110);
+const VL=vault.s.lifts[0];
+for(let i=0;i<620&&!vault.s.chars.every(c=>vault.liftUnder(c));i++){
+  const pair=inputs();
+  for(const c of vault.s.chars)pair[c.who].R=c.x+c.w/2<VL.x+34;
+  vault.step(pair);
+}
+assert.ok(vault.s.chars.every(c=>vault.liftUnder(c)),"both heroes can board the vault lift");
+until(vault,()=>VL.y===VL.y2,1,{},400);
+for(let i=0;i<350&&vault.s.status==="play";i++){
+  const pair=inputs();pair[0].R=!vaultToto.inExit;pair[1].R=!vaultMilo.inExit;
+  vault.step(pair);
+}
+bothOut(vault);
+for(const id of [9,10,11,12])assert.equal(parseRoom(String(id)),id);
+console.log("Jungle Temple finale: glass blocks bodies not sight, catch/restart, rear-only KO, two riders and entire vault routing verified.");

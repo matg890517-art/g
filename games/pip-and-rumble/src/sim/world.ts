@@ -142,7 +142,7 @@ export class World {
         // unlinked lifts travel back and forth with a short stop at each end
         if (L.wait > 0) { L.wait--; continue; }
         target = L.dir > 0 ? L.y2 : L.y1;
-        if (L.y === target) { L.dir = -L.dir; L.wait = T.liftWait; continue; }
+        if (L.y === target) { L.dir = -L.dir; L.wait = L.stopFrames ?? T.liftWait; continue; }
       }
       if (L.y === target) { L.ry = 0; continue; }
       const sgn = Math.sign(target - L.y);
@@ -282,6 +282,9 @@ export class World {
   /** Moves actor `a` one pixel sideways, pushing boxes up to `strength`. False if blocked. */
   stepX(a: Body, sx: number, strength: number): boolean {
     const nx = a.x + sx;
+    // Optional rail prevents walking under a raised deck and blocking its return.
+    for(const l of this.s.lifts)if(l.guardedShaft&&l.y<l.y1&&a.y+a.h>l.y&&a.y<l.y1
+      &&!overlap1(a.x,a.x+a.w,l.x,l.x+l.w)&&overlap1(nx,nx+a.w,l.x,l.x+l.w))return false;
     if (this.solidIn(nx, a.y, a.w, a.h)) return false;
     const isBox = this.isBox(a);
     if (isBox) for (const c of this.s.chars) if (rectHit(nx, a.y, a.w, a.h, c.x, c.y, c.w, c.h)) return false;
@@ -542,7 +545,7 @@ export function initialState(lv: LevelDef): WorldState {
     doors: (lv.doors ?? []).map((d) => ({ id: d.id, x: d.x * TILE + 6, y: d.y * TILE, w: TILE - 12, h: d.h * TILE, open: d.inv ? d.h * TILE : 0 })),
     breaks: (lv.breaks ?? []).map((b) => ({ x: b.x * TILE + 4, y: b.y * TILE, w: TILE - 8, h: b.h * TILE, broken: false, t: 0 })),
     lifts: (lv.lifts ?? []).map((L) => ({
-      id: L.id, x: L.x * TILE, y: L.y * TILE, w: L.w * TILE, h: liftH, y1: L.y * TILE, y2: L.y2 * TILE, ry: 0, dir: 1, wait: T.liftWait,
+      id: L.id, x: L.x * TILE, y: L.y * TILE, w: L.w * TILE, h: liftH, y1: L.y * TILE, y2: L.y2 * TILE, ry: 0, dir: 1, wait: L.stopFrames ?? T.liftWait, stopFrames: L.stopFrames, guardedShaft: L.guardedShaft,
       linked: [...(lv.buttons ?? []), ...(lv.switches ?? [])].some((b) => b.links.includes(L.id)),
     })),
     guards: (lv.guards ?? []).map((g) => {

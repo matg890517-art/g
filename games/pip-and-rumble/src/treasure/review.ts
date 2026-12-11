@@ -5,6 +5,7 @@ import { TILE, type CharState, type Who } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
 import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
+import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import backdrop from "./art/temple.webp";
 
@@ -101,6 +102,26 @@ function templeReplay(clip:TempleClip){
     focus:id===7?380:id===6?330:hold?room.lv.buttons![plateIndex].x*TILE+16:292};
 }
 
+const guardianClips=["milo_knockout","guard_patrol","caught_reaction","lift_ride"] as const;
+type GuardianClip=(typeof guardianClips)[number];
+function guardianReplay(clip:GuardianClip){
+  const room=new TreasureRoom(clip==="caught_reaction"?9:clip==="lift_ride"?11:10);
+  const [t,m]=room.s.chars, lift=room.s.lifts[0], guard=room.s.guards[0];
+  if(clip==="caught_reaction"){t.x=245;t.y=5*TILE-t.h;}
+  if(clip==="milo_knockout")m.x=guard.x-12-m.w-5;
+  if(clip==="guard_patrol"){t.x=5;m.x=35;}
+  if(clip==="lift_ride"){t.x=lift.x+38;m.x=lift.x+64;lift.wait=20;}
+  const samples=[];
+  for(let f=0;f<=frames(clip);f++){
+    const pair=inputs();
+    if(clip==="caught_reaction"&&f>=14)pair[0].R=true;
+    if(clip==="milo_knockout"&&f===11)pair[1].K=true;
+    room.step(pair);
+    samples.push({state:room.snapshot(),contexts:room.s.chars.map(c=>room.motionContext(c))});
+  }
+  return {room,samples};
+}
+
 export async function mountReview(){
   const stage=document.querySelector<HTMLCanvasElement>("#review-canvas")!;
   const ctx=stage.getContext("2d",{alpha:false})!;
@@ -122,6 +143,7 @@ export async function mountReview(){
   }
   await Promise.all([actors.load(),bg.decode()]);
 
+  const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.map(id=>[id,guardianReplay(id)]));
   const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
   let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
@@ -138,8 +160,41 @@ export async function mountReview(){
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
     if(clip==="partner_support")ctx.fillText("TOTO BALANCES ON MILO",W/2,270);
-    else if(!clip.startsWith("hand_boost")&&!templeReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    else if(!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    const guardReview=guardianReview.get(clip);
+    if(guardReview){
+      const room=guardReview.room, sample=guardReview.samples[f];
+      room.restore(sample.state);
+      actors.reset();
+      for(let i=0;i<=f;i++)actors.tick(guardReview.samples[i].state.chars);
+      const wide=clip==="caught_reaction"||clip==="lift_ride";
+      const enlargement=Number(zoom.value)>1?(wide?1.07:1.55):1;
+      const focus=clip==="caught_reaction"?354:clip==="lift_ride"?366:434;
+      ctx.save();ctx.translate(W/2,BASE-9);ctx.scale(face*enlargement,enlargement);ctx.translate(-focus,-256);
+      for(let y=2;y<room.rows;y++)for(let x=0;x<room.cols;x++){
+        const tile=room.tileAt(x,y);
+        if(tile===3)glass(ctx,x*TILE,y*TILE);
+        if(tile===1&&room.tileAt(x,y-1)!==1){
+          ctx.fillStyle="#756d4c";ctx.fillRect(x*TILE,y*TILE,TILE,10);
+          ctx.fillStyle="#c0ab77";ctx.fillRect(x*TILE,y*TILE,TILE,2);
+        }
+      }
+      for(const l of sample.state.lifts)liftPlatform(ctx,l,1);
+      for(const [i,k] of sample.state.guards.entries()){
+        lanternBeam(ctx,room,i,sample.state.caught?.guard===i);
+        sentinel(ctx,k,sample.state.frame,sample.state.caught?.guard===i,false);
+      }
+      const tracked=clip==="guard_patrol"?[]:clip==="milo_knockout"?[1] as const:clip==="caught_reaction"?[0] as const:[1,0] as const;
+      const poses=tracked.map(id=>actors.draw(sample.state.chars[id],f/60,false,"play",false,false,sample.contexts[id]).clip);
+      ctx.restore();ctx.fillStyle="#f0dfb0";ctx.fillText(CLIPS[clip].label,W/2,270);
+      const event=sample.state.events.find(e=>e==="ko"||e==="caught"||e==="kick_contact");
+      const g=sample.state.guards[0];
+      const state=event??(sample.state.caught?"Spotted through glass":g?.mode??poses.join(" / "));
+      scrub.value=String(f);status.value=state+" · "+f+"/"+frames(clip);
+      stage.dataset.clip=clip;
+      return;
+    }
     const temple=templeReview.get(clip);
     if(temple){
       const sample=temple.samples[f], room=temple.room;

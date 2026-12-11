@@ -21,7 +21,7 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const held=new Set<string>();
 const fingers=new Map<number,Key>();
 let selected:RoomId=1, room=new TreasureRoom(), active:Who=1, dual=false;
-let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"="loading";
+let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"|"caught"|"failed"="loading";
 let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
 let previousHint="", actionQueued=false;
 let beat=0;
@@ -36,7 +36,7 @@ function buttonState(){
   boost.hidden=!room.puzzle.boost&&!room.puzzle.kick;
   get("keys").textContent=(dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.")+(room.puzzle.boost?" Boost: E.":room.puzzle.kick?" Milo kicks with F.":"");
 }
-const roomNumber=(id:RoomId)=>"0"+id;
+const roomNumber=(id:RoomId)=>String(id).padStart(2,"0");
 const nextRoom=():RoomId|null=>roomIds[roomIds.indexOf(selected)+1]??null;
 function selectRoom(id:RoomId,updateLink:boolean){
   selected=id;room=new TreasureRoom(id);active=room.puzzle.first;
@@ -84,8 +84,9 @@ function clearInput(){
 function showScreen(which:typeof state){
   state=which;
   const cinematic=which==="intro"||which==="outro";
-  overlay.hidden=which==="playing"||cinematic;overlay.dataset.screen=which;
+  overlay.hidden=which==="playing"||cinematic||which==="caught";overlay.dataset.screen=which;
   story.hidden=!cinematic;pause.disabled=which!=="playing";
+  if(which==="caught")beat=0;
   if(cinematic){
     beat=0;
     get("story-kicker").textContent=which==="intro"?"CHAPTER "+roomNumber(selected):room.lv.name.toUpperCase();
@@ -98,7 +99,7 @@ function showScreen(which:typeof state){
   coop.disabled=which==="loading";
   for(const b of roomButtons)b.disabled=which==="loading";
   next.hidden=which!=="won"||nextRoom()===null;
-  coop.hidden=touchOnly||which==="paused"||which==="won";
+  coop.hidden=touchOnly||which==="paused"||which==="won"||which==="failed";
   if(which==="menu"){
     get("kicker").textContent="JUNGLE TEMPLE · TWO HEROES";
     get("popup-title").textContent="Milo & Toto: Lost Treasure";
@@ -109,11 +110,18 @@ function showScreen(which:typeof state){
     get("popup-title").textContent="Paused";
     get("popup-text").textContent=byHost?"Resume play from DareHop.":"Take your time. The temple can wait.";
     play.textContent="Resume";play.disabled=byHost;
+  }else if(which==="failed"){
+    const spotted=room.s.status==="caught";
+    get("kicker").textContent=spotted?"GUARDIAN ALERT":"TRY AGAIN";
+    get("popup-title").textContent=spotted?"Spotted!":"Missed the landing";
+    get("popup-text").textContent=spotted?(selected===9?"Stay below the balcony. The lantern sees through glass.":"Wait for the lantern to face away before moving."):
+      "Both explorers need to make it out. Try another route.";
+    play.textContent="Try again";
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="You escaped together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"That’s the end of this Jungle Temple preview.");
+      (nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
   }
 }
@@ -155,10 +163,11 @@ function scan(){
 }
 function tick(now:number){
   const delta=before?Math.min(.10,(now-before)/1000):0;before=now;
-  if((state==="intro"||state==="outro")&&!byHost){
+  if((state==="intro"||state==="outro"||state==="caught")&&!byHost){
     beat+=delta;
     if(state==="intro"&&beat>=sceneSeconds.intro)enterPlay();
     else if(state==="outro"&&beat>=sceneSeconds.outro)showScreen("won");
+    else if(state==="caught"&&beat>=.52)showScreen("failed");
   }
   if(state==="playing"){
     stepBudget+=delta;
@@ -167,6 +176,10 @@ function tick(now:number){
       if(room.s.status==="won"){
         clearInput();cleared.add(selected);roomButtons[selected-1].setAttribute("data-cleared","");platform.gameplayStop();showScreen(reduced?"won":"outro");
         const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
+      }else if(room.s.status==="caught"||room.s.status==="fell"){
+        clearInput();platform.gameplayStop();
+        flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
+        showScreen(reduced?"failed":"caught");
       }
     }
   }
@@ -208,14 +221,14 @@ document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
   b.addEventListener("keydown",e=>{if(state==="playing"&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(key==="K"&&!e.repeat)actionQueued=true;fingers.set(-1,key);b.dataset.held="true";}});
   b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){fingers.delete(-1);delete b.dataset.held;}});
 });
-play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start(state==="won"&&dual);play.blur();});
+play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start((state==="won"||state==="failed")&&dual);play.blur();});
 const worlds=["Jungle Temple","Crystal Caves","Lava Ruins","Sunken Kingdom","Lost City"];
 const worldButtons=[...campaign.querySelectorAll<HTMLButtonElement>("[data-world]")];
 function showWorld(world:number){
   for(const b of worldButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.world)===world));
   const panel=get("world-panel");panel.dataset.theme=String(world);
   get("world-title").textContent="World "+world+" · "+worlds[world-1];
-  get("world-note").textContent=world===1?"Eight playable rooms. Rounds 09–12 are in development.":"Coming later. This world isn’t playable in the current preview.";
+  get("world-note").textContent=world===1?"All 12 Jungle Temple rooms are playable.":"Coming later. This world isn’t playable in the current preview.";
   get("jungle-rooms").hidden=world!==1;
   get("future-rooms").hidden=world===1;
 }
