@@ -22,7 +22,7 @@ export function queueAdvance(distance: number, target: number, travel: number) {
 // Use the same tangent and position for rendered cars and predicted contact.
 export function sampleCar(course: Course, car: Car, position: Vector3, forward: Vector3,
   travel = 0, queueIndex = -1, launching = false, wreckSeconds = 0) {
-  const { loop, entry, exit, stop, run } = course;
+  const { loop, entry, exit, stop } = course;
   if (car.wreck) {
     sampleWreck(car.wreck, wreckSeconds, position, forward);
     return true;
@@ -35,7 +35,7 @@ export function sampleCar(course: Course, car: Car, position: Vector3, forward: 
       break;
     }
     case 'entry': {
-      const distance = (launching ? -run : car.distance) + travel;
+      const distance = (launching ? car.distance - entry.length : car.distance) + travel;
       if (distance < 0) entry.sample(entry.length + distance, position, forward);
       else loop.sample(distance, position, forward);
       break;

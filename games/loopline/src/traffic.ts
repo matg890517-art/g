@@ -7,11 +7,10 @@ import { QUEUE_SPACING, wrap } from './paths.ts';
 export type { Model } from './levels.ts';
 export const SPEED = 4.86;
 
-export const BUFFER_LIMIT = 2;
 const CONTACT_STEP = .04;
 const AUTOPLAY_CORNER_GAP = 1.75;
 export type Phase = 'queue' | 'entry' | 'loop' | 'exit' | 'removed';
-export type Feedback = 'accepted' | 'buffered' | 'converted';
+export type Feedback = 'accepted' | 'converted';
 
 export interface Car {
   readonly id: number;
@@ -40,12 +39,11 @@ export class Traffic {
   cars: Car[] = [];
   queue: Car[] = [];
   loop: Car[] = [];
-  entering: Car | null = null;
+  entering: Car[] = [];
   state: 'playing' | 'failed' | 'complete' = 'playing';
   impacts: Impact[] = [];
   get crash() { return this.impacts[0]?.pair ?? null; }
   private contact = new ContactDetector();
-  buffered = 0;
   time = 0;
   feedback: { kind: Feedback; remaining: number } | null = null;
 
@@ -63,10 +61,9 @@ export class Traffic {
     this.loop = initial.map((at, i) => makeCar(i, { model: models[i % models.length] }, 'loop', at * course.loop.length));
     this.queue = queue.map((spec, i) => makeCar(i + initial.length, spec, 'queue', course.stop - i * QUEUE_SPACING));
     this.cars = [...this.loop, ...this.queue];
-    this.entering = null;
+    this.entering = [];
     this.state = 'playing';
     this.impacts.length = 0;
-    this.buffered = 0;
     this.feedback = null;
     this.time = 0;
   }
@@ -74,40 +71,36 @@ export class Traffic {
   get speed() { return SPEED * this.level.speed; }
 
   get ready() {
-    return this.state === 'playing' && !this.entering && this.queue.length > 0
-      && this.queue[0].distance >= this.level.course.stop - 1e-6;
+    return this.state === 'playing' && this.queue.length > 0;
   }
 
-  // The local autoplay driver leaves extra room for the tightest corners.
+  // Autoplay deliberately leaves room at the merge. Player input never uses this check.
   canMerge() {
-    if (!this.ready) return false;
+    if (!this.ready || this.entering.length) return false;
     const { course } = this.level;
+    const next = this.queue[0];
+    if (next.distance < course.stop - 1e-6) return false;
+    const run = course.entry.length - next.distance;
     if (this.loop.some(car => {
-      const at = wrap(car.distance + course.run, course.loop.length);
+      const at = wrap(car.distance + run, course.loop.length);
       return Math.min(at, course.loop.length - at) < AUTOPLAY_CORNER_GAP;
     })) return false;
-    return this.approachClear();
-  }
-
-  private approachClear() {
-    if (!this.ready) return false;
-    const { course } = this.level;
-    const horizon = course.run + 1.2;
+    const horizon = run + 1.2;
     const samples = Math.ceil(horizon / CONTACT_STEP);
     for (let i = 0; i <= samples; i++) {
-      if (this.contact.check(course, this.cars, this.queue, horizon * i / samples, this.queue[0])) return false;
+      if (this.contact.check(course, this.cars, this.queue, horizon * i / samples, next)) return false;
     }
     return true;
   }
 
   request() {
-    if (this.state !== 'playing' || !this.queue.length) return;
-    if (!this.ready || this.buffered > 0) {
-      this.buffered = Math.min(BUFFER_LIMIT, this.buffered + 1);
-      this.signal('buffered');
-    } else {
-      this.launch();
-    }
+    if (!this.ready) return;
+    const car = this.queue.shift()!;
+    car.phase = 'entry';
+    car.distance -= this.level.course.entry.length;
+    car.travelled = 0;
+    this.entering.push(car);
+    this.signal('accepted');
   }
 
   update(delta: number) {
@@ -131,21 +124,14 @@ export class Traffic {
       const b = this.makeWreck(pair[1]);
       bounce(a, b, this.contact.normal, point, this.contact.depth);
       this.impacts.push({ pair, point, time: this.time });
-      this.buffered = 0;
       this.state = 'failed';
       remaining = Math.max(0, remaining - step);
     }
 
     if (this.state !== 'playing') return;
-    if (!this.queue.length && !this.entering && !this.cars.some(car =>
+    if (!this.queue.length && !this.entering.length && !this.cars.some(car =>
       car.phase === 'exit' || (car.phase === 'loop' && car.exitAfter !== null))) {
       this.state = 'complete';
-      return;
-    }
-
-    if (this.buffered && this.ready) {
-      this.buffered--;
-      this.launch();
     }
   }
 
@@ -177,22 +163,23 @@ export class Traffic {
       }
     }
 
-    const entrant = this.entering;
     this.advanceLoop(step);
-    if (entrant && entrant.wreckedAt === null) {
+    for (const entrant of this.entering) {
+      if (entrant.wreckedAt !== null) continue;
       entrant.travelled += step;
       entrant.distance += step;
       if (entrant.distance >= 0) {
         entrant.phase = 'loop';
         this.loop.push(entrant);
-        this.entering = null;
         if (allowSpecial && this.state === 'playing' && entrant.role !== 'normal' && exit) {
           const lap = entrant.role === 'police' ? loop.length : 0;
-          entrant.exitAfter = this.level.course.run + lap + exit.at;
+          entrant.exitAfter = entrant.travelled - entrant.distance + lap + exit.at;
           if (entrant.role === 'police') this.convertTarget(entrant);
         }
       }
     }
+
+    this.entering = this.entering.filter(car => car.phase === 'entry');
 
     if (this.state === 'playing') {
       this.queue.forEach((car, index) => {
@@ -280,12 +267,4 @@ export class Traffic {
     this.feedback = { kind, remaining: 0.85 };
   }
 
-  private launch() {
-    const car = this.queue.shift()!;
-    car.phase = 'entry';
-    car.distance = -this.level.course.run;
-    car.travelled = 0;
-    this.entering = car;
-    this.signal('accepted');
-  }
 }

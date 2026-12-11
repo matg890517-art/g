@@ -135,19 +135,19 @@ async function boot() {
     if (lastStatus !== state) {
       lastStatus = state;
       const labels: Record<string, string> = {
-        ready: 'Ready to release', accepted: 'Car released', buffered: 'Release queued', converted: 'Exit car activated',
+        ready: 'Ready to release', accepted: 'Car released', converted: 'Exit car activated',
         merging: traffic.queue.length ? 'Merging…' : 'Finishing route…', paused: 'Paused', failed: 'Collision', complete: 'Loop complete',
       };
       status.dataset.state = state;
       statusText.textContent = labels[state];
-    } else if (state === 'merging') statusText.textContent = traffic.entering ? 'Merging…' : 'Finishing route…';
+    } else if (state === 'merging') statusText.textContent = traffic.entering.length ? 'Merging…' : 'Finishing route…';
 
     if (traffic.state === 'complete' && roundOpen) {
       markComplete(progress, traffic.level.id);
       save();
     }
     if (traffic.state !== 'playing') {
-      closeRound(traffic.level.queue.length - traffic.queue.length - Number(!!traffic.entering));
+      closeRound(traffic.level.queue.length - traffic.queue.length - traffic.entering.length);
     }
   }
 
@@ -222,8 +222,14 @@ async function boot() {
     sync();
   };
 
-  board.addEventListener('click', event => { if (!overlay.contains(event.target as Node)) request(); });
-  launch.addEventListener('click', request);
+  board.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0 && !overlay.contains(event.target as Node)) request();
+  });
+  launch.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0) request();
+  });
+  // Assistive technology and programmatic activation dispatch a click without a pointer.
+  launch.addEventListener('click', event => { if (event.detail === 0) request(); });
   pause.addEventListener('click', () => {
     userPaused = true;
     sync();
@@ -264,7 +270,7 @@ async function boot() {
   });
   window.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (['Space', 'Enter'].includes(event.code) && !(event.target instanceof HTMLButtonElement) && running()) {
+    if (['Space', 'Enter'].includes(event.code) && (!(event.target instanceof HTMLButtonElement) || event.target === launch) && running()) {
       event.preventDefault();
       request();
     }
