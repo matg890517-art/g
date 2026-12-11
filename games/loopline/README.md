@@ -25,6 +25,8 @@ Green exit cars start appearing in Level 6. They drive one full lap, then leave 
 
 **Continue** unlocks and opens the next level. The **Map** shows completed, available, and locked levels. Completed levels can be replayed. **Pause** offers Resume, Restart, and Return to Map. Progress is saved in this browser under `darehop.loopline.progress`.
 
+Use **View** to rotate the board in 30-degree steps, cycle through three tilt angles, or zoom in and out. **Reset view** restores the original framing. The camera selection carries between levels during the current session.
+
 ## Assets
 
 - `public/kenney/cars/` contains `sedan.glb`, `taxi.glb`, `suv.glb`, `hatchback-sports.glb`, and `police.glb`. Their original `Textures/colormap.png` remains beside the GLBs. `Textures/exit-colormap.png` is a green paint variant.
@@ -56,4 +58,4 @@ The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve leve
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.3.0-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.4.0-darehop.zip` and run the build checks before submitting for review.

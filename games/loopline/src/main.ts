@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CRASH_REVEAL_SECONDS } from './crash.ts';
-import { createStage } from './stage.ts';
+import { createStage, type ViewAction } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
 import { Traffic } from './traffic.ts';
@@ -14,6 +14,8 @@ const board = el('board');
 const launch = button('launch');
 const pause = button('pause');
 const mapToggle = button('map-toggle');
+const viewToggle = button('view-toggle');
+const cameraControls = el('camera-controls');
 const chapter = el('chapter');
 const playNext = button('play-next');
 const overlay = el('overlay');
@@ -114,6 +116,8 @@ async function boot() {
     launch.disabled = !playable || !traffic.queue.length;
     pause.disabled = !playable;
     mapToggle.disabled = hostPaused;
+    viewToggle.disabled = !playable;
+    if (!playable && !cameraControls.hidden) showCameraControls(false);
     board.dataset.playing = String(playable);
     if (lastQueue !== traffic.queue.length) {
       lastQueue = traffic.queue.length;
@@ -163,6 +167,7 @@ async function boot() {
     board.hidden = false;
     el('controls').hidden = false;
     mapToggle.hidden = false;
+    viewToggle.hidden = false;
     pause.hidden = false;
     el('level-number').textContent = String(id).padStart(2, '0');
     el('level-number').title = level.title;
@@ -183,6 +188,8 @@ async function boot() {
     board.hidden = true;
     el('controls').hidden = true;
     mapToggle.hidden = true;
+    viewToggle.hidden = true;
+    showCameraControls(false);
     pause.hidden = true;
     const next = highestUnlocked(progress);
     const finished = progress.completed.length === levels.length;
@@ -234,6 +241,21 @@ async function boot() {
     }
   });
   restart.addEventListener('click', () => startLevel(traffic.level.id));
+  function showCameraControls(open: boolean) {
+    cameraControls.hidden = !open;
+    viewToggle.setAttribute('aria-expanded', String(open));
+  }
+  viewToggle.addEventListener('click', () => showCameraControls(cameraControls.hidden === true));
+  const zoomOut = cameraControls.querySelector<HTMLButtonElement>('[data-view="out"]')!;
+  const zoomIn = cameraControls.querySelector<HTMLButtonElement>('[data-view="in"]')!;
+  cameraControls.addEventListener('click', event => {
+    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-view]');
+    if (!control || !running()) return;
+    const { canZoomOut, canZoomIn } = stage.changeView(control.dataset.view as ViewAction);
+    zoomOut.disabled = !canZoomOut;
+    zoomIn.disabled = !canZoomIn;
+    if (control.disabled) (control === zoomIn ? zoomOut : zoomIn).focus();
+  });
   mapToggle.addEventListener('click', showMap);
   button('return-map').addEventListener('click', showMap);
   playNext.addEventListener('click', () => startLevel(nextLevel()));

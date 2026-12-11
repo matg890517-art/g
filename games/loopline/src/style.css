@@ -229,3 +229,20 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   .chapter-heading button { padding-inline: 9px; }
   .chapter { padding-inline: 8px; }
 }
+
+#view-toggle { margin-left: auto; }
+#view-toggle:not([hidden]) + #map-toggle { margin-left: 0; }
+.controls:has(.camera-controls:not([hidden])) { flex-wrap: wrap; row-gap: 9px; }
+.camera-controls { display: flex; flex: 0 0 100%; justify-content: center; gap: 5px; }
+.camera-controls button { min-width: 40px; padding-inline: 8px; }
+@media (max-width: 600px) {
+  .header { gap: 7px; }
+  .header .secondary { padding-inline: 8px; }
+}
+@media (max-width: 360px) {
+  .identity { gap: 7px; }
+  .identity h1 { font-size: 23px; }
+  .identity .logo { width: 33px; height: 33px; font-size: 27px; border-radius: 9px; }
+  .header .secondary { font-size: 13px; padding-inline: 7px; }
+  .header .pause { width: 37px; height: 41px; }
+}

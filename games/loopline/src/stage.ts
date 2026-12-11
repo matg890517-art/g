@@ -4,6 +4,13 @@ import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, wrap, type TrackPath } from './
 import type { Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 
+export type ViewAction = 'left' | 'right' | 'tilt' | 'out' | 'in' | 'reset';
+
+const DEFAULT_OFFSET = new T.Vector3(5, 17, 22);
+const DEFAULT_ORBIT = new T.Spherical().setFromVector3(DEFAULT_OFFSET);
+const TILTS = [DEFAULT_ORBIT.phi, Math.PI / 4, Math.PI / 6];
+const ZOOMS = [.85, 1, 1.15, 1.3];
+
 const UP = new T.Vector3(0, 1, 0);
 const center = new T.Vector3(-2.77, 0, 1.4);
 const position = new T.Vector3();
@@ -93,7 +100,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   container.prepend(renderer.domElement);
 
   const camera = new T.OrthographicCamera();
-  camera.position.copy(center).add(new T.Vector3(5, 17, 22));
+  camera.position.copy(center).add(DEFAULT_OFFSET);
   camera.up.copy(UP);
   camera.lookAt(center);
   camera.near = 0.1;
@@ -126,6 +133,12 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   const headings = new Map<number, number>();
   let nominalWidth = 23.4;
   let nominalHeight = 13.5;
+  const focus = center.clone();
+  const viewBounds = new T.Box3();
+  const corner = new T.Vector3();
+  let turns = 0;
+  let tilt = 0;
+  let zoom = 1;
   const pulse = new T.Mesh(new T.RingGeometry(.62, .70, 24),
     new T.MeshBasicMaterial({ color: 0x80f65d, transparent: true, depthWrite: false, side: T.DoubleSide }));
   pulse.rotation.x = -Math.PI / 2;
@@ -176,12 +189,14 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const cx = isStarter ? -3.15 : midpoint.x;
     const cz = isStarter ? 1.28 : midpoint.z;
     world.add(plinth(width, depth, cx, cz));
-    const focus = isStarter ? center : new T.Vector3(cx, 0, cz);
-    camera.position.copy(focus).add(new T.Vector3(5, 17, 22));
-    camera.lookAt(focus);
+    if (isStarter) focus.copy(center);
+    else focus.set(cx, 0, cz);
+    viewBounds.min.set(cx - width / 2, -.7, cz - depth / 2);
+    viewBounds.max.set(cx + width / 2, Math.max(1.55, bounds.max.y + .75), cz + depth / 2);
     sun.target.position.copy(focus);
     nominalWidth = isStarter ? 23.4 : width + depth * .24 + 1.4;
     nominalHeight = isStarter ? 13.5 : depth * .65 + width * .14 + 2.6;
+    updateView();
     resize();
 
     if (isStarter) {
@@ -317,11 +332,32 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     }
   }
 
+  function updateView() {
+    camera.position.setFromSphericalCoords(DEFAULT_ORBIT.radius, TILTS[tilt],
+      DEFAULT_ORBIT.theta + turns * Math.PI / 6).add(focus);
+    camera.lookAt(focus);
+    camera.updateMatrixWorld();
+  }
+
   function resize() {
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
     const aspect = width / height;
-    const span = Math.max(nominalHeight, nominalWidth / aspect);
+    let frameWidth = nominalWidth;
+    let frameHeight = nominalHeight;
+    if ((turns || tilt) && !viewBounds.isEmpty()) {
+      // Fit the board at the new angle before applying the requested zoom.
+      for (const x of [viewBounds.min.x, viewBounds.max.x]) {
+        for (const y of [viewBounds.min.y, viewBounds.max.y]) {
+          for (const z of [viewBounds.min.z, viewBounds.max.z]) {
+            corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+            frameWidth = Math.max(frameWidth, 2 * Math.abs(corner.x) + .7);
+            frameHeight = Math.max(frameHeight, 2 * Math.abs(corner.y) + .7);
+          }
+        }
+      }
+    }
+    const span = Math.max(frameHeight, frameWidth / aspect) / ZOOMS[zoom];
     camera.left = -span * aspect / 2;
     camera.right = span * aspect / 2;
     camera.top = span / 2;
@@ -334,6 +370,19 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   resize();
 
   return {
+    changeView(action: ViewAction) {
+      switch (action) {
+        case 'left': turns = (turns + 11) % 12; break;
+        case 'right': turns = (turns + 1) % 12; break;
+        case 'tilt': tilt = (tilt + 1) % TILTS.length; break;
+        case 'out': zoom = Math.max(0, zoom - 1); break;
+        case 'in': zoom = Math.min(ZOOMS.length - 1, zoom + 1); break;
+        case 'reset': turns = 0; tilt = 0; zoom = 1; break;
+      }
+      updateView();
+      resize();
+      return { canZoomOut: zoom > 0, canZoomIn: zoom < ZOOMS.length - 1 };
+    },
     reset() {
       headings.clear();
       if (displayedLevel !== traffic.level.id) buildCourse();
