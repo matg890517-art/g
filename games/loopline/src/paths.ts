@@ -133,6 +133,19 @@ export function makeCourse(loop: TrackPath, queueCount: number, run: number, exi
   return course;
 }
 
+// Extend only the straight tips, leaving the merge, loop and ramp curvature intact.
+function extendPath(path: TrackPath, before: number, after: number): TrackPath {
+  return {
+    length: before + path.length + after,
+    sample(distance, position, tangent) {
+      const at = Math.max(0, Math.min(distance, before + path.length + after)) - before;
+      const original = Math.max(0, Math.min(at, path.length));
+      path.sample(original, position, tangent);
+      position.addScaledVector(tangent, at - original);
+    },
+  };
+}
+
 export function widenCourse(course: Course): Course {
   const position = new Vector3();
   const tangent = new Vector3();
@@ -144,11 +157,13 @@ export function widenCourse(course: Course): Course {
   const loop = stretch(course.loop, true);
   const entry = stretch(course.entry);
   const stop = entry.distanceAt(course.stop / course.entry.length);
+  const approachExtension = 4;
   return {
-    ...course, loop, entry, stop, run: entry.length - stop,
+    ...course, loop, entry: extendPath(entry, approachExtension, 0),
+    stop: stop + approachExtension, run: entry.length - stop,
     exit: course.exit && {
       at: loop.distanceAt(course.exit.at / course.loop.length),
-      path: stretch(course.exit.path),
+      path: extendPath(stretch(course.exit.path), 0, 4),
     },
   };
 }

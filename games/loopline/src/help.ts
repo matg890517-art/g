@@ -21,7 +21,7 @@ export const helpPages: readonly HelpPage[] = [
   { artwork: 'crash', title: 'Crashes', description: 'A collision ends the round.',
     tip: 'Wait for a clear gap and tap to restart after a collision.', models: ['sedan', 'suv'], cue: '!' },
   { artwork: 'exit', title: 'Match the exit', description: 'A car marked for exit follows the road with the matching sign color.',
-    tip: 'Release the full queue and let departing cars clear the ramp to finish the level.',
+    tip: 'The level ends when the last queued car merges into the loop.',
     models: ['sedan'], cue: 'Exit →', accent: 'blue' },
   { artwork: 'police', title: 'Police', description: 'Police marks one eligible normal car ahead for exit.',
     tip: 'Police skips special vehicles and cars already marked for exit.',

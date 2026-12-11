@@ -215,11 +215,11 @@ async function boot() {
       lastStatus = state;
       const labels: Record<string, string> = {
         ready: 'Ready to release', accepted: 'Car released', converted: 'Exit car activated',
-        merging: traffic.queue.length ? 'Merging…' : 'Finishing route…', paused: 'Paused', failed: 'Collision', complete: 'Loop complete',
+        merging: 'Merging…', paused: 'Paused', failed: 'Collision', complete: 'Loop complete',
       };
       status.dataset.state = state;
       statusText.textContent = labels[state];
-    } else if (state === 'merging') statusText.textContent = traffic.entering.length ? 'Merging…' : 'Finishing route…';
+    }
 
     if (traffic.state === 'complete' && roundOpen) {
       markComplete(progress, traffic.level.id);
