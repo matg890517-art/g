@@ -1,0 +1,145 @@
+import "./game.css";
+import { platform } from "../shell/platform";
+import { DT, type Key, type Who } from "../sim/types";
+import { inputs, TreasureRoom } from "./room";
+import { View } from "./view";
+
+const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
+const view=new View(get<HTMLCanvasElement>("stage"));
+const play=get<HTMLButtonElement>("play"), coop=get<HTMLButtonElement>("coop");
+const pause=get<HTMLButtonElement>("pause"), swap=get<HTMLButtonElement>("swap");
+const overlay=get("overlay");
+const touchOnly=matchMedia("(pointer: coarse) and (hover: none)").matches;
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const held=new Set<string>();
+const fingers=new Map<number,Key>();
+let room=new TreasureRoom(), active:Who=1, dual=false;
+let state:"loading"|"menu"|"playing"|"paused"|"won"="loading";
+let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
+let previousHint="";
+
+function buttonState(){
+  swap.textContent=active===1?"Milo ⇄ Toto":"Toto ⇄ Milo";
+  swap.setAttribute("aria-label","Switch to "+(active===1?"Toto":"Milo"));
+  swap.hidden=dual;
+  get("controls").classList.toggle("dual",dual);
+  get("keys").textContent=dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.";
+}
+function note(){
+  const goals=[["stone",room.seated],["switch",room.switched],["gate",room.s.status==="won"]] as const;
+  for(const [id,done] of goals){const elm=get(id);elm.dataset.done=String(done);}
+  const hint=room.switched?"The gate is open. Bring Milo and Toto left, into the same exit."
+    :room.seated?"Use Toto: jump onto the stone, then into the low passage to the switch."
+    :"Use Milo: walk right into the heavy stone and shove it to the marked socket.";
+  if(hint!==previousHint){get("hint").textContent=hint;previousHint=hint;}
+}
+function clearInput(){
+  held.clear();fingers.clear();
+  document.querySelectorAll<HTMLElement>("[data-held]").forEach(b=>delete b.dataset.held);
+}
+function showScreen(which:typeof state){
+  state=which;overlay.hidden=which==="playing";pause.disabled=which!=="playing";
+  get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
+  get("controls").style.visibility=which==="playing"?"visible":"hidden";
+  play.disabled=which==="loading";
+  coop.disabled=which==="loading";
+  coop.hidden=touchOnly||which==="paused"||which==="won";
+  if(which==="menu"){
+    get("kicker").textContent="ONE ROOM · TWO HEROES";
+    get("popup-title").textContent="Temple Gate";
+    get("popup-text").textContent="Milo moves the stone. Toto reaches the switch. Escape together.";
+    play.textContent="Play solo";
+  }else if(which==="paused"){
+    get("kicker").textContent="LOST TREASURE";
+    get("popup-title").textContent="Paused";
+    get("popup-text").textContent=byHost?"Resume play from DareHop.":"Take your time. The temple can wait.";
+    play.textContent="Resume";play.disabled=byHost;
+  }else if(which==="won"){
+    get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
+    get("popup-title").textContent="You escaped together!";
+    get("popup-text").textContent=room.starCount()?"Both explorers made it out with the golden relic.":"Both explorers made it out. There’s a golden relic past the switch if you want another run.";
+    play.textContent="Play again";
+  }
+}
+function start(coopMode:boolean){
+  const restarting=state==="playing"||state==="paused";
+  clearInput();dual=coopMode;active=1;room=new TreasureRoom();view.reset();stepBudget=0;drawTime=0;
+  note();buttonState();showScreen(byHost?"paused":"playing");
+  if(!byHost)platform.gameplayStart();
+  flow=flow.then(async()=>{if(restarting)await platform.roundEnd(null);await platform.roundStart();});
+}
+function setPause(value:boolean){
+  if(value && state==="playing"){clearInput();platform.gameplayStop();showScreen("paused");}
+  else if(!value && state==="paused"&&!byHost){clearInput();stepBudget=0;showScreen("playing");platform.gameplayStart();}
+  else if(state==="paused")showScreen("paused");
+}
+function switchHero(){if(state!=="playing" || dual)return;clearInput();active=active===1?0:1;buttonState();}
+function scan(){
+  const pair=inputs();
+  if(dual){
+    Object.assign(pair[1],{L:held.has("KeyA"),R:held.has("KeyD"),J:held.has("KeyW")});
+    Object.assign(pair[0],{L:held.has("ArrowLeft"),R:held.has("ArrowRight"),J:held.has("ArrowUp")});
+  } else {
+    const hit=(...keys:string[])=>keys.some(k=>held.has(k));
+    Object.assign(pair[active],{L:hit("KeyA","ArrowLeft"),R:hit("KeyD","ArrowRight"),J:hit("KeyW","ArrowUp","Space")});
+    for(const key of fingers.values())pair[active][key]=true;
+  }
+  return pair;
+}
+function tick(now:number){
+  const delta=before?Math.min(.10,(now-before)/1000):0;before=now;
+  if(state==="playing"){
+    stepBudget+=delta;
+    while(stepBudget>=DT && state==="playing"){
+      stepBudget-=DT;room.step(scan());view.tick(room);note();
+      if(room.s.status==="won"){
+        clearInput();platform.gameplayStop();showScreen("won");
+        const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
+      }
+    }
+  }
+  if(state!=="paused"&&!reduced)drawTime+=delta;
+  view.draw(room,dual?null:active,drawTime);
+  requestAnimationFrame(tick);
+}
+
+const gameplayKeys=new Set(["KeyA","KeyD","KeyW","ArrowLeft","ArrowRight","ArrowUp","Space"]);
+window.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.code==="Escape"){if(state==="playing"||state==="paused"){e.preventDefault();if(!e.repeat)setPause(state==="playing");}return;}
+  if(state!=="playing")return;
+  const focus=document.activeElement;
+  if(e.code==="Space" && focus instanceof HTMLButtonElement)return;
+  if(e.code==="KeyQ"&&!e.repeat){e.preventDefault();switchHero();}
+  if(gameplayKeys.has(e.code)){e.preventDefault();held.add(e.code);}
+});
+window.addEventListener("keyup",e=>held.delete(e.code));
+window.addEventListener("blur",clearInput);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearInput();});
+document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
+  const key=b.dataset.hold as Key;
+  const up=(e:PointerEvent)=>{fingers.delete(e.pointerId);if(![...fingers.values()].includes(key))delete b.dataset.held;};
+  b.addEventListener("pointerdown", e=>{
+    if(dual||state!=="playing")return;
+    e.preventDefault();b.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,key);b.dataset.held="true";
+  });
+  b.addEventListener("pointerup",up);
+  b.addEventListener("pointercancel",up);
+  b.addEventListener("lostpointercapture",up);
+  b.addEventListener("keydown",e=>{if(state==="playing"&&(e.key===" "||e.key==="Enter")){e.preventDefault();fingers.set(-1,key);b.dataset.held="true";}});
+  b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){fingers.delete(-1);delete b.dataset.held;}});
+});
+play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start(state==="won"&&dual);play.blur();});
+coop.addEventListener("click",()=>{start(true);coop.blur();});
+pause.addEventListener("click",()=>setPause(true));
+swap.addEventListener("click",()=>{switchHero();swap.blur();});
+get("reset").addEventListener("click",()=>start(dual));
+async function boot(){
+  platform.loading(.1);
+  await Promise.all([platform.init(),view.load()]);
+  platform.onPause(()=>{byHost=true;setPause(true);});
+  platform.onResume(()=>{byHost=false;setPause(false);});
+  platform.loading(1);showScreen("menu");buttonState();requestAnimationFrame(tick);
+}
+void boot().catch(()=>{get("popup-text").textContent="The art didn’t load. Reload this page to try again.";});

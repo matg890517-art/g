@@ -1,13 +1,13 @@
 {
   "name": "pip-and-rumble",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node tools/postbuild.mjs",
     "build:pages": "vite build --mode pages",
-    "test": "tsx test/run.ts",
+    "test": "tsx test/run.ts && tsx test/treasure.ts",
     "typecheck": "tsc -p .",
     "package": "node tools/package.mjs",
     "checks": "tsx tools/darehop-checks.ts",
@@ -27,17 +27,11 @@
     "fflate": "^0.8.3"
   },
   "darehop": {
-    "title": "Pip & Rumble: Toy Factory Escape",
-    "short": "Two runaway toys, one way out: team up to sneak past the night watch and escape the toy factory.",
+    "title": "Milo & Toto: Lost Treasure",
+    "short": "Two adventurers, one temple gate. Shove the stone, find the switch, and escape together.",
     "category": "Puzzle",
     "orientation": "both",
     "cover": "art/cover.png",
-    "switches": [
-      "unlock",
-      "level",
-      "autoplay",
-      "speed",
-      "bg"
-    ]
+    "switches": []
   }
 }

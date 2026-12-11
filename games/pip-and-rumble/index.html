@@ -1,20 +1,41 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <link rel="icon" href="data:," />
-  <title>Pip &amp; Rumble: Toy Factory Escape</title>
-  <style>
-    html, body { margin: 0; padding: 0; height: 100%; background: #0b0f22; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
-    #game { position: fixed; inset: 0; }
-    #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #aab3dd; font: 600 20px system-ui, sans-serif; }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#152d25">
+  <title>Milo &amp; Toto: Lost Treasure</title>
+  <link rel="icon" href="data:,">
   <script src="/__darehop/sdk.js"></script>
 </head>
 <body>
-  <div id="boot">Loading…</div>
-  <div id="game"></div>
-  <script type="module" src="/src/main.ts"></script>
+  <main id="game">
+    <header>
+      <div><span class="eyebrow">LOST TREASURE</span><h1>Milo <em>&amp;</em> Toto</h1></div>
+      <div class="header-tools"><span class="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause">Ⅱ</button></div>
+    </header>
+    <ul class="objectives" aria-label="Puzzle objectives">
+      <li id="stone">1 · Move the stone</li><li id="switch">2 · Flip the switch</li><li id="gate">3 · Exit together</li>
+    </ul>
+    <section class="frame" aria-label="Temple Gate">
+      <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and exit gate"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="card">
+          <p id="kicker">ONE ROOM · TWO HEROES</p>
+          <h2 id="popup-title">Temple Gate</h2>
+          <p id="popup-text">Loading the jungle…</p>
+          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="coop" type="button" disabled>2 players</button></div>
+        </div>
+      </div>
+    </section>
+    <div class="controls" id="controls" aria-label="Touch controls">
+      <div><button type="button" data-hold="L" aria-label="Move left">◀</button><button type="button" data-hold="R" aria-label="Move right">▶</button></div>
+      <button class="swap" type="button" id="swap">Milo ⇄ Toto</button>
+      <button type="button" data-hold="J" aria-label="Jump">Jump ↑</button>
+    </div>
+    <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
+    <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
+  </main>
+  <script type="module" src="./src/treasure/main.ts"></script>
 </body>
 </html>
