@@ -137,6 +137,11 @@ export class Traffic {
       return;
     }
     let remaining = frame * this.speed;
+    if (this.state === 'playing' && !this.queue.length && this.entering.length) {
+      // Resolve collisions through the last merge, then end at that finish point.
+      const lastMerge = Math.max(...this.entering.map(car => -car.distance));
+      remaining = Math.min(remaining, lastMerge);
+    }
     this.reserveExits(remaining);
     // Bound the work when several cars are compressed into the same space.
     for (let contacts = 0; contacts < 24 && (this.state === 'playing' || this.moving); contacts++) {
@@ -156,8 +161,7 @@ export class Traffic {
     }
 
     if (this.state !== 'playing') return;
-    if (!this.queue.length && !this.entering.length && !this.cars.some(car =>
-      car.phase === 'exit' || (car.phase === 'loop' && car.exitAfter !== null))) {
+    if (!this.queue.length && !this.entering.length) {
       this.state = 'complete';
     }
   }
