@@ -1,8 +1,8 @@
-import { levels, type Level, type Model, type Role, type VehicleSpec } from './levels.ts';
+import { levels, type Level, type Model, type Role, type Skins, type VehicleSpec } from './levels.ts';
 import { Vector3 } from 'three';
-import { ContactDetector, queueAdvance, sampleCar } from './contact.ts';
+import { bodyLength, ContactDetector, queueAdvance, queueTarget, sampleCar } from './contact.ts';
 import { bounce, stepWreck, type Wreck } from './wreck.ts';
-import { QUEUE_SPACING, wrap } from './paths.ts';
+import { wrap } from './paths.ts';
 
 export type { Model } from './levels.ts';
 export const SPEED = 4.86;
@@ -45,6 +45,7 @@ export class Traffic {
   get crash() { return this.impacts[0]?.pair ?? null; }
   private contact = new ContactDetector();
   time = 0;
+  buffered = 0;
   feedback: { kind: Feedback; remaining: number } | null = null;
 
   level: Level;
@@ -54,24 +55,29 @@ export class Traffic {
     this.reset();
   }
 
-  reset(level = this.level) {
+  reset(level = this.level, skins: Skins = {}) {
     this.level = level;
     const { initial, queue, course, id } = level;
-    const models = (id === 1 ? ['sedan', 'taxi'] : ['sedan', 'suv', 'taxi']) as Model[];
-    this.loop = initial.map((at, i) => makeCar(i, { model: models[i % models.length] }, 'loop', at * course.loop.length));
-    this.queue = queue.map((spec, i) => makeCar(i + initial.length, spec, 'queue', course.stop - i * QUEUE_SPACING));
+    const variant = (spec: VehicleSpec): VehicleSpec => {
+      const model = skins[spec.role ?? 'normal'];
+      return model ? { ...spec, model } : spec;
+    };
+    this.loop = initial.map((at, i) => makeCar(i, variant({ model: id === 1 || i % 2 === 0 ? 'sedan' : 'suv' }), 'loop', at * course.loop.length));
+    this.queue = queue.map((spec, i) => makeCar(i + initial.length, variant(spec), 'queue', 0));
+    this.queue.forEach((car, i) => { car.distance = queueTarget(course.stop, this.queue, i); });
     this.cars = [...this.loop, ...this.queue];
     this.entering = [];
     this.state = 'playing';
     this.impacts.length = 0;
     this.feedback = null;
     this.time = 0;
+    this.buffered = 0;
   }
 
   get speed() { return SPEED * this.level.speed; }
 
   get ready() {
-    return this.state === 'playing' && this.queue.length > 0;
+    return this.state === 'playing' && this.queue.length > 0 && this.queue[0].distance >= 0;
   }
 
   // Autoplay deliberately leaves room at the merge. Player input never uses this check.
@@ -79,11 +85,14 @@ export class Traffic {
     if (!this.ready || this.entering.length) return false;
     const { course } = this.level;
     const next = this.queue[0];
+    // The legal replay driver waits for a clearance cycle before trying another release.
+    if (this.cars.some(car => car.phase === 'exit' || (car.phase === 'loop' && car.exitAfter !== null))) return false;
     if (next.distance < course.stop - 1e-6) return false;
     const run = course.entry.length - next.distance;
     if (this.loop.some(car => {
       const at = wrap(car.distance + run, course.loop.length);
-      return Math.min(at, course.loop.length - at) < AUTOPLAY_CORNER_GAP;
+      const clearance = AUTOPLAY_CORNER_GAP + (bodyLength(car.role) + bodyLength(next.role) - 2.28) / 2;
+      return Math.min(at, course.loop.length - at) < clearance;
     })) return false;
     const horizon = run + 1.2;
     const samples = Math.ceil(horizon / CONTACT_STEP);
@@ -94,7 +103,16 @@ export class Traffic {
   }
 
   request() {
-    if (!this.ready) return;
+    if (this.state !== 'playing' || !this.queue.length) return;
+    if (!this.ready) {
+      // A staged car can't start until its nose reaches the modeled entry.
+      this.buffered = Math.min(2, this.buffered + 1);
+      return;
+    }
+    this.release();
+  }
+
+  private release() {
     const car = this.queue.shift()!;
     car.phase = 'entry';
     car.distance -= this.level.course.entry.length;
@@ -111,6 +129,7 @@ export class Traffic {
       return;
     }
     let remaining = frame * this.speed;
+    this.reserveExits(remaining);
     // Bound the work when several cars are compressed into the same space.
     for (let contacts = 0; contacts < 24 && (this.state === 'playing' || this.moving); contacts++) {
       const hit = this.findContact(remaining);
@@ -125,10 +144,15 @@ export class Traffic {
       bounce(a, b, this.contact.normal, point, this.contact.depth);
       this.impacts.push({ pair, point, time: this.time });
       this.state = 'failed';
+      this.buffered = 0;
       remaining = Math.max(0, remaining - step);
     }
 
     if (this.state !== 'playing') return;
+    while (this.buffered > 0 && this.ready) {
+      this.buffered--;
+      this.release();
+    }
     if (!this.queue.length && !this.entering.length && !this.cars.some(car =>
       car.phase === 'exit' || (car.phase === 'loop' && car.exitAfter !== null))) {
       this.state = 'complete';
@@ -171,10 +195,10 @@ export class Traffic {
       if (entrant.distance >= 0) {
         entrant.phase = 'loop';
         this.loop.push(entrant);
-        if (allowSpecial && this.state === 'playing' && entrant.role !== 'normal' && exit) {
-          const lap = entrant.role === 'police' ? loop.length : 0;
-          entrant.exitAfter = entrant.travelled - entrant.distance + lap + exit.at;
-          if (entrant.role === 'police') this.convertTarget(entrant);
+        if (allowSpecial && this.state === 'playing' && exit && entrant.role !== 'normal' && entrant.role !== 'heavy') {
+          const laps = entrant.role === 'delivery' ? 2 : entrant.role === 'ambulance' || entrant.role === 'exit' ? 0 : 1;
+          entrant.exitAfter = entrant.travelled - entrant.distance + laps * loop.length + exit.at;
+          if (entrant.role === 'police' || entrant.role === 'fire' || entrant.role === 'garbage') this.convertTargets(entrant);
         }
       }
     }
@@ -183,7 +207,7 @@ export class Traffic {
 
     if (this.state === 'playing') {
       this.queue.forEach((car, index) => {
-        const advance = queueAdvance(car.distance, stop - index * QUEUE_SPACING, step);
+        const advance = queueAdvance(car.distance, queueTarget(stop, this.queue, index), step);
         car.distance += advance;
         car.travelled += advance;
       });
@@ -196,9 +220,9 @@ export class Traffic {
     const forward = new Vector3();
     sampleCar(this.level.course, car, position, forward);
     const queueIndex = this.queue.indexOf(car);
-    const queueTarget = this.level.course.stop - queueIndex * QUEUE_SPACING;
+    const target = queueTarget(this.level.course.stop, this.queue, queueIndex);
     const rate = car.phase !== 'queue' ? 1
-      : this.state === 'playing' && car.distance < queueTarget - 1e-6 ? .85 : 0;
+      : this.state === 'playing' && car.distance < target - 1e-6 ? .85 : 0;
     const yaw = Math.atan2(forward.x, forward.z);
     const pitch = Math.asin(forward.y);
     const velocity = forward.multiplyScalar(this.speed * rate);
@@ -243,24 +267,39 @@ export class Traffic {
     if (exit) this.loop = this.loop.filter(car => car.phase === 'loop');
   }
 
-  private convertTarget(police: Car) {
+  private reserveExits(travel: number) {
     const { loop, exit } = this.level.course;
     if (!exit) return;
-    // On a closed circuit the forward half is ahead and the rear half is behind.
-    let best = loop.length / 2;
-    let target: Car | undefined;
-    for (const car of this.loop) {
-      const separation = wrap(car.distance - police.distance, loop.length);
-      if (car.role === 'normal' && separation > 0 && separation < best) {
-        best = separation;
-        target = car;
-      }
+    const approaching = this.loop.filter(car => car.wreck === null && car.exitAfter !== null &&
+      car.exitAfter - car.travelled <= travel)
+      .sort((a,b) => (a.exitAfter! - a.travelled) - (b.exitAfter! - b.travelled));
+    for (const car of approaching) {
+      const at = Math.max(0,car.exitAfter! - car.travelled);
+      const blocked = this.cars.some(other => {
+        if (other === car || other.wreck) return false;
+        const gap = (bodyLength(car.role) + bodyLength(other.role)) / 2 + .10;
+        if (other.phase === 'exit') return other.distance + at < gap;
+        if (other.phase !== 'loop' || other.exitAfter === null) return false;
+        const departure = other.exitAfter - other.travelled;
+        return departure <= at && at - departure < gap;
+      });
+      if (blocked) car.exitAfter! += loop.length;
     }
-    if (!target) return;
-    target.role = 'exit';
-    target.convertedAt = this.time;
-    target.exitAfter = target.travelled + wrap(exit.at - target.distance, loop.length);
-    this.signal('converted');
+  }
+
+  private convertTargets(special: Car) {
+    const { loop, exit } = this.level.course;
+    if (!exit) return;
+    const direction = special.role === 'garbage' ? -1 : 1;
+    const distance = (car: Car) => wrap((car.distance - special.distance) * direction, loop.length);
+    const targets = this.loop.filter(car => (car.role === 'normal' || car.role === 'heavy') &&
+      car.exitAfter === null && !car.wreck && distance(car) > 0);
+    targets.sort((a,b) => distance(a) - distance(b) || a.id - b.id);
+    for (const target of targets.slice(0, special.role === 'fire' ? 2 : 1)) {
+      target.convertedAt = this.time;
+      target.exitAfter = target.travelled + wrap(exit.at - target.distance, loop.length);
+      this.signal('converted');
+    }
   }
 
   private signal(kind: Feedback) {

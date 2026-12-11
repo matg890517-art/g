@@ -1,10 +1,11 @@
+import { createImpactAudio } from './audio.ts';
 import Phaser from 'phaser';
 import { CRASH_REVEAL_SECONDS } from './crash.ts';
 import { createStage, type ViewAction } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
 import { Traffic } from './traffic.ts';
-import { levels } from './levels.ts';
+import { chapterNames, levels, rewards, type Model } from './levels.ts';
 import { highestUnlocked, markComplete, readProgress } from './progress.ts';
 import './style.css';
 
@@ -34,10 +35,17 @@ async function boot() {
   let hostPaused = false;
   let userPaused = false;
   let onPauseChange = () => {};
+  const audio = createImpactAudio();
+  let hostMuted = false;
+  let soundOff = false;
+  let hitStop = 0;
+  let playedImpacts = 0;
+  function syncSound() { audio.mute(hostMuted || hostPaused || userPaused || soundOff || document.hidden); }
   const platform = await connect(paused => {
     hostPaused = paused;
+    syncSound();
     onPauseChange();
-  });
+  }, muted => { hostMuted = muted; syncSound(); });
   platform.loading(0.2);
   let stage: ReturnType<typeof createStage>;
   try {
@@ -51,20 +59,25 @@ async function boot() {
   const testTools = platform.environment !== 'portal';
   const testUnlock = testTools && params.has('unlock');
   const selectedTestLevel = testTools ? levels.find(level => level.id === Number(params.get('level'))) : undefined;
-  const practice = testUnlock || !!selectedTestLevel;
   const autoplay = testTools && params.has('autoplay');
+  const practice = testUnlock || !!selectedTestLevel || autoplay;
   const speed = testTools ? Math.max(1, Math.min(8, Number(params.get('speed')) || 1)) : 1;
   let saved: string | null = null;
   try { saved = localStorage.getItem(progressKey); } catch { /* storage disabled */ }
   const progress = readProgress(saved);
-  const dots = Array.from({ length: Math.max(...levels.map(level => level.queue.length)) },
+  const dots = Array.from({ length: 8 },
     () => el('queue-dots').appendChild(document.createElement('i')));
   let onMap = true;
+  let chapterIndex = Math.floor((progress.selected - 1) / 12);
+  const previousChapter = button('previous-chapter');
+  const nextChapter = button('next-chapter');
+  const lesson = el<HTMLDialogElement>('lesson-dialog');
+  const garage = el<HTMLDialogElement>('garage-dialog');
   let roundOpen = false;
   let lastScreen = '';
   let lastStatus = '';
   let lastQueue = -1;
-  const running = () => !onMap && !hostPaused && !userPaused && !document.hidden && traffic.state === 'playing';
+  const running = () => !onMap && !hostPaused && !userPaused && !lesson.open && !document.hidden && traffic.state === 'playing';
   const nextLevel = () => practice ? Math.min(traffic.level.id + 1, levels.length) : highestUnlocked(progress);
 
   function save() {
@@ -91,11 +104,21 @@ async function boot() {
       lastScreen = screen;
       overlay.hidden = !screen;
       overlay.dataset.screen = screen;
+      el('reward-preview').hidden = true;
       if (screen) {
+        const earned = screen === 'complete' && !progress.completed.includes(traffic.level.id)
+          ? rewards.find(([id]) => id === traffic.level.id) : undefined;
+        if (earned) {
+          const preview = el<HTMLImageElement>('reward-preview');
+          preview.src = stage.preview(earned[1]);
+          preview.alt = traffic.level.reward ?? '';
+          preview.hidden = false;
+        }
         const finale = traffic.level.id === levels.length;
+        const chapterEnd = traffic.level.id % 12 === 0;
         const [icon, title, detail, label] = screen === 'complete'
-          ? ['✓', finale ? 'Chapter 1 Complete' : 'Loop complete',
-            finale ? 'Starter Circuit cleared.' : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'Continue']
+          ? ['✓', finale ? 'LOOPLINE complete' : chapterEnd ? 'Chapter complete' : 'Loop complete',
+            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'Continue']
           : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Retry']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
@@ -107,12 +130,14 @@ async function boot() {
     if (screen) {
       const remotePause = screen === 'paused' && hostPaused;
       action.hidden = remotePause;
-      moreActions.hidden = remotePause || screen === 'failed';
+      moreActions.hidden = remotePause;
       restart.hidden = screen !== 'paused';
+      button('sound').hidden = screen !== 'paused';
       if (screenChanged && !action.hidden) action.focus({ preventScroll: true });
       if (screen === 'paused') el('detail').textContent = remotePause
         ? 'Resume in DareHop to continue.' : 'Traffic will resume where you left it.';
     }
+    syncSound();
     launch.disabled = !playable || !traffic.queue.length;
     pause.disabled = !playable;
     mapToggle.disabled = hostPaused;
@@ -168,13 +193,31 @@ async function boot() {
     mapToggle.hidden = false;
     viewToggle.hidden = false;
     pause.hidden = false;
-    el('level-number').textContent = String(id).padStart(2, '0');
+    el('level-number').textContent = String(id).padStart(3, '0');
     el('level-number').title = level.title;
     board.setAttribute('aria-label', `Level ${id}, ${level.title}`);
-    traffic.reset(level);
+    traffic.reset(level, progress.skins);
+    playedImpacts = 0;
+    hitStop = 0;
+    chapterIndex = Math.floor((id - 1) / 12);
     stage.reset();
     platform.start();
     roundOpen = true;
+    const tutorial: Record<number, [string,string]> = {
+      1:['Sedan','Tap to merge. Avoid crashes.'],6:['Taxi','Drives one lap, then exits.'],
+      10:['Police','Sends one car ahead to the exit.'],15:['Ambulance','Takes the first available exit.'],
+      20:['Fire truck','Sends two cars ahead to the exit.'],25:['Delivery','Drives two laps, then exits.'],
+      30:['Garbage truck','Sends one car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
+    };
+    const card = tutorial[id];
+    if (!practice && !autoplay && card && !progress.tutorials.includes(id)) {
+      el('lesson-title').textContent = card[0];
+      el('lesson-copy').textContent = card[1];
+      const preview = el<HTMLImageElement>('lesson-preview');
+      preview.src = stage.preview(level.queue[0].model);
+      preview.alt = card[0];
+      lesson.showModal();
+    }
     sync();
     stage.render();
     launch.focus({ preventScroll: true });
@@ -192,9 +235,12 @@ async function boot() {
     pause.hidden = true;
     const next = highestUnlocked(progress);
     const finished = progress.completed.length === levels.length;
-    el('chapter-progress').textContent = finished ? 'Chapter complete · 12 / 12' : `${progress.completed.length} / 12 completed`;
+    el('chapter-progress').textContent = `${progress.completed.length} / ${levels.length} completed`;
+    el('chapter-title').textContent = `Chapter ${chapterIndex + 1} — ${chapterNames[chapterIndex]}`;
+    previousChapter.disabled = chapterIndex === 0;
+    nextChapter.disabled = chapterIndex >= (testUnlock ? chapterNames.length - 1 : Math.floor((next - 1) / 12));
     playNext.textContent = finished ? 'Replay Grand Circuit' : 'Play next';
-    el('route').replaceChildren(...levels.map(level => {
+    el('route').replaceChildren(...levels.slice(chapterIndex * 12, chapterIndex * 12 + 12).map(level => {
       const item = document.createElement('li');
       const node = document.createElement('button');
       node.type = 'button';
@@ -205,7 +251,7 @@ async function boot() {
       node.dataset.state = completed ? 'completed' : node.disabled ? 'locked' : level.id === next ? 'next' : 'available';
       if (level.id === progress.selected) node.classList.add('last-played');
       const badge = document.createElement('strong');
-      badge.textContent = String(level.id).padStart(2, '0');
+      badge.textContent = String(level.id).padStart(3, '0');
       const name = document.createElement('span');
       name.textContent = level.title;
       const indicator = document.createElement('small');
@@ -216,8 +262,52 @@ async function boot() {
     }));
   }
 
+  previousChapter.addEventListener('click', () => { chapterIndex--; showMap(); });
+  nextChapter.addEventListener('click', () => { chapterIndex++; showMap(); });
+  lesson.addEventListener('close', () => {
+    if (!progress.tutorials.includes(traffic.level.id)) progress.tutorials.push(traffic.level.id);
+    save();
+    sync();
+    launch.focus();
+  });
+  button('garage').addEventListener('click', () => {
+    const options = el('skin-options');
+    options.replaceChildren();
+    const preview = el<HTMLImageElement>('skin-preview');
+    preview.src = stage.preview(progress.skins.normal ?? 'sedan');
+    for (const role of ['normal','delivery','heavy'] as const) {
+      const label = document.createElement('label');
+      label.textContent = role;
+      const select = document.createElement('select');
+      select.add(new Option('Default', ''));
+      if (role === 'normal') {
+        const suv = new Option('SUV', 'suv');
+        suv.disabled = highestUnlocked(progress) < 2;
+        select.add(suv);
+      }
+      for (const [at, model, skinRole] of rewards) {
+        if (role !== skinRole) continue;
+        const earned = progress.completed.includes(at);
+        const option = new Option(`${levels[at-1].reward}${earned ? '' : ` · Level ${at}`}`, model);
+        option.disabled = !earned;
+        select.add(option);
+      }
+      select.value = progress.skins[role] ?? '';
+      select.addEventListener('change', () => {
+        preview.src = stage.preview((select.value || (role === 'normal' ? 'sedan' : role === 'delivery' ? 'delivery' : 'truck')) as Model);
+        if (select.value) progress.skins[role] = select.value as Model;
+        else delete progress.skins[role];
+        save();
+      });
+      label.append(select);
+      options.append(label);
+    }
+    garage.showModal();
+  });
+
   const request = () => {
     if (!running()) return;
+    audio.unlock();
     traffic.request();
     sync();
   };
@@ -245,6 +335,11 @@ async function boot() {
       startLevel(traffic.state === 'complete' && level < levels.length ? level + 1 : level);
     }
   });
+  button('sound').addEventListener('click', () => {
+    soundOff = !soundOff;
+    button('sound').textContent = soundOff ? 'Sound off' : 'Sound on';
+    syncSound();
+  });
   restart.addEventListener('click', () => startLevel(traffic.level.id));
   function showCameraControls(open: boolean) {
     cameraControls.hidden = !open;
@@ -269,7 +364,7 @@ async function boot() {
     if (node && !node.disabled) startLevel(Number(node.dataset.level));
   });
   window.addEventListener('keydown', event => {
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (lesson.open || garage.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (['Space', 'Enter'].includes(event.code) && (!(event.target instanceof HTMLButtonElement) || event.target === launch) && running()) {
       event.preventDefault();
       request();
@@ -300,7 +395,13 @@ async function boot() {
           traffic.update(dt * Math.min(1, speed - i));
         }
       } else if (traffic.state === 'failed' && !hostPaused && !document.hidden) {
-        traffic.update(delta / 1000);
+        if (hitStop > 0) hitStop -= Math.min(delta / 1000, .05);
+        else traffic.update(delta / 1000);
+      }
+      if (playedImpacts < traffic.impacts.length) {
+        if (playedImpacts === 0 && !motion.matches) hitStop = .08;
+        audio.impact();
+        playedImpacts = traffic.impacts.length;
       }
       sync();
       stage.render(motion.matches);
@@ -321,6 +422,7 @@ async function boot() {
     platform.gameplay(false);
     engine.destroy(true);
     stage.dispose();
+    audio.dispose();
   });
 }
 

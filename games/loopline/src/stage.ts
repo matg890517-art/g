@@ -2,7 +2,7 @@ import { sampleCar } from './contact.ts';
 import { CRASH_EFFECT_SECONDS, CRASH_REVEAL_SECONDS, createCrashEffect } from './crash.ts';
 import * as T from 'three';
 import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.ts';
-import type { Traffic } from './traffic.ts';
+import type { Model, Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 
 export type ViewAction = 'left' | 'right' | 'tilt' | 'out' | 'in' | 'reset';
@@ -185,11 +185,11 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         bounds.expandByPoint(position);
       }
     }
-    const width = bounds.max.x - bounds.min.x + 4.5;
-    const depth = isStarter ? 17.6 : bounds.max.z - bounds.min.z + 3.7;
+    const width = bounds.max.x - bounds.min.x + 7.5;
+    const depth = bounds.max.z - bounds.min.z + 7.2;
     const midpoint = bounds.getCenter(new T.Vector3());
     const cx = midpoint.x;
-    const cz = isStarter ? 1.28 : midpoint.z;
+    const cz = midpoint.z;
     world.add(plinth(width, depth, cx, cz));
     focus.set(cx, 0, cz);
     viewBounds.min.set(cx - width / 2, -.7, cz - depth / 2);
@@ -341,20 +341,97 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       world.add(islandMark);
     }
 
-    if (!isStarter && traffic.level.id !== 6) {
-      const spots = [[-5,-4],[-8,-3],[4,-3],[-1.4,-3],[-6,1],[6,1],[-8,-6],[7,-6],[2,0],[-3,2]];
-      let placed = 0;
-      const limit = traffic.level.id === 12 ? 7 : traffic.level.course.bridge ? 3 : 4;
-      for (const [x, z] of spots) {
-        if (Math.abs(x - cx) > width / 2 - 1.1 || Math.abs(z - cz) > depth / 2 - 1.1) continue;
-        if (samples.some(sample => Math.hypot(x - sample.x, z - sample.z) < 2.1)) continue;
-        const prop = assets.scenery[placed % assets.scenery.length].clone(true);
-        prop.position.set(x, .12, z);
-        prop.rotation.y = placed * 1.4;
-        world.add(prop);
-        if (++placed === limit) break;
+    const sceneId = traffic.level.scene ?? 'A-001';
+    const seed = Number(sceneId.slice(2));
+    const district = sceneId.charCodeAt(0) - 65;
+    const type = traffic.level.shape;
+    const family = ['Capsule','Rounded Hexagon'].includes(type) ? 2 :
+      ['Wide Oval','Rounded Square','Rounded Diamond'].includes(type) ? 1 : 0;
+    const palettes = [0xbfc9a0,0xd1c5ab,0xb3c4b7];
+    const paved = new T.MeshStandardMaterial({ color: palettes[district], roughness: .96 });
+    const pad = new T.BoxGeometry(1, .025, 1);
+    const candidates: T.Vector3[] = [];
+    for (let z = cz - depth / 2 + 2.0; z < cz + depth / 2 - 1.6; z += 1.58) {
+      for (let x = cx - width / 2 + 1.7; x < cx + width / 2 - 1.6; x += 1.63) {
+        candidates.push(new T.Vector3(x + .13 * Math.sin(seed + z), .135, z));
       }
     }
+    // Scene IDs vary the composition without changing the playable routes.
+    const rank = (point: T.Vector3) => Math.sin(point.x * 47 + point.z * 29 + seed * 17);
+    const land = candidates.filter(point => samples.every(sample => Math.hypot(point.x-sample.x,point.z-sample.z)>1.75));
+    const placed: T.Vector3[] = [];
+    const buildingLimit = 3 + district;
+    const districtModels = assets.buildings[family];
+    const lots = land.filter(point => point.z < cz + .5 && samples.every(sample =>
+      Math.hypot(point.x-sample.x,point.z-sample.z) > 2.65)).sort((a,b) => a.z*.20+rank(a)-b.z*.20-rank(b));
+    for (const lot of lots) {
+      if (placed.some(point => point.distanceTo(lot) < 2.45)) continue;
+      const building = districtModels[(placed.length + seed + district) % districtModels.length].clone(true);
+      building.position.copy(lot);
+      building.rotation.y = district === 1 ? Math.PI/2 : 0;
+      const block = new T.Box3().setFromObject(building);
+      const size = block.getSize(new T.Vector3());
+      if (samples.some(sample => Math.hypot(Math.max(0,block.min.x-sample.x,sample.x-block.max.x),
+        Math.max(0,block.min.z-sample.z,sample.z-block.max.z)) < 1.48)) continue;
+      const square = new T.Mesh(pad,paved);
+      square.position.copy(lot);
+      square.position.y -= .012;
+      square.scale.set(size.x+.62,1,size.z+.58);
+      square.receiveShadow = true;
+      world.add(square, building);
+      placed.push(lot);
+      if (placed.length >= buildingLimit) break;
+    }
+    const trackCenter = new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
+    const theme = ({
+      Circle: [0xddd4b5, 1.5, 1.15, 32], 'Wide Oval': [0xb0c794, 2.1, .66, 32],
+      'Tall Oval': [0xc5d09d, .84, 1.8, 24], 'Rounded Square': [0xc3c3af, 1.5, 1.5, 4],
+      Capsule: [0xa9ada1, 2.0, .90, 4], 'Figure Eight': [0xadd09b, .84, .72, 24],
+      'Rounded Diamond': [0xd6c99e, 1.3, 1.3, 4], Keyhole: [0xd4c9ae, 1.65, 1.1, 12],
+      'Rounded Triangle': [0xbcd19d, 1.4, 1.15, 3], 'Rounded Hexagon': [0xb0c4af, 1.5, 1.12, 6],
+      Teardrop: [0x86b7bc, 1.7, 1.05, 32], 'Three-lobed Clover': [0xb3cc9d, 1.0, .84, 24],
+    } as Record<string, number[]>)[type];
+    if (theme) {
+      const [color, sx, sz, corners] = theme;
+      const radius = Math.max(sx,sz);
+      const focal = land.filter(site => placed.every(point => point.distanceTo(site)>radius+1)
+        && samples.every(sample => Math.hypot(site.x-sample.x,site.z-sample.z)>radius+1.6))
+        .sort((a,b)=>a.distanceTo(trackCenter)-b.distanceTo(trackCenter))[0];
+      if (focal) {
+        const border = flatCircle(1,0xdfd8b6,.144);
+        const feature = new T.Mesh(new T.CircleGeometry(1,corners),new T.MeshStandardMaterial({color,roughness:.96}));
+        feature.rotation.x = -Math.PI/2;
+        feature.position.set(focal.x,.151,focal.z);
+        feature.scale.set(sx,sz,1);
+        border.position.set(focal.x,.145,focal.z);
+        border.scale.set(sx+.18,sz+.18,1);
+        world.add(border,feature);
+        placed.push(focal);
+        if (family === 2) {
+          const stripe = new T.BoxGeometry(.06,.013,.47);
+          const paint = new T.MeshStandardMaterial({color:0xe9ebd9});
+          for (const side of [-1,0,1]) {
+            const marker = new T.Mesh(stripe,paint);
+            marker.position.set(focal.x+side*.40,.16,focal.z);
+            world.add(marker);
+          }
+        }
+      }
+    }
+    const lowProps = land.sort((a,b)=>rank(a)-rank(b));
+    let props = 0;
+    for (const spot of lowProps) {
+      if (placed.some(point=>point.distanceTo(spot)<1.30)) continue;
+      const prop = assets.scenery[(props + seed) % assets.scenery.length].clone(true);
+      prop.position.copy(spot);
+      prop.rotation.y = rank(spot) * Math.PI;
+      if (spot.z > cz) prop.scale.multiplyScalar(.66);
+      world.add(prop);
+      placed.push(spot);
+      if (++props >= 12 + district * 3) break;
+    }
+    if (!buildingLimit || !lots.some(lot => placed.includes(lot))) { pad.dispose(); paved.dispose(); }
+
   }
 
   function updateView() {
@@ -394,7 +471,26 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   observer.observe(container);
   resize();
 
+  const previews = new Map<Model,string>();
   return {
+    preview(model: Model) {
+      const cached = previews.get(model);
+      if (cached) return cached;
+      const size = renderer.getSize(new T.Vector2());
+      const display = new T.Scene();
+      const camera = new T.OrthographicCamera(-1.15,1.15,.72,-.72,.1,20);
+      camera.position.set(2,1.5,2.8);
+      camera.lookAt(0,.30,0);
+      const light = new T.DirectionalLight(0xfff2d4,2.35);
+      light.position.set(2,4,2);
+      display.add(assets.vehicle(model).root, light, new T.HemisphereLight(0xfff8df,0x758c80,2.1));
+      renderer.setSize(160,100,false);
+      renderer.render(display,camera);
+      const image = renderer.domElement.toDataURL();
+      renderer.setSize(size.x,size.y,false);
+      previews.set(model,image);
+      return image;
+    },
     changeView(action: ViewAction) {
       switch (action) {
         case 'left': turns = (turns + 11) % 12; break;
@@ -418,15 +514,18 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       pulse.visible = false;
       for (const car of traffic.cars) {
         let vehicle = vehicles.get(car.id);
+        const visible = sampleCar(traffic.level.course, car, position, tangent);
+        if (!visible) {
+          if (vehicle) vehicle.root.visible = false;
+          continue;
+        }
         if (!vehicle) {
           vehicle = assets.vehicle(car.model);
           vehicles.set(car.id, vehicle);
           world.add(vehicle.root);
         }
-        vehicle.root.visible = car.phase !== 'removed';
-        if (!vehicle.root.visible) continue;
-        vehicle.colorExit(car.role === 'exit');
-        sampleCar(traffic.level.course, car, position, tangent);
+        vehicle.root.visible = true;
+        vehicle.colorExit(car.role === 'exit' || car.convertedAt !== null);
         const desired = Math.atan2(tangent.x, tangent.z);
         const previous = headings.get(car.id) ?? desired;
         const heading = previous + angleDelta(previous, desired);

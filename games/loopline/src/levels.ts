@@ -1,8 +1,13 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { makeCourse, ROAD_Y, sampledPath, starterCourse, widenCourse, type Course } from './paths.ts';
+import { makeCourse, ROAD_Y, sampledPath, widenCourse, type Course } from './paths.ts';
 
-export type Model = 'sedan' | 'taxi' | 'suv' | 'hatchback-sports' | 'police';
-export type Role = 'normal' | 'exit' | 'police';
+import { levelData } from './level-data.ts';
+
+export const models = ['sedan','suv','taxi','police','ambulance','firetruck','delivery','garbage-truck','truck',
+  'sedan-sports','suv-luxury','hatchback-sports','race','delivery-flat','truck-flat','race-future',
+  'kart-oobi','kart-oodi','kart-ooli','kart-oopi','kart-oozi'] as const;
+export type Model = typeof models[number];
+export type Role = 'normal' | 'taxi' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
 export interface VehicleSpec { model: Model; role?: Role }
 export interface Level {
   id: number;
@@ -13,15 +18,23 @@ export interface Level {
   queue: VehicleSpec[];
   course: Course;
   hint?: string;
+  scene?: string;
+  reward?: string | null;
 }
 
-const sedan: VehicleSpec = { model: 'sedan' };
-const taxi: VehicleSpec = { model: 'taxi' };
-const suv: VehicleSpec = { model: 'suv' };
-const hatch: VehicleSpec = { model: 'hatchback-sports' };
-const green: VehicleSpec = { model: 'hatchback-sports', role: 'exit' };
-const DEFAULT_APPROACH = 2.30;
-const police: VehicleSpec = { model: 'police', role: 'police' };
+export const chapterNames = ['First Circuit','Emergency Routes','Delivery & Clearance','Heavy Traffic','Mixed Traffic',
+  'Timing Mastery','Traffic Waves','Advanced Circuits','Precision Routes','Grand Circuit'];
+export const rewards = [
+  [5,'sedan-sports','normal'],[12,'suv-luxury','normal'],[18,'hatchback-sports','normal'],[24,'race','normal'],
+  [30,'delivery-flat','delivery'],[36,'truck-flat','heavy'],[42,'race-future','normal'],[50,'kart-oobi','normal'],
+  [60,'kart-oodi','normal'],[75,'kart-ooli','normal'],[90,'kart-oopi','normal'],[110,'kart-oozi','normal'],
+] as const;
+export type Skins = Partial<Record<Role, Model>>;
+const roles: Record<string, VehicleSpec> = {
+  T:{model:'taxi',role:'taxi'}, P:{model:'police',role:'police'}, A:{model:'ambulance',role:'ambulance'},
+  F:{model:'firetruck',role:'fire'}, D:{model:'delivery',role:'delivery'},
+  G:{model:'garbage-truck',role:'garbage'}, H:{model:'truck',role:'heavy'},
+};
 
 const oval = (x: number, z: number, direction = 1) => sampledPath(t => {
   const a = direction * t * Math.PI * 2;
@@ -61,32 +74,51 @@ function figureEight(width: number, depth: number, reverse = false) {
   }, true);
 }
 
-type Definition = [string, string, number, number[], VehicleSpec[], Level['course']['loop']?, number?, number?, boolean?, string?];
-const definitions: Definition[] = [
-  ['First Lap', 'Circle', 0.85, [.17, .60], [sedan,taxi,sedan,taxi,sedan]],
-  ['Keep the Rhythm', 'Large circle', 0.90, [.12,.44,.77], [taxi,sedan,suv,taxi,suv,sedan], oval(6.05,6.05)],
-  ['The Long Oval', 'Horizontal oval', 0.95, [.16,.45,.89], [sedan,suv,taxi,sedan,taxi,suv,sedan], capsule(3,4.1)],
-  ['Tall Loop', 'Reverse vertical oval', 0.95, [.11,.33,.56,.86], [suv,taxi,sedan,suv,sedan,taxi], oval(4.45,6.75,-1)],
-  ['Rounded Square', 'Rounded square', 1, [.17,.31,.59,.79], [taxi,sedan,suv,taxi,sedan,suv,sedan],
-    spline([[0,5.1],[3.6,5.1],[5.1,3.6],[5.1,-3.6],[3.6,-5.1],[-3.6,-5.1],[-5.1,-3.6],[-5.1,3.6],[-3.6,5.1]]), 2.60],
-  ['Tight Circle', 'Compact circle', 1, [.18,.37,.57,.83], [green,sedan,suv,taxi,sedan,taxi], oval(4.6,4.6), DEFAULT_APPROACH, .48, false,
-    'Green cars leave by the exit as soon as they reach it.'],
-  ['Long Corners', 'Reverse long capsule', 1, [.12,.20,.47,.58,.79], [taxi,green,suv,sedan,green,taxi,suv], capsule(4.1,4,true), DEFAULT_APPROACH, .52],
-  ['The Long Approach', 'Circle, long entry', 1.05, [.10,.30,.49,.65,.83], [suv,taxi,green,sedan,hatch,taxi,green,sedan],
-    oval(5.55,5.55), 2.75, .52],
-  ['Figure Eight', 'Elevated figure eight', 1, [.16,.34,.57,.76], [green,sedan,taxi,suv,sedan,taxi],
-    figureEight(7.5,4.25), DEFAULT_APPROACH, .106, true],
-  ['Diamond Circuit', 'Rounded diamond', 1.05, [.12,.31,.47,.64,.81], [police,sedan,suv,taxi,hatch,sedan,taxi],
-    spline([[0,6],[2,4.5],[6.7,0],[2,-4.5],[0,-6],[-2,-4.5],[-6.7,0],[-2,4.5]]), DEFAULT_APPROACH, .50, false,
-    'Police turns one nearby car ahead green, then takes the exit.'],
-  ['Double Loop', 'Reverse elevated figure eight', 1.05, [.13,.29,.46,.61,.80], [sedan,police,taxi,green,suv,sedan,police,taxi],
-    figureEight(8.9,4.8,true), DEFAULT_APPROACH, .399, true],
-  ['Grand Circuit', 'Keyhole circuit', 1.10, [.11,.24,.40,.54,.69,.84], [police,hatch,green,taxi,suv,police,sedan,green],
-    spline([[0,6.2],[4.6,5.8],[7.1,2.6],[6.9,-3],[4.5,-5.1],[3.2,-4.85],[2.0,-3.1],[0,-2.1],[-2.0,-3.1],[-3.2,-4.85],[-4.5,-5.1],[-6.9,-3],[-7.1,2.6],[-4.6,5.8]]),
-    DEFAULT_APPROACH, .25],
-];
+const shapeNames = ['Circle','Wide Oval','Tall Oval','Rounded Square','Capsule','Figure Eight',
+  'Rounded Diamond','Keyhole','Rounded Triangle','Rounded Hexagon','Teardrop','Three-lobed Clover'];
 
-export const levels: Level[] = definitions.map(([title, shape, speed, initial, queue, loop, run = DEFAULT_APPROACH, exit, bridge, hint], index) => ({
-  id: index + 1, title, shape, speed, initial, queue, hint,
-  course: widenCourse(loop ? makeCourse(loop, queue.length, run, exit === undefined ? undefined : loop.length * exit, bridge) : starterCourse),
-}));
+function shape(family: number) {
+  switch (family) {
+    case 1: return oval(5.55,5.55);
+    case 2: return oval(7.1,4.2);
+    case 3: return oval(4.55,7.5);
+    case 4: return spline([[0,5.1],[3.6,5.1],[5.1,3.6],[5.1,-3.6],[3.6,-5.1],[-3.6,-5.1],[-5.1,-3.6],[-5.1,3.6],[-3.6,5.1]]);
+    case 5: return capsule(4.1,4);
+    case 6: return figureEight(7.5,4.25);
+    case 7: return spline([[0,6],[2,4.5],[6.7,0],[2,-4.5],[0,-6],[-2,-4.5],[-6.7,0],[-2,4.5]]);
+    case 8: return spline([[0,6.2],[4.6,5.8],[7.1,2.6],[6.9,-3],[4.5,-5.1],[3.2,-4.85],[2,-3.1],[0,-2.1],[-2,-3.1],[-3.2,-4.85],[-4.5,-5.1],[-6.9,-3],[-7.1,2.6],[-4.6,5.8]]);
+    case 9: return spline([[0,5],[3.5,5],[6,4],[5,1],[1.7,-5],[0,-6.2],[-1.7,-5],[-5,1],[-6,4],[-3.5,5]]);
+    case 10: return spline([[0,5.5],[3.2,5.5],[5.6,3.15],[6.7,0],[5.6,-3.15],[3.2,-5.5],[-3.2,-5.5],[-5.6,-3.15],[-6.7,0],[-5.6,3.15],[-3.2,5.5]]);
+    case 11: return spline([[0,6],[3.9,4.9],[5.4,2],[3.5,-2],[1.4,-5.5],[0,-6.3],[-1.4,-5.5],[-3.5,-2],[-5.4,2],[-3.9,4.9]]);
+    default: return sampledPath(t => {
+      const a=t * Math.PI * 2;
+      const r=6.8 * (1 + .18 * Math.cos(3 * a));
+      return new Vector3(r * Math.sin(a), ROAD_Y, r * Math.cos(a));
+    },true);
+  }
+}
+
+const bases = shapeNames.map((_,i) => shape(i+1));
+export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,queue,scene,speed,title,focus,reward]) => {
+  const family = Number(map.slice(1,3));
+  const variant = map.at(-1);
+  const base = bases[family-1];
+  const variantScale = variant === 'L' ? 1.18 : variant === 'C' ? .93 : id === 2 ? 1.1 : 1;
+  // Sized by usable headway, with room for the swept width at corners.
+  const scale = Math.max(variantScale, capacity * 1.85 / base.length) * ([54,80,82,83,106,108,118].includes(id) ? 1.35 : 1);
+  const position = new Vector3();
+  const tangent = new Vector3();
+  const loop = sampledPath(t => {
+    base.sample(base.length * (direction === 'R' ? 1-t : t),position,tangent);
+    return new Vector3(position.x * scale, position.y, position.z * scale);
+  },true);
+  const exitAt = /[TPAFDG]/.test(queue) ? loop.length * (family === 6 ? (direction === 'R' ? .399 : .106) : family === 8 ? .25 : .50) : undefined;
+  const course = widenCourse(makeCourse(loop, Math.min(queue.length,8), (variant === 'A' ? 4.1 : variant === 'C' ? 2.5 : 3.0),
+    exitAt, family === 6));
+  return {
+    id,title,shape:shapeNames[family-1],speed,initial:slots.map(slot=>slot/capacity),
+    queue:[...queue].map((code,index) => roles[code] ?? {model:id===1 || index%2===0?'sedan':'suv'}),
+    course,scene,reward,
+    hint: /^(1|6|10|15|20|25|30|35)$/.test(String(id)) ? focus : undefined,
+  };
+});

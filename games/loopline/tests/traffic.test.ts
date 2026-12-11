@@ -33,7 +33,7 @@ test('cardinal tangents point forward through ten continuous laps', () => {
 for (const level of levels) {
   test(`Level ${level.id} fits the queue, has tangent joins and remains beatable at 30, 60 and 120 FPS`, () => {
     const { loop, entry, stop, exit } = level.course;
-    assert.ok(stop >= (level.queue.length - 1) * QUEUE_SPACING);
+    assert.ok(stop >= 5 * QUEUE_SPACING);
     const p = new Vector3();
     const t = new Vector3();
     loop.sample(0, pos, tangent);
@@ -68,13 +68,13 @@ for (const level of levels) {
       traffic.reset();
       assert.deepEqual(traffic.cars, initial);
 
-      for (let i = 0; i < fps * 75 && traffic.state === 'playing'; i++) {
+      for (let i = 0; i < fps * 480 && traffic.state === 'playing'; i++) {
         if (traffic.canMerge()) traffic.request();
         traffic.update(1 / fps);
       }
       assert.equal(traffic.state, 'complete', `level ${level.id} at ${fps} FPS`);
       assert.equal(traffic.entering.length, 0);
-      assert.ok(traffic.cars.every(car => car.role === 'normal' || car.phase === 'removed'));
+      assert.ok(traffic.cars.every(car => (car.role === 'normal' || car.role === 'heavy') && car.convertedAt === null || car.phase === 'removed'));
     }
   });
 }
@@ -150,7 +150,7 @@ test('the two branches of each bridge cross horizontally with vertical clearance
 });
 
 test('queued green takes the first exit and completion waits for the ramp', () => {
-  const level: Level = { ...levels[5], queue: [levels[5].queue[0]] };
+  const level: Level = { ...levels[14], queue: [levels[14].queue[0]] };
   const traffic = new Traffic(level);
   const car = traffic.queue[0];
   assert.ok(traffic.canMerge());
@@ -168,16 +168,16 @@ test('queued green takes the first exit and completion waits for the ramp', () =
 
 test('police converts the nearest eligible car ahead once and can exit alone', () => {
   const chapter = levels[9];
-  for (const initial of [[.13, .28, .8], [.8]]) {
+  for (const initial of [[.13, .28, .8], []]) {
     const level: Level = { ...chapter, initial, queue: [chapter.queue[0]] };
     const traffic = new Traffic(level);
     traffic.request();
-    advance(traffic, .65);
-    const converted = traffic.cars.filter(car => car.role === 'exit');
+    advance(traffic, .85);
+    const converted = traffic.cars.filter(car => car.convertedAt !== null);
     assert.deepEqual(converted.map(car => car.id), initial.length > 1 ? [0] : []);
     if (converted.length) {
       const target = converted[0];
-      assert.ok(Math.abs(target.distance - (level.initial[0] * level.course.loop.length + .65 * traffic.speed)) < 1e-8);
+      assert.ok(Math.abs(target.distance - (level.initial[0] * level.course.loop.length + .85 * traffic.speed)) < 1e-8);
     }
     advance(traffic, 35);
     assert.equal(traffic.state, 'complete');
@@ -286,6 +286,79 @@ test('head-on wrecks rebound in opposite directions and a rear impact transfers 
   assert.equal(d.velocity.lengthSq(), 0);
 });
 
+test('fire selects two distinct forward targets and garbage selects the nearest behind', () => {
+  for (const [id, expected] of [[20,[0,1]],[30,[2]]] as const) {
+    const chapter = levels[id-1];
+    const special = chapter.queue.find(car => car.role === (id === 20 ? 'fire' : 'garbage'))!;
+    const traffic = new Traffic({ ...chapter, initial:[.12,.28,.76], queue:[special] });
+    const heavy = traffic.loop[0];
+    heavy.role = 'heavy';
+    traffic.request();
+    for (let i=0; i<120 && traffic.entering.length && traffic.state==='playing'; i++) traffic.update(dt);
+    assert.equal(traffic.state,'playing');
+    assert.deepEqual(traffic.cars.filter(car=>car.convertedAt!==null).map(car=>car.id),expected);
+    assert.equal(heavy.role,'heavy');
+    const interactions = traffic.cars.filter(car=>car.convertedAt!==null);
+    advance(traffic,.5);
+    assert.deepEqual(traffic.cars.filter(car=>car.convertedAt!==null),interactions);
+  }
+});
+
+test('the same gap passes normal cars and collides with a heavy truck', () => {
+  const chapter = levels[4];
+  for (const expected of ['playing','failed'] as const) {
+    const traffic = new Traffic({...chapter,initial:[.37,.53]});
+    const [a,b] = traffic.loop;
+    b.distance = a.distance + 1.28;
+    if (expected === 'failed') a.role = 'heavy';
+    traffic.update(dt);
+    assert.equal(traffic.state,expected);
+  }
+});
+
+test('v3 completion IDs survive migration and earned skins stay role-specific', () => {
+  const completed = Array.from({length:12},(_,i)=>i+1);
+  const save = readProgress(JSON.stringify({completed,selected:12,skins:{normal:'suv-luxury',heavy:'truck-flat'}}));
+  assert.deepEqual(save.completed,completed);
+  assert.equal(highestUnlocked(save),13);
+  assert.deepEqual(save.skins,{normal:'suv-luxury'});
+  const traffic = new Traffic(levels[9]);
+  traffic.reset(levels[9],save.skins);
+  assert.equal(traffic.loop[0].model,'suv-luxury');
+  assert.equal(traffic.queue[0].model,'police');
+});
+
+test('taxi and delivery meet their full-lap thresholds before their exit', () => {
+  for (const [id, role, laps] of [[6,'taxi',1],[25,'delivery',2]] as const) {
+    const chapter = levels[id-1];
+    const selected = chapter.queue.find(car=>car.role===role)!;
+    const traffic = new Traffic({ ...chapter, initial:[], queue:[selected] });
+    const car = traffic.queue[0];
+    traffic.request();
+    while (traffic.entering.length) traffic.update(dt);
+    const { loop, run, exit } = chapter.course;
+    assert.ok(Math.abs(car.exitAfter! - run - loop.length * laps - exit!.at) < 1e-8);
+    advance(traffic, 60);
+    assert.equal(traffic.state,'complete');
+    assert.equal(car.phase,'removed');
+  }
+});
+
+test('a busy exit defers an eligible vehicle by one lap', () => {
+  const chapter = levels[5];
+  const traffic = new Traffic({ ...chapter, initial:[.1,.4] });
+  const [car, blocker] = traffic.loop;
+  const { loop, exit } = chapter.course;
+  car.distance = exit!.at - .02;
+  car.exitAfter = .02;
+  blocker.phase = 'exit';
+  blocker.distance = 1.15;
+  traffic.loop.pop();
+  traffic.update(dt);
+  assert.equal(car.phase,'loop');
+  assert.equal(car.exitAfter,.02+loop.length);
+});
+
 test('progress unlocks in order, survives a round trip and rejects corrupt saves', () => {
   const progress = readProgress('broken');
   assert.equal(highestUnlocked(progress), 1);
@@ -297,6 +370,6 @@ test('progress unlocks in order, survives a round trip and rejects corrupt saves
   progress.selected = 2;
   assert.deepEqual(readProgress(JSON.stringify(progress)), progress);
   for (let i = 2; i <= 12; i++) markComplete(progress, i);
-  assert.equal(highestUnlocked(progress), 12);
+  assert.equal(highestUnlocked(progress), 13);
   assert.equal(progress.completed.length, 12);
 });

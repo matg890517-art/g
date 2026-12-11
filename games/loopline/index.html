@@ -24,6 +24,11 @@
         <div><h2 id="chapter-title">Chapter 1 — Starter Circuit</h2><p id="chapter-progress"></p></div>
         <button class="primary" id="play-next" type="button">Play next</button>
       </div>
+      <div class="chapter-tools">
+        <button class="secondary" id="previous-chapter" type="button" aria-label="Previous chapter">←</button>
+        <button class="secondary" id="next-chapter" type="button" aria-label="Next chapter">→</button>
+        <button class="secondary" id="garage" type="button">Skins</button>
+      </div>
       <ol class="route" id="route" aria-label="Starter Circuit levels"></ol>
     </section>
     <section class="board" id="board" aria-label="Traffic loop">
@@ -37,8 +42,10 @@
           <span class="result-icon" id="result-icon" aria-hidden="true">∞</span>
           <h2 id="message">Loading traffic…</h2>
           <p id="detail">Getting the loop ready.</p>
+          <img class="vehicle-preview" id="reward-preview" alt="" hidden>
           <button class="primary" type="button" id="action" hidden>Retry</button>
           <div class="dialog-actions" id="more-actions" hidden>
+            <button class="secondary" id="sound" type="button">Sound on</button>
             <button class="secondary" id="restart" type="button">Restart</button>
             <button class="secondary" id="return-map" type="button">Return to Map</button>
           </div>
@@ -64,6 +71,16 @@
       </div>
     </footer>
   </main>
+  <dialog id="garage-dialog" aria-labelledby="garage-title">
+    <h2 id="garage-title">Vehicle skins</h2>
+    <img class="vehicle-preview" id="skin-preview" alt="Selected vehicle"><div id="skin-options"></div>
+    <form method="dialog"><button class="secondary">Close</button></form>
+  </dialog>
+  <dialog id="lesson-dialog" aria-labelledby="lesson-title">
+    <h2 id="lesson-title"></h2>
+    <img class="vehicle-preview" id="lesson-preview" alt=""><p id="lesson-copy"></p>
+    <form method="dialog"><button class="primary">Play level</button></form>
+  </dialog>
   <div id="clock" hidden></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
