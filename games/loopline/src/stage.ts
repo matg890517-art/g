@@ -67,6 +67,34 @@ function flatCircle(radius: number, color: number, y: number) {
   return mesh;
 }
 
+function parkFountain() {
+  const fountain = new T.Group();
+  const stone = new T.MeshStandardMaterial({ color: 0xf1dfbd, roughness: .62 });
+  const water = new T.MeshStandardMaterial({ color: 0x10b9ec, roughness: .27 });
+  const jet = new T.MeshStandardMaterial({ color: 0x8defff, roughness: .25 });
+  const basin = new T.Mesh(new T.CylinderGeometry(1.14, 1.04, .27, 32), stone);
+  basin.position.y = .135;
+  basin.receiveShadow = true;
+  basin.castShadow = true;
+  const pool = new T.Mesh(new T.CylinderGeometry(.99, .99, .025, 32), water);
+  pool.position.y = .277;
+  const rim = new T.Mesh(new T.TorusGeometry(1.04, .08, 10, 36), stone);
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = .29;
+  const spout = new T.Mesh(new T.CylinderGeometry(.15, .22, .30, 14), stone);
+  spout.position.y = .40;
+  fountain.add(basin, pool, rim, spout);
+  for (let i = 0; i < 5; i++) {
+    const angle = i * Math.PI * 2 / 5;
+    const x = Math.cos(angle);
+    const z = Math.sin(angle);
+    const stream = new T.QuadraticBezierCurve3(new T.Vector3(0,.55,0),
+      new T.Vector3(x * .42,1.25,z * .42), new T.Vector3(x * .83,.29,z * .83));
+    fountain.add(new T.Mesh(new T.TubeGeometry(stream, 12, .039, 6, false), jet));
+  }
+  return fountain;
+}
+
 // A low rounded plinth frames the miniature and its entry road.
 function plinth(width: number, depth: number, xCenter: number, zCenter: number) {
   const x = width / 2 - 0.4;
@@ -84,7 +112,7 @@ function plinth(width: number, depth: number, xCenter: number, zCenter: number) 
   shape.quadraticCurveTo(-x, -y, -x + r, -y);
   const mesh = new T.Mesh(
     new T.ExtrudeGeometry(shape, { depth: 0.48, bevelSize: 0.4, bevelThickness: 0.15, bevelSegments: 3, curveSegments: 10 }),
-    [new T.MeshStandardMaterial({ color: 0xa6c48b }), new T.MeshStandardMaterial({ color: 0x6c906d })],
+    [new T.MeshStandardMaterial({ color: 0x98d42c }), new T.MeshStandardMaterial({ color: 0x25751d })],
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(xCenter, -0.52, zCenter);
@@ -209,23 +237,23 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
 
     let exitSignPosition: T.Vector3 | null = null;
     if (isStarter) {
-      const outer = flatCircle(RADIUS - .95, 0xc0d797, .13);
-      const inner = flatCircle(3.38, 0xafc889, .145);
+      const outer = flatCircle(RADIUS - .95, 0xabe64a, .13);
+      const inner = flatCircle(3.38, 0x96d73b, .145);
       outer.scale.x = inner.scale.x = 1.14;
       world.add(outer, inner);
     }
-    world.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.166));
-    world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.167));
-    world.add(ribbon(circle, ROAD_WIDTH, 0x334651, ROAD_Y - 0.006));
-    world.add(ribbon(entry, ROAD_WIDTH, 0x334651, ROAD_Y - 0.004));
+    world.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.166));
+    world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.167));
+    world.add(ribbon(circle, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.006));
+    world.add(ribbon(entry, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.004));
     // Fill the narrow wedges where the curved routes share pavement.
-    world.add(ribbon(entry, ROAD_WIDTH + .28, 0xe2d4a6, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
-    world.add(ribbon(entry, ROAD_WIDTH, 0x334651, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
+    world.add(ribbon(entry, ROAD_WIDTH + .28, 0xf1d6ad, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
+    world.add(ribbon(entry, ROAD_WIDTH, 0x2e3545, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
     if (exit) {
-      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.168, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - 0.003, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH + .3, 0xe2d4a6, .169, 0, 2.4, 0, 32, 0, .22));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
+      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.168, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.003, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH + .3, 0xf1d6ad, .169, 0, 2.4, 0, 32, 0, .22));
+      world.add(ribbon(exit.path, ROAD_WIDTH, 0x2e3545, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
       const color = exitColor(traffic.level.id).hex;
       for (const edge of [-.74,.74]) {
         world.add(ribbon(exit.path, .09, color, ROAD_Y + .013, 1.5, exit.path.length, edge, 60));
@@ -316,7 +344,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     for (let i = 0; i < 30; i++) {
       const at = circle.length * (i + 0.5) / 30;
       if (at > 0.7 && at < circle.length - 2.65) {
-        world.add(ribbon(circle, 0.052, 0xe3c886, ROAD_Y + 0.004, at, at + 0.34, 0, 4));
+        world.add(ribbon(circle, 0.052, 0xfff4d9, ROAD_Y + 0.004, at, at + 0.34, 0, 4));
       }
     }
     const stop = ribbon(entry, ROAD_WIDTH - 0.34, 0xffdb92, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
@@ -333,7 +361,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     // A few low plantings mark the island while leaving all traffic unobstructed.
     if (isStarter) {
       const shrubs = new T.DodecahedronGeometry(1, 0);
-      const shrubMaterials = [0x548a57, 0x7ca260, 0x3f7854].map(color => new T.MeshStandardMaterial({ color, flatShading: true }));
+      const shrubMaterials = [0x60b339, 0x85d440, 0x369037].map(color => new T.MeshStandardMaterial({ color, flatShading: true }));
       const plants = [[-2.67, 0.25, 0.41], [-2.2, 0.44, 0.53], [-1.93, 0, 0.30], [2.65, -0.52, 0.47],
         [2.83, -0.05, 0.34], [0.4, -2.88, 0.40], [-0.12, -2.92, 0.29], [-9.7, 5.37, 0.47], [-10.25, 5.42, 0.33]];
       plants.forEach(([x, z, s], i) => {
@@ -424,7 +452,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     } as Record<string, number[]>)[type];
     if (theme) {
       const [color, sx, sz, corners] = theme;
-      const radius = Math.max(sx,sz);
+      const radius = Math.max(sx, sz, 1.14);
       const focal = land.filter(site => occupied.every(box => clearance(box, site) > radius + .4)
         && samples.every(sample => Math.hypot(site.x-sample.x,site.z-sample.z)>radius+1.6))
         .sort((a,b)=>a.distanceTo(trackCenter)-b.distanceTo(trackCenter))[0];
@@ -436,7 +464,16 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         feature.scale.set(sx,sz,1);
         border.position.set(focal.x,.145,focal.z);
         border.scale.set(sx+.18,sz+.18,1);
-        world.add(border,feature);
+        if (type === 'Circle' || type === 'Wide Oval') {
+          border.geometry.dispose();
+          border.material.dispose();
+          feature.geometry.dispose();
+          feature.material.dispose();
+          const fountain = parkFountain();
+          fountain.position.copy(focal);
+          world.add(fountain);
+          viewBounds.push(new T.Box3().setFromObject(fountain));
+        } else world.add(border, feature);
         occupied.push(new T.Box3().setFromCenterAndSize(focal, new T.Vector3(2 * radius, 0, 2 * radius)));
         if (family === 2) {
           const stripe = new T.BoxGeometry(.06,.013,.47);
@@ -585,7 +622,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           if (vehicle) vehicle.root.visible = false;
           continue;
         }
-        if (!vehicle) {
+        if (vehicle?.model !== car.model) {
+          vehicle?.root.removeFromParent();
           vehicle = assets.vehicle(car.model);
           vehicles.set(car.id, vehicle);
           world.add(vehicle.root);

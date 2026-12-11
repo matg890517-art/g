@@ -15,7 +15,7 @@ export type Feedback = 'accepted' | 'converted';
 
 export interface Car {
   readonly id: number;
-  readonly model: Model;
+  model: Model;
   role: Role;
   phase: Phase;
   distance: number;
@@ -25,6 +25,10 @@ export interface Car {
   convertedAt: number | null;
   wreckedAt: number | null;
   wreck: Wreck | null;
+}
+
+function initialModel(level: number, index: number): Model {
+  return level === 1 || index % 2 === 0 ? 'sedan' : 'suv';
 }
 
 function makeCar(id: number, spec: VehicleSpec, phase: Phase, distance: number): Car {
@@ -63,7 +67,7 @@ export class Traffic {
       const model = skins[spec.role ?? 'normal'];
       return model ? { ...spec, model } : spec;
     };
-    this.loop = initial.map((at, i) => makeCar(i, variant({ model: id === 1 || i % 2 === 0 ? 'sedan' : 'suv' }), 'loop', at * course.loop.length));
+    this.loop = initial.map((at, i) => makeCar(i, variant({ model: initialModel(id, i) }), 'loop', at * course.loop.length));
     this.queue = queue.map((spec, i) => makeCar(i + initial.length, variant(spec), 'queue', 0));
     this.queue.forEach((car, i) => {
       car.distance = queueTarget(course.stop, this.queue, i);
@@ -75,6 +79,16 @@ export class Traffic {
     this.impacts.length = 0;
     this.feedback = null;
     this.time = 0;
+  }
+
+  applyNormalSkin(model?: Model) {
+    const initial = this.level.initial.length;
+    for (const car of this.cars) {
+      if (car.role !== 'normal') continue;
+      car.model = model ?? (car.id < initial
+        ? initialModel(this.level.id, car.id)
+        : this.level.queue[car.id - initial].model);
+    }
   }
 
   get speed() { return SPEED * this.level.speed; }
