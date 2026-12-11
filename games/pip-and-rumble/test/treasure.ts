@@ -59,6 +59,8 @@ assert.equal(motion.sample(heavy,0,"play",false,false).pose,"land","heavy hero b
 for(let i=0;i<5;i++)motion.tick([heavy]);
 assert.equal(motion.sample(heavy,0,"play",false,false).pose,"action");
 heavy.pushing=false;heavy.grounded=false;heavy.vy=-180;motion.tick([heavy]);
+assert.equal(motion.sample(heavy,0,"play",false,false).clip,"jump_anticipate");
+for(let i=0;i<4;i++)motion.tick([heavy]);
 assert.equal(motion.sample(heavy,0,"play",false,false).pose,"leap");
 heavy.vy=0;motion.tick([heavy]);
 assert.equal(motion.sample(heavy,0,"play",false,false).pose,"apex");
@@ -127,3 +129,50 @@ until(relay,()=>relay.s.status==="won",0,{L:true},400);
 assert.deepEqual(relay.goals,[true,true,true]);
 assert.deepEqual(new TreasureRoom(3).goals,[false,false,false]);
 console.log("Canopy Passage and Sunstone Relay: complete recorded-input clears, correct role order, relics, resets, and both-at-exit wins.");
+
+const baseline=new TreasureRoom(2), scout={...baseline.s.chars[0],grounded:true};
+function animationRun(batch:number){
+  const a=new Choreography(), c={...scout};
+  const result=[];
+  for(let base=0;base<600;base+=batch)for(let step=base;step<Math.min(600,base+batch);step++){
+    if(step===1)c.vx=24;
+    if(step===8)c.vx=55;
+    if(step===15)c.vx=146;
+    if(step===27)c.vx=49;
+    if(step===30){c.vx=-26;c.face=-1;}
+    if(step===42){c.vy=-455;c.grounded=false;}
+    if(step===50)c.vy=-240;
+    if(step===62)c.vy=0;
+    if(step===69)c.vy=360;
+    if(step===76){c.grounded=true;c.vy=0;}
+    if(step===91){c.grounded=false;c.vy=150;}
+    if(step===95){c.grounded=true;c.vy=0;}
+    if(step===110)c.vx=0;
+    if(step===180)c.inExit=true;
+    if(step===198)c.inExit=false;
+    c.x+=c.vx/60;
+    a.tick([c]);
+    const p=a.sample(c,step/60,"play",false,false,{edge:step===165,onPartner:step===167});
+    result.push([p.clip,p.pose,p.facing,p.sx,p.sy] as const);
+  }
+  return result;
+}
+const normal=animationRun(1);
+assert.deepEqual(normal,animationRun(8),"grouping steps into 8x batches must not change render state");
+const clipsShown=new Set(normal.map(s=>s[0]));
+for(const expected of ["idle_loop","move_start","walk_loop","run_loop","brake_stop","turn_180","jump_anticipate","jump_rise","jump_apex","jump_fall","land_hard","land_soft","edge_balance","partner_support","exit_enter","idle_fidget_01"] as const){
+  assert.ok(clipsShown.has(expected),expected);
+}
+assert.equal(normal[30][2],1,"turn initially holds the old direction");
+assert.equal(normal[34][2],-1,"turn finishes facing the real direction");
+const steady=new Choreography();
+for(let i=0;i<555;i++)steady.tick([scout]);
+assert.equal(steady.sample(scout,0,"play",false,false).clip,"idle_fidget_02");
+assert.equal(steady.sample(scout,0,"play",false,true).clip,"idle_loop");
+const [upper,lower]=baseline.s.chars;
+upper.x=lower.x+5;upper.y=lower.y-upper.h;upper.grounded=true;
+assert.equal(baseline.motionContext(upper).onPartner,true);
+assert.equal(baseline.motionContext(lower).loaded,true);
+upper.x=lower.x+lower.w;
+assert.equal(baseline.motionContext(upper).onPartner,false);
+console.log("Foundation clips: low/full speed, left hand-off, both landings, support, timed idles, exit and grouped replay verified.");

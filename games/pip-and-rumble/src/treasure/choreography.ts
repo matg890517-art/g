@@ -1,38 +1,51 @@
 import type { CharState } from "../sim/types";
+import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer";
-export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number };
+export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
+export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
 export const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export const smooth=(x:number)=>{const a=clamp(x);return a*a*(3-2*a);};
-const state=():Motion=>({x:0,distance:0,grounded:true,age:0,land:0,brace:0,pace:0,ready:false});
-type Motion={x:number;distance:number;grounded:boolean;age:number;land:number;brace:number;pace:number;ready:boolean};
+const state=():Motion=>({x:0,distance:0,grounded:true,land:0,brace:0,pace:0,ready:false,
+  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false});
+type Motion={x:number;distance:number;grounded:boolean;land:number;brace:number;pace:number;ready:boolean;
+  vx:number;vy:number;face:1|-1;entry:number;entered:boolean;takeoff:number;idle:number;turn:number;
+  oldFace:1|-1;start:number;brake:number;hard:boolean};
 export class Choreography {
   private track=[state(),state()];
   reset(){this.track=[state(),state()];}
   tick(chars:readonly CharState[]){
     for(const c of chars){
-      const m=this.track[c.who], delta=m.ready? Math.abs(c.x-m.x):0;
-      const roll=c.who===1?49:39;
-      if(c.grounded && delta>.08)m.distance=(m.distance+delta)%roll;
-      if(c.grounded&&!m.grounded)m.land= c.who===1?10:8;
-      else m.land=Math.max(0,m.land-1);
+      const m=this.track[c.who], big=c.who===1, delta=m.ready?Math.abs(c.x-m.x):0;
+      const speed=Math.abs(c.vx), previous=Math.abs(m.vx);
+      if(c.grounded&&delta>.08)m.distance=(m.distance+delta)%(big?49:39);
+      if(c.grounded&&!m.grounded&&m.ready){
+        m.hard=m.vy>(big?260:330);
+        m.land=m.hard?(big?13:10):(big?8:6);
+      }else m.land=Math.max(0,m.land-1);
+      m.takeoff=!c.grounded&&m.grounded&&m.ready&&c.vy<-100?4:Math.max(0,m.takeoff-1);
+      m.entry=c.inExit&&!m.entered?13:Math.max(0,m.entry-1);
       m.brace=c.pushing?Math.min(8,m.brace+1):0;
-      const speed=Math.min(1,delta/(c.who===1?1.9:2.45));
-      m.pace+=.22*(speed-m.pace);
-      m.age++;m.grounded=c.grounded;m.x=c.x;m.ready=true;
+      m.pace+=.22*(Math.min(1,delta/(big?1.9:2.45))-m.pace);
+      m.idle=c.grounded&&speed<4&&!c.pushing&&!c.inExit?m.idle+1:0;
+      if(m.ready&&c.grounded&&c.face!==m.face){m.turn=8;m.oldFace=m.face;}else m.turn=Math.max(0,m.turn-1);
+      m.start=c.grounded&&m.grounded&&m.ready&&previous<=5&&speed>5?5:Math.max(0,m.start-1);
+      if(c.grounded&&m.grounded&&previous>18&&speed<previous-5&&c.face===m.face&&!c.pushing)m.brake=big?9:7;
+      else m.brake=Math.max(0,m.brake-1);
+      m.ready=true;m.grounded=c.grounded;m.x=c.x;m.vx=c.vx;m.vy=c.vy;m.face=c.face;m.entered=c.inExit;
     }
   }
-  sample(c:CharState,t:number,phase:"intro"|"play"|"outro"|"win",low:boolean,reduced:boolean):Sample{
+  sample(c:CharState,t:number,phase:"intro"|"play"|"outro"|"win",low:boolean,reduced:boolean,context:MotionContext={}):Sample{
     const big=c.who===1,m=this.track[c.who];
-    const neutral:Sample={pose:"idle",x:0,y:0,lean:0,sx:1,sy:1};
+    const neutral:Sample={pose:"idle",x:0,y:0,lean:0,sx:1,sy:1,clip:"idle_loop"};
     if(phase==="outro"||phase==="win"){
       const beat=phase==="win"?2:t;
-      if(beat<.24)return {...neutral,pose:"land",sy:.92,sx:1.04};
+      if(beat<.24)return {...neutral,pose:"land",sy:.92,sx:1.04,clip:"victory_loop"};
       const hop=reduced?0:Math.sin(Math.PI*clamp((beat-.24)/(big?.54:.72)))*(big?9:15);
-      return {...neutral,pose:"cheer",y:hop?-hop:0,lean:reduced?0:Math.sin(beat*9)*.025};
+      return {...neutral,pose:"cheer",clip:"victory_loop",y:hop?-hop:0,lean:reduced?0:Math.sin(beat*9)*.025};
     }
     if(phase==="intro"){
       if(reduced)return neutral;
@@ -45,29 +58,69 @@ export class Choreography {
       const moving=Math.abs(c.vx)>8;
       const crawl=m.distance/39*Math.PI*4;
       const alt=moving&&Math.sin(crawl)<0;
-      return {...neutral,pose:alt?"action-step":"action",sy:reduced?1:.97-.025*m.pace*Math.cos(crawl)};
+      return {...neutral,pose:alt?"action-step":"action",clip:"toto_narrow_passage",sy:reduced?1:.97-.025*m.pace*Math.cos(crawl)};
     }
     if(c.pushing&&big&&c.grounded){
-      if(m.brace<3)return {...neutral,pose:"land",sx:1.035,sy:.935};
+      if(m.brace<3)return {...neutral,pose:"land",clip:"milo_push_large",sx:1.035,sy:.935};
       const loaded=Math.sin(m.distance/49*Math.PI*4);
       const step=c.vx!==0&&m.pace>.12&&loaded<-.24;
-      return {...neutral,pose:step?"action-step":"action",x:Math.min(m.brace,5)*.75,
+      return {...neutral,pose:step?"action-step":"action",clip:"milo_push_large",x:Math.min(m.brace,5)*.75,
         sy:.99-.03*m.pace*loaded,lean:reduced?0:.02*m.pace*loaded};
     }
     if(!c.grounded){
-      if(c.vy < -95)return {...neutral,pose:"leap",lean:.08,sy:1.035};
-      if(c.vy < 70)return {...neutral,pose:"apex",lean:.015,sy:.99};
-      return {...neutral,pose:"drop",lean:-.045,sy:1.025};
+      if(m.takeoff>0&&c.vy<-95)return {...neutral,pose:m.takeoff>=3?"land":"leap",clip:"jump_anticipate",
+        sy:1-.045*m.takeoff/4,lean:.06};
+      if(c.vy < -95)return {...neutral,pose:"leap",clip:"jump_rise",lean:.08,sy:1.035};
+      if(c.vy < 70)return {...neutral,pose:"apex",clip:"jump_apex",lean:.015,sy:.99};
+      return {...neutral,pose:"drop",clip:"jump_fall",lean:-.045,sy:1.025};
     }
     if(m.land>0){
-      const squash=m.land/(big?10:8);
-      return {...neutral,pose:"land",sy:1-.13*squash,sx:1+.075*squash};
+      const q=m.land/(m.hard?(big?13:10):(big?8:6)), amount=m.hard?.15:.065;
+      return {...neutral,pose:"land",clip:m.hard?"land_hard":"land_soft",
+        sy:1-amount*q,sx:1+amount*.58*q};
+    }
+    if(m.entry>0){
+      const settle=m.entry/13;
+      return {...neutral,pose:settle>.45&&Math.abs(c.vx)>9?"passing":"idle",clip:"exit_enter",
+        lean:.03*settle,sy:1-.032*settle};
+    }
+    if(context.loaded||context.onPartner){
+      const sway=reduced?0:Math.sin(t*(big?5.2:8.2)+c.who);
+      return {...neutral,pose:context.loaded?"land":"idle",clip:"partner_support",
+        lean:sway*(big?.019:.088),sy:context.loaded?.94:1-.023*Math.abs(sway)};
+    }
+    if(m.turn>0){
+      const p=m.turn/8;
+      return {...neutral,pose:p>.24?"passing":"contact",clip:"turn_180",
+        facing:p>.66?m.oldFace:c.face,sx:reduced?1:1-.18*Math.sin(p*Math.PI),lean:-.035*p};
+    }
+    if(m.brake>0&&Math.abs(c.vx)<(big?112:140)){
+      const p=m.brake/(big?9:7);
+      return {...neutral,pose:p>.32?"land":"idle",clip:"brake_stop",
+        lean:-.075*p,sy:1-.07*p};
+    }
+    if(m.start>0&&Math.abs(c.vx)>=5){
+      const p=m.start/5;
+      return {...neutral,pose:p>.5?"passing":"contact",clip:"move_start",lean:.09*p,sy:1-.053*p};
     }
     if(Math.abs(c.vx)>10){
+      const walk=Math.abs(c.vx)<(big?69:85);
       const phase=m.distance/(big?49:39), lift=Math.sin(phase*2*Math.PI)**2;
       const settle=Math.min(1,m.pace*1.6);
-      return {...neutral,pose:stridePose(phase),y:reduced?0:-lift*(big?1.2:2.2)*settle,
-        sx:1+.022*(1-lift)*settle,sy:1-.027*(1-lift)*settle,lean:.025+.025*m.pace};
+      return {...neutral,pose:stridePose(phase),clip:walk?"walk_loop":"run_loop",y:reduced?0:-lift*(walk?.6:big?1.2:2.2)*settle,
+        sx:1+.022*(1-lift)*settle,sy:1-.027*(1-lift)*settle,lean:walk?.015:.025+.025*m.pace};
+    }
+    if(context.edge){
+      const sway=reduced?0:Math.sin(t*(big?4.0:5.6));
+      return {...neutral,clip:"edge_balance",lean:.07*sway,sy:1-.035*Math.abs(sway)};
+    }
+    if(!reduced && m.idle>=220){
+      const span=(m.idle-220)%330, first=Math.floor((m.idle-220)/330)%2===0;
+      if(span<53){
+        const p=Math.sin(Math.PI*span/53);
+        return {...neutral,clip:first?"idle_fidget_01":"idle_fidget_02",pose:!first&&p>.58?"land":"idle",
+          lean:(first?-.055:.033)*p,sy:1-.042*p,sx:1+.024*p};
+      }
     }
     const breath=reduced?0:Math.sin(t*(big?2.8:4.1)+c.who);
     return {...neutral,sy:1+breath*.018,sx:1-breath*.01};

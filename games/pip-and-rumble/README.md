@@ -23,6 +23,8 @@ The first Milo & Toto title illustration is the art reference for the backdrop a
 
 Dust and compression distinguish a heavy stone settling from Toto landing. A seal changes color as soon as it activates, sends a short glint to the gate, and the exit distinguishes opening from fully open.
 
+Open the Animation review link or append ?anim in local and Pages builds. See [animation coverage and gaps](docs/ANIMATION.md).
+
 ## Build and test
 
 From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover three complete solutions, solo-player restrictions and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.

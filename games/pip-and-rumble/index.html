@@ -43,8 +43,23 @@
       <button type="button" data-room="2" disabled><b>02</b> Canopy Passage</button>
       <button type="button" data-room="3" disabled><b>03</b> Sunstone Relay</button>
     </nav>
+    <a id="open-review" class="review-link" href="?anim" hidden>Animation review</a>
     <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
   </main>
+  <section id="motion-review" class="motion-review" aria-labelledby="review-title" hidden>
+    <header><div><span class="eyebrow">MILO &amp; TOTO · STUDIO</span><h1 id="review-title">Animation review</h1></div><a href="?level=1">Back to game</a></header>
+    <p>Both heroes use the same sprite renderer as the game. The controls here are review samples, not separate levels.</p>
+    <div class="review-tools">
+      <label>Action <select id="review-clip" aria-label="Action"></select></label>
+      <label>Speed <select id="review-speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      <label>Size <select id="review-zoom" aria-label="Sprite size"><option value="1">Game scale</option><option value="1.9" selected>Close-up</option></select></label>
+      <button id="review-mirror" type="button">Facing right</button>
+    </div>
+    <canvas id="review-canvas" width="720" height="300" aria-label="Milo and Toto animation preview"></canvas>
+    <div class="review-timeline"><button id="review-pause" type="button">Pause</button><button id="review-replay" type="button">Restart clip</button><label>Frame <input id="review-frame" type="range" min="0" max="1" value="0"></label></div>
+    <output id="review-status"></output>
+    <p class="review-footnote">Pose studies use existing art. Hand boost, kicks, guardians, lifts and sound are not part of this pass.</p>
+  </section>
   <script type="module" src="./src/treasure/main.ts"></script>
 </body>
 </html>

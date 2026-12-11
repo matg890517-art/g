@@ -239,7 +239,7 @@ export class View {
     for(const c of [...room.s.chars].reverse()){
       const low=c.who===0&&room.inLowPassage(c.x,c.y,c.w,c.y+c.h);
       if(low){g.save();g.beginPath();g.rect(0,c.y+c.h-TILE,this.w,TILE);g.clip();}
-      this.actors.draw(c,scene==="play"?t:beat,active===c.who,scene,low,reduced);
+      this.actors.draw(c,scene==="play"?t:beat,active===c.who,scene,low,reduced,room.motionContext(c));
       if(low)g.restore();
     }
     if(!reduced)for(const cue of this.cues){
