@@ -1,48 +1,38 @@
 # LOOPLINE implementation
 
-Starter Circuit extends the approved 0.2.0 prototype in place. The single Phaser 4 scene drives Three.js and the existing DareHop SDK lifecycle. Level 1 keeps the prototype’s rounded loop, merge lane, miniature board, camera orientation, colors, and HUD. Merge timing remains decisive, with immediate release on every input. Vehicle contact can end the round anywhere along the routes. This release uses the vehicle specification's chapter schedule for exits and police alongside the level design's road shapes and traffic counts.
+[LOOPLINE V4](LOOPLINE-V4-SPECIFICATION.md) is the source for the 120 authored rows. `src/level-data.ts` preserves their IDs, map family and variant, direction, initial slots, ordered queue, scenery IDs, speed, reward and focus. `src/levels.ts` builds the paths from those records. The existing Phaser frame loop, Three.js stage, model cache, camera controls, crash system and DareHop SDK adapter remain in use.
 
-## Level data
+## Geometry and authored tuning
 
-`src/levels.ts` defines the 12 authored layouts, speed multipliers, initial arc-length fractions, and ordered queue model and role. Loop traffic has one speed and one normalized collision length per level. The deterministic autoplay driver checks projected clearance before tapping. These results use 120 FPS and empty input state.
+Twelve reusable paths cover circles, wide and tall ovals, rounded squares, capsules, grade-separated figure eights, diamonds, keyholes, triangles, hexagons, teardrops and clovers. Each role follows arc-length distance at the authored level's multiplier of 4.86 world units per second. The trails, real collision boxes and road ribbons share the same curves. Elevated branches preserve 1.95 units of separation. Reverse courses reorient their approach tangent. The long-approach variant uses a 4.1-unit authored run before horizontal widening.
 
-| Level | Layout | Initial + queue | Speed | Special queue positions, one-based | Cars left in autoplay |
-|---|---|---:|---:|---|---:|
-| 01 First Lap | Prototype circle | 2 + 5 | .85× | | 7 |
-| 02 Keep the Rhythm | Large circle | 3 + 6 | .90× | | 9 |
-| 03 The Long Oval | Horizontal oval | 3 + 7 | .95× | | 10 |
-| 04 Tall Loop | Reverse vertical oval | 4 + 6 | .95× | | 10 |
-| 05 Rounded Square | Rounded square | 4 + 7 | 1× | | 11 |
-| 06 Tight Circle | Compact circle | 4 + 6 | 1× | Green 1 | 9 |
-| 07 Long Corners | Reverse long capsule | 5 + 7 | 1× | Green 2, 5 | 10 |
-| 08 The Long Approach | Circle with longer run | 5 + 8 | 1.05× | Green 3, 7 | 11 |
-| 09 Figure Eight | Grade-separated figure eight | 4 + 6 | 1× | Green 1 | 9 |
-| 10 Diamond Circuit | Rounded diamond | 5 + 7 | 1.05× | Police 1 | 10 |
-| 11 Double Loop | Reverse grade-separated figure eight | 5 + 8 | 1.05× | Green 4, police 2 and 7 | 8 |
-| 12 Grand Circuit | Rounded keyhole | 6 + 8 | 1.10× | Green 3 and 8, police 1 and 6 | 8 |
+Courses use a minimum capacity-length sizing factor of 1.85 units per authored headway slot before widening. Levels 54, 80, 82, 83, 106, 108 and 118 use an extra 35% capacity margin after replay tests exposed gaps that the continuous merge driver could not reliably use. The keyhole exit uses a clear outer branch near .25 of its arc rather than the central return at .50. Figure-eight ramps use early outer exit points to avoid crossing other branches. No authored queue or speed multiplier was changed.
 
-Vehicle IDs start at zero, with the initial loop cars followed by the queue. At 120 FPS autoplay, the police conversions target ID 0 in Level 10, IDs 5 then 10 in Level 11, and IDs 0 then 10 in Level 12. Human release timing can change the nearest eligible target.
+The visible lead queue is bounded by the entry road. Negative approach distances stage remaining cars off-board, and the queue counter includes them. Pairwise queue spacing includes both footprints. Valid presses launch immediately without checking loop safety. Up to two presses wait when the lead car is off-board and drain in order as the entry becomes available.
 
-## Roads and movement
+## Roles and progression
 
-`paths.ts` retains the original analytic circle and adds sampled 3D arc-length tables for the remaining loops, entry roads, and exit ramps. All courses are stretched 14% horizontally before their world distances are measured. The same widened centerline drives vehicle poses and the asphalt ribbons. Polyline position and tangent interpolation preserve smooth joins, and pitch follows the real road height on ramps. The upper figure-eight branches reach 1.95 world units above the lower branches and have a solid deck edge and rails. The camera starts at the original viewing angle. The View controls orbit around the board, cycle through three tilt angles, and apply bounded orthographic zoom. Rotation and tilt refit the board before zoom is applied. The camera uses the same renderer and does not alter traffic simulation or release input.
+| Role | Main behavior |
+|---|---|
+| Normal | Stays on the loop |
+| Heavy | Stays with a 1.5× longitudinal footprint |
+| Taxi | Exits after at least one lap |
+| Ambulance | Takes the first available exit |
+| Delivery | Exits after at least two laps |
+| Police | Converts one eligible car ahead and exits after one lap |
+| Fire | Converts up to two eligible cars ahead and exits after one lap |
+| Garbage | Converts one eligible car behind and exits after one lap |
+| Green converted | Retains its model and footprint and takes the next available exit |
 
-The standard speed is 4.86 world units per second. Stop lines give waiting cars enough clearance from passing traffic. Entry runs are measured along each widened approach, roughly 2.23 units in Level 1, 2.89 in Level 5, 3.06 in Level 8, and 2.56 elsewhere. `contact.ts` samples the same 3D path poses used by the renderer and builds an oriented box per active car from the normalized GLB dimensions. It checks queued, entering, circulating, and exiting cars in short movement increments, then narrows the first overlap to locate the impact. Retired cars are excluded. Bridge clearance separates cars by height. Each impact takes the involved cars off their paths. An in-plane impulse with partial restitution transfers momentum along the contact normal, and off-center contact adds spin. The wrecks retain the road height at impact. Drag settles their slide and spin, and their bounds stay active throughout. Survivors continue on their routes unless they crash. Wrecks can be hit again while moving or after settling. The first impact fails the round and closes the release controls. Retry becomes available while the pileup can still be unfolding. Each pointer-down or key press starts the next queued car from its current position. Multiple cars can approach the merge at once, and each keeps its existing position when it starts moving.
+Targets are sorted by wrapped arc distance and then stable vehicle ID. Selection happens once after merge. Each target is marked immediately and excluded from future selections. An occupied exit defers a departure for one loop. The round finishes after all released traffic has merged and all required exits have finished. Contact uses true normalized vehicle footprints on the three-dimensional paths. First impact adds an 80 ms presentation freeze and original synthesized sound. Crash momentum and secondary impacts resume after the brief freeze.
 
-## Vehicle and exit behavior
+The current save key remains `darehop.loopline.progress`. Existing contiguous completions and selected level migrate by ID. Completed levels grant their listed skin rewards idempotently, and the save stores selected skins by role and viewed tutorial IDs. The chapter map, reward previews, vehicle tutorial cards, and skin previews reuse the existing renderer and UI. The live SDK can pause or mute the game.
 
-`vehicles.ts` loads and caches the Kenney models. The five cars use +Y up and +Z forward, confirmed by the front wheel node positions. Each loaded model is recentered at ground height and uniformly normalized to length 1.14. The four road wheel meshes roll about local X with a native radius of 0.30, scaled with the body. The SUV spare stays fixed. The exit palette replaces paint swatches while retaining window, tire, and lamp colors. Source geometry, materials, and textures are shared across instances.
+## Art and verification
 
-`traffic.ts` tracks queued, entering, circulating, exiting, and removed phases. Green cars take the next exit, including the first time a queued green car reaches it. Police still run a full lap before exiting. Police converts exactly one normal car in the forward half of the loop, choosing the nearest by forward arc distance. A car behind or already special is ineligible. When no target is eligible, the police completes its own route. The target changes role in place, shows a green pulse, and takes the next exit. The tangent ramp preserves position and speed and keeps the exit paved through the removal point. Completion waits for the queue, entering car, and every required exit.
+Asset filenames, licenses, archives, and scale conventions are in the [asset manifest](LOOPLINE-ASSET-MANIFEST.md). The A/B/C prefix controls palettes and lot budgets, and each scene seed controls deterministic asset and lot choices. Buildings use authored family districts and clearance-checked lots. Low foreground vegetation and paved lots leave the road and bridge approaches readable. Each family has a focal treatment such as a landscaped avenue, neighborhood courtyard, loading bay, bridge garden or pond. The composition uses shared placement rules, and dedicated art direction review remains open.
 
-## Scene, feedback, and progression
-
-`stage.ts` fits, lights and renders a single reusable diorama. It uses low-scale Suburban and Nature trees and rocks at positions checked against the road and queue samples. Entry cones are from City Kit Roads. Wrecks render from their simulated world-space pose with a small cosmetic tilt and squash. Every impact uses a radial spray of instanced embers, a short flame burst, a flash, and fading smoke. The rebound coefficient is .68, twice the previous .34, and lower slide drag keeps wrecks moving longer. Bridge supports and flared asphalt at both junctions clarify the road shape. Reduced-motion users see the wreck without waiting for the reveal animation. Retry restores the original vehicle list and clears transient effects.
-
-`main.ts` handles the HUD, outcome overlays, map and SDK round lifecycle. `progress.ts` validates the local save, unlocks the next level, preserves completed levels for replay, and records the last selected one. One renderer and one update loop serve all levels. Level changes dispose generated geometry and materials while preserving reusable GLB resources until shutdown.
-
-## Verification and chapter limits
-
-- `pnpm --filter loopline test` checks all levels at 30/60/120 FPS, arc-length joins and heading, bridge separation, first contact, multi-car pileups, retry, immediate release during rapid taps, exit accounting, police targeting, and saved unlocks.
-- In the browser, test an occupied approach and Retry, finish Level 1 and Continue, return to the map through Pause, replay Level 1, and reload to verify the saved unlock. Use `?unlock` to inspect all routes at desktop and portrait widths and `?level=12&autoplay&speed=8` to verify the finale.
-- Fire-truck mechanics, cosmetics and audio are reserved for later work. This chapter uses local progression. Physical device performance and the live DareHop console require a separate check.
+- `pnpm --filter loopline test` exercises arc length, merge timing, exits, vehicle roles, crash dynamics, saved progress and all authored levels.
+- `node games/loopline/scripts/verify-levels.mjs` checks `tests/winning-inputs.json` at 60 FPS by dispatching normal player requests. To regenerate from the deterministic timing driver, pass `--write`.
+- Chromium captured all 120 boards at desktop and portrait sizes. Additional smoke checks cover chapter navigation, model previews, asset loading, an ambulance course and the finale's staged queue.
+- Review final scene art and profile on a physical low-end phone before production approval. No DareHop submission is part of this change.

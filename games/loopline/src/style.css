@@ -251,3 +251,14 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   .header .secondary { font-size: 13px; padding-inline: 7px; }
   .header .pause { width: 37px; height: 41px; }
 }
+
+.chapter { grid-template-rows: auto auto 1fr; }
+.chapter-tools { position: relative; display: flex; gap: .5rem; }
+.chapter-tools #garage { margin-left: auto; }
+dialog { max-width: min(90vw, 27rem); border: 1px solid #bbcbb3; border-radius: 14px; padding: 1.2rem; color: #203c33; background: #fbfcf0; }
+dialog::backdrop { background: #203c3360; }
+#skin-options { display: grid; gap: .75rem; margin-bottom: 1rem; }
+#skin-options label { display: grid; gap: .3rem; text-transform: capitalize; }
+
+.vehicle-preview { display: block; width: 136px; height: 85px; object-fit: contain; margin: 0 auto; }
+.overlay[data-screen="failed"] .dialog { flex-wrap: wrap; justify-content: center; }

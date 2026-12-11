@@ -1,6 +1,6 @@
 # LOOPLINE
 
-LOOPLINE is a one-tap 3D traffic puzzle for DareHop. Starter Circuit contains 12 handcrafted levels, from a simple circle to elevated figure eights and a keyhole finale. Release queued cars into moving traffic and time each merge to avoid a collision.
+LOOPLINE is a one-touch 3D traffic puzzle with 120 authored levels across ten chapters. Release the next vehicle into moving traffic, use each special vehicle’s exit rule, and avoid contact. The [V4 specification](docs/LOOPLINE-V4-SPECIFICATION.md) contains the authored source tables.
 
 ## Run from the repository root
 
@@ -19,27 +19,17 @@ Open the URL printed by Vite. The production build goes to `dist/`, the GitHub P
 
 ## How to play
 
-Tap the board, click **Release car**, or press **Space** or **Enter**. Watch the cars approaching the merge before releasing. Every tap sends the next car from its current position, even while earlier cars are still merging. Cars on the loop keep their spacing. Cars that collide slide, bounce, or spin before settling. Other cars keep driving and can hit the moving wrecks while **Retry** is available. The height of each car keeps upper and lower bridge traffic separate.
+Tap the board, click **Release car**, or press **Space** or **Enter**. A visible queued car launches immediately from its current position. Later chapters stage spare vehicles off-board and feed them into the visible queue. Its counter always shows the full remaining count. A collision ends the round and opens **Retry**.
 
-Green exit cars start appearing in Level 6. They leave the first time they reach the exit arrow. Police arrive in Level 10. A police car turns the nearest eligible ordinary car ahead green, then takes the exit itself after a full lap. The level waits for both cars to clear the ramp.
+Normal cars and heavy trucks stay in circulation. Taxis and delivery trucks leave after at least one and two laps respectively. Ambulances leave at their first available exit. Police, fire trucks, and garbage trucks convert nearby eligible traffic and leave after a patrol lap. Converted vehicles turn green and take the next available exit.
 
-**Continue** unlocks and opens the next level. The **Map** shows completed, available, and locked levels. Completed levels can be replayed. **Pause** offers Resume, Restart, and Return to Map. Progress is saved in this browser under `darehop.loopline.progress`.
+**Continue** opens the next unlocked level. **Map** pages through unlocked chapters and supports replays. The **Skins** panel lists role-specific choices earned by clearing milestone levels. Progress, tutorials, and selected skins are saved locally, and existing level completions retain their IDs. **View** rotates, tilts, zooms, and resets the camera.
 
-Use **View** to rotate the board in 30-degree steps, cycle through three tilt angles, or zoom in and out. **Reset view** restores the original framing. The camera selection carries between levels during the current session.
+## Assets and verification
 
-## Assets
+See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehicle GLBs and the road, Nature, Suburban, Commercial, and Industrial assets. The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) document role timing, camera and scene composition, and verification coverage.
 
-- `public/kenney/cars/` contains `sedan.glb`, `taxi.glb`, `suv.glb`, `hatchback-sports.glb`, and `police.glb`. Their original `Textures/colormap.png` remains beside the GLBs. `Textures/exit-colormap.png` is a green paint variant.
-- `public/kenney/roads/` contains `construction-cone.glb` and its palette. Road surfaces follow the procedural track geometry.
-- `public/kenney/nature/` contains `tree_pineSmallA.glb` and `rock_smallA.glb`. `public/kenney/suburban/` contains `tree-small.glb` and its palette.
-
-All four supplied Kenney CC0 license files are preserved. Keep the texture paths relative to their GLBs. No asset preparation is needed.
-
-## Testing levels and rounds
-
-In local development or DareHop's test portal, append `?unlock` to make every node playable, `?level=9` to open Figure Eight, or `?level=12&autoplay&speed=8` to watch the finale. Direct-level and unlocked practice sessions leave the saved progression alone. Live DareHop disables these switches and the `window.__loopline` test helper.
-
-The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve levels, vehicle roles, route mechanics, and verification checklist.
+`node games/loopline/scripts/verify-levels.mjs` replays a winning sequence for all 120 levels at 60 FPS using actual game inputs. Use `?unlock` to inspect chapters in local development, `?level=120` to load the finale, or combine a level with `&autoplay&speed=8` to observe a solution. These switches are practice tools and do not write progression.
 
 ## DareHop New game form
 
@@ -47,7 +37,7 @@ The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve leve
 |---|---|
 | Title | LOOPLINE |
 | Short description | Time each release and merge the whole queue into a moving traffic loop. |
-| Description | A 3D traffic timing puzzle with 12 handcrafted levels. Merge cars into moving traffic and watch for green exit cars and police. |
+| Description | A 3D traffic timing puzzle with 120 handcrafted levels. Merge cars into moving traffic and watch for green exit cars and police. |
 | Controls | Tap or click the board or Release car. Space and Enter also release. |
 | Category | Puzzle |
 | Tags | traffic, timing, cars, one tap |
@@ -58,4 +48,4 @@ The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve leve
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.5.1-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.6.0-darehop.zip` and run the build checks before submitting for review.

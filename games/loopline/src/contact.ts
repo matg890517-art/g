@@ -1,18 +1,18 @@
+import { sampleWreck } from './wreck.ts';
 import { Matrix4, Vector3 } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
 import { CAR_LENGTH, QUEUE_SPACING, wrap, type Course } from './paths.ts';
-import type { Model } from './levels.ts';
-import { sampleWreck } from './wreck.ts';
+import type { Role } from './levels.ts';
 import type { Car } from './traffic.ts';
 
-// Width and height of each Kenney model after normalizing length to CAR_LENGTH.
-const dimensions: Record<Model, readonly [width: number, height: number]> = {
-  sedan: [.671, .581],
-  taxi: [.622, .622],
-  suv: [.633, .549],
-  'hatchback-sports': [.520, .440],
-  police: [.552, .478],
-};
+export function bodyLength(role: Role) { return CAR_LENGTH * (role === 'heavy' ? 1.5 : 1); }
+export function queueTarget(stop: number, queue: Car[], index: number, skip = 0) {
+  let target = stop;
+  for (let i = skip; i < index; i++) {
+    target -= (bodyLength(queue[i].role) + bodyLength(queue[i + 1].role)) / 2 + QUEUE_SPACING - CAR_LENGTH;
+  }
+  return target;
+}
 const QUEUE_RATE = .85;
 
 export function queueAdvance(distance: number, target: number, travel: number) {
@@ -21,8 +21,8 @@ export function queueAdvance(distance: number, target: number, travel: number) {
 
 // Use the same tangent and position for rendered cars and predicted contact.
 export function sampleCar(course: Course, car: Car, position: Vector3, forward: Vector3,
-  travel = 0, queueIndex = -1, launching = false, wreckSeconds = 0) {
-  const { loop, entry, exit, stop } = course;
+  travel = 0, queuePosition: number | null = null, launching = false, wreckSeconds = 0) {
+  const { loop, entry, exit } = course;
   if (car.wreck) {
     sampleWreck(car.wreck, wreckSeconds, position, forward);
     return true;
@@ -30,7 +30,8 @@ export function sampleCar(course: Course, car: Car, position: Vector3, forward: 
   switch (launching ? 'entry' : car.phase) {
     case 'removed': return false;
     case 'queue': {
-      const advance = queueIndex < 0 ? 0 : queueAdvance(car.distance, stop - queueIndex * QUEUE_SPACING, travel);
+      const advance = queuePosition === null ? 0 : queueAdvance(car.distance, queuePosition, travel);
+      if (car.distance + advance < 0) return false;
       entry.sample(car.distance + advance, position, forward);
       break;
     }
@@ -108,11 +109,12 @@ export class ContactDetector {
     for (const car of cars) {
       const index = this.active.length;
       const box = this.boxes[index] ?? (this.boxes[index] = new OBB());
-      const queueIndex = car.phase === 'queue' ? queue.indexOf(car) - Number(!!launch) : -1;
-      if (!sampleCar(course, car, box.center, this.forward, travel, queueIndex, launch === car, wreckSeconds)) continue;
-      const [width, height] = dimensions[car.model];
+      const queueIndex = car.phase === 'queue' ? queue.indexOf(car) : -1;
+      const target = queueIndex >= 0 ? queueTarget(course.stop, queue, queueIndex, Number(!!launch)) : null;
+      if (!sampleCar(course, car, box.center, this.forward, travel, target, launch === car, wreckSeconds)) continue;
+      const [width, height] = car.role === 'heavy' ? [.74,.82] : [.65,.59];
       // A tiny inset avoids treating corners of the bounding box as bodywork.
-      box.halfSize.set(width / 2 - .015, height / 2, CAR_LENGTH / 2 - .015);
+      box.halfSize.set(width / 2 - .015, height / 2, bodyLength(car.role) / 2 - .015);
       this.right.set(this.forward.z, 0, -this.forward.x).normalize();
       this.up.crossVectors(this.forward, this.right);
       box.center.addScaledVector(this.up, box.halfSize.y);

@@ -8,17 +8,21 @@ type GameApi = {
 
 interface SDK {
   mode: string;
-  init(): Promise<{ environment: string }>;
+  init(): Promise<{ environment: string; settings?: { muted?: boolean } }>;
   game: GameApi;
   on(event: 'pause' | 'resume', callback: () => void): void;
+  on(event: 'settings', callback: (settings: { muted?: boolean }) => void): void;
 }
 
-export async function connect(onPause: (paused: boolean) => void) {
+export async function connect(onPause: (paused: boolean) => void, onMute: (muted: boolean) => void) {
   let sdk = (window as Window & { DareHop?: SDK }).DareHop;
   let environment = 'local';
   if (sdk && sdk.mode !== 'none') {
     try {
-      environment = (await sdk.init()).environment;
+      const init = await sdk.init();
+      environment = init.environment;
+      onMute(!!init.settings?.muted);
+      sdk.on('settings', settings => onMute(!!settings.muted));
       sdk.on('pause', () => onPause(true));
       sdk.on('resume', () => onPause(false));
     } catch (error) {
