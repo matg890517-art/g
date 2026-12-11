@@ -1,0 +1,28 @@
+name: Attach Magma Arena release assets
+on:
+  push:
+    branches: [spin-rally/magma-arena-release-assets]
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/spin-rally@0.13.2-magma-arena
+          persist-credentials: false
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release spin-rally
+      - name: Attach verified builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload 'spin-rally@0.13.2-magma-arena' \
+            games/spin-rally/release/spin-rally-0.13.2-darehop.zip \
+            games/spin-rally/release/spin-rally-0.13.2-source.zip
