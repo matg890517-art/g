@@ -8,6 +8,14 @@ export const models = ['sedan','suv','taxi','police','ambulance','firetruck','de
   'kart-oobi','kart-oodi','kart-ooli','kart-oopi','kart-oozi'] as const;
 export type Model = typeof models[number];
 export type Role = 'normal' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
+export function isNormalTraffic(role: Role) {
+  return role === 'normal' || role === 'delivery';
+}
+
+export const exitAfterLaps: Partial<Record<Role, number>> = {
+  exit: 0, ambulance: 0, police: 0, fire: 1, garbage: 1,
+};
+
 export interface VehicleSpec { model: Model; role?: Role }
 export interface Level {
   id: number;
@@ -114,13 +122,15 @@ export function requiredHeadway(initial: number, queue: readonly VehicleSpec[]) 
       case 'fire': normal = Math.max(0, normal - 2); break;
       case 'exit':
       case 'ambulance':
-      case 'delivery': break;
+        break;
       default: normal++;
     }
   }
   return peak;
 }
 
+// Preserve the usable merge windows verified with exit-sign relief on these courses.
+const replayHeadwayFloor: Partial<Record<number, number>> = { 105: 28, 109: 26 };
 const bases = shapeNames.map((_,i) => shape(i+1));
 export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,queue,scene,speed,title,focus,reward]) => {
   const family = Number(map.slice(1,3));
@@ -132,14 +142,15 @@ export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,q
   });
   const variantScale = variant === 'L' ? 1.18 : variant === 'C' ? .93 : id === 2 ? 1.1 : 1;
   // Sized by usable headway, with room for the swept width at corners.
-  const scale = Math.max(variantScale, Math.max(capacity, requiredHeadway(slots.length, vehicles)) * 1.85 / base.length) * ([54,80,82,83,106,108,118].includes(id) ? 1.35 : 1);
+  const headway = Math.max(capacity, requiredHeadway(slots.length, vehicles), replayHeadwayFloor[id] ?? 0);
+  const scale = Math.max(variantScale, headway * 1.85 / base.length) * ([54,80,82,83,106,108,118].includes(id) ? 1.35 : 1);
   const position = new Vector3();
   const tangent = new Vector3();
   const loop = sampledPath(t => {
     base.sample(base.length * (direction === 'R' ? 1-t : t),position,tangent);
     return new Vector3(position.x * scale, position.y, position.z * scale);
   },true);
-  const exitAt = /[XPAFDG]/.test(queue) ? loop.length * (family === 6 ? (direction === 'R' ? .399 : .106) : family === 8 ? .25 : .50) : undefined;
+  const exitAt = vehicles.some(car => exitAfterLaps[car.role ?? 'normal'] !== undefined) ? loop.length * (family === 6 ? (direction === 'R' ? .399 : .106) : family === 8 ? .25 : .50) : undefined;
   const course = widenCourse(makeCourse(loop, Math.min(queue.length,8), (variant === 'A' ? 4.1 : variant === 'C' ? 2.5 : 3.0),
     exitAt, family === 6));
   return {
