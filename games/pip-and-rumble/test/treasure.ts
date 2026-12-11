@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { TreasureRoom, inputs } from "../src/treasure/room";
 import type { CharInput, Who } from "../src/sim/types";
 
@@ -40,7 +41,10 @@ assert.equal(fake.linkActive("exit-gate"),false,"switch alone must not open the 
 assert.equal(new TreasureRoom().s.status,"play","restart makes a new playable room");
 console.log("Milo & Toto: only Milo moves the crate; Toto reaches the switch; both must exit; reset works.");
 
-const { Choreography, sceneSeconds } = await import("../src/treasure/choreography");
+const { Choreography, poses, sceneSeconds } = await import("../src/treasure/choreography");
+for (const hero of ["milo","toto"]) for (const pose of poses) {
+  assert.ok(existsSync(new URL(`../src/treasure/art/${hero}-${pose}.webp`,import.meta.url)),`Missing ${hero} / ${pose} artwork`);
+}
 const motion = new Choreography();
 const heavy = { ...new TreasureRoom().s.chars[1], grounded:true };
 motion.tick([heavy]);
@@ -48,7 +52,7 @@ assert.equal(motion.sample(heavy,0,"play",false,false).pose,"idle");
 heavy.vx=115;
 const footfalls = new Set();
 for(let i=0;i<28;i++){heavy.x+=2;motion.tick([heavy]);footfalls.add(motion.sample(heavy,i/60,"play",false,false).pose);}
-assert.deepEqual([...footfalls].sort(),["contact","passing","reverse"]);
+assert.deepEqual([...footfalls].sort(),["contact","passing","recover","reverse"]);
 heavy.pushing=true;
 motion.tick([heavy]);
 assert.equal(motion.sample(heavy,0,"play",false,false).pose,"land","heavy hero braces before extension");
@@ -56,10 +60,18 @@ for(let i=0;i<5;i++)motion.tick([heavy]);
 assert.equal(motion.sample(heavy,0,"play",false,false).pose,"action");
 heavy.pushing=false;heavy.grounded=false;heavy.vy=-180;motion.tick([heavy]);
 assert.equal(motion.sample(heavy,0,"play",false,false).pose,"leap");
+heavy.vy=0;motion.tick([heavy]);
+assert.equal(motion.sample(heavy,0,"play",false,false).pose,"apex");
+heavy.vy=180;motion.tick([heavy]);
+assert.equal(motion.sample(heavy,0,"play",false,false).pose,"drop");
 heavy.grounded=true;motion.tick([heavy]);
 assert.ok(motion.sample(heavy,0,"play",false,false).sy<1,"ground impact compresses the pose");
 const light = new TreasureRoom().s.chars[0];
 assert.equal(motion.sample(light,0,"play",true,false).pose,"action");
+const crawl=new Set();
+light.grounded=true;light.vx=140;
+for(let i=0;i<26;i++){light.x+=2.4;motion.tick([light]);crawl.add(motion.sample(light,0,"play",true,false).pose);}
+assert.deepEqual([...crawl].sort(),["action","action-step"]);
 assert.equal(motion.sample(light,sceneSeconds.intro,"intro",false,false).x,0,"intro settles at the true spawn");
 assert.equal(motion.sample(light,1,"outro",false,true).y,0,"reduced-motion results stay planted");
 console.log("Milo & Toto animation: gait, brace, launch, landing, crawl, intro and reduced motion verified.");
