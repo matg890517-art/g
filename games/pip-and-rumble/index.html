@@ -49,7 +49,7 @@
       </nav>
       <section id="world-panel" data-theme="1" aria-labelledby="world-title">
         <h2 id="world-title">World 1 · Jungle Temple</h2>
-        <p id="world-note">Eight playable rooms. Rounds 09–12 are in development.</p>
+        <p id="world-note">All 12 Jungle Temple rooms are playable.</p>
         <div id="jungle-rooms" class="room-pick">
           <button type="button" data-room="1" aria-current="step" disabled><b>01</b><span>Temple Gate</span></button>
           <button type="button" data-room="2" disabled><b>02</b><span>Canopy Passage</span></button>
@@ -59,10 +59,10 @@
           <button type="button" data-room="6" disabled><b>06</b><span>The Cracked Door</span></button>
           <button type="button" data-room="7" disabled><b>07</b><span>Stone Across the Gap</span></button>
           <button type="button" data-room="8" disabled><b>08</b><span>Two Stones, One Gate</span></button>
-          <span class="unbuilt" aria-label="Round 9: not available">09 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 10: not available">10 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 11: not available">11 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 12: not available">12 <small>Coming later</small></span>
+          <button type="button" data-room="9" disabled><b>09</b><span>Through the Glass</span></button>
+          <button type="button" data-room="10" disabled><b>10</b><span>Behind the Lantern</span></button>
+          <button type="button" data-room="11" disabled><b>11</b><span>Rising Steps</span></button>
+          <button type="button" data-room="12" disabled><b>12</b><span>Sunstone Vault</span></button>
         </div>
         <div class="room-pick" id="future-rooms" hidden>
           <span class="unbuilt" aria-label="Round 1: not available">01</span>
@@ -95,7 +95,7 @@
     <canvas id="review-canvas" width="720" height="300" aria-label="Milo and Toto animation preview"></canvas>
     <div class="review-timeline"><button id="review-pause" type="button">Pause</button><button id="review-replay" type="button">Restart clip</button><label>Frame <input id="review-frame" type="range" min="0" max="1" value="0"></label></div>
     <output id="review-status"></output>
-    <p class="review-footnote">Pose studies use existing art. The hand boost shows the same timed interaction as the game. Kick hits, stone weight, and plates use gameplay timing. Guardians, lifts and sound are still in development.</p>
+    <p class="review-footnote">Pose studies use existing art. The hand boost shows the same timed interaction as the game. Kick hits, stone weight, and plates use gameplay timing. Guardians and lifts use real simulation replays. Alarm sequences and action sounds are still in development.</p>
   </section>
   <script type="module" src="./src/treasure/main.ts"></script>
 </body>

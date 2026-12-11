@@ -5,7 +5,7 @@ import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState; kick?:"door"|"box"; pushSmall?:boolean; plate?:"light"|"heavy"};
+export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -56,6 +56,7 @@ export class Choreography {
       const react=clamp((t-1.43)/(big?.64:.54));
       return {...neutral,pose:react>0&&react<1?(big?"action":"leap"):"idle",x:(step-1)*(big?54:65),y:big?0:-8*Math.sin(react*Math.PI)};
     }
+    if(context.caught)return {...neutral,clip:"caught_reaction",pose:"land",lean:reduced?0:-.19,sy:.89,sx:1.06};
     if(context.boost){
       const b=context.boost,n=b.tick;
       const clip=b.returning?"hand_boost_cancel":"hand_boost";
@@ -70,7 +71,7 @@ export class Choreography {
     }
     if(big&&c.kickT&&context.kick){
       const f=T.kickFrames-c.kickT;
-      const clip=context.kick==="door"?"milo_kick_door":"milo_kick_box";
+      const clip=context.kick==="guardian"?"milo_knockout":context.kick==="door"?"milo_kick_door":"milo_kick_box";
       if(f<=T.kickHitFrame)return {...neutral,clip,pose:"land",sx:.98,sy:.94,lean:-.10};
       if(f<=T.kickHitFrame+4)return {...neutral,clip,pose:"action",sy:1.01,lean:-.105,x:2};
       return {...neutral,clip,pose:"land",sy:.98,lean:.035};
@@ -111,6 +112,7 @@ export class Choreography {
       return {...neutral,pose:settle>.45&&Math.abs(c.vx)>9?"passing":"idle",clip:"exit_enter",
         lean:.03*settle,sy:1-.032*settle};
     }
+    if(context.lift&&Math.abs(c.vx)<6)return {...neutral,clip:"lift_ride",pose:"idle",sy:.98};
     if(context.plate&&Math.abs(c.vx)<6){
       const heavy=context.plate==="heavy";
       return {...neutral,clip:heavy?"plate_heavy_hold":"plate_light_hold",pose:heavy?"land":"idle",

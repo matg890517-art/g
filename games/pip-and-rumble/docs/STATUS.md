@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.5.0 — 11 Dec 2026
+- Jungle Temple now has 12 playable rounds. Added glass, animated stone guardians, rear knockout, a caught-and-retry state, two cycling lifts, and four simulation review clips. Worlds 2–5 remain previews.
+
 ## 2.4.0 — 11 Dec 2026
 - Eight playable Milo & Toto rooms; light/heavy plates, small-stone pushes, cracked doors and stone kicks. Live simulation replays in Animation review. Rounds 09–12 and worlds 2–5 are not playable yet.
 

@@ -1,4 +1,4 @@
-import { rectHit, T, World } from "../sim/world";
+import { guardRect, rectHit, T, World } from "../sim/world";
 import { TILE, type BoostState, type CharState, type CharInput, type LevelDef, type Who } from "../sim/types";
 
 import { BOOST, grip, templeBoost, totoTrack, type BoostSite } from "./boost";
@@ -8,7 +8,7 @@ export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
 ];
 
-export type RoomId=1|2|3|4|5|6|7|8;
+export type RoomId=1|2|3|4|5|6|7|8|9|10|11|12;
 type Point={x:number;y:number};
 type Socket=Point & { stop:number };
 type Puzzle={
@@ -19,15 +19,15 @@ type Puzzle={
   accent:string;
   socket?:Socket;
   boost?:BoostSite;
-  kick?:"door"|"box";
+  kick?:"door"|"box"|"guardian";
   plateBox?:readonly number[];
   goals:readonly [string,string,string];
   hints:readonly [string,string,string];
 };
 
-function tiles(solid:(x:number,y:number)=>boolean,ledge:(x:number,y:number)=>boolean=()=>false){
+function tiles(solid:(x:number,y:number)=>boolean,ledge:(x:number,y:number)=>boolean=()=>false,glass:(x:number,y:number)=>boolean=()=>false){
   return Array.from({length:10},(_,y)=>Array.from({length:21},(_,x)=>
-    y>=8||solid(x,y)?"#":ledge(x,y)?"=":"."
+    y>=8||solid(x,y)?"#":ledge(x,y)?"=":glass(x,y)?"%":"."
   ).join(""));
 }
 
@@ -164,12 +164,77 @@ export const rooms: Record<RoomId,Puzzle>={
       "Keep both plates covered. Use the two shelves above the big stone to pass it."],
   },
 
+  9:{
+    level:{
+      id:"MT09",name:"Through the Glass",
+      tiles:tiles((x,y)=>y===5&&x>=8&&x<=18,
+        (x,y)=>(y===7&&x>=3&&x<=5)||(y===6&&x>=5&&x<=7),
+        (x,y)=>x===10&&y>=2&&y<=4),
+      spawns:{small:[3,7],big:[1,7]},guards:[{x:15,y:4,face:-1}],
+      switches:[{x:13,y:7,links:[]}],doors:[{id:"exit-gate",x:18,y:0,h:8}],
+      exit:{x:19,y:5,w:2,h:3},stars:[{x:16,y:7}],
+      hint:"Glass stops explorers, but a guardian’s beam passes through it. Stay on the lower trail.",solve:[],
+    },
+    first:0,intro:"The lantern can see through glass.",
+    palette:["#526f5b","#6e8b72","#405548"],accent:"#91e9e1",
+    goals:["Take the lower trail","Touch the shaded seal","Exit together"],
+    hints:["Stay low beneath the guardian’s balcony. Glass won’t hide you.",
+      "Follow the ground trail to the shaded seal.",
+      "The gate is open. Bring both explorers through the lower trail."],
+  },
+  10:{
+    level:{
+      id:"MT10",name:"Behind the Lantern",tiles:tiles(()=>false),
+      spawns:{small:[4,7],big:[10,7]},guards:[{x:12,y:7,x2:14,face:1,wait:1.0}],
+      doors:[{id:"exit-gate",x:17,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},stars:[{x:16,y:7}],
+      hint:"Approach from behind while the guardian faces right. Milo can knock it out with one kick.",solve:[],
+    },
+    first:1,intro:"Watch where the lantern points.",
+    palette:["#706b4e","#89805d","#58563e"],accent:"#ffd18a",kick:"guardian",
+    goals:["Get behind the patrol","Knock it out","Exit together"],
+    hints:["Milo: approach from behind while the lantern faces away. Stay out of its beam.",
+      "Press F or tap Kick from behind. A kick from the front won’t work.",
+      "The guardian is asleep. Guide both explorers to the exit."],
+  },
+  11:{
+    level:{
+      id:"MT11",name:"Rising Steps",tiles:tiles((x,y)=>x>=13&&y>=4),
+      spawns:{small:[8,7],big:[7,7]},lifts:[{id:"temple-lift",x:9,y:8,w:4,y2:4,stopFrames:100,guardedShaft:true}],
+      switches:[{x:15,y:3,links:[]}],doors:[{id:"exit-gate",x:17,y:0,h:4}],
+      exit:{x:18,y:1,w:3,h:3},stars:[{x:16,y:3}],
+      hint:"Ride the lift, step onto the upper balcony, and open the gate for both explorers.",solve:[],
+    },
+    first:1,intro:"This temple has another floor.",
+    palette:["#79774b","#8d8a66","#626044"],accent:"#e8d98b",
+    goals:["Board the lift","Open the upper gate","Exit together"],
+    hints:["Step onto the carved lift at floor level. It cycles up and down.",
+      "Ride to the upper balcony and touch the seal. Bring your partner up on the next ride.",
+      "Both explorers must reach the upper exit."],
+  },
+  12:{
+    level:{
+      id:"MT12",name:"Sunstone Vault",tiles:tiles((x,y)=>(x>=18&&y>=4)||(x===7&&y===7)),
+      spawns:{small:[3,7],big:[8.25,7]},boxes:[{x:5,y:7}],
+      guards:[{x:10,y:7,x2:12,face:1,wait:.8}],
+      buttons:[{x:6,y:7,links:[]}],lifts:[{id:"vault-lift",x:14,y:8,w:4,y2:4,stopFrames:100,guardedShaft:true}],
+      doors:[{id:"exit-gate",x:18,y:0,h:4},{id:"lift-route",x:13,y:0,h:8}],
+      exit:{x:19,y:1,w:2,h:3},stars:[{x:19,y:3}],
+      hint:"Milo clears the patrol. Toto weighs down the plate. Ride the vault lift and exit together.",solve:[],
+    },
+    first:1,intro:"One last vault. Two explorers.",
+    palette:["#8d7147","#a18554","#6c5537"],accent:"#ffdb7e",kick:"guardian",plateBox:[0],
+    goals:["Clear the patrol","Weigh down the plate","Reach the vault together"],
+    hints:["Milo: reach the guardian from behind and press F or tap Kick.",
+      "Toto: park the small stone on the plate, then jump over it toward the lift.",
+      "Wait beside the lift for it to return. Both explorers must ride up and enter the vault."],
+  },
+
 };
 
 export function parseRoom(value:string|null):RoomId{
   return roomIds.find(id=>String(id)===value)??1;
 }
-export const roomIds=[1,2,3,4,5,6,7,8] as const;
+export const roomIds=[1,2,3,4,5,6,7,8,9,10,11,12] as const;
 
 export class TreasureRoom extends World {
   private seals:boolean[]=[];
@@ -177,11 +242,21 @@ export class TreasureRoom extends World {
   private boostHeld=false;
   private discovered=false;
   private launched=false;
+  private lofty=false;
+  get guardianDown(){return this.s.guards.some(g=>g.mode==="ko");}
+  liftUnder(c:CharState){
+    return this.s.lifts.find(l=>c.grounded&&c.y+c.h===l.y&&c.x<l.x+l.w&&c.x+c.w>l.x);
+  }
   get targetedBox(){return this.puzzle.kick==="box";}
   get kickReachable(){
     const milo=this.s.chars[1],x=milo.face===1?milo.x+milo.w:milo.x-T.kickReach;
     return this.s.breaks.some(b=>!b.broken&&rectHit(x,milo.y+14,T.kickReach,milo.h-14,b.x,b.y,b.w,b.h))
-      ||this.s.boxes.some(b=>!b.gone&&!b.big&&rectHit(x,milo.y+14,T.kickReach,milo.h-14,b.x,b.y,b.w,b.h));
+      ||this.s.boxes.some(b=>!b.gone&&!b.big&&rectHit(x,milo.y+14,T.kickReach,milo.h-14,b.x,b.y,b.w,b.h))
+      ||this.s.guards.some(g=>{
+        if(g.mode==="ko"||g.face!==milo.face)return false;
+        const drift=g.mode==="walk"&&g.x1!==g.x2?Math.ceil(T.guard.speed*T.kickHitFrame/60)+1:0;
+        const b=guardRect({x:g.x+drift*g.face,feet:g.feet});return rectHit(x,milo.y+14,T.kickReach,milo.h-14,b.x,b.y,b.w,b.h);
+      });
   }
   private boxOnPlate(i:number){
     const plate=this.lv.buttons?.[i], index=this.puzzle.plateBox?.[i];
@@ -280,7 +355,8 @@ export class TreasureRoom extends World {
   override step(pair:[CharInput,CharInput]){
     super.step(pair);
     const toto=this.s.chars[0];
-    this.discovered ||= this.id===5?!!this.s.pressed[0]||this.boxOnPlate(0):this.id===6&&this.kickReachable;
+    this.discovered ||= this.id===5?!!this.s.pressed[0]||this.boxOnPlate(0):(this.id===6||this.id===10)&&this.kickReachable;
+    this.lofty ||= this.s.chars.some(c=>{const l=this.liftUnder(c);return !!l&&l.y!==l.y1;});
     this.launched ||= this.s.events.includes("kick-box");
 
     this.ledgeReached ||= this.id===2&&toto.grounded&&toto.y+toto.h<=6*TILE&&toto.x>=4*TILE-16;
@@ -299,6 +375,8 @@ export class TreasureRoom extends World {
     if(this.id===6)return !!this.s.breaks[0]?.broken;
     if(this.id===7)return this.boxOnPlate(0);
     if(this.id===8)return this.bothStones();
+    if(this.id===10)return this.guardianDown;
+    if(this.id===12)return this.guardianDown&&this.boxOnPlate(0);
     return !!this.seals[this.id===3?1:0];
   }
   sealActive(i:number){return !!this.seals[i];}
@@ -309,6 +387,10 @@ export class TreasureRoom extends World {
     if(this.id===6)return [this.discovered||this.switched,this.switched,won];
     if(this.id===7)return [this.launched||this.switched,this.switched,won];
     if(this.id===8)return [this.boxOnPlate(0),this.boxOnPlate(1),won];
+    if(this.id===9)return [this.s.chars.some(c=>c.x>8*TILE&&c.y+c.h>6*TILE)||this.switched,this.switched,won];
+    if(this.id===10)return [this.discovered||this.switched,this.switched,won];
+    if(this.id===11)return [this.lofty||this.switched,this.switched,won];
+    if(this.id===12)return [this.guardianDown,this.boxOnPlate(0),won];
     return this.id===1?[this.seated,this.switched,won]
       :(this.id===2||this.id===4)?[this.ledgeReached||this.switched,this.switched,won]
       :[this.sealActive(0),this.seated,won];
@@ -320,6 +402,7 @@ export class TreasureRoom extends World {
   }
   override linkActive(id:string){
     if(id==="exit-gate")return this.switched;
+    if(id==="lift-route")return this.switched;
     if(id==="stone-gate")return this.sealActive(0);
     return super.linkActive(id);
   }
@@ -333,7 +416,7 @@ export class TreasureRoom extends World {
       &&c.y<b.y+b.h&&c.y+c.h>b.y):undefined;
     const plate=(this.lv.buttons??[]).findIndex((b,i)=>this.s.pressed[i]&&c.grounded&&feet===(b.y+1)*TILE
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
-    return {edge,boost:this.boost,kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",loaded:pair&&c.who===1,onPartner:pair&&c.who===0};
+    return {edge,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",loaded:pair&&c.who===1,onPartner:pair&&c.who===0};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);
