@@ -1,3 +1,4 @@
+import { exitColor } from './exit-colors.ts';
 import { levels, type Level, type Model, type Role, type Skins, type VehicleSpec } from './levels.ts';
 import { Vector3 } from 'three';
 import { bodyLength, ContactDetector, queueAdvance, queueTarget, sampleCar } from './contact.ts';
@@ -20,13 +21,14 @@ export interface Car {
   distance: number;
   travelled: number;
   exitAfter: number | null;
+  exitColor: number | null;
   convertedAt: number | null;
   wreckedAt: number | null;
   wreck: Wreck | null;
 }
 
 function makeCar(id: number, spec: VehicleSpec, phase: Phase, distance: number): Car {
-  return { id, model: spec.model, role: spec.role ?? 'normal', phase, distance, travelled: 0, exitAfter: null, convertedAt: null, wreckedAt: null, wreck: null };
+  return { id, model: spec.model, role: spec.role ?? 'normal', phase, distance, travelled: 0, exitAfter: null, exitColor: null, convertedAt: null, wreckedAt: null, wreck: null };
 }
 
 export interface Impact {
@@ -45,7 +47,6 @@ export class Traffic {
   get crash() { return this.impacts[0]?.pair ?? null; }
   private contact = new ContactDetector();
   time = 0;
-  buffered = 0;
   feedback: { kind: Feedback; remaining: number } | null = null;
 
   level: Level;
@@ -64,14 +65,16 @@ export class Traffic {
     };
     this.loop = initial.map((at, i) => makeCar(i, variant({ model: id === 1 || i % 2 === 0 ? 'sedan' : 'suv' }), 'loop', at * course.loop.length));
     this.queue = queue.map((spec, i) => makeCar(i + initial.length, variant(spec), 'queue', 0));
-    this.queue.forEach((car, i) => { car.distance = queueTarget(course.stop, this.queue, i); });
+    this.queue.forEach((car, i) => {
+      car.distance = queueTarget(course.stop, this.queue, i);
+      if (course.exit && car.role !== 'normal' && car.role !== 'heavy') car.exitColor = exitColor(id).hex;
+    });
     this.cars = [...this.loop, ...this.queue];
     this.entering = [];
     this.state = 'playing';
     this.impacts.length = 0;
     this.feedback = null;
     this.time = 0;
-    this.buffered = 0;
   }
 
   get speed() { return SPEED * this.level.speed; }
@@ -103,16 +106,7 @@ export class Traffic {
   }
 
   request() {
-    if (this.state !== 'playing' || !this.queue.length) return;
-    if (!this.ready) {
-      // A staged car can't start until its nose reaches the modeled entry.
-      this.buffered = Math.min(2, this.buffered + 1);
-      return;
-    }
-    this.release();
-  }
-
-  private release() {
+    if (!this.ready) return;
     const car = this.queue.shift()!;
     car.phase = 'entry';
     car.distance -= this.level.course.entry.length;
@@ -144,15 +138,10 @@ export class Traffic {
       bounce(a, b, this.contact.normal, point, this.contact.depth);
       this.impacts.push({ pair, point, time: this.time });
       this.state = 'failed';
-      this.buffered = 0;
-      remaining = Math.max(0, remaining - step);
+        remaining = Math.max(0, remaining - step);
     }
 
     if (this.state !== 'playing') return;
-    while (this.buffered > 0 && this.ready) {
-      this.buffered--;
-      this.release();
-    }
     if (!this.queue.length && !this.entering.length && !this.cars.some(car =>
       car.phase === 'exit' || (car.phase === 'loop' && car.exitAfter !== null))) {
       this.state = 'complete';
@@ -195,8 +184,8 @@ export class Traffic {
       if (entrant.distance >= 0) {
         entrant.phase = 'loop';
         this.loop.push(entrant);
-        if (allowSpecial && this.state === 'playing' && exit && entrant.role !== 'normal' && entrant.role !== 'heavy') {
-          const laps = entrant.role === 'delivery' ? 2 : entrant.role === 'ambulance' || entrant.role === 'exit' ? 0 : 1;
+        if (allowSpecial && this.state === 'playing' && exit && entrant.exitColor === exitColor(this.level.id).hex) {
+          const laps = entrant.role === 'delivery' ? 2 : entrant.role === 'ambulance' || entrant.role === 'police' || entrant.role === 'exit' ? 0 : 1;
           entrant.exitAfter = entrant.travelled - entrant.distance + laps * loop.length + exit.at;
           if (entrant.role === 'police' || entrant.role === 'fire' || entrant.role === 'garbage') this.convertTargets(entrant);
         }
@@ -259,7 +248,7 @@ export class Traffic {
       if (car.wreckedAt !== null) continue;
       car.distance = wrap(car.distance + step, loop.length);
       car.travelled += step;
-      if (exit && car.exitAfter !== null && car.travelled >= car.exitAfter) {
+      if (exit && car.exitColor === exitColor(this.level.id).hex && car.exitAfter !== null && car.travelled >= car.exitAfter) {
         car.phase = 'exit';
         car.distance = car.travelled - car.exitAfter;
       }
@@ -297,6 +286,7 @@ export class Traffic {
     targets.sort((a,b) => distance(a) - distance(b) || a.id - b.id);
     for (const target of targets.slice(0, special.role === 'fire' ? 2 : 1)) {
       target.convertedAt = this.time;
+      target.exitColor = exitColor(this.level.id).hex;
       target.exitAfter = target.travelled + wrap(exit.at - target.distance, loop.length);
       this.signal('converted');
     }

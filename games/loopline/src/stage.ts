@@ -1,3 +1,4 @@
+import { exitColor } from './exit-colors.ts';
 import { sampleCar } from './contact.ts';
 import { CRASH_EFFECT_SECONDS, CRASH_REVEAL_SECONDS, createCrashEffect } from './crash.ts';
 import * as T from 'three';
@@ -138,9 +139,10 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   const focus = center.clone();
   const viewBounds = new T.Box3();
   const corner = new T.Vector3();
-  let turns = 0;
-  let tilt = 0;
+  let yaw = 0;
+  let pitch = DEFAULT_ORBIT.phi;
   let zoom = 1;
+  let signal: T.Mesh<T.SphereGeometry,T.MeshBasicMaterial> | undefined;
   const pulse = new T.Mesh(new T.RingGeometry(.62, .70, 24),
     new T.MeshBasicMaterial({ color: 0x80f65d, transparent: true, depthWrite: false, side: T.DoubleSide }));
   pulse.rotation.x = -Math.PI / 2;
@@ -166,7 +168,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   function buildCourse() {
     releaseResources(world);
     world.clear();
+    signal = undefined;
     vehicles.clear();
+    markers.clear();
     headings.clear();
     displayedLevel = traffic.level.id;
     const { loop: circle, entry, stop: STOP_LINE, exit, bridge } = traffic.level.course;
@@ -218,10 +222,24 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - 0.003, 0, exit.path.length));
       world.add(ribbon(exit.path, ROAD_WIDTH + .3, 0xe2d4a6, .169, 0, 2.4, 0, 32, 0, .22));
       world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
+      const color = exitColor(traffic.level.id).hex;
+      for (const edge of [-.74,.74]) {
+        world.add(ribbon(exit.path, .09, color, ROAD_Y + .013, 1.5, exit.path.length, edge, 60));
+      }
+      exit.path.sample(2.15, position, tangent);
+      const roadside = position.clone().addScaledVector(new T.Vector3(tangent.z,0,-tangent.x),1.16);
+      const pole = new T.Mesh(new T.CylinderGeometry(.055,.08,.83,8),
+        new T.MeshStandardMaterial({color:0x424b48}));
+      pole.position.copy(roadside);
+      pole.position.y += .415;
+      signal = new T.Mesh(new T.SphereGeometry(.14,10,8),new T.MeshBasicMaterial({color:0x85ef84}));
+      signal.position.copy(roadside);
+      signal.position.y += .86;
+      world.add(pole,signal);
       const arrowStart = exit.path.length - 2.4;
-      world.add(ribbon(exit.path, .09, 0xb7ef84, ROAD_Y + .012, arrowStart, arrowStart + .75, 0, 8));
+      world.add(ribbon(exit.path, .09, color, ROAD_Y + .012, arrowStart, arrowStart + .75, 0, 8));
       for (const side of [-1, 1]) {
-        const wing = new T.Mesh(new T.BoxGeometry(.36, .014, .075), new T.MeshStandardMaterial({ color: 0xb7ef84 }));
+        const wing = new T.Mesh(new T.BoxGeometry(.36, .014, .075), new T.MeshStandardMaterial({ color: color }));
         exit.path.sample(arrowStart + .55, position, tangent);
         wing.position.copy(position);
         wing.position.addScaledVector(new T.Vector3(-tangent.z, 0, tangent.x), side * .10);
@@ -435,8 +453,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   }
 
   function updateView() {
-    camera.position.setFromSphericalCoords(DEFAULT_ORBIT.radius, TILTS[tilt],
-      DEFAULT_ORBIT.theta + turns * Math.PI / 6).add(focus);
+    camera.position.setFromSphericalCoords(DEFAULT_ORBIT.radius, pitch, DEFAULT_ORBIT.theta + yaw).add(focus);
     camera.lookAt(focus);
     camera.updateMatrixWorld();
   }
@@ -447,7 +464,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const aspect = width / height;
     let frameWidth = nominalWidth;
     let frameHeight = nominalHeight;
-    if ((turns || tilt) && !viewBounds.isEmpty()) {
+    if ((yaw || pitch !== DEFAULT_ORBIT.phi) && !viewBounds.isEmpty()) {
       // Fit the board at the new angle before applying the requested zoom.
       for (const x of [viewBounds.min.x, viewBounds.max.x]) {
         for (const y of [viewBounds.min.y, viewBounds.max.y]) {
@@ -459,7 +476,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         }
       }
     }
-    const span = Math.max(frameHeight, frameWidth / aspect) / ZOOMS[zoom];
+    const span = Math.max(frameHeight, frameWidth / aspect) / zoom;
     camera.left = -span * aspect / 2;
     camera.right = span * aspect / 2;
     camera.top = span / 2;
@@ -472,7 +489,17 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   resize();
 
   const previews = new Map<Model,string>();
+  function adjustView(dx: number, dy: number, zoomFactor: number) {
+    yaw = (yaw - dx * .009) % (2 * Math.PI);
+    pitch = T.MathUtils.clamp(pitch + dy * .006, .30, 1.12);
+    zoom = T.MathUtils.clamp(zoom * zoomFactor, ZOOMS[0], ZOOMS.at(-1)!);
+    updateView();
+    resize();
+  }
+
+  const markers = new Map<number,T.Mesh>();
   return {
+    adjustView,
     preview(model: Model) {
       const cached = previews.get(model);
       if (cached) return cached;
@@ -493,16 +520,15 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     },
     changeView(action: ViewAction) {
       switch (action) {
-        case 'left': turns = (turns + 11) % 12; break;
-        case 'right': turns = (turns + 1) % 12; break;
-        case 'tilt': tilt = (tilt + 1) % TILTS.length; break;
-        case 'out': zoom = Math.max(0, zoom - 1); break;
-        case 'in': zoom = Math.min(ZOOMS.length - 1, zoom + 1); break;
-        case 'reset': turns = 0; tilt = 0; zoom = 1; break;
+        case 'left': yaw -= Math.PI / 6; break;
+        case 'right': yaw += Math.PI / 6; break;
+        case 'tilt': pitch = TILTS[(TILTS.indexOf(pitch) + 1) % TILTS.length]; break;
+        case 'out': zoom = [...ZOOMS].reverse().find(value => value < zoom - .001) ?? ZOOMS[0]; break;
+        case 'in': zoom = ZOOMS.find(value => value > zoom + .001) ?? ZOOMS.at(-1)!; break;
+        case 'reset': yaw = 0; pitch = DEFAULT_ORBIT.phi; zoom = 1; break;
       }
       updateView();
       resize();
-      return { canZoomOut: zoom > 0, canZoomIn: zoom < ZOOMS.length - 1 };
     },
     reset() {
       headings.clear();
@@ -512,6 +538,10 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       if (displayedLevel !== traffic.level.id) buildCourse();
 
       pulse.visible = false;
+      if (signal) {
+        const busy = traffic.cars.some(car => car.phase === 'exit' && (car.wreck || car.distance < 1.4));
+        signal.material.color.setHex(busy ? 0xff5850 : 0x85ef84);
+      }
       for (const car of traffic.cars) {
         let vehicle = vehicles.get(car.id);
         const visible = sampleCar(traffic.level.course, car, position, tangent);
@@ -525,7 +555,15 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           world.add(vehicle.root);
         }
         vehicle.root.visible = true;
-        vehicle.colorExit(car.role === 'exit' || car.convertedAt !== null);
+        let marker = markers.get(car.id);
+        if (car.exitColor !== null && !marker) {
+          marker = new T.Mesh(new T.BoxGeometry(.38,.075,.25), new T.MeshBasicMaterial({color:car.exitColor}));
+          const bounds = new T.Box3().setFromObject(vehicle.root);
+          marker.position.y = bounds.max.y - vehicle.root.position.y + .045;
+          vehicle.root.add(marker);
+          markers.set(car.id,marker);
+        }
+        if (marker) marker.visible = car.exitColor !== null;
         const desired = Math.atan2(tangent.x, tangent.z);
         const previous = headings.get(car.id) ?? desired;
         const heading = previous + angleDelta(previous, desired);
@@ -538,6 +576,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           pulse.position.copy(position);
           pulse.position.y += .04;
           pulse.scale.setScalar(1 + age * .4);
+          pulse.material.color.setHex(car.exitColor ?? 0x80f65d);
           pulse.material.opacity = .85 * (1 - age);
         }
         if (car.wreckedAt !== null) {

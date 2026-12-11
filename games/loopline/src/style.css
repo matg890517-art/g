@@ -59,7 +59,7 @@ h1 { margin: 0; font: 950 clamp(26px, 3.6vw, 46px)/.89 system-ui, sans-serif; le
   border: 1px solid #d9e4d0;
   border-radius: 27px;
   background: radial-gradient(ellipse at 57% 42%, #f3f7df, #e7eed9 74%);
-  touch-action: manipulation;
+  touch-action: none;
 }
 .board[data-playing="true"] { cursor: pointer; }
 .board::before {
@@ -262,3 +262,10 @@ dialog::backdrop { background: #203c3360; }
 
 .vehicle-preview { display: block; width: 136px; height: 85px; object-fit: contain; margin: 0 auto; }
 .overlay[data-screen="failed"] .dialog { flex-wrap: wrap; justify-content: center; }
+
+#exit-badge { position: absolute; left: 50%; transform: translateX(-50%); top: 6px;
+  background: #fbfcf0; border: 1px solid #bbcbb3; color: #203c33;
+  padding: .24rem .52rem; border-radius: 1rem; white-space: nowrap; }
+#exit-badge::before { content: ''; display: inline-block; width: .65rem; height: .65rem;
+  border-radius: 50%; background: var(--exit-color); vertical-align: middle; margin-right: .3rem; }
+.chapter.board { touch-action: pan-y; }

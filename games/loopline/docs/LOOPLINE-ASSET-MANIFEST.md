@@ -14,4 +14,4 @@ Assets are stored in `public/kenney/` with their CC0 licenses. Vehicles use loca
 
 Commercial and Industrial files came from Kenney's archive releases mirrored by OpenGameArt. [Commercial archive](https://opengameart.org/sites/default/files/kenney_city-kit-commercial_2.1.zip) · [Industrial archive](https://opengameart.org/sites/default/files/kenney_city-kit-industrial_2.0.zip)
 
-Each external palette remains under its pack's own `Textures/` directory. The exit palette is a color variant of the supplied Car Kit texture. Bridge decks, supports, curbs, road markings, concrete pads, and the miniature base use original procedural geometry.
+Each external palette remains under its pack's own `Textures/` directory. Exit colors use original procedural roof markers shared with the current level’s road markings. Bridge decks, supports, curbs, road markings, concrete pads, and the miniature base use original procedural geometry.

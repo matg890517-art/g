@@ -1,3 +1,4 @@
+import { exitColor } from './exit-colors.ts';
 import { createImpactAudio } from './audio.ts';
 import Phaser from 'phaser';
 import { CRASH_REVEAL_SECONDS } from './crash.ts';
@@ -138,7 +139,7 @@ async function boot() {
         ? 'Resume in DareHop to continue.' : 'Traffic will resume where you left it.';
     }
     syncSound();
-    launch.disabled = !playable || !traffic.queue.length;
+    launch.disabled = !playable || !traffic.ready;
     pause.disabled = !playable;
     mapToggle.disabled = hostPaused;
     viewToggle.disabled = !playable;
@@ -195,6 +196,11 @@ async function boot() {
     pause.hidden = false;
     el('level-number').textContent = String(id).padStart(3, '0');
     el('level-number').title = level.title;
+    const exitBadge = el('exit-badge');
+    exitBadge.hidden = !level.course.exit;
+    const routeColor = exitColor(id);
+    exitBadge.textContent = `${routeColor.name} exit`;
+    exitBadge.style.setProperty('--exit-color', '#' + routeColor.hex.toString(16).padStart(6, '0'));
     board.setAttribute('aria-label', `Level ${id}, ${level.title}`);
     traffic.reset(level, progress.skins);
     playedImpacts = 0;
@@ -205,7 +211,7 @@ async function boot() {
     roundOpen = true;
     const tutorial: Record<number, [string,string]> = {
       1:['Sedan','Tap to merge. Avoid crashes.'],6:['Taxi','Drives one lap, then exits.'],
-      10:['Police','Sends one car ahead to the exit.'],15:['Ambulance','Takes the first available exit.'],
+      10:['Police','Sends one car ahead to the exit and takes the first available exit.'],15:['Ambulance','Takes the first available exit.'],
       20:['Fire truck','Sends two cars ahead to the exit.'],25:['Delivery','Drives two laps, then exits.'],
       30:['Garbage truck','Sends one car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
     };
@@ -312,14 +318,65 @@ async function boot() {
     sync();
   };
 
+  const pointers = new Map<number, { x: number; y: number; zoom: boolean }>();
+  let tapOrigin: { x: number; y: number } | undefined;
+  let gesture = false;
+  const dragThreshold = 7;
+
   board.addEventListener('pointerdown', event => {
-    if (event.isPrimary && event.button === 0 && !overlay.contains(event.target as Node)) request();
+    if (!running() || overlay.contains(event.target as Node) || ![0,2].includes(event.button)) return;
+    if (!pointers.size) {
+      tapOrigin = { x: event.clientX, y: event.clientY };
+      gesture = event.button !== 0 || event.shiftKey;
+    } else {
+      gesture = true;
+    }
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY,
+      zoom: event.button === 2 || event.shiftKey });
+    board.setPointerCapture(event.pointerId);
   });
-  launch.addEventListener('pointerdown', event => {
-    if (event.isPrimary && event.button === 0) request();
+  board.addEventListener('pointermove', event => {
+    const from = pointers.get(event.pointerId);
+    if (!from || !running()) return;
+    const dx = event.clientX - from.x;
+    const dy = event.clientY - from.y;
+    if (pointers.size > 1) {
+      const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1];
+      if (other && pointers.size === 2) {
+        const before = Math.hypot(from.x - other.x, from.y - other.y);
+        const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+        if (before > 4 && after > 4) stage.adjustView(0, 0, after / before);
+      }
+    } else if (gesture) {
+      if (from.zoom) stage.adjustView(0, 0, Math.exp(-dy * .009));
+      else stage.adjustView(dx, dy, 1);
+    } else if (tapOrigin) {
+      const totalX = event.clientX - tapOrigin.x;
+      const totalY = event.clientY - tapOrigin.y;
+      if (Math.hypot(totalX, totalY) > dragThreshold) {
+        gesture = true;
+        stage.adjustView(totalX, totalY, 1);
+      }
+    }
+    from.x = event.clientX;
+    from.y = event.clientY;
   });
-  // Assistive technology and programmatic activation dispatch a click without a pointer.
-  launch.addEventListener('click', event => { if (event.detail === 0) request(); });
+  board.addEventListener('pointerup', event => {
+    if (!pointers.has(event.pointerId)) return;
+    const bounds = board.getBoundingClientRect();
+    const inside = event.clientX >= bounds.left && event.clientX <= bounds.right &&
+      event.clientY >= bounds.top && event.clientY <= bounds.bottom;
+    const tapped = !gesture && tapOrigin && Math.hypot(event.clientX - tapOrigin.x, event.clientY - tapOrigin.y) <= dragThreshold;
+    pointers.delete(event.pointerId);
+    if (tapped && inside && event.button === 0 && !pointers.size) request();
+  });
+  const cancelGesture = (event: PointerEvent) => {
+    if (pointers.delete(event.pointerId)) gesture = true;
+  };
+  board.addEventListener('pointercancel', cancelGesture);
+  board.addEventListener('lostpointercapture', cancelGesture);
+  board.addEventListener('contextmenu', event => event.preventDefault());
+  launch.addEventListener('click', request);
   pause.addEventListener('click', () => {
     userPaused = true;
     sync();
@@ -346,15 +403,11 @@ async function boot() {
     viewToggle.setAttribute('aria-expanded', String(open));
   }
   viewToggle.addEventListener('click', () => showCameraControls(cameraControls.hidden === true));
-  const zoomOut = cameraControls.querySelector<HTMLButtonElement>('[data-view="out"]')!;
-  const zoomIn = cameraControls.querySelector<HTMLButtonElement>('[data-view="in"]')!;
   cameraControls.addEventListener('click', event => {
     const control = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-view]');
     if (!control || !running()) return;
-    const { canZoomOut, canZoomIn } = stage.changeView(control.dataset.view as ViewAction);
-    zoomOut.disabled = !canZoomOut;
-    zoomIn.disabled = !canZoomIn;
-    if (control.disabled) (control === zoomIn ? zoomOut : zoomIn).focus();
+    stage.changeView(control.dataset.view as ViewAction);
+
   });
   mapToggle.addEventListener('click', showMap);
   button('return-map').addEventListener('click', showMap);
