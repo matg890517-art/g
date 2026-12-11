@@ -98,15 +98,13 @@ test('an ordinary unsafe tap launches immediately and hits before the merge', ()
   assert.ok(pair!.every((car, index) => car.wreck!.position.distanceTo(positions[index]) > .05));
 });
 
-test('the first tap waits at most 150 ms and then attempts even an occupied merge', () => {
+test('an unsafe first tap starts immediately', () => {
   const traffic = new Traffic();
   traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
+  assert.equal(traffic.canMerge(), false);
   traffic.request();
-  assert.equal(traffic.entering, null);
-  advance(traffic, .125);
-  assert.equal(traffic.entering, null);
-  advance(traffic, .025);
   assert.ok(traffic.entering);
+  assert.equal(traffic.time, 0);
   advance(traffic, .6);
   assert.equal(traffic.state, 'failed');
 });
@@ -149,17 +147,17 @@ test('the two branches of each bridge cross horizontally with vertical clearance
   }
 });
 
-test('queued green exits only after its full lap and completion waits for the exit road', () => {
+test('queued green takes the first exit and completion waits for the ramp', () => {
   const level: Level = { ...levels[5], queue: [levels[5].queue[0]] };
   const traffic = new Traffic(level);
   const car = traffic.queue[0];
   assert.ok(traffic.canMerge());
   traffic.request();
   while (car.phase === 'entry') traffic.update(dt);
-  while (car.travelled < level.course.run + level.course.loop.length) traffic.update(dt);
-  assert.equal(car.phase, 'loop');
+  assert.equal(car.exitAfter, level.course.run + level.course.exit!.at);
   while (car.phase === 'loop') traffic.update(dt);
   assert.equal(car.phase, 'exit');
+  assert.ok(car.travelled < level.course.run + level.course.loop.length);
   assert.equal(traffic.state, 'playing');
   assert.ok(!traffic.loop.includes(car));
   while (car.phase === 'exit') traffic.update(dt);
@@ -273,7 +271,7 @@ test('head-on wrecks rebound in opposite directions and a rear impact transfers 
   bounce(a, b, axis, new Vector3(0, .19, .2), 0);
   assert.ok(a.velocity.x < 0 && b.velocity.x > 0);
   assert.ok(Math.abs(a.velocity.x + b.velocity.x) < 1e-10);
-  assert.ok(Math.abs(a.velocity.x) < 4);
+  assert.ok(Math.abs(a.velocity.x + 2.72) < 1e-10);
   assert.ok(a.spin * b.spin < 0);
 
   const [c, d] = [make(-.55, 4), make(.55, 0)];

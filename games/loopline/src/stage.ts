@@ -1,5 +1,5 @@
 import { sampleCar } from './contact.ts';
-import { CRASH_REVEAL_SECONDS, createCrashEffect } from './crash.ts';
+import { CRASH_EFFECT_SECONDS, CRASH_REVEAL_SECONDS, createCrashEffect } from './crash.ts';
 import * as T from 'three';
 import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.ts';
 import type { Traffic } from './traffic.ts';
@@ -18,13 +18,15 @@ const position = new T.Vector3();
 const tangent = new T.Vector3();
 
 function ribbon(path: TrackPath, width: number, color: number, y: number, start = 0, end = path.length,
-  offset = 0, segments = 120, thickness = 0) {
+  offset = 0, segments = 120, thickness = 0, flare = 0) {
   const vertices: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= segments; i++) {
     path.sample(start + (end - start) * i / segments, position, tangent);
+    const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
+    const widening = flare > 0 ? flare * Math.sin(Math.PI * i / segments) : 0;
     for (const side of [-1, 1]) {
-      const edge = offset + side * width / 2;
+      const edge = (offset + side * (width / 2 + widening)) / horizontal;
       vertices.push(position.x - tangent.z * edge, position.y + y - ROAD_Y, position.z + tangent.x * edge);
     }
     if (i < segments) {
@@ -176,7 +178,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       const routeSamples: T.Vector3[] = [];
       pathSamples.set(path, routeSamples);
       for (let i = 0; i <= 120; i++) {
-        path.sample((path === exit?.path ? path.length - .72 : path.length) * i / 120, position, tangent);
+        path.sample(path.length * i / 120, position, tangent);
         const point = position.clone();
         routeSamples.push(point);
         samples.push(point);
@@ -208,12 +210,14 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.167));
     world.add(ribbon(circle, ROAD_WIDTH, 0x334651, ROAD_Y - 0.006));
     world.add(ribbon(entry, ROAD_WIDTH, 0x334651, ROAD_Y - 0.004));
+    // Fill the narrow wedges where the curved routes share pavement.
+    world.add(ribbon(entry, ROAD_WIDTH + .28, 0xe2d4a6, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
+    world.add(ribbon(entry, ROAD_WIDTH, 0x334651, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
     if (exit) {
-      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.168, 0, exit.path.length - .65));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - 0.003, 0, exit.path.length - .65));
-      for (const side of [-1, 1]) {
-        world.add(ribbon(exit.path, 0.045, 0xe4ead8, ROAD_Y + 0.01, .7, exit.path.length - .65, side * .81));
-      }
+      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.168, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - 0.003, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH + .3, 0xe2d4a6, .169, 0, 2.4, 0, 32, 0, .22));
+      world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
       const arrowStart = exit.path.length - 2.4;
       world.add(ribbon(exit.path, .09, 0xb7ef84, ROAD_Y + .012, arrowStart, arrowStart + .75, 0, 8));
       for (const side of [-1, 1]) {
@@ -232,12 +236,30 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       for (let i = 1; i < 240; i++) {
         const at = circle.length * i / 240;
         circle.sample(at, position, tangent);
-        if (position.y < ROAD_Y + .84) continue;
+        if (position.y < ROAD_Y + .16) continue;
         if (!start) start = at;
         end = at;
       }
       if (end > start) {
-        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x748384, ROAD_Y - .045, start, end, 0, 90, .13));
+        const pierGeometry = new T.CylinderGeometry(.20, .28, 1, 8);
+        const pierMaterial = new T.MeshStandardMaterial({ color: 0x8c9992, roughness: .94 });
+        for (const fraction of [.14, .31, .69, .86]) {
+          circle.sample(start + (end - start) * fraction, position, tangent);
+          for (const side of [-1, 1]) {
+            const x = position.x - tangent.z * side * .78;
+            const z = position.z + tangent.x * side * .78;
+            if (samples.some(sample => sample.y < ROAD_Y + .22 && Math.hypot(sample.x - x, sample.z - z) < 1.32)) continue;
+            const bottom = .12;
+            const height = position.y - .16 - bottom;
+            if (height < .10) continue;
+            const pier = new T.Mesh(pierGeometry, pierMaterial);
+            pier.position.set(x, bottom + height / 2, z);
+            pier.scale.y = height;
+            pier.castShadow = pier.receiveShadow = true;
+            world.add(pier);
+          }
+        }
+        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x748384, ROAD_Y - .045, start, end, 0, 90, .20));
         for (const side of [-1, 1]) {
           world.add(ribbon(circle, .10, 0xb8ccbe, ROAD_Y + .12, start, end, side * .97, 90));
         }
@@ -250,8 +272,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       for (let i = 0; i <= steps + 1; i++) {
         const at = Math.min(path.length, path.length * i / steps);
         path.sample(at, position, tangent);
-        position.x -= tangent.z * offset;
-        position.z += tangent.x * offset;
+        const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
+        position.x -= tangent.z * offset / horizontal;
+        position.z += tangent.x * offset / horizontal;
         const joined = i > steps || otherRoads.some(point => Math.abs(point.y - position.y) < .28
           && Math.hypot(point.x - position.x, point.z - position.z) < ROAD_WIDTH * .51);
         if (joined) {
@@ -268,6 +291,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       const offset = side * (ROAD_WIDTH / 2 - .12);
       paintEdge(circle, offset);
       paintEdge(entry, offset);
+      if (exit) paintEdge(exit.path, offset);
     }
     // The intermittent center marks are kept slim so vehicle spacing reads clearly.
     for (let i = 0; i < 30; i++) {
@@ -433,7 +457,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       if (!reducedMotion) {
         traffic.impacts.forEach(({ point, time }, i) => {
           const elapsed = traffic.time - time;
-          if (elapsed >= 2.2) return;
+          if (elapsed >= CRASH_EFFECT_SECONDS) return;
           let effect = effects[i];
           if (!effect) {
             effect = effects[i] = createCrashEffect();

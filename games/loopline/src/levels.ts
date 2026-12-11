@@ -70,7 +70,7 @@ const definitions: Definition[] = [
   ['Rounded Square', 'Rounded square', 1, [.17,.31,.59,.79], [taxi,sedan,suv,taxi,sedan,suv,sedan],
     spline([[0,5.1],[3.6,5.1],[5.1,3.6],[5.1,-3.6],[3.6,-5.1],[-3.6,-5.1],[-5.1,-3.6],[-5.1,3.6],[-3.6,5.1]]), 2.60],
   ['Tight Circle', 'Compact circle', 1, [.18,.37,.57,.83], [green,sedan,suv,taxi,sedan,taxi], oval(4.6,4.6), DEFAULT_APPROACH, .48, false,
-    'Green cars leave by the exit after one full lap.'],
+    'Green cars leave by the exit as soon as they reach it.'],
   ['Long Corners', 'Reverse long capsule', 1, [.12,.20,.47,.58,.79], [taxi,green,suv,sedan,green,taxi,suv], capsule(4.1,4,true), DEFAULT_APPROACH, .52],
   ['The Long Approach', 'Circle, long entry', 1.05, [.10,.30,.49,.65,.83], [suv,taxi,green,sedan,hatch,taxi,green,sedan],
     oval(5.55,5.55), 2.75, .52],

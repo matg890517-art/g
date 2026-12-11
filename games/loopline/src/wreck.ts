@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 
-const SLIDE_DRAG = 3.3;
+const SLIDE_DRAG = 2.65;
 const SPIN_DRAG = 4.2;
-const RESTITUTION = .34;
+const RESTITUTION = .68;
 const INERTIA = .15;
 
 export interface Wreck {

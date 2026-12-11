@@ -8,7 +8,6 @@ export type { Model } from './levels.ts';
 export const SPEED = 4.86;
 
 export const BUFFER_LIMIT = 2;
-const FIRST_GRACE = 0.15;
 const CONTACT_STEP = .04;
 const AUTOPLAY_CORNER_GAP = 1.75;
 export type Phase = 'queue' | 'entry' | 'loop' | 'exit' | 'removed';
@@ -48,8 +47,6 @@ export class Traffic {
   private contact = new ContactDetector();
   buffered = 0;
   time = 0;
-  private firstRequest = true;
-  private grace = 0;
   feedback: { kind: Feedback; remaining: number } | null = null;
 
   level: Level;
@@ -69,8 +66,6 @@ export class Traffic {
     this.entering = null;
     this.state = 'playing';
     this.impacts.length = 0;
-    this.firstRequest = true;
-    this.grace = 0;
     this.buffered = 0;
     this.feedback = null;
     this.time = 0;
@@ -106,14 +101,10 @@ export class Traffic {
   }
 
   request() {
-    if (this.state !== 'playing' || !this.queue.length || this.grace > 0) return;
-    const first = this.firstRequest;
-    this.firstRequest = false;
+    if (this.state !== 'playing' || !this.queue.length) return;
     if (!this.ready || this.buffered > 0) {
       this.buffered = Math.min(BUFFER_LIMIT, this.buffered + 1);
       this.signal('buffered');
-    } else if (first && !this.approachClear()) {
-      this.grace = FIRST_GRACE;
     } else {
       this.launch();
     }
@@ -141,7 +132,6 @@ export class Traffic {
       bounce(a, b, this.contact.normal, point, this.contact.depth);
       this.impacts.push({ pair, point, time: this.time });
       this.buffered = 0;
-      this.grace = 0;
       this.state = 'failed';
       remaining = Math.max(0, remaining - step);
     }
@@ -153,13 +143,7 @@ export class Traffic {
       return;
     }
 
-    if (this.grace > 0) {
-      this.grace = Math.max(0, this.grace - frame);
-      if (this.grace <= 1e-9 || this.approachClear()) {
-        this.grace = 0;
-        this.launch();
-      }
-    } else if (this.buffered && this.ready) {
+    if (this.buffered && this.ready) {
       this.buffered--;
       this.launch();
     }
@@ -203,8 +187,8 @@ export class Traffic {
         this.loop.push(entrant);
         this.entering = null;
         if (allowSpecial && this.state === 'playing' && entrant.role !== 'normal' && exit) {
-          // A queued special completes a full lap from the merge before taking the ramp.
-          entrant.exitAfter = this.level.course.run + loop.length + exit.at;
+          const lap = entrant.role === 'police' ? loop.length : 0;
+          entrant.exitAfter = this.level.course.run + lap + exit.at;
           if (entrant.role === 'police') this.convertTarget(entrant);
         }
       }
