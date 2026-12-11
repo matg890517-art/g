@@ -48,6 +48,31 @@ function inkedPose(img:HTMLImageElement,big:boolean,rig: "boost"|"kick"|undefine
   return {art,stroke,width:w,height:h,crown};
 }
 
+// Derive a compact walk cycle from Toto's painted upright pose. The torso and
+// braced hand never swim; only the lower legs take alternating steps. Bake it
+// once at source resolution so the canvas never scales or rebuilds cutouts per tick.
+function totoPushFrames(base:ReturnType<typeof inkedPose>){
+  const {art,stroke}=base, splitX=111+stroke,ankle=151+stroke;
+  return Array.from({length:12},(_,frame)=>{
+    const out=document.createElement("canvas");
+    out.width=art.width;out.height=art.height;
+    const g=out.getContext("2d")!;
+    g.drawImage(art,0,0,art.width,ankle,0,0,art.width,ankle);
+    const phase=frame/12*TAU;
+    for(const side of [1,-1] as const){
+      const a=phase+(side===1?Math.PI:0);
+      const stride=Math.sin(a)*8, lift=Math.max(0,Math.cos(a))*9;
+      const from=side===1?splitX:0, width=side===1?art.width-splitX:splitX;
+      const depth=art.height-ankle;
+      for(let i=0;i<depth;i++){
+        const q=Math.min(1,i/25), q1=Math.min(1,(i+1)/25);
+        g.drawImage(art,from,ankle+i,width,1,from+stride*q,ankle+i-lift*q,width,1+(q-q1)*lift+.05);
+      }
+    }
+    return {...base,art:out};
+  });
+}
+
 type Phase="intro"|"play"|"outro"|"win";
 export class Actors {
   private readonly art=new Map<string,ReturnType<typeof inkedPose>>();
@@ -58,7 +83,9 @@ export class Actors {
       const img=new Image();
       img.onload=()=>{
         const key=path.split("/").pop()!.slice(0,-5);
-        this.art.set(key,inkedPose(img,key.startsWith("milo-")));
+        const pose=inkedPose(img,key.startsWith("milo-"));
+        this.art.set(key,pose);
+        if(key==="toto-stack-catch")totoPushFrames(pose).forEach((frame,i)=>this.art.set("toto-partner-push-"+(i+1),frame));
         if(key==="milo-idle"){
           this.art.set("milo-boost-rig",inkedPose(img,true,"boost"));
           this.art.set("milo-kick-rig",inkedPose(img,true,"kick"));
@@ -90,7 +117,7 @@ export class Actors {
     const rig=big&&context.boost&&context.boost.tick>=7&&context.boost.tick<=69;
     const kickFrame=big&&context.kick&&c.kickT?kickElapsed(c.kickT):-1;
     const kick=kickFrame>0&&kickFrame<T.kickFrames-2;
-    const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
+    const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":p.totoPushStep?"toto-partner-push-"+p.totoPushStep:key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
     const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
     if(c.grounded&&!context.onPartner){

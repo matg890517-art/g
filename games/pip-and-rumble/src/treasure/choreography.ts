@@ -5,7 +5,7 @@ import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
-export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
+export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number };
 export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
@@ -104,7 +104,14 @@ export class Choreography {
     if(c.grounded&&context.partnerContact){
       const {mover,dir,moved}=context.partnerContact;
       if(mover===c.who){
-        const stepping=Math.sin(m.distance/(big?8:6))<0;
+        if(!big){
+          // Toto keeps his torso up and his palm at Milo's side. Only the feet cycle.
+          // Advance from actual distance, not elapsed time, so a blocked Toto plants.
+          const step=moved||m.pace>.07?1+Math.floor(m.distance/39*24)%12:0;
+          return {...neutral,pose:"stack-catch",clip:"partner_push",facing:dir,
+            lean:reduced?0:.055,totoPushStep:step};
+        }
+        const stepping=Math.sin(m.distance/8)<0;
         return {...neutral,pose:stepping?"action-step":"action",clip:"partner_push",facing:dir,
           sy:.975,lean:reduced?0:.095};
       }

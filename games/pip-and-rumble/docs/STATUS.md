@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.9.4 — 11 Dec 2026
+- Toto now braces upright with a forward palm and short weight-bearing steps when moving Milo, instead of using his crawl poses. The push rules, reverse push, and narrow-passage crawl are unchanged.
+
 ## 2.9.3 — 11 Dec 2026
 - Milo and Toto cannot walk through one another. Either can slowly push the other by holding movement into them. Backing away does not drag the partner. Jumping above a partner, both stacks, and the hand boost still work.
 - Added both directions to Animation Review and replayed all 12 launch rooms with the new collision rule.

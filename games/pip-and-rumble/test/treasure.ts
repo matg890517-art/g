@@ -706,3 +706,21 @@ active(wallPair,35,1,{L:true});
 assert.equal(blocker.x,0);
 assert.equal(pusher.x,blocker.w,"pushing against a wall cannot overlap bodies");
 console.log("Partner collision: both directions, both heroes, slow speed, wall, opposing input, release, and jump-over verified.");
+
+const pushMotion=new Choreography(), pusherSprite={...new TreasureRoom(4).s.chars[0],grounded:true};
+const stepPoses=new Set<number>();
+const closeContact={mover:0,dir:1,moved:true} as const;
+for(let f=0;f<40;f++){
+  pusherSprite.x+=.75;
+  pushMotion.tick([pusherSprite]);
+  const sample=pushMotion.sample(pusherSprite,f/60,"play",false,false,{partnerContact:closeContact});
+  assert.equal(sample.pose,"stack-catch","Toto stays upright rather than reusing the crawl");
+  assert.equal(sample.sy,1,"no crawl compression");
+  stepPoses.add(sample.totoPushStep!);
+}
+assert.equal(stepPoses.size,12);
+for(let f=0;f<30;f++)pushMotion.tick([pusherSprite]);
+assert.equal(pushMotion.sample(pusherSprite,0,"play",false,false,{partnerContact:{...closeContact,moved:false}}).totoPushStep,0);
+assert.equal(pushMotion.sample(pusherSprite,0,"play",true,false).pose,"action","narrow passage still uses Toto's crawl");
+assert.equal(pushMotion.sample({...pusherSprite,who:1},0,"play",false,false,{partnerContact:{...closeContact,mover:1}}).totoPushStep,undefined);
+console.log("Toto partner push: upright brace, distance-driven footfalls, planted stop, and separate crawl verified.");
