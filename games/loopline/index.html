@@ -47,7 +47,7 @@
           <div class="dialog-actions" id="more-actions" hidden>
             <button class="secondary" id="restart" type="button"><span aria-hidden="true">↻</span> Restart</button>
             <button class="secondary" id="return-map" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></svg>Map</button>
-            <button class="secondary" id="vehicle-help" type="button">Vehicle help</button>
+            <button class="secondary" id="vehicle-help" type="button">How to play</button>
             <button class="secondary" id="sound" type="button" aria-pressed="false"><svg class="ui-icon sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg>Sound</button>
           </div>
         </div>
@@ -93,11 +93,20 @@
     <form method="dialog"><button class="secondary">Close</button></form>
   </dialog>
   <dialog id="lesson-dialog" aria-labelledby="lesson-title">
+    <img class="help-logo" src="/src/art/loopline-logo.webp" width="1024" height="342" alt="">
     <h2 id="lesson-title"></h2>
     <img class="vehicle-preview" id="lesson-preview" alt=""><p id="lesson-copy"></p>
-    <div class="lesson-pages" id="lesson-pages" role="group" aria-label="Vehicle help pages" hidden>
-      <button class="secondary" type="button" id="taxi-help">Taxi</button>
-      <button class="secondary" type="button" id="delivery-help">Delivery truck</button>
+    <div id="lesson-pages" hidden>
+      <div class="help-board" aria-hidden="true">
+        <span class="help-cue" id="help-cue"></span>
+        <div class="help-cars" id="help-cars"></div>
+      </div>
+      <p class="help-tip" id="help-tip"></p>
+      <nav class="lesson-pages" aria-label="Help pages">
+        <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">‹</button>
+        <select id="help-page" aria-label="Help topic"></select>
+        <button class="secondary" id="help-next" type="button" aria-label="Next help page">›</button>
+      </nav>
     </div>
     <form method="dialog"><button class="primary" id="lesson-close">Play level</button></form>
   </dialog>

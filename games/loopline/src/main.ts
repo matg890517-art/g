@@ -1,4 +1,5 @@
 import { exitColor } from './exit-colors.ts';
+import { deliveryHelp, helpPages, taxiHelp } from './help.ts';
 import { createImpactAudio } from './audio.ts';
 import Phaser from 'phaser';
 import { CRASH_REVEAL_SECONDS } from './crash.ts';
@@ -31,8 +32,6 @@ const hintText = el('hint-text');
 const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const taxiHelp = ['Taxi', 'Completes one full lap, then takes the next available exit.'] as const;
-const deliveryHelp = ['Delivery truck', 'Completes two full laps, then takes the next available exit.'] as const;
 
 const vehicleIntroductions: Record<number, readonly [string, string]> = {
   1:['Sedan','Tap to merge. Avoid crashes.'],
@@ -318,6 +317,7 @@ async function boot() {
       const vehicle = id === 21 ? level.queue.find(car => car.role === 'exit')! : level.queue[0];
       tutorialLevel = id;
       el('lesson-pages').hidden = true;
+      delete lesson.dataset.help;
       el('lesson-close').textContent = 'Play level';
       showVehicleCard(card, vehicle.model);
       lesson.showModal();
@@ -421,23 +421,42 @@ async function boot() {
     const preview = el<HTMLImageElement>('lesson-preview');
     preview.src = stage.preview(model);
     preview.alt = title;
+    preview.hidden = false;
   }
 
-  function showHelpPage(page: 'taxi' | 'delivery') {
-    button('taxi-help').setAttribute('aria-pressed', String(page === 'taxi'));
-    button('delivery-help').setAttribute('aria-pressed', String(page === 'delivery'));
-    if (page === 'taxi') showVehicleCard(taxiHelp, 'taxi');
-    else showVehicleCard(deliveryHelp, progress.skins.delivery ?? 'delivery');
+  const helpTopic = el<HTMLSelectElement>('help-page');
+  const helpPrevious = button('help-prev');
+  const helpNext = button('help-next');
+  helpPages.forEach((page, index) => helpTopic.add(new Option(page.title, String(index))));
+
+  function showHelpPage(index: number) {
+    const page = helpPages[index];
+    helpTopic.selectedIndex = index;
+    helpPrevious.disabled = index === 0;
+    helpNext.disabled = index === helpPages.length - 1;
+    lesson.dataset.help = page.accent ?? 'green';
+    el('lesson-title').textContent = page.title;
+    el('lesson-copy').textContent = page.description;
+    el('lesson-preview').hidden = true;
+    el('help-cue').textContent = page.cue;
+    el('help-tip').textContent = page.tip;
+    el('help-cars').replaceChildren(...page.models.map(model => {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.src = stage.preview(model);
+      return image;
+    }));
   }
 
   vehicleHelp.addEventListener('click', () => {
     el('lesson-pages').hidden = false;
     el('lesson-close').textContent = 'Close';
-    showHelpPage('taxi');
+    showHelpPage(0);
     lesson.showModal();
   });
-  button('taxi-help').addEventListener('click', () => showHelpPage('taxi'));
-  button('delivery-help').addEventListener('click', () => showHelpPage('delivery'));
+  helpTopic.addEventListener('change', () => showHelpPage(helpTopic.selectedIndex));
+  helpPrevious.addEventListener('click', () => showHelpPage(helpTopic.selectedIndex - 1));
+  helpNext.addEventListener('click', () => showHelpPage(helpTopic.selectedIndex + 1));
   lesson.addEventListener('close', () => {
     if (tutorialLevel !== undefined) {
       progress.tutorials.push(tutorialLevel);
