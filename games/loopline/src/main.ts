@@ -66,8 +66,9 @@ async function boot() {
   let saved: string | null = null;
   try { saved = localStorage.getItem(progressKey); } catch { /* storage disabled */ }
   const progress = readProgress(saved);
-  const dots = Array.from({ length: 8 },
-    () => el('queue-dots').appendChild(document.createElement('i')));
+  const game = document.querySelector<HTMLElement>('.game')!;
+  const levelChip = el('level-chip');
+  const homeControls = el('home-controls');
   let onMap = true;
   let chapterIndex = Math.floor((progress.selected - 1) / 12);
   const previousChapter = button('previous-chapter');
@@ -96,6 +97,7 @@ async function boot() {
   function sync() {
     const playable = running();
     platform.gameplay(playable);
+    button('home-play').disabled = hostPaused;
     if (onMap) return;
     const firstImpact = traffic.impacts[0];
     const revealingCrash = firstImpact && !motion.matches && traffic.time - firstImpact.time < CRASH_REVEAL_SECONDS;
@@ -119,8 +121,8 @@ async function boot() {
         const chapterEnd = traffic.level.id % 12 === 0;
         const [icon, title, detail, label] = screen === 'complete'
           ? ['✓', finale ? 'LOOPLINE complete' : chapterEnd ? 'Chapter complete' : 'Loop complete',
-            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'Continue']
-          : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Retry']
+            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'You did it! Tap for the next round']
+          : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Tap to restart']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
         el('message').textContent = title;
@@ -131,7 +133,7 @@ async function boot() {
     if (screen) {
       const remotePause = screen === 'paused' && hostPaused;
       action.hidden = remotePause;
-      moreActions.hidden = remotePause;
+      moreActions.hidden = remotePause || screen === 'failed' || (screen === 'complete' && traffic.level.id !== levels.length);
       restart.hidden = screen !== 'paused';
       button('sound').hidden = screen !== 'paused';
       if (screenChanged && !action.hidden) action.focus({ preventScroll: true });
@@ -148,10 +150,6 @@ async function boot() {
     if (lastQueue !== traffic.queue.length) {
       lastQueue = traffic.queue.length;
       count.textContent = String(lastQueue);
-      dots.forEach((dot, i) => {
-        dot.hidden = i >= traffic.level.queue.length;
-        dot.toggleAttribute('data-sent', i >= lastQueue);
-      });
       const touch = matchMedia('(pointer: coarse)').matches;
       hintText.textContent = traffic.level.hint ?? (traffic.level.id === 1 && lastQueue === traffic.level.queue.length
         ? (touch ? 'Tap to send a car into a gap.' : 'Tap the board or press Space to send a car into a gap.')
@@ -188,13 +186,16 @@ async function boot() {
     lastQueue = -1;
     progress.selected = id;
     save();
+    game.dataset.screen = 'playing';
+    homeControls.hidden = true;
+    levelChip.hidden = false;
     chapter.hidden = true;
     board.hidden = false;
     el('controls').hidden = false;
     mapToggle.hidden = false;
     viewToggle.hidden = false;
     pause.hidden = false;
-    el('level-number').textContent = String(id).padStart(3, '0');
+    el('level-number').textContent = String(id);
     el('level-number').title = level.title;
     const exitBadge = el('exit-badge');
     exitBadge.hidden = !level.course.exit;
@@ -229,9 +230,33 @@ async function boot() {
     launch.focus({ preventScroll: true });
   }
 
+  function showHome() {
+    onMap = true;
+    game.dataset.screen = 'home';
+    chapter.hidden = true;
+    board.hidden = false;
+    overlay.hidden = true;
+    levelChip.hidden = true;
+    el('controls').hidden = true;
+    pause.hidden = true;
+    homeControls.hidden = false;
+    const chapterNumber = Math.ceil(highestUnlocked(progress) / 12);
+    el('home-chapter').textContent = `Chapter ${chapterNumber}`;
+    el('home-levels').textContent = '12 levels';
+    traffic.reset(levels[chapterNumber * 12 - 1], progress.skins);
+    stage.reset();
+    requestAnimationFrame(() => {
+      if (game.dataset.screen === 'home') stage.render(motion.matches);
+    });
+    sync();
+  }
+
   function showMap() {
     closeRound();
     onMap = true;
+    game.dataset.screen = 'map';
+    homeControls.hidden = true;
+    levelChip.hidden = true;
     chapter.hidden = false;
     board.hidden = true;
     el('controls').hidden = true;
@@ -409,11 +434,22 @@ async function boot() {
       startLevel(traffic.state === 'complete' && level < levels.length ? level + 1 : level);
     }
   });
-  button('sound').addEventListener('click', () => {
-    soundOff = !soundOff;
-    button('sound').textContent = soundOff ? 'Sound off' : 'Sound on';
-    syncSound();
+  overlay.addEventListener('click', event => {
+    if ((overlay.dataset.screen === 'complete' || overlay.dataset.screen === 'failed')
+      && event.target instanceof Element && !event.target.closest('button')) action.click();
   });
+  function toggleSound() {
+    soundOff = !soundOff;
+    for (const id of ['sound', 'home-sound']) {
+      button(id).setAttribute('aria-pressed', String(soundOff));
+      button(id).setAttribute('aria-label', soundOff ? 'Unmute sound' : 'Mute sound');
+    }
+    syncSound();
+  }
+  button('sound').addEventListener('click', toggleSound);
+  button('home-sound').addEventListener('click', toggleSound);
+  button('home-map').addEventListener('click', showMap);
+  button('home-play').addEventListener('click', () => startLevel(nextLevel()));
   restart.addEventListener('click', () => startLevel(traffic.level.id));
   function showCameraControls(open: boolean) {
     cameraControls.hidden = !open;
@@ -466,8 +502,9 @@ async function boot() {
   class LooplineScene extends Phaser.Scene {
     create() {
       platform.loading(1);
-      if (!hostPaused && (selectedTestLevel || autoplay || (!saved && !testUnlock))) startLevel(selectedTestLevel?.id ?? 1);
-      else showMap();
+      if (!hostPaused && (selectedTestLevel || autoplay)) startLevel(selectedTestLevel?.id ?? 1);
+      else if (testUnlock) showMap();
+      else showHome();
     }
 
     update(_time: number, delta: number) {
