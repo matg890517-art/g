@@ -9,7 +9,7 @@ import type { loadAssets, Vehicle } from './vehicles.ts';
 
 export type ViewAction = 'left' | 'right' | 'tilt' | 'out' | 'in' | 'reset';
 
-const DEFAULT_OFFSET = new T.Vector3(5, 17, 22);
+const DEFAULT_OFFSET = new T.Vector3(3, 22, 18);
 const DEFAULT_ORBIT = new T.Spherical().setFromVector3(DEFAULT_OFFSET);
 const TILTS = [DEFAULT_ORBIT.phi, Math.PI / 4, Math.PI / 6];
 const MIN_ZOOM = .33;
@@ -136,10 +136,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   const effects: ReturnType<typeof createCrashEffect>[] = [];
   const vehicles = new Map<number, Vehicle>();
   const headings = new Map<number, number>();
-  let nominalWidth = 23.4;
-  let nominalHeight = 13.5;
   const focus = center.clone();
-  const viewBounds = new T.Box3();
+  const viewBounds: T.Box3[] = [];
   const corner = new T.Vector3();
   let yaw = 0;
   let pitch = DEFAULT_ORBIT.phi;
@@ -193,20 +191,22 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         bounds.expandByPoint(position);
       }
     }
-    const width = bounds.max.x - bounds.min.x + 7.5;
-    const depth = bounds.max.z - bounds.min.z + 7.2;
+    const width = bounds.max.x - bounds.min.x + 13.0;
+    const depth = bounds.max.z - bounds.min.z + 9.8;
     const midpoint = bounds.getCenter(new T.Vector3());
     const cx = midpoint.x;
     const cz = midpoint.z;
     world.add(plinth(width, depth, cx, cz));
-    focus.set(cx, 0, cz);
-    viewBounds.min.set(cx - width / 2, -.7, cz - depth / 2);
-    viewBounds.max.set(cx + width / 2, Math.max(1.55, bounds.max.y + .75), cz + depth / 2);
+    focus.set(cx, .6, cz);
+    viewBounds.length = 0;
+    viewBounds.push(new T.Box3(
+      new T.Vector3(cx - width / 2, -.7, cz - depth / 2),
+      new T.Vector3(cx + width / 2, Math.max(.15, bounds.max.y + .75), cz + depth / 2),
+    ));
     sun.target.position.copy(focus);
-    nominalWidth = width + depth * .24 + 1.4;
-    nominalHeight = depth * .65 + width * .14 + 2.6;
-    updateView();
-    resize();
+    const shadowSpan = Math.hypot(width, depth) / 2 + 2;
+    Object.assign(sun.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: shadowSpan, bottom: -shadowSpan });
+    sun.shadow.camera.updateProjectionMatrix();
 
     let exitSignPosition: T.Vector3 | null = null;
     if (isStarter) {
@@ -379,28 +379,40 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     // Scene IDs vary the composition without changing the playable routes.
     const rank = (point: T.Vector3) => Math.sin(point.x * 47 + point.z * 29 + seed * 17);
     const land = candidates.filter(point => samples.every(sample => Math.hypot(point.x-sample.x,point.z-sample.z)>1.75));
-    const placed: T.Vector3[] = exitSignPosition ? [exitSignPosition] : [];
-    const buildingLimit = 3 + district + Number(!!exitSignPosition);
+    const occupied: T.Box3[] = [];
+    if (exitSignPosition) {
+      occupied.push(new T.Box3().setFromCenterAndSize(exitSignPosition, new T.Vector3(1.5, 0, 1.5)));
+    }
+    const clearance = (box: T.Box3, point: T.Vector3) => Math.hypot(
+      Math.max(0, box.min.x - point.x, point.x - box.max.x),
+      Math.max(0, box.min.z - point.z, point.z - box.max.z),
+    );
+    const fits = (box: T.Box3) => box.min.x > cx - width / 2 + .4 && box.max.x < cx + width / 2 - .4
+      && box.min.z > cz - depth / 2 + .4 && box.max.z < cz + depth / 2 - .4
+      && samples.every(sample => clearance(box, sample) > 1.55)
+      && occupied.every(other => box.max.x + .45 < other.min.x || box.min.x - .45 > other.max.x
+        || box.max.z + .45 < other.min.z || box.min.z - .45 > other.max.z);
+    let buildings = 0;
     const districtModels = assets.buildings[family];
     const lots = land.filter(point => point.z < cz + .5 && samples.every(sample =>
       Math.hypot(point.x-sample.x,point.z-sample.z) > 2.65)).sort((a,b) => a.z*.20+rank(a)-b.z*.20-rank(b));
     for (const lot of lots) {
-      if (placed.some(point => point.distanceTo(lot) < 2.45)) continue;
-      const building = districtModels[(placed.length + seed + district) % districtModels.length].clone(true);
+      const building = districtModels[(buildings + seed + district) % districtModels.length].clone(true);
       building.position.copy(lot);
       building.rotation.y = district === 1 ? Math.PI/2 : 0;
       const block = new T.Box3().setFromObject(building);
       const size = block.getSize(new T.Vector3());
-      if (samples.some(sample => Math.hypot(Math.max(0,block.min.x-sample.x,sample.x-block.max.x),
-        Math.max(0,block.min.z-sample.z,sample.z-block.max.z)) < 1.48)) continue;
+      const footprint = block.clone().expandByVector(new T.Vector3(.31, 0, .31));
+      if (!fits(footprint)) continue;
       const square = new T.Mesh(pad,paved);
       square.position.copy(lot);
       square.position.y -= .012;
       square.scale.set(size.x+.62,1,size.z+.58);
       square.receiveShadow = true;
       world.add(square, building);
-      placed.push(lot);
-      if (placed.length >= buildingLimit) break;
+      occupied.push(footprint);
+      viewBounds.push(block);
+      if (++buildings >= 3 + district) break;
     }
     const trackCenter = new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
     const theme = ({
@@ -414,7 +426,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     if (theme) {
       const [color, sx, sz, corners] = theme;
       const radius = Math.max(sx,sz);
-      const focal = land.filter(site => placed.every(point => point.distanceTo(site)>radius+1)
+      const focal = land.filter(site => occupied.every(box => clearance(box, site) > radius + .4)
         && samples.every(sample => Math.hypot(site.x-sample.x,site.z-sample.z)>radius+1.6))
         .sort((a,b)=>a.distanceTo(trackCenter)-b.distanceTo(trackCenter))[0];
       if (focal) {
@@ -426,7 +438,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         border.position.set(focal.x,.145,focal.z);
         border.scale.set(sx+.18,sz+.18,1);
         world.add(border,feature);
-        placed.push(focal);
+        occupied.push(new T.Box3().setFromCenterAndSize(focal, new T.Vector3(2 * radius, 0, 2 * radius)));
         if (family === 2) {
           const stripe = new T.BoxGeometry(.06,.013,.47);
           const paint = new T.MeshStandardMaterial({color:0xe9ebd9});
@@ -441,16 +453,23 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const lowProps = land.sort((a,b)=>rank(a)-rank(b));
     let props = 0;
     for (const spot of lowProps) {
-      if (placed.some(point=>point.distanceTo(spot)<1.30)) continue;
       const prop = assets.scenery[(props + seed) % assets.scenery.length].clone(true);
       prop.position.copy(spot);
       prop.rotation.y = rank(spot) * Math.PI;
-      if (spot.z > cz) prop.scale.multiplyScalar(.66);
+      const block = new T.Box3().setFromObject(prop);
+      const tall = block.max.y - block.min.y > 1;
+      // Place trees behind or beside the course so they do not hide approaching cars.
+      if (tall && samples.some(sample => sample.z < spot.z && spot.z - sample.z < 3.8
+        && Math.abs(sample.x - spot.x) < 1.7)) continue;
+      if (!fits(block)) continue;
       world.add(prop);
-      placed.push(spot);
+      occupied.push(block);
+      viewBounds.push(block);
       if (++props >= 12 + district * 3) break;
     }
-    if (!buildingLimit || !lots.some(lot => placed.includes(lot))) { pad.dispose(); paved.dispose(); }
+    if (!buildings) { pad.dispose(); paved.dispose(); }
+    updateView();
+    resize();
 
   }
 
@@ -467,26 +486,28 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
     const aspect = width / height;
-    let frameWidth = nominalWidth;
-    let frameHeight = nominalHeight;
-    if ((yaw || roll || pitch !== DEFAULT_ORBIT.phi) && !viewBounds.isEmpty()) {
-      // Fit the board at the new angle before applying the requested zoom.
-      for (const x of [viewBounds.min.x, viewBounds.max.x]) {
-        for (const y of [viewBounds.min.y, viewBounds.max.y]) {
-          for (const z of [viewBounds.min.z, viewBounds.max.z]) {
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    for (const bounds of viewBounds) {
+      for (const x of [bounds.min.x, bounds.max.x]) {
+        for (const y of [bounds.min.y, bounds.max.y]) {
+          for (const z of [bounds.min.z, bounds.max.z]) {
             corner.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-            frameWidth = Math.max(frameWidth, 2 * Math.abs(corner.x) + .7);
-            frameHeight = Math.max(frameHeight, 2 * Math.abs(corner.y) + .7);
+            left = Math.min(left, corner.x);
+            right = Math.max(right, corner.x);
+            bottom = Math.min(bottom, corner.y);
+            top = Math.max(top, corner.y);
           }
         }
       }
     }
-    const span = Math.max(frameHeight, frameWidth / aspect) / zoom;
+    const centerX = viewBounds.length ? (left + right) / 2 : 0;
+    const centerY = viewBounds.length ? (bottom + top) / 2 : 0;
+    const span = (viewBounds.length ? Math.max((top - bottom) / .91, (right - left) / (.96 * aspect)) : 16) / zoom;
     unitsPerPixel = span / height;
-    camera.left = -span * aspect / 2 - panX;
-    camera.right = span * aspect / 2 - panX;
-    camera.top = span / 2 - panY;
-    camera.bottom = -span / 2 - panY;
+    camera.left = centerX - span * aspect / 2 - panX;
+    camera.right = centerX + span * aspect / 2 - panX;
+    camera.top = centerY + span / 2 - panY;
+    camera.bottom = centerY - span / 2 - panY;
     camera.updateProjectionMatrix();
     const size = renderer.getSize(renderSize);
     if (size.x !== width || size.y !== height) renderer.setSize(width, height, false);

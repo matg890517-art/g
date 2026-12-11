@@ -48,4 +48,4 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.6.3-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.6.4-darehop.zip` and run the build checks before submitting for review.

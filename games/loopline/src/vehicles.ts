@@ -56,14 +56,14 @@ export async function loadAssets() {
     return root;
   };
   const scenery = await Promise.all([
-    ['nature/tree_pineSmallA.glb', 1.30], ['suburban/tree-small.glb', 1.15], ['nature/rock_smallA.glb', .43],
+    ['nature/tree_pineSmallA.glb', 2.75], ['suburban/tree-small.glb', 2.25], ['nature/rock_smallA.glb', .43],
   ].map(([path,height])=>loadProp([String(path),Number(height) as number])));
   const buildings = await Promise.all([
     ['suburban', ['building-type-a','building-type-b','building-type-c','building-type-h']],
     ['commercial',['building-a','building-d','building-g']],
     ['industrial',['building-a','building-d','building-g']],
   ].map(([pack, names]) => Promise.all((names as string[]).map((name,index) =>
-    loadProp([`${pack}/${name}.glb`, 1.16 + index * .16])))));
+    loadProp([`${pack}/${name}.glb`, (pack === 'suburban' ? 2.25 : 3.1) + index * .25])))));
   const shared = new Set<unknown>();
   for (const root of [cone, ...scenery, ...buildings.flat(), ...models.map(([, value]) => value.normalized)]) {
     root.traverse(node => {
