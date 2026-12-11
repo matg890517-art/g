@@ -180,34 +180,72 @@ TH.HARBORS = [
 ];
 TH.LEVELS = 36;
 TH.harborOf = function (level) { for (var i = TH.HARBORS.length - 1; i >= 0; i--) if (level >= TH.HARBORS[i].from) return TH.HARBORS[i]; return TH.HARBORS[0]; };
-/** Level definition, built the same way every time from its number. */
+// Blockers occupy a cell like cargo and only disappear in a completed line.
+export const BLOCKER = 7;
+
+export const RECORD_MODES = ["classic", "rush", "mini", "zen"] as const;
+
 export function level(i: number) {
-  var rnd = rng(hash("level-" + i));
-  var target = Math.round((900 + i * 260 + (i % 9) * 60) / 50) * 50;
-  var goals = [];
-  if (i >= 3 && i % 3 !== 1) {
-    var kinds = i >= 12 && i % 3 === 0 ? 2 : 1, used = {};
-    for (var k = 0; k < kinds; k++) {
-      var col; do { col = Math.floor(rnd() * COLORS); } while (used[col]); used[col] = 1;
-      goals.push({ color: col, n: 10 + Math.floor(i / 2) * 2 });
-    }
-  }
-  // Pre-placed cargo from level 4: scattered crates that never complete a line on their own.
+  const random = rng(hash("harbor-puzzle-" + i));
+  const pick = <T,>(items: T[]) => items[Math.floor(random() * items.length)];
   const pre: [row: number, column: number, color: number][] = [];
-  if (i >= 4) {
-    var count = Math.min(4 + Math.floor(i * 0.7), 24), b = new Board(8), tries = 0;
-    while (pre.length < count && tries++ < 400) {
-      var r = Math.floor(rnd() * 8), c = Math.floor(rnd() * 8);
-      if (b.get(r, c) >= 0) continue;
-      b.c[r * 8 + c] = 0;
-      var fl = b.fullLines();
-      if (fl.rows.length || fl.cols.length) { b.c[r * 8 + c] = -1; continue; }
-      pre.push([r, c, Math.floor(rnd() * COLORS)]);
+  const openings: { row: number; column: number; piece: Piece }[] = [];
+  const occupied = new Set<number>();
+  const rowCount = i <= 3 ? 1 : Math.min(6, 2 + Math.floor((i - 4) / 7));
+  const firstRow = Math.floor(random() * (9 - rowCount));
+  const endRow = firstRow + rowCount;
+  const bridges = SHAPES.filter(shape => shape.h === 2 && shape.w >= 2 && shape.w <= 3 && shape.n >= 3 && shape.n <= 5);
+  const isColumnPuzzle = i % 3 === 0;
+  const key = (row: number, col: number) => row * 8 + col;
+  const straight = (width: number) => SHAPES.find(shape => shape.w === width && shape.h === 1 && shape.n === width)!;
+
+  function reserve(row: number, column: number, shape: Shape) {
+    for (const [r, c] of shape.cells) occupied.add(key(row + r, column + c));
+    openings.push({ row, column, piece: { shape, color: Math.floor(random() * COLORS) } });
+  }
+
+  // Reserve multi-row gaps before adding the smaller, independent gaps.
+  for (let row = firstRow; i >= 7 && row + 1 < endRow; row += 2) {
+    const bridge = pick(bridges);
+    reserve(row, 1 + Math.floor(random() * (7 - bridge.w)), bridge);
+  }
+
+  for (let row = firstRow; row < endRow; row++) {
+    const candidates = Array.from({ length: 8 }, (_, col) => col);
+    const hasBridge = candidates.some(col => occupied.has(key(row, col)));
+    const count = hasBridge ? (i >= 22 ? 2 : 1) : 2;
+    for (let gap = 0; gap < count; gap++) {
+      const size = gap === 0 && i > 1 ? 2 : 1;
+      const starts = candidates.filter(col => col + size <= 8 &&
+        (col === 0 || !occupied.has(key(row, col - 1))) &&
+        Array.from({ length: size + 1 }, (_, step) => col + step)
+          .every(cell => cell >= 8 || !occupied.has(key(row, cell))));
+      // When no separated gap fits, reserve one of the remaining empty cells.
+      const width = starts.length ? size : 1;
+      const column = pick(starts.length ? starts : candidates.filter(col => !occupied.has(key(row, col))));
+      reserve(row, column, straight(width));
+    }
+    const filled = candidates.filter(col => !occupied.has(key(row, col)));
+    const countBlockers = Math.min(filled.length, i <= 3 ? 1 : i <= 18 ? 2 : 3);
+    const firstBlocker = Math.floor(random() * filled.length);
+    for (const [index, col] of filled.entries()) {
+      const blocker = (index - firstBlocker + filled.length) % filled.length < countBlockers;
+      pre.push([row, col, blocker ? BLOCKER : Math.floor(random() * COLORS)]);
     }
   }
-  var par = Math.round(target / 120 + goals.reduce(function (s, g) { return s + g.n; }, 0) / 5 + 3);
-  return { id: i, target: target, goals: goals, pre: pre, par: par, harbor: TH.harborOf(i), smart: i <= 6 };
-};
+
+  if (isColumnPuzzle) {
+    for (const cell of pre) [cell[0], cell[1]] = [cell[1], cell[0]];
+    for (const move of openings) {
+      [move.row, move.column] = [move.column, move.row];
+      const transposed = move.piece.shape.cells.map(([r, c]): Cell => [c, r]);
+      const pattern = JSON.stringify(norm(transposed));
+      move.piece.shape = SHAPES.find(shape => JSON.stringify(shape.cells) === pattern)!;
+    }
+  }
+
+  return { id: i, pre, openings, par: openings.length + (i <= 3 ? 0 : 1), harbor: TH.harborOf(i) };
+}
 TH.starsFor = function (def, placed) { return placed <= def.par ? 3 : placed <= Math.round(def.par * 1.4) ? 2 : 1; };
 
 // ---------- Tray generator ----------

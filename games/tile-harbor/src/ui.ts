@@ -7,12 +7,11 @@
 import { TH } from "./state";
 import { SHEETS, SPRITES } from "./atlas";
 
-const assets = import.meta.glob<string>("./assets/*.webp", {
+const assets = import.meta.glob<string>("./assets/sheet-*.webp", {
   eager: true, query: "?url", import: "default",
 });
 export const sheetUrls: Record<string, string> = Object.fromEntries([
   ...Object.entries(SHEETS).map(([key, sheet]) => [key, assets["./" + sheet.src]]),
-  ["bg-game", assets["./assets/bg-game.webp"]],
 ]);
 
 // ---------- Sprites ----------
@@ -48,7 +47,6 @@ const images: Record<string, CanvasImageSource> = {};
 export function setSheetImage(key: string, image: CanvasImageSource) {
   images[key] = image;
 }
-TH.img = function (key: string) { return images[key]; };
 TH.drawSprite = function (ctx: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, h: number) {
   const [sheet, sx, sy, sw, sh] = SPRITES[name];
   ctx.drawImage(images[sheet], sx, sy, sw, sh, x, y, w, h);
@@ -56,8 +54,14 @@ TH.drawSprite = function (ctx: CanvasRenderingContext2D, name: string, x: number
 
 // ---------- Numbers from the digit sprites ----------
 var DIGIT_H = 275;
-TH.setDigits = function (el, value, height) {
-  var str = TH.fmt(value);
+TH.setDigits = function (el, value: number, height: number, maxWidth = Infinity) {
+  var str: string = TH.fmt(value);
+  if (Number.isFinite(maxWidth)) {
+    const widthPerPixel = Array.from(str).reduce((width, digit) => {
+      return width + (digit === "," ? 0.11 : SPRITES["d" + digit][3] / DIGIT_H - 0.035);
+    }, 0);
+    height = Math.min(height, maxWidth / widthPerPixel);
+  }
   if (el._val === str && el._h === height) return;
   el._val = str; el._h = height;
   el.innerHTML = "";

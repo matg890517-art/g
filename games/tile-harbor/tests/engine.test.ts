@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Board, MODES, SHAPES, daily, level, makeTray } from "../src/engine.ts";
+import { BLOCKER, Board, MODES, SHAPES, daily, level, makeTray } from "../src/engine.ts";
 import { rng } from "../src/core.ts";
 
 test("clearing intersecting lines counts their shared crate once", () => {
@@ -18,7 +18,7 @@ test("clearing intersecting lines counts their shared crate once", () => {
   assert.ok(board.empty());
 });
 
-test("each Adventure level has a deterministic starting board and valid harbor", () => {
+test("all 36 Adventure openings can clear every blocker without a score target", () => {
   for (let id = 1; id <= 36; id++) {
     const definition = level(id);
     const board = new Board(MODES.adventure.n);
@@ -26,6 +26,19 @@ test("each Adventure level has a deterministic starting board and valid harbor",
     assert.equal(definition.harbor.from, 1 + Math.floor((id - 1) / 9) * 9);
     for (const [r, c, color] of definition.pre) board.c[r * board.n + c] = color;
     assert.deepEqual(board.fullLines(), { rows: [], cols: [] });
+    const blockerCount = definition.pre.filter(([, , color]) => color === BLOCKER).length;
+    assert.ok(blockerCount > 0);
+    const removedBlockers = [];
+    assert.ok(definition.openings.length >= (id >= 22 ? 8 : 2));
+    for (const [move, { row, column, piece }] of definition.openings.entries()) {
+      assert.ok(board.fits(piece.shape, row, column), "the intended piece fits the gap");
+      board.put(piece.shape, row, column, piece.color);
+      const cleared = board.clearLines(board.fullLines());
+      removedBlockers.push(...cleared.filter(crate => crate.color === BLOCKER));
+      if (move === 0) assert.equal(removedBlockers.length, 0, "one piece cannot clear the opening");
+    }
+    assert.equal(removedBlockers.length, blockerCount);
+    assert.ok(board.empty());
   }
 });
 

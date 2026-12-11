@@ -11,7 +11,7 @@
 <div id="app">
   <div id="backdrop" class="env"></div>
 
-  <div id="stage">
+  <div id="stage" inert>
     <!-- ================= Menu ================= -->
     <section id="menu" class="screen">
       <div class="scene menu-bg env"></div>
@@ -22,6 +22,11 @@
         <div class="m-best-label">Best Score</div>
         <div class="digits m-best-num" id="menuBest"></div>
       </div>
+      <div class="m-coins" aria-label="Coins">
+        <i class="spr" data-s="coin" data-w="42" aria-hidden="true"></i>
+        <span data-coin-balance>0</span>
+      </div>
+      <dl class="m-mode-scores" id="menuModeScores" aria-label="Best scores by mode"></dl>
       <button class="spr-btn m-stats" data-act="stats" aria-label="Stats"><i class="spr" data-s="btn-stats"></i></button>
       <button class="spr-btn m-settings" data-act="settings" aria-label="Settings"><i class="spr" data-s="btn-settings"></i></button>
 
@@ -59,17 +64,22 @@
     <!-- ================= Game ================= -->
     <section id="game" class="screen">
       <div class="scene game-bg env"></div>
-      <canvas id="boardBg" class="env"></canvas>
+      <canvas id="boardBg"></canvas>
 
-      <div class="g-best"><div class="g-best-label">BEST</div><div class="digits" id="gBest"></div></div>
+      <div class="g-best" role="img" aria-label="Best score"><div class="digits" id="gBest"></div><span id="gPlaqueText" hidden></span></div>
       <div class="g-title"><span class="t1">Tile</span><span class="t2">Harbor</span></div>
-      <button class="spr-btn g-wheel" data-act="pause" aria-label="Pause"><i class="spr" data-s="btn-wheel"></i></button>
-      <button class="spr-btn g-gear" data-act="settings" aria-label="Settings"><i class="spr" data-s="btn-gear"></i></button>
+      <button class="spr-btn g-pause" data-act="pause" aria-label="Pause"><i aria-hidden="true"></i></button>
+      <button class="spr-btn g-wheel" data-act="settings" aria-label="Settings"><i class="spr" data-s="btn-wheel"></i></button>
 
       <div class="digits g-score" id="gScore"></div>
-      <div class="g-bar"><div class="g-fill" id="gFill"><i class="spr" data-s="bar-fill"></i></div></div>
+      <div class="g-water" aria-hidden="true"></div>
+      <div class="g-bar" id="gBar" hidden><div class="g-fill" id="gFill"></div></div>
       <div class="g-progress" id="gProgress"></div>
       <div class="g-mode" id="gMode"></div>
+      <div id="tutorialGuide" class="tutorial-guide" hidden>
+        <p aria-live="polite"></p>
+        <button class="tutorial-exit" data-act="finishTutorial">Skip</button>
+      </div>
 
       <i class="spr g-tray" data-s="tray"></i>
       <i class="spr g-stash-empty" data-s="stash-empty"></i>
