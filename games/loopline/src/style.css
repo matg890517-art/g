@@ -269,3 +269,11 @@ dialog::backdrop { background: #203c3360; }
 #exit-badge::before { content: ''; display: inline-block; width: .65rem; height: .65rem;
   border-radius: 50%; background: var(--exit-color); vertical-align: middle; margin-right: .3rem; }
 .chapter.board { touch-action: pan-y; }
+
+.camera-controls { flex-wrap: wrap; }
+#camera-help { flex-basis: 100%; text-align: center; color: #35534a; }
+.camera-touch-help { display: none; }
+@media (pointer: coarse) {
+  .camera-touch-help { display: inline; }
+  .camera-mouse-help { display: none; }
+}

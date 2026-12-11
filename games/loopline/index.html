@@ -62,13 +62,14 @@
       <button class="primary launch" type="button" id="launch" disabled>
         <span>Release car</span><kbd aria-hidden="true">SPACE</kbd><b aria-hidden="true">→</b>
       </button>
-      <div class="camera-controls" id="camera-controls" role="group" aria-label="Board camera" hidden>
+      <div class="camera-controls" id="camera-controls" role="group" aria-label="Board camera" aria-describedby="camera-help" hidden>
         <button class="secondary" type="button" data-view="left" aria-label="Rotate left" title="Rotate left">↶</button>
         <button class="secondary" type="button" data-view="right" aria-label="Rotate right" title="Rotate right">↷</button>
         <button class="secondary" type="button" data-view="tilt" aria-label="Change tilt" title="Change tilt">Tilt</button>
         <button class="secondary" type="button" data-view="out" aria-label="Zoom out" title="Zoom out">−</button>
         <button class="secondary" type="button" data-view="in" aria-label="Zoom in" title="Zoom in">+</button>
         <button class="secondary" type="button" data-view="reset">Reset view</button>
+        <small id="camera-help"><span class="camera-mouse-help">Drag to orbit · Middle-drag to pan · Scroll to zoom · 0 to reset</span><span class="camera-touch-help">Drag to orbit · Two fingers to pan, pinch or twist</span></small>
       </div>
     </footer>
   </main>
