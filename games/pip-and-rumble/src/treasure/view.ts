@@ -1,5 +1,5 @@
 import { TILE } from "../sim/types";
-import { Actors } from "./actor";
+import { Actors, drawBoostHands } from "./actor";
 import backdrop from "./art/temple.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
 import type { TreasureRoom } from "./room";
@@ -66,6 +66,12 @@ export class View {
   }
   tick(world:TreasureRoom) {
     this.actors.tick(world.s.chars);
+    if(world.s.events.includes("boost_attach")&&world.hand){
+      this.cues.push({...world.hand,time:17,color:"#ffdf8a"});
+    }
+    if(world.s.events.includes("boost_land")){
+      const t=world.s.chars[0];this.plume(t.x+t.w/2,t.y+t.h,.85);
+    }
     for(const p of this.dust){p.x+=p.vx;p.y+=p.vy;p.vy+=.052;p.life--;}
     this.dust=this.dust.filter(p=>p.life>0);
     this.cues=this.cues.filter(p=>--p.time>0);
@@ -236,11 +242,22 @@ export class View {
       g.closePath();g.fillStyle="#ffd760";g.fill();g.strokeStyle="#82582a";g.lineWidth=1.35;g.stroke();
     }
     for(const crate of room.s.boxes)if(!crate.gone)this.box(crate.x,crate.y,crate.w);
+    const boostSite=room.puzzle.boost,hand=room.hand;
+    if(boostSite){
+      const x=boostSite.stand,y=8*TILE;
+      const ready=room.boostReady;
+      g.save();
+      g.fillStyle=ready?"#ffd066":"#7c9758";g.strokeStyle="#423b21";g.lineWidth=2;
+      g.beginPath();g.ellipse(x,y-2,23,5,0,0,TAU);g.fill();g.stroke();
+      if(!room.boost&&!room.goals[0])this.text(ready?"BOOST READY":"MILO",x,y-8,9,ready?accent:"#d1d5b7");
+      g.restore();
+    }
     for(const c of [...room.s.chars].reverse()){
       const low=c.who===0&&room.inLowPassage(c.x,c.y,c.w,c.y+c.h);
       if(low){g.save();g.beginPath();g.rect(0,c.y+c.h-TILE,this.w,TILE);g.clip();}
       this.actors.draw(c,scene==="play"?t:beat,active===c.who,scene,low,reduced,room.motionContext(c));
       if(low)g.restore();
+      if(c.who===1&&hand&&room.boost&&scene==="play")drawBoostHands(g,c,hand,room.boost.tick);
     }
     if(!reduced)for(const cue of this.cues){
       const p=cue.time/38,spread=1-p;

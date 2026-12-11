@@ -25,7 +25,7 @@
       </div>
       <div id="overlay" class="overlay">
         <div class="card">
-          <p id="kicker">THREE ROOMS · TWO HEROES</p>
+          <p id="kicker">JUNGLE TEMPLE · TWO HEROES</p>
           <h2 id="popup-title">Temple Gate</h2>
           <p id="popup-text">Loading the jungle…</p>
           <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="coop" type="button" disabled>2 players</button><button id="next" type="button" hidden>Next room</button></div>
@@ -35,14 +35,51 @@
     <div class="controls" id="controls" aria-label="Touch controls">
       <div><button type="button" data-hold="L" aria-label="Move left">←</button><button type="button" data-hold="R" aria-label="Move right">→</button></div>
       <button class="swap" type="button" id="swap">Milo ⇄ Toto</button>
-      <button type="button" data-hold="J" aria-label="Jump">Jump ↑</button>
+      <div><button type="button" id="boost" data-hold="K" hidden>Boost</button><button type="button" data-hold="J" aria-label="Jump">Jump ↑</button></div>
     </div>
     <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
-    <nav class="room-pick" aria-label="Jump to room">
-      <button type="button" data-room="1" aria-current="step" disabled><b>01</b> Temple Gate</button>
-      <button type="button" data-room="2" disabled><b>02</b> Canopy Passage</button>
-      <button type="button" data-room="3" disabled><b>03</b> Sunstone Relay</button>
-    </nav>
+    <details id="campaign" class="campaign" open>
+      <summary>Worlds &amp; rooms</summary>
+      <nav aria-label="Worlds" class="worlds">
+        <button type="button" data-world="1" aria-pressed="true"><b>01</b> Jungle Temple</button>
+        <button type="button" data-world="2" aria-pressed="false"><b>02</b> Crystal Caves</button>
+        <button type="button" data-world="3" aria-pressed="false"><b>03</b> Lava Ruins</button>
+        <button type="button" data-world="4" aria-pressed="false"><b>04</b> Sunken Kingdom</button>
+        <button type="button" data-world="5" aria-pressed="false"><b>05</b> Lost City</button>
+      </nav>
+      <section id="world-panel" data-theme="1" aria-labelledby="world-title">
+        <h2 id="world-title">World 1 · Jungle Temple</h2>
+        <p id="world-note">Four playable rooms. The remaining rounds are in development.</p>
+        <div id="jungle-rooms" class="room-pick">
+          <button type="button" data-room="1" aria-current="step" disabled><b>01</b><span>Temple Gate</span></button>
+          <button type="button" data-room="2" disabled><b>02</b><span>Canopy Passage</span></button>
+          <button type="button" data-room="3" disabled><b>03</b><span>Sunstone Relay</span></button>
+          <button type="button" data-room="4" disabled><b>04</b><span>The Helping Hand</span></button>
+          <span class="unbuilt" aria-label="Round 5: not available">05 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 6: not available">06 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 7: not available">07 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 8: not available">08 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 9: not available">09 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 10: not available">10 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 11: not available">11 <small>Coming later</small></span>
+          <span class="unbuilt" aria-label="Round 12: not available">12 <small>Coming later</small></span>
+        </div>
+        <div class="room-pick" id="future-rooms" hidden>
+          <span class="unbuilt" aria-label="Round 1: not available">01</span>
+          <span class="unbuilt" aria-label="Round 2: not available">02</span>
+          <span class="unbuilt" aria-label="Round 3: not available">03</span>
+          <span class="unbuilt" aria-label="Round 4: not available">04</span>
+          <span class="unbuilt" aria-label="Round 5: not available">05</span>
+          <span class="unbuilt" aria-label="Round 6: not available">06</span>
+          <span class="unbuilt" aria-label="Round 7: not available">07</span>
+          <span class="unbuilt" aria-label="Round 8: not available">08</span>
+          <span class="unbuilt" aria-label="Round 9: not available">09</span>
+          <span class="unbuilt" aria-label="Round 10: not available">10</span>
+          <span class="unbuilt" aria-label="Round 11: not available">11</span>
+          <span class="unbuilt" aria-label="Round 12: not available">12</span>
+        </div>
+      </section>
+    </details>
     <a id="open-review" class="review-link" href="?anim" hidden>Animation review</a>
     <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
   </main>
@@ -58,7 +95,7 @@
     <canvas id="review-canvas" width="720" height="300" aria-label="Milo and Toto animation preview"></canvas>
     <div class="review-timeline"><button id="review-pause" type="button">Pause</button><button id="review-replay" type="button">Restart clip</button><label>Frame <input id="review-frame" type="range" min="0" max="1" value="0"></label></div>
     <output id="review-status"></output>
-    <p class="review-footnote">Pose studies use existing art. Hand boost, kicks, guardians, lifts and sound are not part of this pass.</p>
+    <p class="review-footnote">Pose studies use existing art. The hand boost shows the same timed interaction as the game. Kicks, guardians, lifts and sound are still in development.</p>
   </section>
   <script type="module" src="./src/treasure/main.ts"></script>
 </body>

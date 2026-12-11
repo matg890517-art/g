@@ -1,7 +1,9 @@
-import { Actors } from "./actor";
+import { Actors, drawBoostHands } from "./actor";
 import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
 import type { CharState, Who } from "../sim/types";
+import { boostLabel, BOOST, templeBoost } from "./boost";
+import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
 import backdrop from "./art/temple.webp";
 
@@ -57,6 +59,19 @@ function warmup(clip:ClipId){
   return clip==="idle_fidget_01"?220:clip==="idle_fidget_02"?550:clip==="jump_rise"?7:1;
 }
 
+function buildBoostReview(cancel:boolean){
+  const room=new TreasureRoom(4), samples=[];
+  for(let i=0;i<4;i++)room.step(inputs());
+  for(let i=0;i<=BOOST.ticks;i++){
+    const pair=inputs();
+    pair[1].K=i===1||(cancel&&i===43);
+    room.step(pair);
+    samples.push({chars:room.s.chars.map(c=>({...c})), boost:room.boost&&{...room.boost},
+      hand:room.hand, events:[...room.s.events]});
+  }
+  return samples;
+}
+
 export async function mountReview(){
   const stage=document.querySelector<HTMLCanvasElement>("#review-canvas")!;
   const ctx=stage.getContext("2d",{alpha:false})!;
@@ -78,6 +93,7 @@ export async function mountReview(){
   }
   await Promise.all([actors.load(),bg.decode()]);
 
+  const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
   let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
   function draw(){
     const rect=stage.getBoundingClientRect(),size=backingSize(rect.width,rect.height,devicePixelRatio);
@@ -92,8 +108,29 @@ export async function mountReview(){
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
     if(clip==="partner_support")ctx.fillText("TOTO BALANCES ON MILO",W/2,270);
-    else{ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    else if(!clip.startsWith("hand_boost")){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="hand_boost"||clip==="hand_boost_cancel"){
+      const data=(clip==="hand_boost"?boostReview:cancelReview)[f];
+      const enlargement=Number(zoom.value)>1?1.44:1;
+      ctx.save();ctx.translate(W/2,BASE-8);ctx.scale(face*enlargement,enlargement);ctx.translate(-305,-256);
+      ctx.fillStyle="#7b7750";ctx.fillRect(160,256,280,8);
+      ctx.fillStyle="#c19b51";ctx.fillRect(templeBoost.edge,templeBoost.top,108,9);
+      ctx.fillStyle="#ffe19c";ctx.fillRect(templeBoost.edge,templeBoost.top,108,2);
+      actors.reset();actors.tick(data.chars);
+      for(const c of [...data.chars].reverse()){
+        actors.draw(c,f/60,false,"play",false,false,{boost:data.boost});
+        if(c.who===1&&data.hand&&data.boost)drawBoostHands(ctx,c,data.hand,data.boost.tick);
+      }
+      ctx.restore();
+      const label=data.boost?boostLabel(data.boost):f===0?"Ready":clip==="hand_boost_cancel"?"Back on the ground":"Toto is on the ledge";
+      ctx.fillStyle="#f0dfb0";ctx.fillText(label.toUpperCase(),W/2,270);
+      scrub.value=String(f);
+      status.value=label+" · pose "+Math.min(24,1+Math.floor((data.boost?.tick??(f===0?0:clip==="hand_boost_cancel"?0:f))/3))+"/24"+
+        (data.events.length?" · "+data.events.join(", "):"");
+      stage.dataset.clip=clip;
+      return;
+    }
     actors.reset();
     for(let i=-warmup(clip);i<=f;i++){
       const phaseFrame=clip.startsWith("idle_fidget")?Math.max(0,i):i;

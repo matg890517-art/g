@@ -68,3 +68,35 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 .review-timeline label{flex:1;min-width:110px;margin:auto 0}.review-timeline input{width:100%;accent-color:#efcb67}
 #review-status{display:block;color:#f5d67f;font:700 .76rem system-ui;min-height:1.2em}
 .motion-review .review-footnote{font-size:.76rem;color:#d1ddb8}
+
+/* World reference: themed banners and a four-by-three stone level grid.
+   The panorama belongs to Jungle Temple only; future worlds are previews. */
+.campaign{margin:8px 0 5px}
+.campaign summary{cursor:pointer;font-size:.83rem;font-weight:800;color:#ffdf87;padding:5px 2px}
+.worlds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:3px 0 6px}
+.worlds button{min-width:0;padding:5px 2px;line-height:1.1;font-size:clamp(.61rem,1.55vw,.8rem);background:linear-gradient(#445f36,#263f2d)}
+.worlds b{display:block;letter-spacing:.12em;font-size:.68em;opacity:.83;margin-bottom:4px}
+.worlds [data-world="2"]{background:linear-gradient(#3a3771,#252442);border-color:#8274b6}
+.worlds [data-world="3"]{background:linear-gradient(#863d2c,#492c20);border-color:#c87749}
+.worlds [data-world="4"]{background:linear-gradient(#226879,#1a414e);border-color:#63a4b1}
+.worlds [data-world="5"]{background:linear-gradient(#765d30,#494123);border-color:#d6b467}
+.worlds [aria-pressed="true"]{outline:2px solid #f1cb72;outline-offset:-2px}
+#world-panel{padding:7px;border:1px solid #767751;border-radius:9px;background:linear-gradient(#163222aa,#193122f0),url("./art/temple.webp") center/cover}
+#world-panel h2{margin:0;font-size:clamp(.82rem,2vw,1.16rem);color:#ffecb2}
+#world-panel p{margin:3px 0 0;color:#f0e5bf;font-size:.68rem}
+#world-panel[data-theme="2"]{background:radial-gradient(ellipse at top,#453978,#252437)}
+#world-panel[data-theme="3"]{background:radial-gradient(ellipse at top,#894b32,#482921)}
+#world-panel[data-theme="4"]{background:radial-gradient(ellipse at top,#285c70,#213843)}
+#world-panel[data-theme="5"]{background:radial-gradient(ellipse at top,#7b673b,#453e2a)}
+.room-pick{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 0}
+.room-pick button,.room-pick .unbuilt{display:grid;align-content:center;justify-items:center;padding:5px 1px;min-height:47px;text-align:center}
+.room-pick button{background:linear-gradient(#786844,#494633);border-color:#bdab72;box-shadow:inset 0 -2px 0 #29291f}
+.room-pick button[aria-current="step"]{background:linear-gradient(#97703a,#5c4b29);outline:2px solid #ffd665;outline-offset:-2px}
+.room-pick button b{font-size:1.15em;margin:0 0 2px}
+.unbuilt{background:#1a261ea8;border:1px dashed #b0a37575;border-radius:7px;font-size:.77rem;color:#d4cbaa;font-weight:750}
+.unbuilt small{font-size:.59rem;margin-top:2px;font-weight:500}
+.controls.dual:not(:has(#boost[hidden])){display:flex;justify-content:end}
+.controls.dual :is([data-hold="L"],[data-hold="R"],[data-hold="J"]){display:none}
+#boost{background:#473e2b;border-color:#a99258}
+#boost[data-ready="true"]{background:linear-gradient(#ffdc80,#e9a84b);color:#332518;border-color:#ffdc80}
+@media(max-width:380px){.controls button{padding:3px 5px;min-width:34px}.controls .swap{font-size:.73rem}}

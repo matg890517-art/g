@@ -78,7 +78,17 @@ export interface GuardState {
 
 export type Status = "play" | "caught" | "fell" | "won";
 
+export interface BoostState {
+  tick: number;
+  startX: number;
+  floor: number;
+  miloX: number;
+  face: 1 | -1;
+  returning: boolean;
+}
+
 export interface WorldState {
+  boost?: BoostState;
   frame: number;
   status: Status;
   chars: [CharState, CharState];
