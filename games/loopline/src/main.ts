@@ -74,18 +74,6 @@ async function boot() {
   const identity = el('identity');
   const levelIntro = el('level-intro');
   const mapScroll = el('map-scroll');
-  const [logo] = Object.values(import.meta.glob<string>('./art/loopline-logo.{png,webp}', {
-    eager: true, import: 'default', query: '?url',
-  }));
-  if (logo) {
-    for (const brand of [identity, splashBrand]) {
-      const image = document.createElement('img');
-      image.className = 'brand-art';
-      image.src = logo;
-      image.alt = brand === identity ? 'LOOPLINE' : '';
-      brand.replaceChildren(image);
-    }
-  }
   const route = el('route');
   let introPending = false;
   let transition = 0;

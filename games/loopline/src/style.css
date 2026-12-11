@@ -31,17 +31,6 @@ button:focus-visible { outline: 3px solid #27554c; outline-offset: 4px; }
 .header, .controls { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .header, .controls, .level-map { margin-inline: clamp(12px, 2.5vw, 34px); }
 .identity { display: flex; align-items: center; gap: 12px; }
-.logo {
-  background: #203c33;
-  color: #e5f1c8;
-  border-radius: 15px;
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  font: bold 43px/.8 system-ui, sans-serif;
-  padding-bottom: 6px;
-}
 h1 { margin: 0; font: 950 clamp(23px, 3.2vw, 46px)/.94 system-ui, sans-serif; letter-spacing: -.06em; }
 .header-track { flex: 1; display: grid; place-items: center; position: relative; min-height: 4px; }
 .header-track::before { content: ""; position: absolute; inset-inline: 0; height: 3px; border-radius: 10px; background: #bdcfad; }
@@ -113,15 +102,12 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   .game { gap: 12px; }
   .board { border-radius: 20px; }
   .hud { inset: 11px 10px auto; }
-  .logo { width: 43px; height: 43px; border-radius: 12px; font-size: 36px; }
   .launch { gap: 7px; padding-inline: 12px; }
   .hint p { font-size: 11px; }
   kbd { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .game { grid-template-rows: auto minmax(185px, 1fr) auto; gap: 7px; padding-block: 8px; }
-  .logo { width: 33px; height: 33px; border-radius: 9px; font-size: 28px; padding-bottom: 4px; }
-  h1 { font-size: 25px; }
   .pause { width: 34px; height: 34px; border-radius: 10px; }
   .board { border-radius: 16px; }
   .primary { min-height: 37px; }
@@ -230,8 +216,6 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   .camera-controls { gap: 4px; }
   .camera-controls button { font-size: 13px; padding-inline: 6px; }
   .identity { gap: 7px; }
-  .identity h1 { font-size: 23px; }
-  .identity .logo { width: 33px; height: 33px; font-size: 27px; border-radius: 9px; }
   .header .secondary { font-size: 13px; padding-inline: 7px; }
   .header .pause { width: 37px; height: 41px; }
 }
@@ -269,13 +253,6 @@ dialog::backdrop { background: #203c3360; }
   justify-content: center;
   animation: show-logo .4s ease-out;
 }
-.splash-brand .logo {
-  width: clamp(54px, 12vw, 160px);
-  height: clamp(54px, 12vw, 160px);
-  font-size: clamp(44px, 10vw, 130px);
-  border-radius: clamp(14px, 3vw, 34px);
-}
-.splash-brand .wordmark { font: 950 clamp(29px, 10vw, 128px)/.94 system-ui, sans-serif; letter-spacing: -.06em; }
 #tap-start { position: absolute; top: calc(50% + clamp(54px, 16vw, 170px)); animation: show-start .3s .35s both; }
 @keyframes show-logo { from { opacity: 0; transform: scale(.94); } }
 @keyframes show-start { from { opacity: 0; transform: translateY(8px); } }
