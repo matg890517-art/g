@@ -1,6 +1,7 @@
+import { sampleCar } from './contact.ts';
 import { createCrashEffect } from './crash.ts';
 import * as T from 'three';
-import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, wrap, type TrackPath } from './paths.ts';
+import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.ts';
 import type { Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 
@@ -389,7 +390,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     },
     render(crashElapsed = 0) {
       if (displayedLevel !== traffic.level.id) buildCourse();
-      const { loop, entry, exit } = traffic.level.course;
+
       pulse.visible = false;
       for (const car of traffic.cars) {
         let vehicle = vehicles.get(car.id);
@@ -401,9 +402,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         vehicle.root.visible = car.phase !== 'removed';
         if (!vehicle.root.visible) continue;
         vehicle.colorExit(car.role === 'exit');
-        if (car.phase === 'loop') loop.sample(car.distance, position, tangent);
-        else if (car.phase === 'exit' && exit) exit.path.sample(car.distance, position, tangent);
-        else entry.sample(car.phase === 'queue' ? car.distance : entry.length + car.distance, position, tangent);
+        sampleCar(traffic.level.course, car, position, tangent);
         const desired = Math.atan2(tangent.x, tangent.z);
         const previous = headings.get(car.id) ?? desired;
         const heading = previous + angleDelta(previous, desired);
@@ -424,8 +423,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       crash.root.visible = false;
       if (traffic.crash) {
         const [first, second] = traffic.crash;
-        crash.draw(vehicles.get(first.id)!.root, vehicles.get(second.id)!.root, crashElapsed,
-          wrap(second.distance - first.distance, loop.length) < loop.length / 2);
+        crash.draw(vehicles.get(first.id)!.root, vehicles.get(second.id)!.root, crashElapsed, traffic.impact);
       }
       renderer.render(scene, camera);
     },

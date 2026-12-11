@@ -19,7 +19,7 @@ Open the URL printed by Vite. The production build goes to `dist/`, the GitHub P
 
 ## How to play
 
-Tap the board, click **Release car**, or press **Space** or **Enter**. Watch the cars approaching the merge before releasing. After the optional 150 ms assist on the first tap, the next car attempts its merge as soon as the release slot opens. Up to two additional inputs can wait for the cooldown. Cars on the loop keep their spacing. A collision at the merge stops traffic, shows the wrecks, and offers **Retry**.
+Tap the board, click **Release car**, or press **Space** or **Enter**. Watch the cars approaching the merge before releasing. After the optional 150 ms assist on the first tap, the next car attempts its merge as soon as the release slot opens. Up to two additional inputs can wait for the cooldown. Cars on the loop keep their spacing. Vehicle contact anywhere on the board stops traffic, shows the wrecks, and offers **Retry**. The height of each car keeps upper and lower bridge traffic separate.
 
 Green exit cars start appearing in Level 6. They drive one full lap, then leave at the exit arrow. Police arrive in Level 10. A police car turns the nearest eligible ordinary car ahead green, then takes the exit itself after a full lap. The level waits for both cars to clear the ramp.
 
@@ -58,4 +58,4 @@ The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve leve
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.4.0-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.4.1-darehop.zip` and run the build checks before submitting for review.

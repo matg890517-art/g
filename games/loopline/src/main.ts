@@ -96,7 +96,7 @@ async function boot() {
         const [icon, title, detail, label] = screen === 'complete'
           ? ['✓', finale ? 'Chapter 1 Complete' : 'Loop complete',
             finale ? 'Starter Circuit cleared.' : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'Continue']
-          : screen === 'failed' ? ['!', 'Collision', 'Cars collided at the merge.', 'Retry']
+          : screen === 'failed' ? ['!', 'Collision', 'Two cars collided.', 'Retry']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
         el('message').textContent = title;

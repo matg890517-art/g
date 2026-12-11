@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { makeCourse, MERGE_RUN, ROAD_Y, sampledPath, starterCourse, type Course } from './paths.ts';
+import { makeCourse, ROAD_Y, sampledPath, starterCourse, type Course } from './paths.ts';
 
 export type Model = 'sedan' | 'taxi' | 'suv' | 'hatchback-sports' | 'police';
 export type Role = 'normal' | 'exit' | 'police';
@@ -20,6 +20,7 @@ const taxi: VehicleSpec = { model: 'taxi' };
 const suv: VehicleSpec = { model: 'suv' };
 const hatch: VehicleSpec = { model: 'hatchback-sports' };
 const green: VehicleSpec = { model: 'hatchback-sports', role: 'exit' };
+const DEFAULT_APPROACH = 2.30;
 const police: VehicleSpec = { model: 'police', role: 'police' };
 
 const oval = (x: number, z: number, direction = 1) => sampledPath(t => {
@@ -67,25 +68,25 @@ const definitions: Definition[] = [
   ['The Long Oval', 'Horizontal oval', 0.95, [.16,.45,.89], [sedan,suv,taxi,sedan,taxi,suv,sedan], capsule(3,4.1)],
   ['Tall Loop', 'Reverse vertical oval', 0.95, [.11,.33,.56,.86], [suv,taxi,sedan,suv,sedan,taxi], oval(4.45,6.75,-1)],
   ['Rounded Square', 'Rounded square', 1, [.17,.31,.59,.79], [taxi,sedan,suv,taxi,sedan,suv,sedan],
-    spline([[0,5.1],[3.6,5.1],[5.1,3.6],[5.1,-3.6],[3.6,-5.1],[-3.6,-5.1],[-5.1,-3.6],[-5.1,3.6],[-3.6,5.1]])],
-  ['Tight Circle', 'Compact circle', 1, [.18,.37,.57,.83], [green,sedan,suv,taxi,sedan,taxi], oval(4.6,4.6), MERGE_RUN, .48, false,
+    spline([[0,5.1],[3.6,5.1],[5.1,3.6],[5.1,-3.6],[3.6,-5.1],[-3.6,-5.1],[-5.1,-3.6],[-5.1,3.6],[-3.6,5.1]]), 2.60],
+  ['Tight Circle', 'Compact circle', 1, [.18,.37,.57,.83], [green,sedan,suv,taxi,sedan,taxi], oval(4.6,4.6), DEFAULT_APPROACH, .48, false,
     'Green cars leave by the exit after one full lap.'],
-  ['Long Corners', 'Reverse long capsule', 1, [.12,.20,.47,.58,.79], [taxi,green,suv,sedan,green,taxi,suv], capsule(4.1,4,true), MERGE_RUN, .52],
+  ['Long Corners', 'Reverse long capsule', 1, [.12,.20,.47,.58,.79], [taxi,green,suv,sedan,green,taxi,suv], capsule(4.1,4,true), DEFAULT_APPROACH, .52],
   ['The Long Approach', 'Circle, long entry', 1.05, [.10,.30,.49,.65,.83], [suv,taxi,green,sedan,hatch,taxi,green,sedan],
     oval(5.55,5.55), 2.75, .52],
   ['Figure Eight', 'Elevated figure eight', 1, [.16,.34,.57,.76], [green,sedan,taxi,suv,sedan,taxi],
-    figureEight(7.5,4.25), MERGE_RUN, .106, true],
+    figureEight(7.5,4.25), DEFAULT_APPROACH, .106, true],
   ['Diamond Circuit', 'Rounded diamond', 1.05, [.12,.31,.47,.64,.81], [police,sedan,suv,taxi,hatch,sedan,taxi],
-    spline([[0,6],[2,4.5],[6.7,0],[2,-4.5],[0,-6],[-2,-4.5],[-6.7,0],[-2,4.5]]), MERGE_RUN, .50, false,
+    spline([[0,6],[2,4.5],[6.7,0],[2,-4.5],[0,-6],[-2,-4.5],[-6.7,0],[-2,4.5]]), DEFAULT_APPROACH, .50, false,
     'Police turns one nearby car ahead green, then takes the exit.'],
   ['Double Loop', 'Reverse elevated figure eight', 1.05, [.13,.29,.46,.61,.80], [sedan,police,taxi,green,suv,sedan,police,taxi],
-    figureEight(8.9,4.8,true), MERGE_RUN, .399, true],
+    figureEight(8.9,4.8,true), DEFAULT_APPROACH, .399, true],
   ['Grand Circuit', 'Keyhole circuit', 1.10, [.11,.24,.40,.54,.69,.84], [police,hatch,green,taxi,suv,police,sedan,green],
     spline([[0,6.2],[4.6,5.8],[7.1,2.6],[6.9,-3],[4.5,-5.1],[3.2,-4.85],[2.0,-3.1],[0,-2.1],[-2.0,-3.1],[-3.2,-4.85],[-4.5,-5.1],[-6.9,-3],[-7.1,2.6],[-4.6,5.8]]),
-    MERGE_RUN, .25],
+    DEFAULT_APPROACH, .25],
 ];
 
-export const levels: Level[] = definitions.map(([title, shape, speed, initial, queue, loop, run = MERGE_RUN, exit, bridge, hint], index) => ({
+export const levels: Level[] = definitions.map(([title, shape, speed, initial, queue, loop, run = DEFAULT_APPROACH, exit, bridge, hint], index) => ({
   id: index + 1, title, shape, speed, initial, queue, hint,
   course: loop ? makeCourse(loop, queue.length, run, exit === undefined ? undefined : loop.length * exit, bridge) : starterCourse,
 }));

@@ -7,7 +7,6 @@ export const CRASH_REVEAL_SECONDS = 0.7;
 export function createCrashEffect() {
   const root = new Group();
   root.visible = false;
-  const impact = new Vector3();
   const fragment = new BoxGeometry(0.18, 0.10, 0.13);
   const steel = new MeshStandardMaterial({ color: 0x303137, roughness: 0.95 });
   const fragments = Array.from({ length: 7 }, () => new Mesh(fragment, steel));
@@ -20,16 +19,17 @@ export function createCrashEffect() {
 
   return {
     root,
-    draw(first: Group, second: Group, elapsed: number, firstIsBehind: boolean) {
+    draw(first: Group, second: Group, elapsed: number, impact: Vector3) {
       root.visible = true;
-      impact.copy(first.position).lerp(second.position, 0.5);
       root.position.copy(impact);
+      root.position.y -= .24;
       const skid = Math.min(elapsed / 0.22, 1);
       const force = 1 - (1 - skid) ** 2;
       for (const [i, car] of [first, second].entries()) {
         const side = i === 0 ? -1 : 1;
         const heading = car.rotation.y;
-        const rear = (i === 0) === firstIsBehind;
+        const rear = (impact.x - car.position.x) * Math.sin(heading)
+          + (impact.z - car.position.z) * Math.cos(heading) > 0;
         car.position.x += Math.cos(heading) * side * 0.33 * force;
         car.position.z -= Math.sin(heading) * side * 0.33 * force;
         car.position.y += 0.14 * force;
