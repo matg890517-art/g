@@ -157,13 +157,13 @@ export function widenCourse(course: Course): Course {
   const loop = stretch(course.loop, true);
   const entry = stretch(course.entry);
   const stop = entry.distanceAt(course.stop / course.entry.length);
-  const approachExtension = 4;
+  const roadExtension = 6;
   return {
-    ...course, loop, entry: extendPath(entry, approachExtension, 0),
-    stop: stop + approachExtension, run: entry.length - stop,
+    ...course, loop, entry: extendPath(entry, roadExtension, 0),
+    stop: stop + roadExtension, run: entry.length - stop,
     exit: course.exit && {
       at: loop.distanceAt(course.exit.at / course.loop.length),
-      path: extendPath(stretch(course.exit.path), 0, 4),
+      path: extendPath(stretch(course.exit.path), 0, roadExtension),
     },
   };
 }

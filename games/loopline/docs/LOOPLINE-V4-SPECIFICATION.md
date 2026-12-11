@@ -54,7 +54,7 @@ The following definitions are mandatory:
 
 **Exit routes:** The three exit paths are a preset match to the roadside sign, a clearance mark that changes the target to the sign color, and a designated autonomous exit. Ordinary vehicles stay in circulation until a clearance vehicle marks them.
 
-**Exit road:** Extend the straight entry and exit road ends by four world units. Provide a visible branch and an octagonal pass-color sign whenever a queue includes X, T, P, A, F, D, or G. An occupied exit defers a departure to the next opportunity. Vehicles drive the full length of the branch before removal.
+**Exit road:** Extend the straight entry and exit road ends by six world units. Provide a visible branch and an octagonal pass-color sign whenever a queue includes X, T, P, A, F, D, or G. An occupied exit defers a departure to the next opportunity. Vehicles drive the full length of the branch before removal.
 
 ### 2.2 Complete model inventory, including cosmetic and reserved models
 
