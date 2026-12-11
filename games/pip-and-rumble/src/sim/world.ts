@@ -202,7 +202,7 @@ export class World {
     if (c.kickCd > 0) c.kickCd--;
     if (c.who === 1 && i.K && c.kickCd === 0 && c.kickT === 0) { c.kickT = T.kickFrames; c.kickCd = T.kickCooldown; this.s.events.push("kick"); }
     if (c.kickT > 0) {
-      if (c.kickT === T.kickFrames - T.kickHitFrame) this.kickHit(c);
+      if (c.kickT === T.kickFrames - T.kickHitFrame) { this.s.events.push("kick_contact"); this.kickHit(c); }
       c.kickT--;
     }
 

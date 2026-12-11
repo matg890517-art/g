@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.4.0 (2026-12-11): Four more Jungle Temple rooms with light/heavy plates, two-character small-stone pushes, Milo’s door and stone kicks, and six review clips.
+
 - 2.3.0 (2026-12-11): A playable synchronized hand boost with safe lowering, a fourth Jungle Temple puzzle, and five-world campaign navigation with future levels clearly marked.
 
 - 2.2.0 (2026-12-11): Named movement states, start/brake/turn, soft and hard landings, idle and balance studies, partner support and a frame-by-frame animation review.

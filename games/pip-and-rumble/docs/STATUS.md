@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.4.0 — 11 Dec 2026
+- Eight playable Milo & Toto rooms; light/heavy plates, small-stone pushes, cracked doors and stone kicks. Live simulation replays in Animation review. Rounds 09–12 and worlds 2–5 are not playable yet.
+
 ## 1.2.0 — 8 Dec 2026 (levels 13–20)
 - **Why:** owner, 8 Dec: "research about default game and make more rounds, maps." The reference has 20 levels + bonus; its second half brings switches, glass, two lifts and an alarm enemy.
 - **New objects (ours):** latching floor switches (two-way on one gate; reversed gates), glass (blocks toys, not the flashlight), alarm watchmen who run for a wall bell (kick from behind or block his way). CHOICES 50–56.

@@ -1,13 +1,14 @@
-import { rectHit, World } from "../sim/world";
+import { rectHit, T, World } from "../sim/world";
 import { TILE, type BoostState, type CharState, type CharInput, type LevelDef, type Who } from "../sim/types";
 
 import { BOOST, grip, templeBoost, totoTrack, type BoostSite } from "./boost";
+import type { MotionContext } from "./choreography";
 
 export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
 ];
 
-export type RoomId=1|2|3|4;
+export type RoomId=1|2|3|4|5|6|7|8;
 type Point={x:number;y:number};
 type Socket=Point & { stop:number };
 type Puzzle={
@@ -18,6 +19,8 @@ type Puzzle={
   accent:string;
   socket?:Socket;
   boost?:BoostSite;
+  kick?:"door"|"box";
+  plateBox?:readonly number[];
   goals:readonly [string,string,string];
   hints:readonly [string,string,string];
 };
@@ -100,17 +103,94 @@ export const rooms: Record<RoomId,Puzzle>={
       "Toto: walk right along the balcony to touch the sun seal.",
       "Gate open! Bring both explorers to the exit on the right."],
   },
+  5:{
+    level:{
+      id:"MT05",name:"Moon Plate",tiles:tiles((x,y)=>x===11&&y===7),
+      spawns:{small:[6,7],big:[3,7]}, boxes:[{x:8,y:7}],
+      buttons:[{x:10,y:7,links:["exit-gate"]}],
+      doors:[{id:"exit-gate",x:15,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      stars:[{x:14,y:7}],hint:"A small stone can hold a floor plate while both explorers leave.",solve:[],
+    },
+    first:0,intro:"Some doors need a little weight.",
+    palette:["#65784e","#7a8659","#4d6142"],accent:"#caed91",plateBox:[0],
+    goals:["Find the moon plate","Leave a stone on it","Exit together"],
+    hints:["Toto: try standing on the green plate to see how it works.",
+      "Move the small stone onto the plate. Either explorer can push it.",
+      "Leave the stone on the plate and bring both explorers to the exit."],
+  },
+  6:{
+    level:{
+      id:"MT06",name:"The Cracked Door",tiles:tiles((x,y)=>x===10&&y<5),
+      spawns:{small:[6,7],big:[8,7]},breaks:[{x:10,y:5,h:3}],
+      doors:[{id:"exit-gate",x:15,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      stars:[{x:13,y:7}],hint:"Only Milo’s kick can break the cracked stone door.",solve:[],
+    },
+    first:1,intro:"That stone doesn’t look so solid.",
+    palette:["#846a4d","#8f7958","#674f38"],accent:"#ffcb83",kick:"door",
+    goals:["Approach the crack","Kick the door open","Exit together"],
+    hints:["Milo: get close to the cracked door and face it.",
+      "Press F or tap Kick. Toto can’t break the door.",
+      "The route is open. Bring both explorers to the exit."],
+  },
+  7:{
+    level:{
+      id:"MT07",name:"Stone Across the Gap",
+      tiles:tiles((x,y)=>(x<=9&&y>=5)||(x===17&&y===7)),
+      spawns:{small:[6,4],big:[7.875,4]}, boxes:[{x:9,y:4}],
+      buttons:[{x:16,y:7,links:["exit-gate"]}],
+      doors:[{id:"exit-gate",x:17,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      stars:[{x:17,y:6}],hint:"Kick the small stone off the upper ledge and onto the plate below.",solve:[],
+    },
+    first:1,intro:"A long way for a little stone.",
+    palette:["#725d48","#8a765b","#5c4f42"],accent:"#ffc76d",kick:"box",plateBox:[0],
+    goals:["Launch the stone","Land it on the plate","Exit together"],
+    hints:["Milo: face the small stone and press F or tap Kick to send it over the gap.",
+      "The stone needs to rest on the orange plate below. You can nudge it if it falls short.",
+      "Both explorers: drop down, jump over the low step, and head to the exit."],
+  },
+  8:{
+    level:{
+      id:"MT08",name:"Two Stones, One Gate",tiles:tiles((x,y)=>x===14&&y===7,(x,y)=>(y===7&&x>=10&&x<=11)||(y===6&&x>=12&&x<=15)),
+      spawns:{small:[4,7],big:[2,7]},boxes:[{x:6,y:7},{x:10,y:6,big:true}],
+      buttons:[{x:8,y:7,links:[]},{x:13,y:7,heavy:true,links:[]}],
+      doors:[{id:"exit-gate",x:16,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      stars:[{x:15,y:5}],hint:"Small and large stones can hold the two plates down together.",solve:[],
+    },
+    first:1,intro:"Two plates. Two kinds of weight.",
+    palette:["#7d734d","#948159","#5f5f3e"],accent:"#ffe58b",plateBox:[0,1],
+    goals:["Hold the light plate","Hold the heavy plate","Exit together"],
+    hints:["Park the small stone on the green plate. Either explorer can push it.",
+      "Milo: push the large stone onto the gold plate. Toto and the small stone are too light on their own.",
+      "Keep both plates covered. Use the two shelves above the big stone to pass it."],
+  },
+
 };
 
 export function parseRoom(value:string|null):RoomId{
-  return value==="2"?2:value==="3"?3:value==="4"?4:1;
+  return roomIds.find(id=>String(id)===value)??1;
 }
-export const roomIds=[1,2,3,4] as const;
+export const roomIds=[1,2,3,4,5,6,7,8] as const;
 
 export class TreasureRoom extends World {
   private seals:boolean[]=[];
   private ledgeReached=false;
   private boostHeld=false;
+  private discovered=false;
+  private launched=false;
+  get targetedBox(){return this.puzzle.kick==="box";}
+  get kickReachable(){
+    const milo=this.s.chars[1],x=milo.face===1?milo.x+milo.w:milo.x-T.kickReach;
+    return this.s.breaks.some(b=>!b.broken&&rectHit(x,milo.y+14,T.kickReach,milo.h-14,b.x,b.y,b.w,b.h))
+      ||this.s.boxes.some(b=>!b.gone&&!b.big&&rectHit(x,milo.y+14,T.kickReach,milo.h-14,b.x,b.y,b.w,b.h));
+  }
+  private boxOnPlate(i:number){
+    const plate=this.lv.buttons?.[i], index=this.puzzle.plateBox?.[i];
+    const b=index===undefined?undefined:this.s.boxes[index];
+    return !!(plate&&b&&!b.gone&&b.grounded&&b.y+b.h===(plate.y+1)*TILE
+      &&b.x<(plate.x+1)*TILE-4&&b.x+b.w>plate.x*TILE+4);
+  }
+  private bothStones(){return this.boxOnPlate(0)&&this.boxOnPlate(1);}
+
   get boost(){return this.s.boost;}
   get boostReady(){return !!this.boostCandidate();}
   get hand(){return this.boost&&this.puzzle.boost?grip(this.puzzle.boost,this.boost):undefined;}
@@ -153,7 +233,14 @@ export class TreasureRoom extends World {
 
   protected override stepCharacters(pair:[CharInput,CharInput]){
     const site=this.puzzle.boost;
-    if(!site){super.stepCharacters(pair);return;}
+    if(!site){
+      const m=this.s.chars[1],start=!!this.puzzle.kick&&pair[1].K&&m.grounded&&!m.inExit&&!m.kickCd;
+      if(start||m.kickT>0){
+        m.vx=0;m.rx=0;m.jumpBuf=0;
+        super.stepCharacters([pair[0],{L:false,R:false,J:false,K:start}]);
+      }else super.stepCharacters([pair[0],{...pair[1],K:false}]);
+      return;
+    }
     const hit=(pair[1].K||pair[0].K)&&!this.boostHeld;
     this.boostHeld=pair[1].K||pair[0].K;
     const [t,m]=this.s.chars;
@@ -193,6 +280,9 @@ export class TreasureRoom extends World {
   override step(pair:[CharInput,CharInput]){
     super.step(pair);
     const toto=this.s.chars[0];
+    this.discovered ||= this.id===5?!!this.s.pressed[0]||this.boxOnPlate(0):this.id===6&&this.kickReachable;
+    this.launched ||= this.s.events.includes("kick-box");
+
     this.ledgeReached ||= this.id===2&&toto.grounded&&toto.y+toto.h<=6*TILE&&toto.x>=4*TILE-16;
     this.ledgeReached ||= this.id===4&&toto.grounded&&toto.y+toto.h===this.puzzle.boost?.top;
     for(let i=0;i<this.s.switched.length;i++){
@@ -204,16 +294,27 @@ export class TreasureRoom extends World {
     const b=this.s.boxes[0],socket=this.puzzle.socket;
     return !!(socket&&b&&!b.gone&&b.grounded&&b.x+b.w>=socket.stop*TILE-1&&b.y+b.h===8*TILE);
   }
-  get switched(){return !!this.seals[this.id===3?1:0];}
+  get switched(){
+    if(this.id===5)return !!this.s.pressed[0];
+    if(this.id===6)return !!this.s.breaks[0]?.broken;
+    if(this.id===7)return this.boxOnPlate(0);
+    if(this.id===8)return this.bothStones();
+    return !!this.seals[this.id===3?1:0];
+  }
   sealActive(i:number){return !!this.seals[i];}
   sealReady(i:number){return this.id===1?this.seated:this.id===3&&i===1?this.sealActive(0)&&this.seated:true;}
   get goals():readonly [boolean,boolean,boolean]{
     const won=this.s.status==="won";
+    if(this.id===5)return [this.discovered,this.boxOnPlate(0),won];
+    if(this.id===6)return [this.discovered||this.switched,this.switched,won];
+    if(this.id===7)return [this.launched||this.switched,this.switched,won];
+    if(this.id===8)return [this.boxOnPlate(0),this.boxOnPlate(1),won];
     return this.id===1?[this.seated,this.switched,won]
       :(this.id===2||this.id===4)?[this.ledgeReached||this.switched,this.switched,won]
       :[this.sealActive(0),this.seated,won];
   }
   get hint(){
+    if(this.id>=5)return this.puzzle.hints[this.goals[0]&&this.goals[1]?2:this.goals[0]?1:0];
     if(this.switched)return this.id===3?"Both seals are lit. Bring both explorers back to the exit on the left.":this.puzzle.hints[2];
     return this.puzzle.hints[this.id===3?(this.goals[1]?2:this.goals[0]?1:0):(this.goals[0]?1:0)];
   }
@@ -222,13 +323,17 @@ export class TreasureRoom extends World {
     if(id==="stone-gate")return this.sealActive(0);
     return super.linkActive(id);
   }
-  motionContext(c:CharState){
+  motionContext(c:CharState):MotionContext{
     const [toto,milo]=this.s.chars;
     const pair=toto.grounded&&toto.y+toto.h===milo.y&&toto.x<milo.x+milo.w&&toto.x+toto.w>milo.x;
     const feet=c.y+c.h;
     const supported=(x:number)=>this.tileAt(Math.floor(x/TILE),Math.floor(feet/TILE))>0;
     const edge=c.grounded&&feet%TILE===0&&(supported(c.x+2)!==supported(c.x+c.w-3));
-    return {edge,boost:this.boost,loaded:pair&&c.who===1,onPartner:pair&&c.who===0};
+    const pushed=c.pushing?this.s.boxes.find(b=>!b.gone&&(c.face===1?c.x+c.w===b.x:c.x===b.x+b.w)
+      &&c.y<b.y+b.h&&c.y+c.h>b.y):undefined;
+    const plate=(this.lv.buttons??[]).findIndex((b,i)=>this.s.pressed[i]&&c.grounded&&feet===(b.y+1)*TILE
+      &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
+    return {edge,boost:this.boost,kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",loaded:pair&&c.who===1,onPartner:pair&&c.who===0};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);

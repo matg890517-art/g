@@ -1,10 +1,11 @@
 import { Actors, drawBoostHands } from "./actor";
 import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
-import type { CharState, Who } from "../sim/types";
+import { TILE, type CharState, type Who } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
 import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
+import { crackedDoor, plate, stone } from "./objects";
 import backdrop from "./art/temple.webp";
 
 const W=720,H=300,BASE=232;
@@ -72,6 +73,34 @@ function buildBoostReview(cancel:boolean){
   return samples;
 }
 
+const templeClips=["milo_kick_door","milo_kick_box","milo_push_small","toto_push_small","plate_light_hold","plate_heavy_hold"] as const;
+type TempleClip=(typeof templeClips)[number];
+function templeReplay(clip:TempleClip){
+  const who:Who=CLIPS[clip].actors==="milo"?1:0;
+  const id=clip==="milo_kick_door"?6:clip==="milo_kick_box"?7:clip==="plate_heavy_hold"?8:5;
+  const room=new TreasureRoom(id), hero=room.s.chars[who];
+  const heavy=clip==="plate_heavy_hold", hold=heavy||clip==="plate_light_hold", kick=!!room.puzzle.kick;
+  if(id===6)hero.x=room.s.breaks[0].x-hero.w-7;
+  if(!kick&&!hold)hero.x=room.s.boxes[0].x-hero.w-15;
+  const plateIndex=heavy?1:0;
+  if(hold){
+    const b=room.lv.buttons![plateIndex];
+    hero.x=b.x*TILE-hero.w-12;
+    for(const [i,b] of room.s.boxes.entries())b.x=96+80*i;
+  }
+  for(let i=0;i<4;i++)room.step(inputs());
+  const samples=[];
+  for(let f=0;f<=frames(clip);f++){
+    const pair=inputs(), b=room.lv.buttons?.[plateIndex];
+    if(kick)pair[who].K=f===12;
+    else if(f>=7)pair[who].R=!hold||hero.x+hero.w/2<b!.x*TILE+16;
+    room.step(pair);
+    samples.push({char:{...hero},context:room.motionContext(hero),state:room.snapshot()});
+  }
+  return {clip,room,samples,kick,hold,who,
+    focus:id===7?380:id===6?330:hold?room.lv.buttons![plateIndex].x*TILE+16:292};
+}
+
 export async function mountReview(){
   const stage=document.querySelector<HTMLCanvasElement>("#review-canvas")!;
   const ctx=stage.getContext("2d",{alpha:false})!;
@@ -93,6 +122,7 @@ export async function mountReview(){
   }
   await Promise.all([actors.load(),bg.decode()]);
 
+  const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
   let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
   function draw(){
@@ -108,8 +138,31 @@ export async function mountReview(){
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
     if(clip==="partner_support")ctx.fillText("TOTO BALANCES ON MILO",W/2,270);
-    else if(!clip.startsWith("hand_boost")){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    else if(!clip.startsWith("hand_boost")&&!templeReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    const temple=templeReview.get(clip);
+    if(temple){
+      const sample=temple.samples[f], room=temple.room;
+      actors.reset();
+      for(let i=0;i<=f;i++)actors.tick([temple.samples[i].char]);
+      const enlargement=Number(zoom.value)>1?(room.id===7?1.09:1.45):1;
+      ctx.save();ctx.translate(W/2,BASE-7);ctx.scale(face*enlargement,enlargement);
+      ctx.translate(-temple.focus,-256);
+      for(let y=4;y<room.rows;y++)for(let x=0;x<room.cols;x++)if(room.tileAt(x,y)===1&&room.tileAt(x,y-1)!==1){
+        ctx.fillStyle="#797651";ctx.fillRect(x*TILE,y*TILE,TILE,9);
+        ctx.fillStyle="#bdad78";ctx.fillRect(x*TILE,y*TILE,TILE,2);
+      }
+      for(const b of sample.state.breaks)crackedDoor(ctx,b,false);
+      for(const [i,b] of (room.lv.buttons??[]).entries())plate(ctx,b,sample.state.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
+      for(const b of sample.state.boxes)stone(ctx,b);
+      const shown=actors.draw(sample.char,f/60,false,"play",false,false,sample.context);
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(CLIPS[clip].label,W/2,270);
+      const events=sample.state.events.filter(e=>/kick|break|button|box/.test(e));
+      scrub.value=String(f);status.value=(shown.clip??shown.pose)+" · "+f+"/"+frames(clip)+(events.length?" · "+events.join(", "):"");
+      stage.dataset.clip=clip;
+      return;
+    }
     if(clip==="hand_boost"||clip==="hand_boost_cancel"){
       const data=(clip==="hand_boost"?boostReview:cancelReview)[f];
       const enlargement=Number(zoom.value)>1?1.44:1;

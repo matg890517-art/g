@@ -1,6 +1,12 @@
 export const CLIPS = {
   hand_boost:{label:"Hand boost • synchronized pair",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   hand_boost_cancel:{label:"Hand boost • safe lowering",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
+  milo_kick_door:{label:"Milo kicks a cracked door",seconds:.8,loop:false,category:"Temple actions",actors:"milo"},
+  milo_kick_box:{label:"Milo kicks a small stone",seconds:1.35,loop:false,category:"Temple actions",actors:"milo"},
+  milo_push_small:{label:"Milo pushes a small stone",seconds:1.8,loop:false,category:"Temple actions",actors:"milo"},
+  toto_push_small:{label:"Toto pushes a small stone",seconds:2.5,loop:false,category:"Temple actions",actors:"toto"},
+  plate_light_hold:{label:"Toto holds a light plate",seconds:2.0,loop:false,category:"Temple actions",actors:"toto"},
+  plate_heavy_hold:{label:"Milo holds a heavy plate",seconds:2.0,loop:false,category:"Temple actions",actors:"milo"},
   idle_loop:{label:"Breathing idle",seconds:2.4,loop:true,category:"Foundation",actors:"both"},
   idle_fidget_01:{label:"Idle glance • pose study",seconds:1.0,loop:false,category:"Foundation",actors:"both"},
   idle_fidget_02:{label:"Idle settle • pose study",seconds:1.0,loop:false,category:"Foundation",actors:"both"},
