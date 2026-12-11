@@ -223,11 +223,46 @@ describe('test switches', () => {
   });
 });
 
-import { sweptDistance } from '../src/core/match';
-describe('fast swipes', () => {
-  it('a bat that jumps past the ball between two frames still meets it', () => {
-    expect(sweptDistance(0, 1.6, 0, 2.1, 0, 1.0)).toBeCloseTo(0, 5);
-    expect(sweptDistance(0.5, 1.6, 0, 2.1, 0, 1.0)).toBeCloseTo(0.5, 5);
-    expect(sweptDistance(0, 1.6, 0, 1.6, 0, 1.6)).toBe(0);
+describe('paddle contact', () => {
+  function incoming() {
+    const m = arcade(1);
+    Object.assign(m, { phase: 'rally', armedFor: 'you', hitter: 'cpu' });
+    Object.assign(m.ball, { p: { x: 0, y: C.TABLE_Y + 0.22, z: 1.55 }, v: { x: 0, y: 0, z: 4 } });
+    return m;
+  }
+
+  it.each([
+    ['beside it despite a fast swipe', 0.24, 1.58, C.TABLE_Y + 0.22],
+    ['well in front of its face', 0, 1.91, C.TABLE_Y + 0.22],
+    ['well above its face', 0, 1.58, C.TABLE_Y + 0.74],
+  ])('does not return a ball %s', (_name, x, z, y) => {
+    const m = incoming();
+    m.ball.p.y = y;
+    Object.assign(m.yourBat, { x, z, y: C.TABLE_Y + 0.22 });
+    m.step({ x, z, vx: 5, vz: -5 });
+    expect(m.ball.v.z).toBeGreaterThan(0);
+    expect(m.shots).toBe(0);
+  });
+
+  it.each([[0.21, 0], [0.035, 1]])('requires depth contact for a CPU return at gap %s', (gap, hits) => {
+    const m = arcade(1);
+    Object.assign(m, { phase: 'rally', armedFor: 'cpu', hitter: 'you',
+      cpuPlan: { x: 0, z: C.CPU_HIT_Z, react: 0, planned: true, missed: false } });
+    Object.assign(m.cpuBat, { x: 0, y: C.TABLE_Y + 0.22, z: C.CPU_HIT_Z });
+    Object.assign(m.ball, {
+      p: { x: 0, y: C.TABLE_Y + 0.25, z: C.CPU_HIT_Z - gap },
+      v: { x: 0, y: 0, z: -4 },
+    });
+    m.step(null);
+    expect(m.shots).toBe(hits);
+    expect(m.ball.v.z > 0).toBe(hits === 1);
+  });
+
+  it('returns a ball when the blade actually sweeps through it', () => {
+    const m = incoming();
+    Object.assign(m.yourBat, { x: -0.27, z: 1.6, y: C.TABLE_Y + 0.22 });
+    m.step({ x: 0.27, z: 1.58, vx: 5, vz: -2 });
+    expect(m.ball.v.z).toBeLessThan(0);
+    expect(m.shots).toBe(1);
   });
 });

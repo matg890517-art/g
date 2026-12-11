@@ -548,7 +548,15 @@ html, body { touch-action: manipulation; }
   border-radius: 50%;
   background: transparent;
 }
-.match-pause .ico { display: block; width: 100%; height: 100%; }
+.pause-mark {
+  display: block;
+  width: 37%;
+  height: 48%;
+  margin: auto;
+  border-inline: clamp(4px, .65vw, 9px) solid #fff;
+  border-radius: 2px;
+  filter: drop-shadow(0 2px #a44409);
+}
 .arcade-board {
   --hud-accent: #ff831b;
   gap: 0;
@@ -1167,4 +1175,83 @@ html, body { touch-action: manipulation; }
   .quick-trophy::before { inset-inline: 29%; }
   .career-final { grid-template-columns: 1fr; }
   .career-final-trophy { height: 20cqw; }
+}
+
+/* Shared shape and bevel, with color carrying each action's role. */
+#ui button:is([data-a], .lv)[class] {
+  --button-edge: #77e6ff;
+  --button-face: linear-gradient(#188ce8, #0759b4 55%, #063371);
+  --button-shadow: #06244b;
+  transform: skewX(-10deg);
+  border: 2px solid var(--button-edge);
+  border-radius: clamp(6px, 1vw, 13px);
+  background: var(--button-face);
+  box-shadow: inset 0 1px #ffffff6b, 0 3px var(--button-shadow);
+  color: #fff;
+  text-shadow: 0 2px 2px #06244bbd;
+}
+#ui button:is(.start-primary, .btn:not(.blue, .plain, .green), .seg .on, .lv.current, .round-btn, .match-pause)[data-a] {
+  --button-edge: #fff2cf;
+  --button-face: linear-gradient(#ffaf26, #ff7910 55%, #e75703);
+  --button-shadow: #78310b;
+}
+#ui button:is(.toggle-on, .btn.green)[data-a] {
+  --button-edge: #e7ff8b;
+  --button-face: linear-gradient(#70ca22, #2f800e);
+  --button-shadow: #21580f;
+}
+#ui button.danger[data-a] {
+  --button-edge: #fff0db;
+  --button-face: linear-gradient(#ff6945, #c82317);
+  --button-shadow: #851d19;
+}
+#ui button:is(.lv.locked, .coins-btn, .seg button:not(.on))[class] {
+  --button-edge: #8abfe9;
+  --button-face: linear-gradient(#264d81, #122d52);
+  --button-shadow: #09203c;
+}
+#ui .bat-card.on[data-a] { --button-edge: #ffed61; }
+#ui button:is([data-a], .lv)[class]:active { translate: 0 2px; }
+
+.home-screen { background: #07162c; padding: 12px; }
+.home-screen .start-layout {
+  width: min(100%, 750px);
+  aspect-ratio: auto;
+  grid-template-columns: .85fr 1fr;
+  gap: clamp(18px, 5vw, 55px);
+  align-items: center;
+}
+.home-screen .start-art { display: grid; justify-items: center; align-content: center; gap: 4px; height: auto; }
+.home-screen .start-art img { position: static; height: auto; object-fit: contain; }
+.home-screen .home-logo { width: 91%; max-width: 272px; }
+.home-screen .home-bat { width: 78%; max-width: 194px; }
+.home-ball {
+  position: absolute;
+  top: 49%;
+  right: 12%;
+  width: clamp(18px, 4.2cqw, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 27%, #fff5cd, #ffb631 29%, #f47304 75%, #a74308);
+}
+.home-screen .start-controls { grid-template-rows: auto; gap: 9px; padding: 3px 10px; }
+#ui .home-screen .start-coins { position: static; min-height: 32px; gap: 12px; padding: 2px 11px; font-size: 16px; }
+.home-screen .start-coins .coin-i { width: 23px; }
+#ui .home-screen .start-button { min-height: 41px; font-size: clamp(14px, 2.8cqw, 23px); }
+#ui .home-screen .start-primary { min-height: 54px; font-size: clamp(23px, 5cqw, 36px); }
+#ui .home-screen .start-shortcuts button { font-size: clamp(11px, 1.9cqw, 15px); }
+.home-screen .start-primary small { font-size: .44em; }
+@media (orientation: portrait) {
+  .home-screen .start-layout { width: min(100%, 315px); grid-template-columns: 1fr; gap: 4px; padding: 0; }
+  .home-screen .start-art { gap: 0; }
+  .home-screen .home-logo { width: min(64%, 180px); }
+  .home-screen .home-bat { width: min(42%, 112px); max-height: 16dvh; }
+  .home-ball { top: 64%; right: 25%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen-enter { animation: screen-reveal 250ms ease-out var(--entry-delay, 0ms) both; }
+  @keyframes screen-reveal {
+    from { opacity: 0; translate: -12px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
 }

@@ -20,12 +20,9 @@ export const BAT_MIN_X = -1.35;
 export const BAT_MAX_X = 1.35;
 export const BAT_MIN_Z = 0.55;
 export const BAT_MAX_Z = 2.2;
-export const BAT_REACH = 0.2; // base reach radius in metres (x-z plane)
-export const BAT_REACH_SPREAD = 0.6; // a fast swing widens reach by up to +60%
-export const BAT_SPREAD_SPEED = 4; // m/s of bat speed for the full spread
 export const BAT_HIT_MAX_HEIGHT = 0.95; // above the table, the bat can't reach higher
+export const BAT_FACE_Y_OFFSET = 0.03; // visual blade centre above the tracked paddle position
 export const BAT_AIM_HEIGHT = 0.26; // the pointer is read on a plane this high above the table (serve and bounce height)
-export const BAT_REACH_DEPTH = 0.6; // front-to-back distance counts this much (the ball comes toward you anyway)
 
 // Your shot.
 export const SWING_FULL_SPEED = 5.5; // forward bat speed (m/s) for full power
@@ -44,7 +41,6 @@ export const RALLY_SPEEDUP_MAX = 0.4;
 
 // CPU.
 export const CPU_HIT_Z = -(HALF_L + 0.42); // where the CPU likes to meet the ball
-export const CPU_REACH = 0.17;
 export const CPU_REACTION_BASE = 0.1;
 export const CPU_REACTION_SLOW = 0.28; // added at skill 0
 export const CPU_SPEED_BASE = 1.5; // m/s bat speed at skill 0
