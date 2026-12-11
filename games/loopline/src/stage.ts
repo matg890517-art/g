@@ -11,7 +11,8 @@ export type ViewAction = 'left' | 'right' | 'tilt' | 'out' | 'in' | 'reset';
 const DEFAULT_OFFSET = new T.Vector3(5, 17, 22);
 const DEFAULT_ORBIT = new T.Spherical().setFromVector3(DEFAULT_OFFSET);
 const TILTS = [DEFAULT_ORBIT.phi, Math.PI / 4, Math.PI / 6];
-const ZOOMS = [.85, 1, 1.15, 1.3];
+const MIN_ZOOM = .33;
+const MAX_ZOOM = 4;
 
 const UP = new T.Vector3(0, 1, 0);
 const center = new T.Vector3(-2.77, 0, 1.4);
@@ -142,6 +143,10 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   let yaw = 0;
   let pitch = DEFAULT_ORBIT.phi;
   let zoom = 1;
+  let roll = 0;
+  let panX = 0;
+  let panY = 0;
+  let unitsPerPixel = 1;
   let signal: T.Mesh<T.SphereGeometry,T.MeshBasicMaterial> | undefined;
   const pulse = new T.Mesh(new T.RingGeometry(.62, .70, 24),
     new T.MeshBasicMaterial({ color: 0x80f65d, transparent: true, depthWrite: false, side: T.DoubleSide }));
@@ -455,8 +460,11 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   function updateView() {
     camera.position.setFromSphericalCoords(DEFAULT_ORBIT.radius, pitch, DEFAULT_ORBIT.theta + yaw).add(focus);
     camera.lookAt(focus);
+    camera.rotateZ(roll);
     camera.updateMatrixWorld();
   }
+
+  const renderSize = new T.Vector2();
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = container;
@@ -464,7 +472,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const aspect = width / height;
     let frameWidth = nominalWidth;
     let frameHeight = nominalHeight;
-    if ((yaw || pitch !== DEFAULT_ORBIT.phi) && !viewBounds.isEmpty()) {
+    if ((yaw || roll || pitch !== DEFAULT_ORBIT.phi) && !viewBounds.isEmpty()) {
       // Fit the board at the new angle before applying the requested zoom.
       for (const x of [viewBounds.min.x, viewBounds.max.x]) {
         for (const y of [viewBounds.min.y, viewBounds.max.y]) {
@@ -477,22 +485,38 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       }
     }
     const span = Math.max(frameHeight, frameWidth / aspect) / zoom;
-    camera.left = -span * aspect / 2;
-    camera.right = span * aspect / 2;
-    camera.top = span / 2;
-    camera.bottom = -span / 2;
+    unitsPerPixel = span / height;
+    camera.left = -span * aspect / 2 - panX;
+    camera.right = span * aspect / 2 - panX;
+    camera.top = span / 2 - panY;
+    camera.bottom = -span / 2 - panY;
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false);
+    const size = renderer.getSize(renderSize);
+    if (size.x !== width || size.y !== height) renderer.setSize(width, height, false);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   resize();
 
   const previews = new Map<Model,string>();
-  function adjustView(dx: number, dy: number, zoomFactor: number) {
-    yaw = (yaw - dx * .009) % (2 * Math.PI);
-    pitch = T.MathUtils.clamp(pitch + dy * .006, .30, 1.12);
-    zoom = T.MathUtils.clamp(zoom * zoomFactor, ZOOMS[0], ZOOMS.at(-1)!);
+  function adjustView({ orbitX = 0, orbitY = 0, moveX = 0, moveY = 0, scale = 1, twist = 0,
+    anchor }: {
+      orbitX?: number; orbitY?: number; moveX?: number; moveY?: number; scale?: number; twist?: number;
+      anchor?: { x: number; y: number };
+    }) {
+    yaw = (yaw - orbitX * .009) % (2 * Math.PI);
+    pitch = T.MathUtils.clamp(pitch + orbitY * .006, .03, Math.PI - .03);
+    roll = (roll + twist) % (2 * Math.PI);
+    const nextZoom = T.MathUtils.clamp(zoom * scale, MIN_ZOOM, MAX_ZOOM);
+    if (anchor && nextZoom !== zoom) {
+      const bounds = container.getBoundingClientRect();
+      const delta = unitsPerPixel * (zoom / nextZoom - 1);
+      panX += (anchor.x - bounds.left - bounds.width / 2) * delta;
+      panY -= (anchor.y - bounds.top - bounds.height / 2) * delta;
+    }
+    zoom = nextZoom;
+    panX += moveX * unitsPerPixel;
+    panY -= moveY * unitsPerPixel;
     updateView();
     resize();
   }
@@ -523,9 +547,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         case 'left': yaw -= Math.PI / 6; break;
         case 'right': yaw += Math.PI / 6; break;
         case 'tilt': pitch = TILTS[(TILTS.indexOf(pitch) + 1) % TILTS.length]; break;
-        case 'out': zoom = [...ZOOMS].reverse().find(value => value < zoom - .001) ?? ZOOMS[0]; break;
-        case 'in': zoom = ZOOMS.find(value => value > zoom + .001) ?? ZOOMS.at(-1)!; break;
-        case 'reset': yaw = 0; pitch = DEFAULT_ORBIT.phi; zoom = 1; break;
+        case 'out': zoom = Math.max(MIN_ZOOM, zoom / 1.2); break;
+        case 'in': zoom = Math.min(MAX_ZOOM, zoom * 1.2); break;
+        case 'reset': yaw = roll = panX = panY = 0; pitch = DEFAULT_ORBIT.phi; zoom = 1; break;
       }
       updateView();
       resize();

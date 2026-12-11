@@ -318,21 +318,23 @@ async function boot() {
     sync();
   };
 
-  const pointers = new Map<number, { x: number; y: number; zoom: boolean }>();
+  const pointers = new Map<number, { x: number; y: number; mode: 'pan' | 'zoom' | 'orbit' }>();
   let tapOrigin: { x: number; y: number } | undefined;
   let gesture = false;
   const dragThreshold = 7;
 
   board.addEventListener('pointerdown', event => {
-    if (!running() || overlay.contains(event.target as Node) || ![0,2].includes(event.button)) return;
+    if (!running() || overlay.contains(event.target as Node) || ![0,1,2].includes(event.button)) return;
     if (!pointers.size) {
       tapOrigin = { x: event.clientX, y: event.clientY };
-      gesture = event.button !== 0 || event.shiftKey;
+      gesture = event.button !== 0 || event.shiftKey || event.altKey;
     } else {
       gesture = true;
     }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY,
-      zoom: event.button === 2 || event.shiftKey });
+      mode: event.button === 1 || event.altKey ? 'pan'
+        : event.button === 2 || event.shiftKey ? 'zoom' : 'orbit' });
+    if (event.button === 1) event.preventDefault();
     board.setPointerCapture(event.pointerId);
   });
   board.addEventListener('pointermove', event => {
@@ -345,17 +347,25 @@ async function boot() {
       if (other && pointers.size === 2) {
         const before = Math.hypot(from.x - other.x, from.y - other.y);
         const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
-        if (before > 4 && after > 4) stage.adjustView(0, 0, after / before);
+        if (before > 4 && after > 4) {
+          const oldAngle = Math.atan2(from.y - other.y, from.x - other.x);
+          const angle = Math.atan2(event.clientY - other.y, event.clientX - other.x);
+          stage.adjustView({
+            moveX: dx / 2, moveY: dy / 2, scale: after / before, twist: oldAngle - angle,
+            anchor: { x: (from.x + other.x) / 2, y: (from.y + other.y) / 2 },
+          });
+        }
       }
     } else if (gesture) {
-      if (from.zoom) stage.adjustView(0, 0, Math.exp(-dy * .009));
-      else stage.adjustView(dx, dy, 1);
+      if (from.mode === 'pan') stage.adjustView({ moveX: dx, moveY: dy });
+      else if (from.mode === 'zoom') stage.adjustView({ scale: Math.exp(-dy * .009) });
+      else stage.adjustView({ orbitX: dx, orbitY: dy });
     } else if (tapOrigin) {
       const totalX = event.clientX - tapOrigin.x;
       const totalY = event.clientY - tapOrigin.y;
       if (Math.hypot(totalX, totalY) > dragThreshold) {
         gesture = true;
-        stage.adjustView(totalX, totalY, 1);
+        stage.adjustView({ orbitX: totalX, orbitY: totalY });
       }
     }
     from.x = event.clientX;
@@ -375,6 +385,13 @@ async function boot() {
   };
   board.addEventListener('pointercancel', cancelGesture);
   board.addEventListener('lostpointercapture', cancelGesture);
+  board.addEventListener('wheel', event => {
+    if (!running()) return;
+    event.preventDefault();
+    const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? board.clientHeight : 1;
+    const delta = Math.max(-320, Math.min(320, event.deltaY * multiplier));
+    stage.adjustView({ scale: Math.exp(-delta * .0025), anchor: { x: event.clientX, y: event.clientY } });
+  }, { passive: false });
   board.addEventListener('contextmenu', event => event.preventDefault());
   launch.addEventListener('click', request);
   pause.addEventListener('click', () => {
@@ -416,8 +433,22 @@ async function boot() {
     const node = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-level]');
     if (node && !node.disabled) startLevel(Number(node.dataset.level));
   });
+  const cameraKeys: Record<string, Parameters<typeof stage.adjustView>[0]> = {
+    ArrowLeft: { orbitX: -18 }, ArrowRight: { orbitX: 18 },
+    ArrowUp: { orbitY: -18 }, ArrowDown: { orbitY: 18 },
+    KeyA: { moveX: -24 }, KeyD: { moveX: 24 }, KeyW: { moveY: -24 }, KeyS: { moveY: 24 },
+    KeyQ: { twist: .10 }, KeyE: { twist: -.10 },
+    Equal: { scale: 1.15 }, Minus: { scale: 1 / 1.15 }, NumpadAdd: { scale: 1.15 }, NumpadSubtract: { scale: 1 / 1.15 },
+  };
   window.addEventListener('keydown', event => {
-    if (lesson.open || garage.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (lesson.open || garage.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (running() && (cameraKeys[event.code] || event.code === 'Digit0' || event.code === 'Numpad0')) {
+      event.preventDefault();
+      if (cameraKeys[event.code]) stage.adjustView(cameraKeys[event.code]);
+      else stage.changeView('reset');
+      return;
+    }
+    if (event.repeat) return;
     if (['Space', 'Enter'].includes(event.code) && (!(event.target instanceof HTMLButtonElement) || event.target === launch) && running()) {
       event.preventDefault();
       request();
