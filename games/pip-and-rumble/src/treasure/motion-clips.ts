@@ -32,6 +32,8 @@ export const CLIPS = {
   victory_loop:{label:"Shared victory",seconds:2.1,loop:false,category:"Finish",actors:"both"},
   milo_push_large:{label:"Brace and shove",seconds:1.1,loop:true,category:"Cooperation",actors:"milo"},
   toto_narrow_passage:{label:"Narrow passage",seconds:.85,loop:true,category:"Cooperation",actors:"toto"},
+  partner_push:{label:"Toto slowly pushes Milo",seconds:2,loop:false,category:"Cooperation",actors:"both"},
+  partner_push_reverse:{label:"Milo slowly pushes Toto",seconds:2,loop:false,category:"Cooperation",actors:"both"},
   partner_support:{label:"Toto balances on Milo",seconds:2,loop:false,category:"Cooperation",actors:"both"},
   partner_support_reverse:{label:"Milo balances on Toto",seconds:2,loop:false,category:"Cooperation",actors:"both"},
 } as const;

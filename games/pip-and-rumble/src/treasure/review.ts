@@ -3,7 +3,7 @@ import { kickElapsed } from "./choreography";
 import { Actors, drawBoostHands } from "./actor";
 import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
-import { TILE, type CharState, type Who } from "../sim/types";
+import { TILE, type CharState, type Who, type WorldState } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
 import { stackPair } from "./stack";
 import { inputs, TreasureRoom } from "./room";
@@ -124,6 +124,23 @@ function guardianReplay(clip:GuardianClip){
   return {room,samples};
 }
 
+function partnerPushReplay(mover:Who){
+  const world=new TreasureRoom(4),[t,m]=world.s.chars;
+  const leader=world.s.chars[mover], partner=world.s.chars[mover===0?1:0];
+  leader.x=180;partner.x=leader.x+leader.w+15;
+  leader.face=1;partner.face=1;
+  t.y=256-t.h;m.y=256-m.h;
+  const samples:{chars:[CharState,CharState];contact:WorldState["partnerContact"]}[]=[];
+  for(let f=0;f<=120;f++){
+    const pair=inputs();
+    pair[mover].R=f>=8&&f<79;
+    pair[mover].L=f>=92;
+    world.step(pair);
+    samples.push({chars:world.s.chars.map(c=>({...c})) as [CharState,CharState],contact:world.s.partnerContact});
+  }
+  return samples;
+}
+
 function pairedStackReplay(top:Who){
   const w=new TreasureRoom(4), upper=w.s.chars[top], base=w.s.chars[top===1?0:1];
   base.x=222-base.w/2;base.y=256-base.h;
@@ -163,6 +180,7 @@ export async function mountReview(){
 
   const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.filter(id=>!id.startsWith("crystal_")).map(id=>[id,guardianReplay(id)]));
   const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
+  const partnerPushes=[partnerPushReplay(0),partnerPushReplay(1)];
   const stackOnMilo=pairedStackReplay(0),stackOnToto=pairedStackReplay(1);
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
   let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
@@ -179,8 +197,22 @@ export async function mountReview(){
     ctx.setLineDash([4,6]);ctx.strokeStyle="#aacdad50";
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
-    if(!clip.startsWith("partner_support")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    if(!clip.startsWith("partner_")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="partner_push"||clip==="partner_push_reverse"){
+      const mover:Who=clip==="partner_push"?0:1, samples=partnerPushes[mover], sample=samples[f];
+      actors.reset();
+      for(let i=0;i<=f;i++)actors.tick(samples[i].chars);
+      const enlargement=Number(zoom.value)>1?1.65:1;
+      ctx.save();ctx.translate(W/2,BASE-8);ctx.scale(face*enlargement,enlargement);ctx.translate(-236,-256);
+      ctx.fillStyle="#756d4c";ctx.fillRect(95,256,286,9);
+      ctx.fillStyle="#c0ab77";ctx.fillRect(95,256,286,2);
+      for(const c of [...sample.chars].reverse())actors.draw(c,f/60,false,"play",false,reduced,{partnerContact:sample.contact});
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(meta.label,W/2,270);
+      const beat=sample.contact?"Shoulder contact • slow steps":f>=92?"Back away • partner stays put":f>=79?"Release • both stop":"Approach";
+      scrub.value=String(f);status.value=beat+" · "+f+"/120";stage.dataset.clip=clip;return;
+    }
     if(clip==="partner_support"||clip==="partner_support_reverse"){
       const top:Who=clip==="partner_support"?0:1;
       const samples=top===0?stackOnMilo:stackOnToto;

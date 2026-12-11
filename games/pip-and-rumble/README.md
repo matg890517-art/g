@@ -27,7 +27,7 @@ The approved menu art is a clean background; Play, Levels and Settings are real 
 ## Play
 
 - From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1` through `?level=12` to start on the corresponding room’s title card.
-- Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses both players.
+- Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses both players. Walk into the other explorer to slowly push them without swapping sides; jump over them where there’s room.
 - In The Helping Hand, press **E** at the carved station. Press again before Toto grabs the ledge to lower him.
 - In rooms 06–07, 10 and 12, press **F** with Milo facing the target.
 - Intro and shared victory are skippable; with reduced motion they are bypassed. No downloaded art, music or tools are needed to play the inlined HTML preview.

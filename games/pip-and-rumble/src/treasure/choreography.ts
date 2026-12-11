@@ -1,4 +1,4 @@
-import type { BoostState, CharState } from "../sim/types";
+import type { BoostState, CharState, WorldState } from "../sim/types";
 import { T } from "../sim/world";
 import { stackPair, type StackContact } from "./stack";
 import { BOOST } from "./boost";
@@ -6,7 +6,7 @@ import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
+export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -100,6 +100,18 @@ export class Choreography {
       const clip=context.kick==="guardian"?"milo_knockout":context.kick==="door"?"milo_kick_door":"milo_kick_box";
       const pose=f>=T.kickHitFrame&&f<=T.kickHitFrame+1?"action":f>0&&f<T.kickFrames-2?"land":"idle";
       return {...neutral,clip,pose,sx:1,sy:shape.sy,lean:reduced?0:shape.lean,x:shape.x};
+    }
+    if(c.grounded&&context.partnerContact){
+      const {mover,dir,moved}=context.partnerContact;
+      if(mover===c.who){
+        const stepping=Math.sin(m.distance/(big?8:6))<0;
+        return {...neutral,pose:stepping?"action-step":"action",clip:"partner_push",facing:dir,
+          sy:.975,lean:reduced?0:.095};
+      }
+      if(moved||m.pace>.05){
+        return {...neutral,pose:stridePose(m.distance/(big?49:39)),clip:"partner_push",
+          lean:reduced?0:-dir*c.face*.06,sy:.985};
+      }
     }
     if(c.grounded&&c.pushing&&context.pushSmall){
       const plant=m.brace<3;

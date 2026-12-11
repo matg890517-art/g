@@ -50,7 +50,7 @@ export const rooms: Record<RoomId,Puzzle>={
     palette:["#807258","#8a7a61","#756950"], accent:"#ffd27b",
     socket:{x:10,y:6,stop:12},
     goals:["Seat the stone","Flip the seal","Exit together"],
-    hints:["Milo: push the heavy stone right into the gold socket.",
+    hints:["Toto: jump onto the stone to clear the way. Milo: push it into the gold socket.",
       "Toto: jump onto the stone, then up into the low passage. Touch the seal.",
       "Gate open! Bring Milo and Toto back to the exit on the left."],
   },
@@ -382,14 +382,45 @@ export class TreasureRoom extends World {
     return true;
   }
 
+  private stepIndependentPlayers(pair:[CharInput,CharInput]){
+    super.stepCharacters(pair);
+    const [t,m]=this.s.chars;
+    if(!t.grounded||!m.grounded||t.kickT||m.kickT||t.inExit&&m.inExit)return;
+    const a=t.x<m.x?t:m,b=a===t?m:t;
+    if(a.x+a.w!==b.x||a.y>=b.y+b.h||a.y+a.h<=b.y)return;
+    const intent=(c:CharState)=>(pair[c.who].R?1:0)-(pair[c.who].L?1:0);
+    const aMoves=intent(a)===1,bMoves=intent(b)===-1;
+    if(aMoves===bMoves)return; // both press into contact: neither drags the other through.
+    const mover=aMoves?a:b,partner=aMoves?b:a,dir=aMoves?1:-1;
+    this.s.partnerContact={mover:mover.who,dir,moved:false};
+    // One pixel on three frames out of four (45 px/s), independent of running speed.
+    // Only move the pair if the receiver has room. Do not chain-push boxes.
+    if(this.s.frame%4===0)return;
+    const before=partner.x;
+    if(!super.stepX(partner,dir,0))return;
+    if(!super.stepX(mover,dir,0)){partner.x=before;return;}
+    this.s.partnerContact.moved=true;
+    for(const c of [mover,partner])if(!this.blockedBelow(c))c.grounded=false;
+  }
+
+  override stepX(a:Body,sx:number,strength:number){
+    const [t,m]=this.s.chars,other=a===t?m:a===m?t:undefined;
+    if(other&&rectHit(a.x+sx,a.y,a.w,a.h,other.x,other.y,other.w,other.h)){
+      // If scripted movement left a minor overlap, allow motion away from it.
+      const toward=(other.x+other.w/2)-(a.x+a.w/2);
+      if(!rectHit(a.x,a.y,a.w,a.h,other.x,other.y,other.w,other.h)||toward*sx>0)return false;
+    }
+    return super.stepX(a,sx,strength);
+  }
+
   protected override stepCharacters(pair:[CharInput,CharInput]){
     const site=this.puzzle.boost;
     if(!site){
       const m=this.s.chars[1],start=!!this.puzzle.kick&&pair[1].K&&(m.grounded||this.blockedBelow(m))&&!m.inExit&&!m.kickCd;
       if(start||m.kickT>0){
         m.vx=0;m.rx=0;m.jumpBuf=0;
-        super.stepCharacters([pair[0],{L:false,R:false,J:false,K:start}]);
-      }else super.stepCharacters([pair[0],{...pair[1],K:false}]);
+        this.stepIndependentPlayers([pair[0],{L:false,R:false,J:false,K:start}]);
+      }else this.stepIndependentPlayers([pair[0],{...pair[1],K:false}]);
       return;
     }
     const hit=(pair[1].K||pair[0].K)&&!this.boostHeld;
@@ -403,7 +434,7 @@ export class TreasureRoom extends World {
     }else if(b&&hit&&b.tick<BOOST.release&&!b.returning){
       b.returning=true;this.s.events.push("boost_cancel");
     }
-    if(!b){super.stepCharacters(silenced);return;}
+    if(!b){this.stepIndependentPlayers(silenced);return;}
     const prev=b.tick;
     b.tick+=b.returning?-Math.min(BOOST.returnStep,b.tick):1;
     const p=totoTrack(site,b),x=Math.round(p.x-t.w/2),y=Math.round(p.y-t.h);
@@ -435,6 +466,7 @@ export class TreasureRoom extends World {
   }
 
   override step(pair:[CharInput,CharInput]){
+    delete this.s.partnerContact;
     const wasPerched=stackPair(this.s.chars)?.top===0;
     super.step(pair);
     const toto=this.s.chars[0];
@@ -507,7 +539,7 @@ export class TreasureRoom extends World {
       &&c.y<b.y+b.h&&c.y+c.h>b.y):undefined;
     const plate=(this.lv.buttons??[]).findIndex((b,i)=>this.s.pressed[i]&&c.grounded&&feet===(b.y+1)*TILE
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
-    return {edge,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
+    return {edge,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);

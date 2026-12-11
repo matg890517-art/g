@@ -89,6 +89,7 @@ export interface BoostState {
 
 export interface WorldState {
   boost?: BoostState;
+  partnerContact?: { mover: Who; dir: 1|-1; moved: boolean };
   frame: number;
   status: Status;
   chars: [CharState, CharState];

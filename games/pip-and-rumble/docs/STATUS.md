@@ -4,6 +4,10 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.9.3 — 11 Dec 2026
+- Milo and Toto cannot walk through one another. Either can slowly push the other by holding movement into them. Backing away does not drag the partner. Jumping above a partner, both stacks, and the hand boost still work.
+- Added both directions to Animation Review and replayed all 12 launch rooms with the new collision rule.
+
 ## 2.9.2 — 11 Dec 2026
 - Play and Level Select always start local two-player keyboard play. Milo uses A/D/W, Toto uses the arrows. No solo toggle, character switching, or touch movement.
 - Milo can balance on a still Toto. Milo catches his balance with his arms out, settles, wobbles if Toto moves underneath him, then drops without being carried along. Toto uses his regular steps, with no exaggerated squat or lift. The independent Toto-on-Milo stack and explicit hand boost are unchanged.

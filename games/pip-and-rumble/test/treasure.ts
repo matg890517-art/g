@@ -24,6 +24,7 @@ const start = crate.x;
 active(room, 37, 0, {R:true});
 assert.equal(crate.x,start,"Toto must not move the heavy crate");
 assert.equal(room.linkActive("exit-gate"),false);
+until(room,()=>toto.grounded&&toto.y+toto.h===192,0,{R:true,J:true},80);
 until(room,()=>room.seated,1,{R:true});
 assert.ok(crate.x > start,"Milo seats the heavy crate");
 assert.equal(room.linkActive("exit-gate"),false,"crate alone must not open the gate");
@@ -87,10 +88,10 @@ for(const invalid of [null,"0","17","2abc","-1"])assert.equal(parseRoom(invalid)
 const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
 active(canopy,4);
+until(canopy,()=>canopyToto.x>=134&&canopyToto.grounded&&canopyToto.y+canopyToto.h===192,0,{R:true,J:true});
 active(canopy,230,1,{R:true});
 assert.ok(canopyMilo.x+canopyMilo.w<=canopy.s.doors[0].x,"Milo cannot walk past the closed route");
 assert.equal(canopy.linkActive("exit-gate"),false);
-until(canopy,()=>canopyToto.x>=134&&canopyToto.grounded&&canopyToto.y+canopyToto.h===192,0,{R:true,J:true});
 assert.equal(canopy.goals[0],true,"Toto reaches the hanging shelf");
 active(canopy,4);
 until(canopy,()=>canopyToto.x>=228&&canopyToto.grounded&&canopyToto.y+canopyToto.h===160,0,{R:true,J:true});
@@ -118,8 +119,8 @@ assert.equal(relay.sealReady(1),false);
 until(relay,()=>relay.seated,1,{R:true},320);
 assert.equal(relay.sealReady(1),true);
 assert.equal(relay.linkActive("exit-gate"),false,"the stone alone does not open the exit");
-until(relay,()=>relayToto.x>=390&&relayToto.grounded&&relayToto.y+relayToto.h===256,0,{R:true});
 active(relay,4);
+until(relay,()=>relayToto.x+relayToto.w===relayMilo.x,0,{R:true});
 until(relay,()=>relayToto.x>=452&&relayToto.grounded&&relayToto.y+relayToto.h===192,0,{R:true,J:true});
 active(relay,4);
 until(relay,()=>relay.switched,0,{R:true,J:true});
@@ -306,11 +307,13 @@ assert.equal(personPlate.linkActive("exit-gate"),false);
 
 const cracked=new TreasureRoom(6),[crackToto,crackMilo]=cracked.s.chars;
 active(cracked,4);
-until(cracked,()=>crackToto.x+crackToto.w===cracked.s.breaks[0].x,0,right);
+until(cracked,()=>crackToto.x+crackToto.w===crackMilo.x,0,right);
+until(cracked,()=>crackToto.x+crackToto.w===cracked.s.breaks[0].x&&crackToto.grounded,0,jump);
 active(cracked,20,0,{K:true});
 assert.equal(cracked.switched,false,"Toto cannot kick open the door");
 active(cracked,1,1,{K:true});active(cracked,16);
 assert.equal(cracked.switched,false,"kicking from out of range cannot open a door");
+until(cracked,()=>crackToto.x+crackToto.w<crackMilo.x-9&&crackToto.grounded,0,{L:true,J:true});
 until(cracked,()=>cracked.kickReachable&&!crackMilo.kickCd,1,right);
 const kicks:string[][]=[];
 const chop=new Choreography();
@@ -331,8 +334,8 @@ for(let f=0;f<=T.kickFrames;f++){
 }
 assert.deepEqual(kicks[T.kickHitFrame],["kick_contact","break"]);
 assert.equal(kicks.flat().filter(e=>e==="break").length,1);
-until(cracked,()=>crackToto.inExit,0,right,330);
-until(cracked,()=>cracked.s.status==="won",1,right,330);
+until(cracked,()=>crackMilo.inExit,1,right,330);
+until(cracked,()=>cracked.s.status==="won",0,right,330);
 bothOut(cracked);
 
 const gap=new TreasureRoom(7),[gapToto,gapMilo]=gap.s.chars;
@@ -669,3 +672,37 @@ for(const direction of ["L","R"] as const){
   assert.equal(sample().pose,"idle");
 }
 console.log("Milo on Toto: stable hold, directional wobble, straight drop, and grounded recovery.");
+
+for(const who of [0,1] as const)for(const dir of [-1,1] as const){
+  const lane=new TreasureRoom(4), mover=lane.s.chars[who], target=lane.s.chars[who===0?1:0];
+  mover.x=180;target.x=dir===1?180+mover.w+10:180-target.w-10;
+  active(lane,4);
+  const forward=dir===1?{R:true}:{L:true}, back=dir===1?{L:true}:{R:true};
+  until(lane,()=>lane.s.partnerContact?.mover===who,who,forward,75);
+  const startTarget=target.x, startMover=mover.x;
+  active(lane,40,who,forward);
+  assert.equal((target.x-startTarget)*dir,30,"automatic contact is capped at 45 pixels/second");
+  assert.equal((mover.x-startMover)*dir,30,"both move together without overlap");
+  assert.equal(dir===1?mover.x+mover.w:target.x+target.w,dir===1?target.x:mover.x);
+  const stop=target.x;
+  active(lane,22,who,back);
+  assert.equal(target.x,stop,"backing away never drags the other explorer");
+  assert.equal(lane.s.partnerContact,undefined);
+}
+const crowded=new TreasureRoom(4),[leftHero,rightHero]=crowded.s.chars;
+leftHero.x=200;rightHero.x=220;active(crowded,4);
+for(let tick=0;tick<35;tick++){
+  const keys=inputs();keys[0].R=true;keys[1].L=true;
+  crowded.step(keys);
+}
+assert.equal(leftHero.x,200);
+assert.equal(rightHero.x,220,"opposing inputs do not cross");
+until(crowded,()=>leftHero.x>=rightHero.x+rightHero.w&&leftHero.grounded,0,{R:true,J:true},80);
+assert.equal(rightHero.x,220,"an airborne pass does not shove the hero below");
+
+const wallPair=new TreasureRoom(4),[blocker,pusher]=wallPair.s.chars;
+blocker.x=0;pusher.x=blocker.w;
+active(wallPair,35,1,{L:true});
+assert.equal(blocker.x,0);
+assert.equal(pusher.x,blocker.w,"pushing against a wall cannot overlap bodies");
+console.log("Partner collision: both directions, both heroes, slow speed, wall, opposing input, release, and jump-over verified.");
