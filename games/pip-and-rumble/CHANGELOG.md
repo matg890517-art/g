@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.0: Player-only build with no studio menus or debug URL shortcuts. Added generated menu and HUD icons, separate Gallery and Lower Temple backdrops, and persistent room and relic progress.
+
 - 2.13.0: Replaced physical finish gates with shared treasure chests. Added generated gameplay art and hero action frames. The live game now runs in a Phaser 4 scene built by Vite.
 
 - 2.12.0: Added Milo and Toto’s original fist-bump celebration to room clear, with a direct replay and a Special moves group for all seven requested behaviors.

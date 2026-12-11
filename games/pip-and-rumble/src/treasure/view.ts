@@ -9,7 +9,6 @@ import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import { roomWorld, type TreasureRoom } from "./room";
 import { stackPair } from "./stack";
-import { paintCrystal } from "./crystal";
 
 // Preserve the simulation's logical coordinates; rasterize at the actual display density.
 export function backingSize(cssWidth:number,cssHeight:number,deviceScale:number){
@@ -23,8 +22,6 @@ export class View {
   private readonly gateBackdrop=new Image();
   private readonly vaultBackdrop=new Image();
   private readonly gateBlock=new Image();
-  private cave=document.createElement("canvas");
-  get crystalArt(){return this.cave.toDataURL("image/webp",.87);}
   private actors:Actors;
   private w:number;
   private h:number;
@@ -40,7 +37,6 @@ export class View {
     this.g=canvas.getContext("2d",{alpha:false})!;
     this.actors=new Actors(this.g);
     this.w=w;this.h=h;
-    this.cave.width=this.w;this.cave.height=this.h;paintCrystal(this.cave.getContext("2d")!,this.w,this.h);
   }
   private prepareFrame(){
     this.g.setTransform(this.canvas.width/this.w,0,0,this.canvas.height/this.h,0,0);
@@ -167,8 +163,7 @@ export class View {
     const first=room.id===1;
     if(first)this.templeGateBackground();
     else if(room.id===12)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
-    else if(crystal)g.drawImage(this.cave,0,0,this.w,this.h);
-    else paintedCover(g,"temple-interior",this.w,this.h);
+    else paintedCover(g,room.id>=9?"temple-lower":room.id>=6?"temple-gallery":"temple-interior",this.w,this.h);
     for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
       const kind=room.tileAt(x,y);
       if(kind===1)this.templeGateBlock(x*TILE,y*TILE,room.tileAt(x,y-1)!==1);
@@ -179,8 +174,9 @@ export class View {
     const arrived=room.s.chars.filter(c=>c.inExit).length;
     const claimed=scene==="win"||(scene==="outro"&&beat>=treasureReadyAt);
     treasureArt(g,exitCenter,floor,claimed,exitW);
+    const treasureLabelX=Math.max(58,Math.min(this.w-58,exitCenter));
     this.text(claimed?"TREASURE FOUND":!room.switched?"SEALED TREASURE":
-      arrived===1?"WAITING · 1 / 2":"CLAIM TOGETHER",exitCenter,floor-49,9,room.switched?accent:"#ffe2a6");
+      arrived===1?"WAITING · 1 / 2":"CLAIM TOGETHER",treasureLabelX,floor-49,9,room.switched?accent:"#ffe2a6");
     for(const gate of room.s.doors){
       const closed=gate.h-gate.open;
       if(closed<=0)continue;

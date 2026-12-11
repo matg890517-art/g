@@ -6,7 +6,7 @@ import type { View, Scene } from "./view";
 import { mountTreasureStage } from "./phaser-stage";
 import { sceneSeconds } from "./choreography";
 import { BOOST } from "./boost";
-import { mountReview } from "./review";
+import { mergeCampaignProgress } from "./progress";
 import { celebrationSeconds } from "./celebration";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -19,6 +19,24 @@ const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
 const celebration=get<HTMLCanvasElement>("win-celebration");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
 const cleared=new Set<RoomId>(), relics=new Set<RoomId>();
+const progressKey="milo-toto.campaign.v1";
+let progressRevision=0;
+let progressQueue=Promise.resolve();
+function applyProgress(stored:unknown){
+  const save=mergeCampaignProgress(stored);
+  for(const id of save.cleared)cleared.add(id);
+  for(const id of save.relics)relics.add(id);
+  updateLevelCards();
+}
+function saveProgress(){
+  progressQueue=progressQueue.catch(()=>{}).then(async()=>{
+    const current={cleared:[...cleared],relics:[...relics]};
+    const result=await platform.save(progressKey,current,progressRevision,0,stored=>{
+      const merged=mergeCampaignProgress(stored,current);applyProgress(merged);return merged;
+    });
+    if(result)progressRevision=result.revision;
+  });
+}
 const actionStatus=get<HTMLOutputElement>("action-status");
 const campaign=get<HTMLDialogElement>("campaign");
 const settings=get<HTMLDialogElement>("settings-dialog");
@@ -39,7 +57,7 @@ const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
 const roomNumber=(id:RoomId)=>String(id).padStart(2,"0");
 const nextRoom=():RoomId|null=>launchRoomIds[launchRoomIds.findIndex(id=>id===selected)+1]??null;
-function selectRoom(id:RoomId,updateLink:boolean){
+function selectRoom(id:RoomId){
   selected=id;room=new TreasureRoom(id);
   view.reset();beat=0;stepBudget=0;drawTime=0;previousHint="";
   get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
@@ -49,10 +67,6 @@ function selectRoom(id:RoomId,updateLink:boolean){
   get("room-frame").setAttribute("aria-label",room.lv.name);
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   updateLevelCards();
-  if(updateLink&&!platform.isPortal){
-    const url=new URL(location.href);url.searchParams.set("level",String(id));
-    try{history.replaceState(history.state,"",url);}catch{/* The local file picker still works. */}
-  }
   actionStatus.hidden=!room.puzzle.boost&&!room.puzzle.kick;note();
 }
 function updateLevelCards(){
@@ -71,7 +85,7 @@ function updateLevelCards(){
 function note(){
   const goals=room.goals;
   const current=goals.indexOf(false);
-  for(const [i,id] of ["stone","switch","gate"].entries()){
+  for(const [i,id] of ["stone","switch","treasure"].entries()){
     const elm=get(id),label=room.puzzle.goals[i],text=elm.firstElementChild!;
     if(text.textContent!==label)text.textContent=label;
     if(elm.dataset.done!==String(goals[i]))elm.dataset.done=String(goals[i]);
@@ -139,13 +153,15 @@ function showScreen(which:typeof state){
     get("kicker").textContent=spotted?"GUARDIAN ALERT":"TRY AGAIN";
     get("popup-title").textContent=spotted?"Spotted!":"Missed the landing";
     get("popup-text").textContent=spotted?(selected===9?"Stay below the balcony. The lantern sees through glass.":selected===16?"The lantern sees through glass. Climb the left shelves and cross above it.":"Wait for the lantern to face away before moving."):
-      "Both explorers need to make it out. Try another route.";
+      "Both explorers need to reach the treasure. Try another route.";
     play.textContent="Try again";
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="Treasure found together!";
+    get("hint-title").textContent="ROOM COMPLETE";
+    get("hint").textContent="Both explorers claimed the treasure.";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (selected===12?"Jungle Temple complete!":nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
+      (selected===12?(cleared.size===launchRoomIds.length?"Jungle Temple complete!":`Sunstone Vault cleared. ${cleared.size} of ${launchRoomIds.length} rooms complete.`):nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
   }
 }
@@ -161,7 +177,7 @@ function skipScene(){
 function start(id:RoomId=selected){
   const newOpening=state==="menu"||state==="won";
   const restarting=state==="playing"||state==="paused"||state==="intro";
-  clearInput();selectRoom(id,id!==selected);
+  clearInput();selectRoom(id);
   if(newOpening&&!reduced&&!byHost)showScreen("intro");else enterPlay();
   flow=flow.then(async()=>{if(restarting)await platform.roundEnd(null);await platform.roundStart();});
 }
@@ -191,7 +207,7 @@ function tick(delta:number){
     while(stepBudget>=DT && state==="playing"){
       stepBudget-=DT;room.step(scan());view.tick(room);note();
       if(room.s.status==="won"){
-        clearInput();cleared.add(selected);if(room.starCount())relics.add(selected);updateLevelCards();platform.gameplayStop();showScreen(reduced?"won":"outro");
+        clearInput();cleared.add(selected);if(room.starCount())relics.add(selected);updateLevelCards();saveProgress();platform.gameplayStop();showScreen(reduced?"won":"outro");
         const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
       }else if(room.s.status==="caught"||room.s.status==="fell"){
         clearInput();platform.gameplayStop();
@@ -260,17 +276,14 @@ get("reset").addEventListener("click",()=>start());
 async function boot(){
   platform.loading(.1);
   await platform.init();
-  const query=new URLSearchParams(location.search);
-  if(query.has("anim")&&!platform.isPortal){
-    title.hidden=true;game.hidden=true;get("motion-review").hidden=false;
-    try{await mountReview(query.get("anim"));}catch{get("review-status").textContent="The character art didn’t load. Try reloading.";}
-    platform.loading(1);return;
-  }
+  // Start loading progress without putting a slow host save behind the Play button.
+  void platform.load(progressKey).then(({value,revision})=>{
+    progressRevision=Math.max(progressRevision,revision);applyProgress(value);
+  }).catch(()=>{});
   view=await mountTreasureStage(get<HTMLCanvasElement>("stage"),{frame:tick});
-  get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
-  selectRoom(platform.isPortal?1:parseLaunchRoom(query.get("level")??document.body.dataset.startRoom??null),false);
+  selectRoom(1);
   platform.loading(1);showScreen("menu");
 }
 void boot().catch(()=>{get("title-note").hidden=false;get("title-note").textContent="The art didn’t load. Reload this page to try again.";});

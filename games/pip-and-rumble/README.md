@@ -2,31 +2,31 @@
 
 A twelve-room co-op platform puzzle in the existing `pip-and-rumble` project. Milo moves the heavy stones. Toto can jump higher and slip through low passages. They have to solve each room and claim the treasure together.
 
-| Room | What it teaches | Local / preview URL |
-| --- | --- | --- |
-| 01 · Temple Gate | Milo makes a step from a stone so Toto can reach a seal. | `?level=1` |
-| 02 · Canopy Passage | Toto takes the upper trail to unlock the reward. | `?level=2` |
-| 03 · Sunstone Relay | Toto frees the stone, Milo seats it, and Toto reaches the final seal. | `?level=3` |
-| 04 · The Helping Hand | Milo lifts Toto from cupped hands to an upper ledge. | `?level=4` |
-| 05 · Moon Plate | Toto holds the west plate; Milo anchors the east plate. | `?level=5` |
-| 06 · The Cracked Door | Break a blocked passage with Milo’s kick. | `?level=6` |
-| 07 · Stone Across the Gap | Kick a small stone from a high ledge onto a plate below. | `?level=7` |
-| 08 · Two Stones, One Treasure | Seat different weights on two plates and claim the chest. | `?level=8` |
-| 09 · Through the Glass | Stay below a lantern that can see through glass. | `?level=9` |
-| 10 · Behind the Lantern | Read a moving patrol and knock it out from behind. | `?level=10` |
-| 11 · Rising Steps | Ride the cycling lift and open the upper balcony. | `?level=11` |
-| 12 · Sunstone Vault | Clear a patrol, weigh down a plate, and reach the vault together. | `?level=12` |
+| Room | What it teaches |
+| --- | --- |
+| 01 · Temple Trail | Milo makes a step from a stone so Toto can reach a seal. |
+| 02 · Canopy Passage | Toto takes the upper trail to unlock the reward. |
+| 03 · Sunstone Relay | Toto frees the stone, Milo seats it, and Toto reaches the final seal. |
+| 04 · The Helping Hand | Milo lifts Toto from cupped hands to an upper ledge. |
+| 05 · Moon Plate | Toto holds the west plate; Milo anchors the east plate. |
+| 06 · The Cracked Barrier | Break a blocked passage with Milo’s kick. |
+| 07 · Stone Across the Gap | Kick a small stone from a high ledge onto a plate below. |
+| 08 · Two Stones, One Treasure | Seat different weights on two plates and claim the chest. |
+| 09 · Through the Glass | Stay below a lantern that can see through glass. |
+| 10 · Behind the Lantern | Read a moving patrol and knock it out from behind. |
+| 11 · Rising Steps | Ride the cycling lift and open the upper balcony. |
+| 12 · Sunstone Vault | Clear a patrol, weigh down a plate, and reach the vault together. |
 
 
-Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The query parameters select the room at launch in the local or Pages build; DareHop starts at the first room. Jungle Temple has all 12 playable rooms. Worlds 2–5 are not shown in the current build. The Crystal Caves prototypes remain in source and are not selectable or reachable by direct link.
+Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The player build always opens on the title menu. Pick any room from Level Select. The game saves completed rooms and found relics. Jungle Temple has all 12 playable rooms. Worlds 2–5 are not shown in the current build. The Crystal Caves prototypes remain in source and are not selectable or reachable by direct link.
 
 ## Start menu
 
-The approved menu art is a clean background; Play, Levels and Settings are real buttons. Use Levels to open the illustrated Jungle Temple grid. Choose any tile to start that room directly. The map marks cleared rooms and found relics during the current session. Play and Level Select both start local co-op on a shared keyboard.
+The approved menu art is a clean background; Play, Levels and Settings are real buttons. Use Levels to open the illustrated Jungle Temple grid. Choose any tile to start that room directly. The map marks cleared rooms and found relics across visits when storage is available. Play and Level Select both start local co-op on a shared keyboard.
 
 ## Play
 
-- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1` through `?level=12` to start on the corresponding room’s title card.
+- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL and use Level Select to start a room.
 - Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses both players. Walk into the other explorer to slowly push them without swapping sides; jump over them where there’s room.
 - In The Helping Hand, press **E** at the carved station. Press again before Toto grabs the ledge to lower him.
 - In rooms 06–07, 10 and 12, press **F** with Milo facing the target.
@@ -44,7 +44,7 @@ The first Milo & Toto title illustration is the art reference for the backdrop a
 
 Dust and compression distinguish a heavy stone settling from Toto landing. A seal lights up when it activates; the treasure changes from closed to open with both heroes present.
 
-Open the Animation review link or append ?anim in local and Pages builds. See [animation coverage and gaps](docs/ANIMATION.md).
+The player build does not ship the animation review or debug launch switches. See [animation coverage](docs/ANIMATION.md) for the source-side inventory.
 
 ## Vite + Phaser 4
 

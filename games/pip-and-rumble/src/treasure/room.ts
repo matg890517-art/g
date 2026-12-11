@@ -34,7 +34,7 @@ function tiles(solid:(x:number,y:number)=>boolean,ledge:(x:number,y:number)=>boo
 }
 
 export const firstRoom: LevelDef = {
-  id:"MT01", name:"Temple Gate",
+  id:"MT01", name:"Temple Trail",
   tiles:tiles((x,y)=>(y>=5&&x>=12)||(y===3&&x>=13)),
   spawns:{small:[7,7],big:[5,7]},
   boxes:[{x:8,y:6,big:true}],
@@ -126,7 +126,7 @@ export const rooms: Record<RoomId,Puzzle>={
 
   6:{
     level:{
-      id:"MT06",name:"The Cracked Door",tiles:tiles((x,y)=>x===10&&y<5),
+      id:"MT06",name:"The Cracked Barrier",tiles:tiles((x,y)=>x===10&&y<5),
       spawns:{small:[6,7],big:[8,7]},breaks:[{x:10,y:5,h:3}],
       doors:[{id:"exit-gate",x:15,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
       stars:[{x:13,y:7}],hint:"Only Milo’s kick can break the cracked stone door.",solve:[],

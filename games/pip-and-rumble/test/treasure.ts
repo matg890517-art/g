@@ -852,3 +852,11 @@ for(const id of launchRoomIds)assert.ok(new TreasureRoom(id).s.doors.every(d=>d.
 for(const key of ["chest-closed","chest-open","temple-interior","ledge","block-light","block-heavy","stopper","shutter","plate","seal","guardian","sleeping","lift","glass","relic","beam","socket","boost","spark","pair-ready","pair-bump","pair-cheer","kick-wind","kick-hit","kick-recover","boost-low","boost-mid","boost-high"]){
   assert.ok(existsSync(new URL(`../src/treasure/art/painted-${key}.webp`,import.meta.url)),`Missing generated art: ${key}`);
 }
+
+const {mergeCampaignProgress}=await import("../src/treasure/progress");
+assert.deepEqual(mergeCampaignProgress(null,{cleared:[0,2,2,13,"4"],relics:[3,3]},
+  {cleared:[1],relics:[12,12,15]}),{cleared:[1,2,3,12],relics:[3,12]});
+for(const key of ["settings","play","map","restart","pause","back","relic","check"])
+  assert.ok(existsSync(new URL(`../src/treasure/art/ui-${key}.webp`,import.meta.url)));
+for(const key of ["temple-gallery","temple-lower"])
+  assert.ok(existsSync(new URL(`../src/treasure/art/painted-${key}.webp`,import.meta.url)));

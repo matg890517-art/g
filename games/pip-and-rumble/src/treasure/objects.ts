@@ -15,11 +15,16 @@ export function plate(g:CanvasRenderingContext2D,b:ButtonDef,pressed:boolean,_co
   g.restore();
 }
 export function crackedDoor(g:CanvasRenderingContext2D,b:BreakState,reduced:boolean){
-  if(!b.broken){painted(g,"stopper",b.x,b.y,b.w,b.h);return;}
+  // Stack painted wood sections rather than stretching a single drawing to the full obstacle height.
+  const sections=Math.max(1,Math.round(b.h/(b.w*.87))), height=b.h/sections;
+  const draw=(x:number,y:number)=>{
+    for(let i=0;i<sections;i++)painted(g,"stopper",x,y+i*height,b.w,height+1);
+  };
+  if(!b.broken){draw(b.x,b.y);return;}
   if(reduced||b.t>=24)return;
   g.save();
   g.translate(b.x+b.w/2,b.y+b.h+b.t*.12);
   g.rotate(b.t*.051);g.globalAlpha=1-b.t/24;
-  painted(g,"stopper",-b.w/2,-b.h,b.w,b.h);
+  draw(-b.w/2,-b.h);
   g.restore();
 }
