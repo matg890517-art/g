@@ -1,6 +1,6 @@
 {
   "name": "loopline",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "category": "Puzzle",
     "orientation": "both",
     "cover": "cover.webp",
-    "switches": ["autoplay", "speed"]
+    "switches": ["level", "unlock", "autoplay", "speed"]
   },
   "dependencies": {
     "phaser": "4.3.0",

@@ -1,6 +1,6 @@
 # LOOPLINE
 
-A one-tap 3D traffic puzzle for DareHop. One deterministic prototype level starts with three moving cars and a queue of seven. Release cars into gaps until the last car joins the loop.
+LOOPLINE is a one-tap 3D traffic puzzle for DareHop. Starter Circuit contains 12 handcrafted levels, from a simple circle to elevated figure eights and a keyhole finale. Release queued cars into moving traffic and time each merge to avoid a collision.
 
 ## Run from the repository root
 
@@ -15,21 +15,29 @@ pnpm --filter loopline test
 pnpm release loopline
 ```
 
-Open the URL printed by Vite. The production build goes to `dist/`, the GitHub Pages build goes to `dist-pages/`, and the repository release command writes the DareHop and source ZIPs under `release/`. The source ZIP uses the committed version.
+Open the URL printed by Vite. The production build goes to `dist/`, the GitHub Pages build to `dist-pages/`, and the release command writes the DareHop and committed source ZIPs under `release/`.
 
-## Controls
+## How to play
 
-Tap or click the board, use the **Release car** button, or press **Space** or **Enter** to release the first car. When a gap is too small, the car waits at the stop line. Up to two extra taps are held while a car is merging. Use the pause button to stop traffic temporarily. A collision freezes traffic and shows both wrecks before offering Retry. In an open gap, the next release can start after about 0.41 seconds. All seven cars must merge before the completion screen appears.
+Tap the board, click **Release car**, or press **Space** or **Enter**. Watch the cars approaching the merge before releasing. After the optional 150 ms assist on the first tap, the next car attempts its merge as soon as the release slot opens. Up to two additional inputs can wait for the cooldown. Cars on the loop keep their spacing. A collision at the merge stops traffic, shows the wrecks, and offers **Retry**.
+
+Green exit cars start appearing in Level 6. They drive one full lap, then leave at the exit arrow. Police arrive in Level 10. A police car turns the nearest eligible ordinary car ahead green, then takes the exit itself after a full lap. The level waits for both cars to clear the ramp.
+
+**Continue** unlocks and opens the next level. The **Map** shows completed, available, and locked levels. Completed levels can be replayed. **Pause** offers Resume, Restart, and Return to Map. Progress is saved in this browser under `darehop.loopline.progress`.
 
 ## Assets
 
-`public/kenney/cars/` contains `sedan.glb`, `taxi.glb`, `suv.glb` and `police.glb` from the supplied Car Kit. `public/kenney/roads/` contains `construction-cone.glb` from the supplied City Kit Roads. Both CC0 license files and their original `Textures/colormap.png` dependencies are included. Keep those paths relative to the GLBs. No asset preparation is required.
+- `public/kenney/cars/` contains `sedan.glb`, `taxi.glb`, `suv.glb`, `hatchback-sports.glb`, and `police.glb`. Their original `Textures/colormap.png` remains beside the GLBs. `Textures/exit-colormap.png` is a green paint variant.
+- `public/kenney/roads/` contains `construction-cone.glb` and its palette. Road surfaces follow the procedural track geometry.
+- `public/kenney/nature/` contains `tree_pineSmallA.glb` and `rock_smallA.glb`. `public/kenney/suburban/` contains `tree-small.glb` and its palette.
+
+All four supplied Kenney CC0 license files are preserved. Keep the texture paths relative to their GLBs. No asset preparation is needed.
 
 ## Testing levels and rounds
 
-Append `?autoplay` to the Vite URL to release each car at the next safe opportunity, or use `?autoplay&speed=8` to accelerate the round. The repository portal supports the same switches. In local development or the fake portal, `window.__loopline.collide()` forces an overlap and `window.__loopline.retry()` resets a round after an outcome. The live DareHop portal disables these tools.
+In local development or DareHop's test portal, append `?unlock` to make every node playable, `?level=9` to open Figure Eight, or `?level=12&autoplay&speed=8` to watch the finale. Direct-level and unlocked practice sessions leave the saved progression alone. Live DareHop disables these switches and the `window.__loopline` test helper.
 
-The test suite covers arc-length motion and heading through ten laps, tangent alignment, entry continuity, unsafe taps, the first-tap grace window, buffer limits, contact and retry, and completion at 30, 60 and 120 FPS. See the [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) for visual checks and known limits.
+The [implementation notes](docs/LOOPLINE-IMPLEMENTATION.md) list the twelve levels, vehicle roles, route mechanics, and verification checklist.
 
 ## DareHop New game form
 
@@ -37,7 +45,7 @@ The test suite covers arc-length motion and heading through ten laps, tangent al
 |---|---|
 | Title | LOOPLINE |
 | Short description | Time each release and merge the whole queue into a moving traffic loop. |
-| Description | A single-level traffic timing puzzle with 3D cars. Wait for a safe gap, release the next car, and merge the whole queue. |
+| Description | A 3D traffic timing puzzle with 12 handcrafted levels. Merge cars into moving traffic and watch for green exit cars and police. |
 | Controls | Tap or click the board or Release car. Space and Enter also release. |
 | Category | Puzzle |
 | Tags | traffic, timing, cars, one tap |
@@ -46,6 +54,6 @@ The test suite covers arc-length motion and heading through ten laps, tangent al
 | Language | en |
 | Age rating | Everyone |
 | SDK version | 1.0 |
-| Cover | `cover.webp`, captured from the game |
+| Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to create the draft, upload `release/loopline-0.2.0-darehop.zip`, and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.3.0-darehop.zip` and run the build checks before submitting for review.

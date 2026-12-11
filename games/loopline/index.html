@@ -14,12 +14,20 @@
         <span class="logo" aria-hidden="true">∞</span>
         <div><h1>LOOPLINE</h1><p>DAREHOP</p></div>
       </div>
+      <button class="secondary" id="map-toggle" type="button" hidden>Map</button>
       <button class="pause" id="pause" type="button" aria-label="Pause" title="Pause" disabled><span aria-hidden="true"></span></button>
     </header>
 
+    <section class="chapter board" id="chapter" aria-labelledby="chapter-title" hidden>
+      <div class="chapter-heading">
+        <div><h2 id="chapter-title">Chapter 1 — Starter Circuit</h2><p id="chapter-progress"></p></div>
+        <button class="primary" id="play-next" type="button">Play next</button>
+      </div>
+      <ol class="route" id="route" aria-label="Starter Circuit levels"></ol>
+    </section>
     <section class="board" id="board" aria-label="Traffic loop">
       <div class="hud">
-        <div class="level"><span>LEVEL</span><strong>01</strong></div>
+        <div class="level"><span>LEVEL</span><strong id="level-number">01</strong></div>
         <div class="queue"><span>IN QUEUE</span><strong id="queue-count">7</strong><div class="queue-dots" aria-hidden="true" id="queue-dots"></div></div>
       </div>
       <div class="canvas" id="canvas"></div>
@@ -29,11 +37,15 @@
           <h2 id="message">Loading traffic…</h2>
           <p id="detail">Getting the loop ready.</p>
           <button class="primary" type="button" id="action" hidden>Retry</button>
+          <div class="dialog-actions" id="more-actions" hidden>
+            <button class="secondary" id="restart" type="button">Restart</button>
+            <button class="secondary" id="return-map" type="button">Return to Map</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <footer class="controls">
+    <footer class="controls" id="controls">
       <div class="hint">
         <div class="status" id="status" data-state="loading" aria-live="polite"><i></i><span id="status-text">Getting ready</span></div>
         <p id="hint-text">Tap the board or press Space to release a car.</p>

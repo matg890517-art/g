@@ -61,3 +61,68 @@ export const entry: TrackPath = {
 };
 
 export const STOP_LINE = entry.length - MERGE_RUN;
+
+// Table distances are measured in 3D, including the bridge ramps.
+export function sampledPath(point: (t: number) => Vector3, closed = false, steps = 1024): TrackPath {
+  const points = Array.from({ length: steps + 1 }, (_, i) => point(i / steps));
+  const distances = [0];
+  for (let i = 1; i <= steps; i++) distances.push(distances[i - 1] + points[i].distanceTo(points[i - 1]));
+  const length = distances[steps];
+  const tangents = points.map((_, i) => points[i === steps ? (closed ? 1 : steps) : i + 1].clone()
+    .sub(points[i === 0 ? (closed ? steps - 1 : 0) : i - 1]).normalize());
+  return {
+    length,
+    sample(distance, position, tangent) {
+      const at = closed ? wrap(distance, length) : Math.min(length, Math.max(0, distance));
+      let lo = 0;
+      let hi = steps;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (distances[mid] <= at) lo = mid;
+        else hi = mid;
+      }
+      const ratio = (at - distances[lo]) / (distances[hi] - distances[lo]);
+      position.copy(points[lo]).lerp(points[hi], ratio);
+      tangent.copy(tangents[lo]).lerp(tangents[hi], ratio).normalize();
+    },
+  };
+}
+
+export interface Course {
+  loop: TrackPath;
+  entry: TrackPath;
+  stop: number;
+  run: number;
+  exit?: { path: TrackPath; at: number };
+  bridge?: boolean;
+}
+
+export const starterCourse: Course = { loop: circle, entry, stop: STOP_LINE, run: MERGE_RUN };
+
+export function makeCourse(loop: TrackPath, queueCount: number, run: number, exitAt?: number, bridge = false): Course {
+  const join = new Vector3();
+  const heading = new Vector3();
+  loop.sample(0, join, heading);
+  const outside = new Vector3(-heading.z, 0, heading.x);
+  if (outside.dot(join) < 0) outside.negate();
+  const bend = join.clone().addScaledVector(heading, -5.8).addScaledVector(outside, 2.65);
+  const start = bend.clone().addScaledVector(heading, -Math.max(6.7, queueCount * QUEUE_SPACING + run - 4.6));
+  const approach = new CurvePath<Vector3>();
+  approach.add(new LineCurve3(start, bend));
+  approach.add(new CubicBezierCurve3(bend, bend.clone().addScaledVector(heading, 1.9),
+    join.clone().addScaledVector(heading, -1.25), join));
+  const entryPath = sampledPath(t => approach.getPoint(t), false, 512);
+  const course: Course = { loop, entry: entryPath, stop: entryPath.length - run, run, bridge };
+  if (exitAt !== undefined) {
+    const from = new Vector3();
+    const direction = new Vector3();
+    loop.sample(exitAt, from, direction);
+    const normal = new Vector3(-direction.z, 0, direction.x);
+    if (normal.dot(from) < 0) normal.negate();
+    const end = from.clone().addScaledVector(direction, 5.5).addScaledVector(normal, 4.5);
+    const offRamp = new CubicBezierCurve3(from, from.clone().addScaledVector(direction, 2.5),
+      end.clone().addScaledVector(normal, -2), end);
+    course.exit = { at: exitAt, path: sampledPath(t => offRamp.getPoint(t), false, 512) };
+  }
+  return course;
+}
