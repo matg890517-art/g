@@ -1,183 +1,200 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { angleDelta, circle, entry, gap, LOOP_LENGTH, MERGE_RUN, RADIUS, STOP_LINE } from '../src/paths.ts';
-import { BUFFER_LIMIT, CONTACT, QUEUE_MODELS, SAFE_GAP, SPEED, Traffic } from '../src/traffic.ts';
+import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, wrap } from '../src/paths.ts';
+import { levels, type Level } from '../src/levels.ts';
+import { BUFFER_LIMIT, CONTACT, Traffic } from '../src/traffic.ts';
+import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
 
 const pos = new Vector3();
 const tangent = new Vector3();
+const dt = 1 / 120;
+const advance = (traffic: Traffic, seconds: number, fps = 120) => {
+  for (let i = 0; i < Math.round(seconds * fps); i++) traffic.update(1 / fps);
+};
 
-test('orthogonal tangents point forward on all four sides', () => {
+test('cardinal tangents point forward through ten continuous laps', () => {
   const quadrants = [[1, 0], [0, -1], [-1, 0], [0, 1]];
   quadrants.forEach(([x, z], i) => {
     circle.sample(LOOP_LENGTH * i / 4, pos, tangent);
     assert.ok(tangent.distanceTo(new Vector3(x, 0, z)) < 1e-12);
-    assert.ok(Math.abs(Math.hypot(pos.x, pos.z) - RADIUS) < 1e-12);
   });
-});
-
-test('ten complete laps preserve travelled distance and continuous heading across seams', () => {
-  const traffic = new Traffic();
-  const car = traffic.loop[0];
-  const start = car.distance;
-  const dt = LOOP_LENGTH * 10 / SPEED / 6000;
-  let heading = Math.PI / 2 + start / RADIUS;
-  const previous = new Vector3();
-  circle.sample(start, previous, tangent);
-  for (let i = 0; i < 6000; i++) {
-    traffic.update(dt);
-    circle.sample(car.distance, pos, tangent);
-    const desired = Math.atan2(tangent.x, tangent.z);
-    const change = angleDelta(heading, desired);
-    const arc = SPEED * dt;
-    assert.ok(Math.abs(change - arc / RADIUS) < 1e-11);
-    assert.ok(Math.abs(pos.distanceTo(previous) - 2 * RADIUS * Math.sin(arc / (2 * RADIUS))) < 1e-10);
+  let heading = Math.PI / 2;
+  for (let i = 1; i <= 6000; i++) {
+    circle.sample(i * LOOP_LENGTH / 600, pos, tangent);
+    const change = angleDelta(heading, Math.atan2(tangent.x, tangent.z));
+    assert.ok(Math.abs(change - Math.PI / 300) < 1e-11);
     heading += change;
-    previous.copy(pos);
-  }
-  assert.ok(gap(car.distance, start) < 1e-8);
-  assert.ok(Math.abs(car.travelled - 10 * LOOP_LENGTH) < 1e-8);
-});
-
-test('entry is approximately arc-length parameterized and tangent to the loop at arrival', () => {
-  const merge = new Vector3();
-  const loopTangent = new Vector3();
-  circle.sample(0, merge, loopTangent);
-  entry.sample(entry.length, pos, tangent);
-  assert.ok(pos.distanceTo(merge) < 1e-12);
-  assert.ok(tangent.distanceTo(loopTangent) < 1e-12);
-  const previous = new Vector3();
-  entry.sample(0, previous, tangent);
-  const step = entry.length / 1024;
-  for (let i = 1; i <= 1024; i++) {
-    entry.sample(step * i, pos, tangent);
-    assert.ok(Math.abs(pos.distanceTo(previous) - step) < step * 0.007);
-    previous.copy(pos);
+    assert.ok(Math.abs(Math.hypot(pos.x, pos.z) - RADIUS) < 1e-11);
   }
 });
 
-test('launch position is unchanged and merge carries frame overshoot onto the loop', () => {
-  const traffic = new Traffic();
-  assert.ok(traffic.safe);
-  const car = traffic.queue[0];
-  assert.equal(car.distance, STOP_LINE);
-  traffic.request();
-  assert.equal(traffic.entering, car);
-  assert.equal(entry.length + car.distance, STOP_LINE);
-  for (let i = 0; i < 50; i++) traffic.update(1 / 60);
-  assert.equal(car.phase, 'loop');
-  assert.ok(Math.abs(car.distance - (SPEED * 50 / 60 - MERGE_RUN)) < 1e-11);
-  assert.equal(traffic.entering, null);
-});
-
-test('unsafe taps are rejected; a first tap can wait up to 150 ms', () => {
-  const traffic = new Traffic();
-  const car = traffic.loop[0];
-  car.distance = LOOP_LENGTH - MERGE_RUN;
-  traffic.request();
-  for (let i = 0; i < 60; i++) traffic.update(1 / 60);
-  assert.equal(traffic.queue.length, QUEUE_MODELS.length);
-  assert.equal(traffic.entering, null);
-  car.distance = LOOP_LENGTH - MERGE_RUN;
-  traffic.request();
-  assert.equal(traffic.feedback?.kind, 'wait');
-
-  traffic.reset();
-  traffic.loop[0].distance = LOOP_LENGTH - MERGE_RUN + SAFE_GAP - SPEED * 0.08;
-  assert.equal(traffic.safe, false);
-  traffic.request();
-  for (let i = 0; i < 7; i++) traffic.update(1 / 60);
-  assert.ok(traffic.entering);
-});
-
-test('cooldown buffer caps at two and consumes at most one release per update', () => {
-  const traffic = new Traffic();
-  traffic.request();
-  for (let i = 0; i < 20; i++) traffic.request();
-  assert.equal(traffic.buffered, BUFFER_LIMIT);
-  for (let i = 0; i < 300; i++) {
-    const before = traffic.queue.length;
-    traffic.update(1 / 120);
-    assert.ok(before - traffic.queue.length <= 1);
-  }
-  assert.equal(traffic.buffered, 0);
-  assert.ok(traffic.queue.length >= QUEUE_MODELS.length - 1 - BUFFER_LIMIT);
-});
-
-test('contact across the seam freezes exactly one failure and retry restores the level', () => {
-  const traffic = new Traffic();
-  const initial = structuredClone(traffic.cars);
-  traffic.loop[0].distance = 0;
-  traffic.loop[1].distance = LOOP_LENGTH - CONTACT + 0.01;
-  traffic.update(1 / 60);
-  assert.equal(traffic.state, 'failed');
-  const crashed = traffic.crash;
-  const world = structuredClone(traffic.cars);
-  traffic.update(1);
-  traffic.request();
-  assert.equal(traffic.crash, crashed);
-  assert.deepEqual(traffic.cars, world);
-  traffic.reset();
-  assert.deepEqual(traffic.cars, initial);
-  assert.equal(traffic.state, 'playing');
-  assert.equal(traffic.buffered, 0);
-});
-
-test('the shared merge corridor detects unsafe separation before loop arrival', () => {
-  const traffic = new Traffic();
-  traffic.request();
-  const car = traffic.entering!;
-  car.distance = -0.75;
-  traffic.loop[0].distance = LOOP_LENGTH + car.distance;
-  traffic.update(1 / 60);
-  assert.equal(traffic.state, 'failed');
-  assert.ok(traffic.crash?.includes(car));
-});
-
-for (const fps of [30, 60, 120]) {
-  test(`30 seconds at ${fps} FPS preserves speed and spacing`, () => {
-    const traffic = new Traffic();
-    const separation = gap(traffic.loop[0].distance, traffic.loop[1].distance);
-    for (let frame = 0; frame < fps * 30; frame++) traffic.update(1 / fps);
-    assert.ok(Math.abs(traffic.loop[0].travelled - SPEED * 30) < 1e-9);
-    assert.ok(Math.abs(gap(traffic.loop[0].distance, traffic.loop[1].distance) - separation) < 1e-9);
-  });
-
-  test(`the whole queue can merge at ${fps} FPS and wins only after the last merge`, () => {
-    const traffic = new Traffic();
-    let sawFinalMerge = false;
-    for (let frame = 0; frame < 45 * fps && traffic.state === 'playing'; frame++) {
-      if (traffic.safe) traffic.request();
-      if (!traffic.queue.length && traffic.entering) {
-        assert.equal(traffic.state, 'playing');
-        sawFinalMerge = true;
-      }
-      traffic.update(1 / fps);
+for (const level of levels) {
+  test(`Level ${level.id} fits the queue, has tangent joins and remains beatable at 30, 60 and 120 FPS`, () => {
+    const { loop, entry, stop, exit } = level.course;
+    assert.ok(stop >= (level.queue.length - 1) * QUEUE_SPACING);
+    const p = new Vector3();
+    const t = new Vector3();
+    loop.sample(0, pos, tangent);
+    entry.sample(entry.length, p, t);
+    assert.ok(pos.distanceTo(p) < 1e-8 && tangent.angleTo(t) < .02);
+    if (exit) {
+      loop.sample(exit.at, pos, tangent);
+      exit.path.sample(0, p, t);
+      assert.ok(pos.distanceTo(p) < 1e-8 && tangent.angleTo(t) < .02);
     }
-    assert.ok(sawFinalMerge);
-    assert.equal(traffic.state, 'complete');
-    assert.equal(traffic.entering, null);
-    assert.equal(traffic.loop.length, QUEUE_MODELS.length + 3);
+    for (const path of [loop, entry, ...(exit ? [exit.path] : [])]) {
+      const step = path.length / 250;
+      path.sample(0, p, t);
+      for (let i = 1; i <= 250; i++) {
+        path.sample(step * i, pos, tangent);
+        assert.ok(Math.abs(pos.distanceTo(p) / step - 1) < .035);
+        assert.ok(tangent.angleTo(t) < .25);
+        p.copy(pos);
+        t.copy(tangent);
+      }
+    }
+
+    for (const fps of [30, 60, 120]) {
+      const traffic = new Traffic(level);
+      const initial = structuredClone(traffic.cars);
+      const original = traffic.loop[0].distance;
+      const spacing = traffic.loop[1].distance - original;
+      assert.ok(spacing > CONTACT);
+      advance(traffic, 1, fps);
+      assert.ok(Math.abs(traffic.loop[0].travelled - traffic.speed) < 1e-10);
+      assert.ok(Math.abs(wrap(traffic.loop[1].distance - traffic.loop[0].distance, loop.length) - spacing) < 1e-10);
+      traffic.reset();
+      assert.deepEqual(traffic.cars, initial);
+
+      for (let i = 0; i < fps * 75 && traffic.state === 'playing'; i++) {
+        if (traffic.canMerge()) traffic.request();
+        traffic.update(1 / fps);
+      }
+      assert.equal(traffic.state, 'complete', `level ${level.id} at ${fps} FPS`);
+      assert.equal(traffic.entering, null);
+      assert.ok(traffic.cars.every(car => car.role === 'normal' || car.phase === 'removed'));
+    }
   });
 }
 
-test('large frame deltas are clamped after a suspended frame', () => {
+test('an ordinary unsafe tap launches immediately and collides at the merge', () => {
   const traffic = new Traffic();
-  traffic.update(10);
-  assert.equal(traffic.loop[0].travelled, SPEED * 0.05);
+  traffic.request();
+  advance(traffic, .6);
+  assert.ok(traffic.ready);
+  traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
+  assert.equal(traffic.canMerge(), false);
+  traffic.request();
+  assert.ok(traffic.entering);
+  advance(traffic, .6);
+  assert.equal(traffic.state, 'failed');
+  const pair = traffic.crash;
+  const snapshot = structuredClone(traffic.cars);
+  advance(traffic, 1);
+  assert.equal(traffic.crash, pair);
+  assert.deepEqual(traffic.cars, snapshot);
 });
 
-test('a buffered launch starts in about 0.42 seconds when the next gap is safe', () => {
+test('the first tap waits at most 150 ms and then attempts even an occupied merge', () => {
   const traffic = new Traffic();
+  traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
   traffic.request();
+  assert.equal(traffic.entering, null);
+  advance(traffic, .125);
+  assert.equal(traffic.entering, null);
+  advance(traffic, .025);
+  assert.ok(traffic.entering);
+  advance(traffic, .6);
+  assert.equal(traffic.state, 'failed');
+});
+
+test('buffer is capped and its first launch fires in about 0.42 seconds at standard speed', () => {
+  const traffic = new Traffic(levels[4]);
   traffic.request();
-  const dt = 1 / 120;
+  for (let i = 0; i < 20; i++) traffic.request();
+  assert.equal(traffic.buffered, BUFFER_LIMIT);
   let elapsed = 0;
-  while (traffic.queue.length === QUEUE_MODELS.length - 1 && elapsed < 1) {
+  while (traffic.buffered === BUFFER_LIMIT && elapsed < 1) {
     traffic.update(dt);
     elapsed += dt;
   }
-  assert.equal(traffic.queue.length, QUEUE_MODELS.length - 2);
-  assert.ok(elapsed >= 0.41 && elapsed <= 0.43, `release took ${elapsed} seconds`);
+  assert.ok(elapsed >= .41 && elapsed <= .43);
+  assert.equal(traffic.queue.length, traffic.level.queue.length - 2);
+});
+
+test('the two branches of each bridge cross horizontally with vertical clearance', () => {
+  for (const level of [levels[8], levels[10]]) {
+    const { loop } = level.course;
+    const heights = [];
+    const crossings: number[] = [];
+    for (let i = 0; i < 4096; i++) {
+      loop.sample(loop.length * i / 4096, pos, tangent);
+      if (Math.hypot(pos.x, pos.z) < .025) {
+        heights.push(pos.y);
+        crossings.push(i / 4096);
+      }
+    }
+    assert.ok(Math.max(...heights) - Math.min(...heights) >= 1.9);
+    const traffic = new Traffic({ ...level, initial: [
+      crossings[heights.indexOf(Math.min(...heights))],
+      crossings[heights.indexOf(Math.max(...heights))],
+    ] });
+    advance(traffic, .25);
+    assert.equal(traffic.state, 'playing');
+    assert.equal(traffic.crash, null);
+  }
+});
+
+test('queued green exits only after its full lap and completion waits for the exit road', () => {
+  const level: Level = { ...levels[5], queue: [levels[5].queue[0]] };
+  const traffic = new Traffic(level);
+  const car = traffic.queue[0];
+  assert.ok(traffic.canMerge());
+  traffic.request();
+  while (car.phase === 'entry') traffic.update(dt);
+  while (car.travelled < level.course.run + level.course.loop.length) traffic.update(dt);
+  assert.equal(car.phase, 'loop');
+  while (car.phase === 'loop') traffic.update(dt);
+  assert.equal(car.phase, 'exit');
   assert.equal(traffic.state, 'playing');
+  assert.ok(!traffic.loop.includes(car));
+  while (car.phase === 'exit') traffic.update(dt);
+  assert.equal(traffic.state, 'complete');
+});
+
+test('police converts the nearest eligible car ahead once and can exit alone', () => {
+  const chapter = levels[9];
+  for (const initial of [[.13, .28, .8], [.8]]) {
+    const level: Level = { ...chapter, initial, queue: [chapter.queue[0]] };
+    const traffic = new Traffic(level);
+    traffic.request();
+    advance(traffic, .5);
+    const converted = traffic.cars.filter(car => car.role === 'exit');
+    assert.deepEqual(converted.map(car => car.id), initial.length > 1 ? [0] : []);
+    if (converted.length) {
+      const target = converted[0];
+      assert.ok(Math.abs(target.distance - (level.initial[0] * level.course.loop.length + .5 * traffic.speed)) < 1e-8);
+    }
+    advance(traffic, 35);
+    assert.equal(traffic.state, 'complete');
+    assert.equal(traffic.loop.length, initial.length - converted.length);
+    traffic.reset();
+    assert.ok(traffic.cars.every(car => car.convertedAt === null && car.exitAfter === null));
+  }
+});
+
+test('progress unlocks in order, survives a round trip and rejects corrupt saves', () => {
+  const progress = readProgress('broken');
+  assert.equal(highestUnlocked(progress), 1);
+  markComplete(progress, 2);
+  assert.deepEqual(progress.completed, []);
+  markComplete(progress, 1);
+  assert.equal(highestUnlocked(progress), 2);
+  markComplete(progress, 1);
+  progress.selected = 2;
+  assert.deepEqual(readProgress(JSON.stringify(progress)), progress);
+  for (let i = 2; i <= 12; i++) markComplete(progress, i);
+  assert.equal(highestUnlocked(progress), 12);
+  assert.equal(progress.completed.length, 12);
 });

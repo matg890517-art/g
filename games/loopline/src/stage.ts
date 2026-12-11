@@ -1,6 +1,6 @@
 import { createCrashEffect } from './crash.ts';
 import * as T from 'three';
-import { angleDelta, circle, entry, RADIUS, ROAD_WIDTH, ROAD_Y, STOP_LINE, wrap, LOOP_LENGTH, type TrackPath } from './paths.ts';
+import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, wrap, type TrackPath } from './paths.ts';
 import type { Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 
@@ -10,18 +10,31 @@ const position = new T.Vector3();
 const tangent = new T.Vector3();
 
 function ribbon(path: TrackPath, width: number, color: number, y: number, start = 0, end = path.length,
-  offset = 0, segments = 120) {
+  offset = 0, segments = 120, thickness = 0) {
   const vertices: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= segments; i++) {
     path.sample(start + (end - start) * i / segments, position, tangent);
     for (const side of [-1, 1]) {
       const edge = offset + side * width / 2;
-      vertices.push(position.x - tangent.z * edge, y, position.z + tangent.x * edge);
+      vertices.push(position.x - tangent.z * edge, position.y + y - ROAD_Y, position.z + tangent.x * edge);
     }
     if (i < segments) {
       const a = i * 2;
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  if (thickness > 0) {
+    const top = vertices.length / 3;
+    for (let i = 0; i < top; i++) {
+      vertices.push(vertices[i * 3], vertices[i * 3 + 1] - thickness, vertices[i * 3 + 2]);
+    }
+    for (let i = 0; i < segments; i++) {
+      const a = i * 2;
+      for (const side of [0, 1]) {
+        const edge = a + side;
+        indices.push(edge, edge + 2, edge + top, edge + 2, edge + top + 2, edge + top);
+      }
     }
   }
   const geometry = new T.BufferGeometry();
@@ -42,7 +55,7 @@ function flatCircle(radius: number, color: number, y: number) {
 }
 
 // A low rounded plinth frames the miniature and its entry road.
-function plinth(width: number, depth: number) {
+function plinth(width: number, depth: number, xCenter: number, zCenter: number) {
   const x = width / 2 - 0.4;
   const y = depth / 2 - 0.4;
   const r = 1.3;
@@ -61,7 +74,7 @@ function plinth(width: number, depth: number) {
     [new T.MeshStandardMaterial({ color: 0xa6c48b }), new T.MeshStandardMaterial({ color: 0x6c906d })],
   );
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(-3.15, -0.52, 1.28);
+  mesh.position.set(xCenter, -0.52, zCenter);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   return mesh;
@@ -104,77 +117,211 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.78;
   ground.receiveShadow = true;
-  scene.add(ground, plinth(20.8, 17.6));
-
-  scene.add(flatCircle(RADIUS - 0.95, 0xc0d797, 0.13));
-  scene.add(flatCircle(3.38, 0xafc889, 0.145));
-  scene.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.166));
-  scene.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.167));
-  scene.add(ribbon(circle, ROAD_WIDTH, 0x334651, ROAD_Y - 0.006));
-  scene.add(ribbon(entry, ROAD_WIDTH, 0x334651, ROAD_Y - 0.004));
-  for (const side of [-1, 1]) {
-    const offset = side * (ROAD_WIDTH / 2 - 0.12);
-    const circleStart = side === -1 ? 0 : 0.72;
-    const circleEnd = side === -1 ? circle.length : circle.length - 3.8;
-    scene.add(ribbon(circle, 0.045, 0xe4ead8, ROAD_Y + 0.004, circleStart, circleEnd, offset));
-    scene.add(ribbon(entry, 0.045, 0xe4ead8, ROAD_Y + 0.006, 0, entry.length - (side === -1 ? 2.35 : 0.14), offset));
-  }
-  // The intermittent center marks are kept slim so vehicle spacing reads clearly.
-  for (let i = 0; i < 30; i++) {
-    const at = circle.length * (i + 0.5) / 30;
-    if (at > 0.7 && at < circle.length - 2.65) {
-      scene.add(ribbon(circle, 0.052, 0xe3c886, ROAD_Y + 0.004, at, at + 0.34, 0, 4));
-    }
-  }
-  const stop = ribbon(entry, ROAD_WIDTH - 0.34, 0xffdb92, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
-  scene.add(stop);
-  for (const distance of [STOP_LINE - 0.96, STOP_LINE - 0.50]) {
-    entry.sample(distance, position, tangent);
-    const cone = assets.cone.clone(true);
-    cone.scale.setScalar(3.45);
-    cone.position.set(position.x - tangent.z * 1.08, ROAD_Y, position.z + tangent.x * 1.08);
-    cone.traverse(node => { if (node instanceof T.Mesh) node.castShadow = true; });
-    scene.add(cone);
-  }
-
-  // A few low plantings mark the island while leaving all traffic unobstructed.
-  const shrubs = new T.DodecahedronGeometry(1, 0);
-  const shrubMaterials = [0x548a57, 0x7ca260, 0x3f7854].map(color => new T.MeshStandardMaterial({ color, flatShading: true }));
-  const plants = [[-2.67, 0.25, 0.41], [-2.2, 0.44, 0.53], [-1.93, 0, 0.30], [2.65, -0.52, 0.47],
-    [2.83, -0.05, 0.34], [0.4, -2.88, 0.40], [-0.12, -2.92, 0.29], [-9.7, 5.37, 0.47], [-10.25, 5.42, 0.33]];
-  plants.forEach(([x, z, s], i) => {
-    const shrub = new T.Mesh(shrubs, shrubMaterials[i % shrubMaterials.length]);
-    shrub.position.set(x, 0.13 + s * 0.47, z);
-    shrub.scale.set(s, s * 0.73, s);
-    shrub.rotation.y = i * 0.83;
-    shrub.castShadow = true;
-    scene.add(shrub);
-  });
-
-  const islandMark = new T.Group();
-  islandMark.position.y = 0.149;
-  for (const offset of [-0.41, 0.41]) {
-    const mark = new T.Mesh(
-      new T.TorusGeometry(0.63, 0.06, 6, 36),
-      new T.MeshStandardMaterial({ color: 0xd7e5ae }),
-    );
-    mark.rotation.x = -Math.PI / 2;
-    mark.scale.z = 0.05;
-    mark.position.x = offset;
-    islandMark.add(mark);
-  }
-  scene.add(islandMark);
-
+  scene.add(ground);
+  const world = new T.Group();
+  scene.add(world);
   const crash = createCrashEffect();
   scene.add(crash.root);
   const vehicles = new Map<number, Vehicle>();
   const headings = new Map<number, number>();
+  let nominalWidth = 23.4;
+  let nominalHeight = 13.5;
+  const pulse = new T.Mesh(new T.RingGeometry(.62, .70, 24),
+    new T.MeshBasicMaterial({ color: 0x80f65d, transparent: true, depthWrite: false, side: T.DoubleSide }));
+  pulse.rotation.x = -Math.PI / 2;
+  pulse.visible = false;
+  scene.add(pulse);
+  let displayedLevel = 0;
+
+  function releaseResources(root: T.Object3D) {
+    const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
+    root.traverse(node => {
+      if (!(node instanceof T.Mesh)) return;
+      resources.add(node.geometry);
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        resources.add(material);
+        if (material.map) resources.add(material.map);
+      }
+    });
+    for (const resource of resources) {
+      if (!assets.shared.has(resource)) resource.dispose();
+    }
+  }
+
+  function buildCourse() {
+    releaseResources(world);
+    world.clear();
+    vehicles.clear();
+    headings.clear();
+    displayedLevel = traffic.level.id;
+    const { loop: circle, entry, stop: STOP_LINE, exit, bridge } = traffic.level.course;
+    const isStarter = traffic.level.id === 1;
+    const bounds = new T.Box3();
+    const samples: T.Vector3[] = [];
+    const pathSamples = new Map<TrackPath, T.Vector3[]>();
+    for (const path of [circle, entry, ...(exit ? [exit.path] : [])]) {
+      const routeSamples: T.Vector3[] = [];
+      pathSamples.set(path, routeSamples);
+      for (let i = 0; i <= 120; i++) {
+        path.sample((path === exit?.path ? path.length - .72 : path.length) * i / 120, position, tangent);
+        const point = position.clone();
+        routeSamples.push(point);
+        samples.push(point);
+        bounds.expandByPoint(position);
+      }
+    }
+    const width = isStarter ? 20.8 : bounds.max.x - bounds.min.x + 3.7;
+    const depth = isStarter ? 17.6 : bounds.max.z - bounds.min.z + 3.7;
+    const midpoint = bounds.getCenter(new T.Vector3());
+    const cx = isStarter ? -3.15 : midpoint.x;
+    const cz = isStarter ? 1.28 : midpoint.z;
+    world.add(plinth(width, depth, cx, cz));
+    const focus = isStarter ? center : new T.Vector3(cx, 0, cz);
+    camera.position.copy(focus).add(new T.Vector3(5, 17, 22));
+    camera.lookAt(focus);
+    sun.target.position.copy(focus);
+    nominalWidth = isStarter ? 23.4 : width + depth * .24 + 1.4;
+    nominalHeight = isStarter ? 13.5 : depth * .65 + width * .14 + 2.6;
+    resize();
+
+    if (isStarter) {
+      world.add(flatCircle(RADIUS - 0.95, 0xc0d797, 0.13));
+      world.add(flatCircle(3.38, 0xafc889, 0.145));
+    }
+    world.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.166));
+    world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.167));
+    world.add(ribbon(circle, ROAD_WIDTH, 0x334651, ROAD_Y - 0.006));
+    world.add(ribbon(entry, ROAD_WIDTH, 0x334651, ROAD_Y - 0.004));
+    if (exit) {
+      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xe2d4a6, 0.168, 0, exit.path.length - .65));
+      world.add(ribbon(exit.path, ROAD_WIDTH, 0x334651, ROAD_Y - 0.003, 0, exit.path.length - .65));
+      for (const side of [-1, 1]) {
+        world.add(ribbon(exit.path, 0.045, 0xe4ead8, ROAD_Y + 0.01, .7, exit.path.length - .65, side * .81));
+      }
+      const arrowStart = exit.path.length - 2.4;
+      world.add(ribbon(exit.path, .09, 0xb7ef84, ROAD_Y + .012, arrowStart, arrowStart + .75, 0, 8));
+      for (const side of [-1, 1]) {
+        const wing = new T.Mesh(new T.BoxGeometry(.36, .014, .075), new T.MeshStandardMaterial({ color: 0xb7ef84 }));
+        exit.path.sample(arrowStart + .55, position, tangent);
+        wing.position.copy(position);
+        wing.position.addScaledVector(new T.Vector3(-tangent.z, 0, tangent.x), side * .10);
+        wing.position.y += .015;
+        wing.rotation.y = Math.atan2(-tangent.z, tangent.x) + side * .58;
+        world.add(wing);
+      }
+    }
+    if (bridge) {
+      let start = 0;
+      let end = 0;
+      for (let i = 1; i < 240; i++) {
+        const at = circle.length * i / 240;
+        circle.sample(at, position, tangent);
+        if (position.y < ROAD_Y + .84) continue;
+        if (!start) start = at;
+        end = at;
+      }
+      if (end > start) {
+        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x748384, ROAD_Y - .045, start, end, 0, 90, .13));
+        for (const side of [-1, 1]) {
+          world.add(ribbon(circle, .10, 0xb8ccbe, ROAD_Y + .12, start, end, side * .97, 90));
+        }
+      }
+    }
+    const paintEdge = (path: TrackPath, offset: number) => {
+      const steps = Math.ceil(path.length / .14);
+      const otherRoads = [...pathSamples].filter(([other]) => other !== path).flatMap(([, points]) => points);
+      let start: number | undefined;
+      for (let i = 0; i <= steps + 1; i++) {
+        const at = Math.min(path.length, path.length * i / steps);
+        path.sample(at, position, tangent);
+        position.x -= tangent.z * offset;
+        position.z += tangent.x * offset;
+        const joined = i > steps || otherRoads.some(point => Math.abs(point.y - position.y) < .28
+          && Math.hypot(point.x - position.x, point.z - position.z) < ROAD_WIDTH * .51);
+        if (joined) {
+          if (start !== undefined && at > start + .08) {
+            world.add(ribbon(path, .045, 0xe4ead8, ROAD_Y + .006, start, at, offset, Math.ceil((at - start) / .13)));
+          }
+          start = undefined;
+        } else {
+          start ??= at;
+        }
+      }
+    };
+    for (const side of [-1, 1]) {
+      const offset = side * (ROAD_WIDTH / 2 - .12);
+      paintEdge(circle, offset);
+      paintEdge(entry, offset);
+    }
+    // The intermittent center marks are kept slim so vehicle spacing reads clearly.
+    for (let i = 0; i < 30; i++) {
+      const at = circle.length * (i + 0.5) / 30;
+      if (at > 0.7 && at < circle.length - 2.65) {
+        world.add(ribbon(circle, 0.052, 0xe3c886, ROAD_Y + 0.004, at, at + 0.34, 0, 4));
+      }
+    }
+    const stop = ribbon(entry, ROAD_WIDTH - 0.34, 0xffdb92, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
+    world.add(stop);
+    for (const distance of [STOP_LINE - 0.96, STOP_LINE - 0.50]) {
+      entry.sample(distance, position, tangent);
+      const cone = assets.cone.clone(true);
+      cone.scale.setScalar(3.45);
+      cone.position.set(position.x - tangent.z * 1.08, ROAD_Y, position.z + tangent.x * 1.08);
+      cone.traverse(node => { if (node instanceof T.Mesh) node.castShadow = true; });
+      world.add(cone);
+    }
+
+    // A few low plantings mark the island while leaving all traffic unobstructed.
+    if (isStarter) {
+      const shrubs = new T.DodecahedronGeometry(1, 0);
+      const shrubMaterials = [0x548a57, 0x7ca260, 0x3f7854].map(color => new T.MeshStandardMaterial({ color, flatShading: true }));
+      const plants = [[-2.67, 0.25, 0.41], [-2.2, 0.44, 0.53], [-1.93, 0, 0.30], [2.65, -0.52, 0.47],
+        [2.83, -0.05, 0.34], [0.4, -2.88, 0.40], [-0.12, -2.92, 0.29], [-9.7, 5.37, 0.47], [-10.25, 5.42, 0.33]];
+      plants.forEach(([x, z, s], i) => {
+        const shrub = new T.Mesh(shrubs, shrubMaterials[i % shrubMaterials.length]);
+        shrub.position.set(x, 0.13 + s * 0.47, z);
+        shrub.scale.set(s, s * 0.73, s);
+        shrub.rotation.y = i * 0.83;
+        shrub.castShadow = true;
+        world.add(shrub);
+      });
+
+      const islandMark = new T.Group();
+      islandMark.position.y = 0.149;
+      for (const offset of [-0.41, 0.41]) {
+        const mark = new T.Mesh(
+          new T.TorusGeometry(0.63, 0.06, 6, 36),
+          new T.MeshStandardMaterial({ color: 0xd7e5ae }),
+        );
+        mark.rotation.x = -Math.PI / 2;
+        mark.scale.z = 0.05;
+        mark.position.x = offset;
+        islandMark.add(mark);
+      }
+      world.add(islandMark);
+    }
+
+    if (!isStarter && traffic.level.id !== 6) {
+      const spots = [[-5,-4],[-8,-3],[4,-3],[-1.4,-3],[-6,1],[6,1],[-8,-6],[7,-6],[2,0],[-3,2]];
+      let placed = 0;
+      const limit = traffic.level.id === 12 ? 7 : traffic.level.course.bridge ? 3 : 4;
+      for (const [x, z] of spots) {
+        if (Math.abs(x - cx) > width / 2 - 1.1 || Math.abs(z - cz) > depth / 2 - 1.1) continue;
+        if (samples.some(sample => Math.hypot(x - sample.x, z - sample.z) < 2.1)) continue;
+        const prop = assets.scenery[placed % assets.scenery.length].clone(true);
+        prop.position.set(x, .12, z);
+        prop.rotation.y = placed * 1.4;
+        world.add(prop);
+        if (++placed === limit) break;
+      }
+    }
+  }
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
     const aspect = width / height;
-    const span = Math.max(13.5, 23.4 / aspect);
+    const span = Math.max(nominalHeight, nominalWidth / aspect);
     camera.left = -span * aspect / 2;
     camera.right = span * aspect / 2;
     camera.top = span / 2;
@@ -189,23 +336,39 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   return {
     reset() {
       headings.clear();
+      if (displayedLevel !== traffic.level.id) buildCourse();
     },
     render(crashElapsed = 0) {
+      if (displayedLevel !== traffic.level.id) buildCourse();
+      const { loop, entry, exit } = traffic.level.course;
+      pulse.visible = false;
       for (const car of traffic.cars) {
         let vehicle = vehicles.get(car.id);
         if (!vehicle) {
           vehicle = assets.vehicle(car.model);
           vehicles.set(car.id, vehicle);
-          scene.add(vehicle.root);
+          world.add(vehicle.root);
         }
-        if (car.phase === 'loop') circle.sample(car.distance, position, tangent);
+        vehicle.root.visible = car.phase !== 'removed';
+        if (!vehicle.root.visible) continue;
+        vehicle.colorExit(car.role === 'exit');
+        if (car.phase === 'loop') loop.sample(car.distance, position, tangent);
+        else if (car.phase === 'exit' && exit) exit.path.sample(car.distance, position, tangent);
         else entry.sample(car.phase === 'queue' ? car.distance : entry.length + car.distance, position, tangent);
         const desired = Math.atan2(tangent.x, tangent.z);
         const previous = headings.get(car.id) ?? desired;
         const heading = previous + angleDelta(previous, desired);
         headings.set(car.id, heading);
         vehicle.root.position.copy(position);
-        vehicle.root.rotation.set(0, heading, 0);
+        vehicle.root.rotation.set(-Math.asin(tangent.y), heading, 0, 'YXZ');
+        if (car.convertedAt !== null && traffic.time - car.convertedAt < .65) {
+          const age = (traffic.time - car.convertedAt) / .65;
+          pulse.visible = true;
+          pulse.position.copy(position);
+          pulse.position.y += .04;
+          pulse.scale.setScalar(1 + age * .4);
+          pulse.material.opacity = .85 * (1 - age);
+        }
         vehicle.root.scale.setScalar(1);
         vehicle.roll(car.travelled);
       }
@@ -213,26 +376,16 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       if (traffic.crash) {
         const [first, second] = traffic.crash;
         crash.draw(vehicles.get(first.id)!.root, vehicles.get(second.id)!.root, crashElapsed,
-          wrap(second.distance - first.distance) < LOOP_LENGTH / 2);
+          wrap(second.distance - first.distance, loop.length) < loop.length / 2);
       }
       renderer.render(scene, camera);
     },
     dispose() {
       observer.disconnect();
-      const geometries = new Set<T.BufferGeometry>();
-      const materials = new Set<T.Material>();
-      const textures = new Set<T.Texture>();
-      scene.traverse(node => {
-        if (!(node instanceof T.Mesh)) return;
-        geometries.add(node.geometry);
-        for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-          materials.add(material);
-          if (material.map) textures.add(material.map);
-        }
-      });
-      for (const texture of textures) texture.dispose();
-      for (const material of materials) material.dispose();
-      for (const geometry of geometries) geometry.dispose();
+      releaseResources(scene);
+      for (const resource of assets.shared) {
+        (resource as T.Material | T.Texture | T.BufferGeometry).dispose();
+      }
       sun.shadow.dispose();
       renderer.dispose();
       renderer.domElement.remove();

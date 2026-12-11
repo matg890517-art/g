@@ -3,21 +3,30 @@ import { CRASH_REVEAL_SECONDS } from './crash.ts';
 import { createStage } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
-import { QUEUE_MODELS, Traffic } from './traffic.ts';
+import { Traffic } from './traffic.ts';
+import { levels } from './levels.ts';
+import { highestUnlocked, markComplete, readProgress } from './progress.ts';
 import './style.css';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
+const button = (id: string) => el<HTMLButtonElement>(id);
 const board = el('board');
-const launch = el<HTMLButtonElement>('launch');
-const pause = el<HTMLButtonElement>('pause');
+const launch = button('launch');
+const pause = button('pause');
+const mapToggle = button('map-toggle');
+const chapter = el('chapter');
+const playNext = button('play-next');
 const overlay = el('overlay');
-const action = el<HTMLButtonElement>('action');
+const action = button('action');
+const restart = button('restart');
+const moreActions = el('more-actions');
 const count = el('queue-count');
 const status = el('status');
 const statusText = el('status-text');
 const hintText = el('hint-text');
-const dots = QUEUE_MODELS.map(() => el('queue-dots').appendChild(document.createElement('i')));
+const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
 async function boot() {
   let hostPaused = false;
@@ -38,65 +47,168 @@ async function boot() {
 
   const params = new URLSearchParams(location.search);
   const testTools = platform.environment !== 'portal';
+  const testUnlock = testTools && params.has('unlock');
+  const selectedTestLevel = testTools ? levels.find(level => level.id === Number(params.get('level'))) : undefined;
+  const practice = testUnlock || !!selectedTestLevel;
   const autoplay = testTools && params.has('autoplay');
   const speed = testTools ? Math.max(1, Math.min(8, Number(params.get('speed')) || 1)) : 1;
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(progressKey); } catch { /* storage disabled */ }
+  const progress = readProgress(saved);
+  const dots = Array.from({ length: Math.max(...levels.map(level => level.queue.length)) },
+    () => el('queue-dots').appendChild(document.createElement('i')));
+  let onMap = true;
+  let roundOpen = false;
   let lastScreen = '';
   let lastStatus = '';
   let lastQueue = -1;
-  let outcomeHandled = false;
   let crashElapsed = 0;
-  const running = () => !hostPaused && !userPaused && !document.hidden && traffic.state === 'playing';
+  const running = () => !onMap && !hostPaused && !userPaused && !document.hidden && traffic.state === 'playing';
+  const nextLevel = () => practice ? Math.min(traffic.level.id + 1, levels.length) : highestUnlocked(progress);
 
-  const sync = () => {
-    const revealingCrash = traffic.state === 'failed' && crashElapsed < CRASH_REVEAL_SECONDS;
+  function save() {
+    if (practice) return;
+    try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch { /* storage disabled */ }
+  }
+
+  function closeRound(score?: number) {
+    if (!roundOpen) return;
+    roundOpen = false;
+    platform.gameplay(false);
+    platform.finish(score);
+  }
+
+  function sync() {
+    const playable = running();
+    platform.gameplay(playable);
+    if (onMap) return;
+    const revealingCrash = traffic.state === 'failed' && !motion.matches && crashElapsed < CRASH_REVEAL_SECONDS;
     const screen = revealingCrash ? '' : traffic.state !== 'playing' ? traffic.state : (hostPaused || userPaused ? 'paused' : '');
-    if (screen !== lastScreen) {
+    const screenChanged = screen !== lastScreen;
+    if (screenChanged) {
       lastScreen = screen;
       overlay.hidden = !screen;
       overlay.dataset.screen = screen;
       if (screen) {
-        const [icon, title, detail, button] = screen === 'complete'
-          ? ['✓', 'Loop complete', 'All seven cars merged safely.', 'Play again']
-          : screen === 'failed'
-            ? ['!', 'Collision', 'Two cars got too close on the loop.', 'Retry']
-            : ['Ⅱ', 'Paused', hostPaused ? 'Resume in DareHop to continue.' : 'Traffic will resume where you left it.', 'Resume'];
+        const finale = traffic.level.id === levels.length;
+        const [icon, title, detail, label] = screen === 'complete'
+          ? ['✓', finale ? 'Chapter 1 Complete' : 'Loop complete',
+            finale ? 'Starter Circuit cleared.' : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'Continue']
+          : screen === 'failed' ? ['!', 'Collision', 'Cars collided at the merge.', 'Retry']
+            : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
         el('message').textContent = title;
         el('detail').textContent = detail;
-        action.textContent = button;
-        action.hidden = screen === 'paused' && hostPaused;
-        if (!action.hidden) action.focus({ preventScroll: true });
+        action.textContent = label;
       }
     }
-    if (screen === 'paused') {
-      action.hidden = hostPaused;
-      el('detail').textContent = hostPaused ? 'Resume in DareHop to continue.' : 'Traffic will resume where you left it.';
+    if (screen) {
+      const remotePause = screen === 'paused' && hostPaused;
+      action.hidden = remotePause;
+      moreActions.hidden = remotePause || screen === 'failed';
+      restart.hidden = screen !== 'paused';
+      if (screenChanged && !action.hidden) action.focus({ preventScroll: true });
+      if (screen === 'paused') el('detail').textContent = remotePause
+        ? 'Resume in DareHop to continue.' : 'Traffic will resume where you left it.';
     }
-    const playable = running();
-    platform.gameplay(playable);
     launch.disabled = !playable || !traffic.queue.length;
     pause.disabled = !playable;
+    mapToggle.disabled = hostPaused;
     board.dataset.playing = String(playable);
     if (lastQueue !== traffic.queue.length) {
       lastQueue = traffic.queue.length;
       count.textContent = String(lastQueue);
-      dots.forEach((dot, i) => dot.toggleAttribute('data-sent', i >= lastQueue));
+      dots.forEach((dot, i) => {
+        dot.hidden = i >= traffic.level.queue.length;
+        dot.toggleAttribute('data-sent', i >= lastQueue);
+      });
+      const touch = matchMedia('(pointer: coarse)').matches;
+      hintText.textContent = traffic.level.hint ?? (traffic.level.id === 1 && lastQueue === traffic.level.queue.length
+        ? (touch ? 'Tap to send a car into a gap.' : 'Tap the board or press Space to send a car into a gap.')
+        : 'Time your release so the merge is clear.');
     }
-    const state = (revealingCrash ? 'failed' : screen) || traffic.feedback?.kind || (traffic.safe ? 'safe' : traffic.ready ? 'wait' : 'merging');
+    const state = (revealingCrash ? 'failed' : screen) || traffic.feedback?.kind || (traffic.ready ? 'ready' : 'merging');
     if (lastStatus !== state) {
       lastStatus = state;
       const labels: Record<string, string> = {
-        safe: 'Gap open', accepted: 'Car released', wait: 'Wait for a gap', buffered: 'Release queued',
-        merging: 'Merging…', paused: 'Paused', failed: 'Collision', complete: 'Loop complete',
+        ready: 'Ready to release', accepted: 'Car released', buffered: 'Release queued', converted: 'Exit car activated',
+        merging: traffic.queue.length ? 'Merging…' : 'Finishing route…', paused: 'Paused', failed: 'Collision', complete: 'Loop complete',
       };
       status.dataset.state = state;
       statusText.textContent = labels[state];
+    } else if (state === 'merging') statusText.textContent = traffic.entering ? 'Merging…' : 'Finishing route…';
+
+    if (traffic.state === 'complete' && roundOpen) {
+      markComplete(progress, traffic.level.id);
+      save();
     }
-    if (traffic.state !== 'playing' && !outcomeHandled) {
-      outcomeHandled = true;
-      platform.finish(QUEUE_MODELS.length - traffic.queue.length - Number(!!traffic.entering));
+    if (traffic.state !== 'playing') {
+      closeRound(traffic.level.queue.length - traffic.queue.length - Number(!!traffic.entering));
     }
-  };
+  }
+
+  function startLevel(id: number) {
+    const level = levels[id - 1];
+    if (!level || hostPaused || (!practice && id > highestUnlocked(progress))) return;
+    closeRound();
+    onMap = false;
+    userPaused = false;
+    lastScreen = 'loading';
+    lastStatus = '';
+    lastQueue = -1;
+    crashElapsed = 0;
+    progress.selected = id;
+    save();
+    chapter.hidden = true;
+    board.hidden = false;
+    el('controls').hidden = false;
+    mapToggle.hidden = false;
+    pause.hidden = false;
+    el('level-number').textContent = String(id).padStart(2, '0');
+    el('level-number').title = level.title;
+    board.setAttribute('aria-label', `Level ${id}, ${level.title}`);
+    traffic.reset(level);
+    stage.reset();
+    platform.start();
+    roundOpen = true;
+    sync();
+    stage.render();
+    launch.focus({ preventScroll: true });
+  }
+
+  function showMap() {
+    closeRound();
+    onMap = true;
+    chapter.hidden = false;
+    board.hidden = true;
+    el('controls').hidden = true;
+    mapToggle.hidden = true;
+    pause.hidden = true;
+    const next = highestUnlocked(progress);
+    const finished = progress.completed.length === levels.length;
+    el('chapter-progress').textContent = finished ? 'Chapter complete · 12 / 12' : `${progress.completed.length} / 12 completed`;
+    playNext.textContent = finished ? 'Replay Grand Circuit' : 'Play next';
+    el('route').replaceChildren(...levels.map(level => {
+      const item = document.createElement('li');
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'level-node';
+      node.dataset.level = String(level.id);
+      const completed = progress.completed.includes(level.id);
+      node.disabled = !testUnlock && level.id > next;
+      node.dataset.state = completed ? 'completed' : node.disabled ? 'locked' : level.id === next ? 'next' : 'available';
+      if (level.id === progress.selected) node.classList.add('last-played');
+      const badge = document.createElement('strong');
+      badge.textContent = String(level.id).padStart(2, '0');
+      const name = document.createElement('span');
+      name.textContent = level.title;
+      const indicator = document.createElement('small');
+      indicator.textContent = completed ? '✓' : node.disabled ? '🔒' : level.id === next ? 'Next' : '';
+      node.append(badge, name, indicator);
+      item.append(node);
+      return item;
+    }));
+  }
 
   const request = () => {
     if (!running()) return;
@@ -110,21 +222,25 @@ async function boot() {
     userPaused = true;
     sync();
   });
-  const retry = () => {
+  action.addEventListener('click', () => {
     if (hostPaused) return;
     if (traffic.state === 'playing') {
       userPaused = false;
+      sync();
+      launch.focus({ preventScroll: true });
     } else {
-      traffic.reset();
-      crashElapsed = 0;
-      stage.reset();
-      outcomeHandled = false;
-      platform.start();
+      const level = traffic.level.id;
+      startLevel(traffic.state === 'complete' && level < levels.length ? level + 1 : level);
     }
-    sync();
-    launch.focus({ preventScroll: true });
-  };
-  action.addEventListener('click', retry);
+  });
+  restart.addEventListener('click', () => startLevel(traffic.level.id));
+  mapToggle.addEventListener('click', showMap);
+  button('return-map').addEventListener('click', showMap);
+  playNext.addEventListener('click', () => startLevel(nextLevel()));
+  el('route').addEventListener('click', event => {
+    const node = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-level]');
+    if (node && !node.disabled) startLevel(Number(node.dataset.level));
+  });
   window.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (['Space', 'Enter'].includes(event.code) && !(event.target instanceof HTMLButtonElement) && running()) {
@@ -134,39 +250,33 @@ async function boot() {
   });
   onPauseChange = sync;
   document.addEventListener('visibilitychange', sync);
-  if (matchMedia('(pointer: coarse)').matches) hintText.textContent = 'Tap the board or Release car when a gap opens.';
   if (testTools) {
     Object.defineProperty(window, '__loopline', {
       configurable: true,
-      value: {
-        traffic, retry,
-        collide() {
-          if (traffic.state === 'playing') traffic.loop[1].distance = traffic.loop[0].distance + 0.95;
-        },
-      },
+      value: { traffic, startLevel, showMap, retry: () => startLevel(traffic.level.id) },
     });
   }
 
   class LooplineScene extends Phaser.Scene {
     create() {
-      stage.render();
       platform.loading(1);
-      platform.start();
-      overlay.hidden = true;
-      sync();
+      if (!hostPaused && (selectedTestLevel || autoplay || (!saved && !testUnlock))) startLevel(selectedTestLevel?.id ?? 1);
+      else showMap();
     }
 
     update(_time: number, delta: number) {
+      if (onMap) return;
+      const wasFailed = traffic.state === 'failed';
       if (running()) {
         const dt = Math.min(delta / 1000, 0.05);
-        for (let i = 0; i < speed; i++) traffic.update(dt * Math.min(1, speed - i));
-        if (autoplay && traffic.safe) traffic.request();
+        for (let i = 0; i < speed; i++) {
+          if (autoplay && traffic.canMerge()) traffic.request();
+          traffic.update(dt * Math.min(1, speed - i));
+        }
       }
-      if (traffic.state === 'failed' && !hostPaused && !document.hidden) {
-        crashElapsed += Math.min(delta / 1000, 0.05);
-      }
+      if (wasFailed && !hostPaused && !document.hidden) crashElapsed += Math.min(delta / 1000, 0.05);
       sync();
-      stage.render(crashElapsed);
+      stage.render(motion.matches && traffic.crash ? CRASH_REVEAL_SECONDS : crashElapsed);
     }
   }
 
