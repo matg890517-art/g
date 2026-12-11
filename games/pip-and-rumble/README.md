@@ -18,7 +18,7 @@ A twelve-room co-op platform puzzle in the existing `pip-and-rumble` project. Mi
 | 12 · Sunstone Vault | Clear a patrol, weigh down a plate, and reach the vault together. |
 
 
-Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The player build always opens on the title menu. Pick any room from Level Select. The game saves completed rooms and found relics. Jungle Temple has all 12 playable rooms. Worlds 2–5 are not shown in the current build. The Crystal Caves prototypes remain in source and are not selectable or reachable by direct link.
+Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The player build always opens on the title menu. Pick any room from Level Select. The game saves completed rooms and found relics. Jungle Temple has all 12 playable rooms. Worlds 2–5 are not shown in the current build. The Crystal Caves prototypes remain in source for studio tests, but are not compiled into player builds.
 
 ## Start menu
 
@@ -44,7 +44,7 @@ The first Milo & Toto title illustration is the art reference for the backdrop a
 
 Dust and compression distinguish a heavy stone settling from Toto landing. A seal lights up when it activates; the treasure changes from closed to open with both heroes present.
 
-The player build does not ship the animation review or debug launch switches. See [animation coverage](docs/ANIMATION.md) for the source-side inventory.
+The player build does not ship animation review, debug launch switches, the mock SDK, or prototype room content. The standalone browser build saves progress locally. See [animation coverage](docs/ANIMATION.md) for the source-side inventory.
 
 ## Vite + Phaser 4
 

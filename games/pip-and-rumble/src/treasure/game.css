@@ -54,12 +54,6 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{
 
 .overlay[data-screen="failed"] .card{border-color:#a97a52}
 
-#game[data-theme="2"] .frame{border-color:#758ac1;background:#232957}
-#game[data-theme="2"] .overlay[data-screen="menu"]{background:linear-gradient(#15173942,#151a42ae),var(--cave-art) center/cover}
-#game[data-theme="2"] .overlay[data-screen="menu"] .card{background:#26294bdd;border-color:#acc8f0}
-#game[data-theme="2"] .objectives li{background:#282e53;border-color:#6572a5}
-#game[data-theme="2"] .objectives [data-current="true"]{border-color:#bba5ff;color:#ecdbff}
-#game[data-theme="2"] .objectives [data-done="true"]{border-color:#75d4cb;color:#baeeeb;background:#244c62}
 
 /* Opening title: approved illustrated clean plate; all UI remains real HTML. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

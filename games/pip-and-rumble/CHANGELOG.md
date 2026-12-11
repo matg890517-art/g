@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.2: Production-only package with a strict file audit. Excludes prototype rooms, mock SDK, studio entry points, and source maps. Keeps the complete twelve-room adventure.
+
 - 2.14.1: Added separate generated wall-brace poses for both heroes. Removed Milo’s hand gesture from the intro; the Room 4 boost is unchanged.
 
 - 2.14.0: Player-only build with no studio menus or debug URL shortcuts. Added generated menu and HUD icons, separate Gallery and Lower Temple backdrops, and persistent room and relic progress.

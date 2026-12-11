@@ -8,7 +8,7 @@ const out = runBuildChecks(new Uint8Array(readFileSync(zipPath)), {
   title: pkg.darehop.title,
   short_description: pkg.darehop.short,
   category: "puzzle",
-  devices: ["desktop", "mobile", "tablet"],
+  devices: ["desktop"],
   languages: ["en"],
   sdk_version: "1.0",
 });

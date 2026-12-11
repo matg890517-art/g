@@ -7,7 +7,7 @@ import firstBlock from "./art/temple-gate-block.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
-import { roomWorld, type TreasureRoom } from "./room";
+import type { TreasureRoom } from "./room";
 import { stackPair } from "./stack";
 
 // Preserve the simulation's logical coordinates; rasterize at the actual display density.
@@ -154,7 +154,7 @@ export class View {
     this.prepareFrame();
     const g=this.g;g.save();
     const {exit}=room.lv, exitX=exit.x*TILE, exitW=exit.w*TILE, exitCenter=exitX+exitW/2;
-    const accent=room.puzzle.accent, crystal=roomWorld(room.id)===2;
+    const accent=room.puzzle.accent;
     if(!reduced && (scene==="intro"||scene==="outro")){
       const zoom=scene==="intro"?1+.21*(1-smooth(beat/sceneSeconds.intro)):1+.36*smooth(beat/.74);
       const focus=scene==="intro"?room.s.chars[room.puzzle.first].x+18:exitCenter;
@@ -212,7 +212,7 @@ export class View {
     }
     for(const b of room.s.breaks)crackedDoor(g,b,reduced);
     for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
-    for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate,crystal);
+    for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate);
     for(const l of room.s.lifts)liftPlatform(g,l,reduced?1:.5+.5*Math.sin(t*5));
     for(const [i,k] of room.s.guards.entries()){
       const seen=room.s.caught?.guard===i;

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { zipSync } from "fflate";
+import "./release-audit.mjs";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const files = {};

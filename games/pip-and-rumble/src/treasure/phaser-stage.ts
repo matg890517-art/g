@@ -27,7 +27,6 @@ export function mountTreasureStage(canvas:HTMLCanvasElement,hooks:TreasureStage)
         const view=new View(layer,width,height);
         void view.load().then(()=>{
           this.view=view;
-          canvas.dataset.runtime="phaser-"+Phaser.VERSION;
           resolve(view);
         },reject);
       }

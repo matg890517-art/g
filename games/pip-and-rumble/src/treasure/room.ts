@@ -38,13 +38,14 @@ export const firstRoom: LevelDef = {
   tiles:tiles((x,y)=>(y>=5&&x>=12)||(y===3&&x>=13)),
   spawns:{small:[7,7],big:[5,7]},
   boxes:[{x:8,y:6,big:true}],
-  doors:[{id:"exit-gate",x:3,y:0,h:8}],
+
   switches:[{x:15,y:4,links:[]}],
   exit:{x:0,y:5,w:3,h:3}, stars:[{x:17,y:4}],
   hint:"Milo pushes the stone. Toto finds the switch. Both return to the treasure.", solve:[],
 };
 
-export const rooms: Record<RoomId,Puzzle>={
+declare const __MILO_PLAYER__:boolean;
+const jungleTemple:Record<Exclude<RoomId,13|14|15|16>,Puzzle>={
   1:{
     level:firstRoom, first:1, intro:"The trail ends here.",
     palette:["#807258","#8a7a61","#756950"], accent:"#ffd27b",
@@ -59,7 +60,7 @@ export const rooms: Record<RoomId,Puzzle>={
       id:"MT02", name:"Canopy Passage",
       tiles:tiles((x,y)=>(y===5&&x>=7&&x<=13)||(y===3&&x>=9&&x<=13),(x,y)=>y===6&&x>=4&&x<=5),
       spawns:{small:[3,7],big:[1,7]},
-      doors:[{id:"exit-gate",x:15,y:0,h:8}],
+
       switches:[{x:11,y:4,links:[]}],
       exit:{x:18,y:5,w:3,h:3},stars:[{x:13,y:4}],hint:"Toto goes high so Milo can take the lower route.",solve:[],
     },
@@ -78,7 +79,7 @@ export const rooms: Record<RoomId,Puzzle>={
       spawns:{small:[3,7],big:[4,7]},
       boxes:[{x:11,y:6,big:true}],
       buttons:[{x:4,y:7,heavy:true,links:[]}],
-      doors:[{id:"exit-gate",x:2,y:0,h:8},{id:"stone-gate",x:9,y:0,h:8}],
+      doors:[{id:"stone-gate",x:9,y:0,h:8}],
       switches:[{x:8,y:4,links:[]},{x:18,y:4,links:[]}],
       exit:{x:0,y:5,w:2,h:3},stars:[{x:10,y:2}],hint:"Toto frees the stone; Milo seats it and powers the east seal from the west.",solve:[],
     },
@@ -95,7 +96,7 @@ export const rooms: Record<RoomId,Puzzle>={
       id:"MT04", name:"The Helping Hand",
       tiles:tiles(()=>false,(x,y)=>y===5&&x>=10&&x<=14),
       spawns:{small:[9,7],big:[8,7]},
-      doors:[{id:"exit-gate",x:16,y:0,h:8}],
+
       switches:[{x:12,y:4,links:[]}],
       exit:{x:18,y:5,w:3,h:3},stars:[{x:14,y:4}],
       hint:"Milo lifts Toto to the high ledge. Toto unlocks the golden treasure.",solve:[],
@@ -113,7 +114,7 @@ export const rooms: Record<RoomId,Puzzle>={
       tiles:tiles((x,y)=>x===11&&y===7,(x,y)=>(y===7&&((x>=4&&x<=5)||(x>=7&&x<=8)))||(y===5&&x>=6&&x<=8)||(y===6&&x>=11&&x<=14)),
       spawns:{small:[4,7],big:[2,7]},boxes:[{x:8,y:6,big:true}],
       buttons:[{x:5,y:7,links:[]},{x:10,y:7,heavy:true,links:[]}],
-      doors:[{id:"exit-gate",x:15,y:0,h:8},{id:"moon-shutter",x:6,y:5,h:3}],exit:{x:18,y:5,w:3,h:3},
+      doors:[{id:"moon-shutter",x:6,y:5,h:3}],exit:{x:18,y:5,w:3,h:3},
       stars:[{x:14,y:5}],hint:"Toto holds the west shutter open. Milo moves the heavy stone. Toto uses the high route to catch up.",solve:[],
     },
     first:0,intro:"Hold the way, then take the high road.",
@@ -128,7 +129,7 @@ export const rooms: Record<RoomId,Puzzle>={
     level:{
       id:"MT06",name:"The Cracked Barrier",tiles:tiles((x,y)=>x===10&&y<5),
       spawns:{small:[6,7],big:[8,7]},breaks:[{x:10,y:5,h:3}],
-      doors:[{id:"exit-gate",x:15,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      exit:{x:18,y:5,w:3,h:3},
       stars:[{x:13,y:7}],hint:"Only Milo’s kick can break the cracked stone door.",solve:[],
     },
     first:1,intro:"That stone doesn’t look so solid.",
@@ -143,8 +144,8 @@ export const rooms: Record<RoomId,Puzzle>={
       id:"MT07",name:"Stone Across the Gap",
       tiles:tiles((x,y)=>(x<=9&&y>=5)||(x===17&&y===7)),
       spawns:{small:[6,4],big:[7.875,4]}, boxes:[{x:9,y:4}],
-      buttons:[{x:16,y:7,links:["exit-gate"]}],
-      doors:[{id:"exit-gate",x:17,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      buttons:[{x:16,y:7,links:[]}],
+      exit:{x:18,y:5,w:3,h:3},
       stars:[{x:17,y:6}],hint:"Kick the small stone off the upper ledge and onto the plate below.",solve:[],
     },
     first:1,intro:"A long way for a little stone.",
@@ -159,7 +160,7 @@ export const rooms: Record<RoomId,Puzzle>={
       id:"MT08",name:"Two Stones, One Treasure",tiles:tiles((x,y)=>x===14&&y===7,(x,y)=>(y===7&&x>=10&&x<=11)||(y===6&&x>=12&&x<=15)),
       spawns:{small:[4,7],big:[2,7]},boxes:[{x:6,y:7},{x:10,y:6,big:true}],
       buttons:[{x:8,y:7,links:[]},{x:13,y:7,heavy:true,links:[]}],
-      doors:[{id:"exit-gate",x:16,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
+      exit:{x:18,y:5,w:3,h:3},
       stars:[{x:15,y:5}],hint:"Small and large stones can hold the two plates down together.",solve:[],
     },
     first:1,intro:"Two plates. Two kinds of weight.",
@@ -177,7 +178,7 @@ export const rooms: Record<RoomId,Puzzle>={
         (x,y)=>(y===7&&x>=3&&x<=5)||(y===6&&x>=5&&x<=7),
         (x,y)=>x===10&&y>=2&&y<=4),
       spawns:{small:[3,7],big:[1,7]},guards:[{x:15,y:4,face:-1}],
-      switches:[{x:13,y:7,links:[]}],doors:[{id:"exit-gate",x:18,y:0,h:8}],
+      switches:[{x:13,y:7,links:[]}],
       exit:{x:19,y:5,w:2,h:3},stars:[{x:16,y:7}],
       hint:"Glass stops explorers, but a guardian’s beam passes through it. Stay on the lower trail.",solve:[],
     },
@@ -192,7 +193,7 @@ export const rooms: Record<RoomId,Puzzle>={
     level:{
       id:"MT10",name:"Behind the Lantern",tiles:tiles(()=>false),
       spawns:{small:[4,7],big:[10,7]},guards:[{x:12,y:7,x2:14,face:1,wait:1.0}],
-      doors:[{id:"exit-gate",x:17,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},stars:[{x:16,y:7}],
+      exit:{x:18,y:5,w:3,h:3},stars:[{x:16,y:7}],
       hint:"Approach from behind while the guardian faces right. Milo can knock it out with one kick.",solve:[],
     },
     first:1,intro:"Watch where the lantern points.",
@@ -206,7 +207,7 @@ export const rooms: Record<RoomId,Puzzle>={
     level:{
       id:"MT11",name:"Rising Steps",tiles:tiles((x,y)=>x>=13&&y>=4),
       spawns:{small:[8,7],big:[7,7]},lifts:[{id:"temple-lift",x:9,y:8,w:4,y2:4,stopFrames:100,guardedShaft:true}],
-      switches:[{x:15,y:3,links:[]}],doors:[{id:"exit-gate",x:17,y:0,h:4}],
+      switches:[{x:15,y:3,links:[]}],
       exit:{x:18,y:1,w:3,h:3},stars:[{x:16,y:3}],
       hint:"Ride the lift, step onto the upper balcony, and unlock the treasure for both explorers.",solve:[],
     },
@@ -224,7 +225,7 @@ export const rooms: Record<RoomId,Puzzle>={
       guards:[{x:10,y:7,x2:12,face:1,wait:.8}],
       buttons:[{x:6,y:7,links:[]},{x:20,y:3,heavy:true,links:[]}],
       lifts:[{id:"vault-lift",x:14,y:8,w:4,y2:4,stopFrames:130,guardedShaft:true}],
-      doors:[{id:"exit-gate",x:3,y:0,h:4},{id:"lift-route",x:13,y:5,h:3}],
+      doors:[{id:"lift-route",x:13,y:5,h:3}],
       breaks:[{x:18,y:2,h:2}],switches:[{x:8,y:1,links:[]}],
       exit:{x:0,y:1,w:3,h:3},stars:[{x:7,y:1}],
       hint:"Clear the lower patrol to reach the lift, then split up to open the upper vault.",solve:[],
@@ -237,6 +238,11 @@ export const rooms: Record<RoomId,Puzzle>={
       "The seal is lit and the lift is docked. Milo: cross west; both enter the vault."],
   },
 
+} as const;
+
+// Compiled out of every player build, but still exercised by source tests.
+const prototypes:Partial<Record<13|14|15|16,Puzzle>>=
+  typeof __MILO_PLAYER__!=="undefined"&&__MILO_PLAYER__?{}:{
   13:{
     level:{
       id:"MT13",name:"Crystal Steps",
@@ -306,6 +312,8 @@ export const rooms: Record<RoomId,Puzzle>={
   },
 
 };
+
+export const rooms={...jungleTemple,...prototypes} as Record<RoomId,Puzzle>;
 
 export function parseRoom(value:string|null):RoomId{
   return roomIds.find(id=>String(id)===value)??1;
@@ -489,8 +497,9 @@ export class TreasureRoom extends World {
     if(b.tick===0||b.tick>=BOOST.ticks)delete this.s.boost;
   }
   constructor(readonly id:RoomId=1){
-    const level=rooms[id].level;
-    super(id<=12?{...level,doors:level.doors?.filter(d=>d.id!=="exit-gate")}:level);
+    const room=rooms[id];
+    if(!room)throw new RangeError("Room not available in this campaign.");
+    super(room.level);
   }
   protected override canCompleteExit(){return this.switched;}
   get puzzle(){return rooms[this.id];}

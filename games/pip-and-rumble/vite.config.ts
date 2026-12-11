@@ -1,20 +1,18 @@
-import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
-// The Pages preview needs the fake SDK; the production portal serves its own.
-// Legacy art stays in source for regression tests, not in the reboot bundles.
-const pagesSdk = ():Plugin => ({
-  name:"darehop-sdk-pages",
+// Standalone players use real local saves. The production DareHop build
+// keeps only its host SDK reference; no local SDK or mock is bundled.
+const stripHostScript = ():Plugin => ({
+  name:"standalone-player",
   apply:"build",
-  generateBundle() {
-    this.emitFile({type:"asset",fileName:"__darehop/sdk.js",source:readFileSync(new URL("./public/__darehop/sdk.js",import.meta.url))});
-  },
-  transformIndexHtml:{order:"post",handler:html=>html.replace(/<script src="[^"]*__darehop\/sdk\.js"><\/script>/,'<script src="./__darehop/sdk.js"></script>')},
+  transformIndexHtml:{order:"post",handler:html=>html.replace(
+    /<script src="[^"]*__darehop\/sdk\.js"><\/script>/,'')},
 });
 
-export default defineConfig(({ mode })=>({
+export default defineConfig(({ mode,command })=>({
   base:"./",
-  plugins:mode==="pages"?[pagesSdk()]:[],
-  build:{outDir:mode==="pages"?"dist-pages":"dist",target:"es2020",assetsInlineLimit:0,copyPublicDir:false},
+  define:{__MILO_PLAYER__:JSON.stringify(command==="build")},
+  plugins:mode==="pages"?[stripHostScript()]:[],
+  build:{outDir:mode==="pages"?"dist-pages":"dist",target:"es2020",assetsInlineLimit:0,copyPublicDir:false,sourcemap:false},
   server:{host:true},
 }));
