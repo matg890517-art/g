@@ -83,8 +83,6 @@ async function boot() {
   const mapScroll = el('map-scroll');
   const route = el('route');
   let introPending = false;
-  let stageReady = false;
-  let startRequested = false;
   let transition = 0;
   let pinnedLevel: number | undefined;
   let onMap = true;
@@ -628,9 +626,7 @@ async function boot() {
   button('sound').addEventListener('click', toggleSound);
   splash.addEventListener('click', () => {
     audio.unlock();
-    startRequested = true;
-    tapStart.hidden = true;
-    if (stageReady) void startLevel(nextLevel(), true);
+    void startLevel(nextLevel(), true);
   });
   restart.addEventListener('click', () => startLevel(traffic.level.id));
   function showCameraControls(open: boolean) {
@@ -681,9 +677,13 @@ async function boot() {
     });
   }
 
-  if (!selectedTestLevel && !autoplay && !testUnlock) showSplash();
   try {
-    stage = createStage(el('canvas'), await loadAssets(), traffic);
+    const progressBar = el<HTMLProgressElement>('loading-progress');
+    const assets = await loadAssets((loaded, total) => {
+      progressBar.value = 95 * loaded / total;
+      platform.loading(.2 + .75 * loaded / total);
+    });
+    stage = createStage(el('canvas'), assets, traffic);
   } catch (error) {
     platform.loading(1);
     throw error;
@@ -691,11 +691,11 @@ async function boot() {
 
   class LooplineScene extends Phaser.Scene {
     create() {
-      stageReady = true;
+      el<HTMLProgressElement>('loading-progress').value = 100;
+      el('loading-screen').hidden = true;
       platform.loading(1);
       if (!hostPaused && (selectedTestLevel || autoplay)) startLevel(selectedTestLevel?.id ?? 1);
       else if (testUnlock) showMap();
-      else if (startRequested && !hostPaused) startLevel(nextLevel(), true);
       else showSplash();
     }
 
@@ -741,6 +741,7 @@ async function boot() {
 
 void boot().catch(error => {
   console.error(error);
+  el('loading-screen').hidden = true;
   el('splash').hidden = true;
   overlay.hidden = false;
   el('message').textContent = 'Traffic could not load';

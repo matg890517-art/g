@@ -256,10 +256,8 @@ dialog::backdrop { background: #203c3360; }
 }
 .splash:disabled { opacity: 1; }
 .splash:focus-visible { outline-offset: -6px; }
-.splash-brand {
-  justify-content: center;
-  animation: show-logo .4s ease-out;
-}
+.splash-brand { justify-content: center; }
+#loading-screen .splash-brand { animation: show-logo .4s ease-out; }
 #tap-start { position: absolute; top: calc(50% + min(16vw, 143px, 25vh) + 18px); font-size: .95rem; font-weight: 650; animation: show-start .3s .35s both; }
 @keyframes show-logo { from { opacity: 0; transform: scale(.94); } }
 @keyframes show-start { from { opacity: 0; transform: translateY(8px); } }
@@ -271,7 +269,7 @@ dialog::backdrop { background: #203c3360; }
   .header-track::before { position: static; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash-brand, #tap-start { animation: none; }
+  #loading-screen .splash-brand, #tap-start { animation: none; }
 }
 .status[data-state="ready"] i { background: #5c9d32; }
 @media (max-width: 680px) {
@@ -460,3 +458,18 @@ dialog::backdrop { background: #203c3360; }
   .help-artwork { height: 52dvh; }
 }
 #tap-start { top: calc(50% + min(19vw, 182px, 30vh) + 18px); }
+
+#loading-progress {
+  position: absolute;
+  top: calc(50% + min(19vw, 182px, 30vh) + 18px);
+  width: min(52vw, 280px);
+  height: 10px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #d9f3fd;
+  accent-color: #29712c;
+}
+#loading-progress::-webkit-progress-bar { background: #d9f3fd; }
+#loading-progress::-webkit-progress-value { background: #29712c; border-radius: 999px; }
+#loading-progress::-moz-progress-bar { background: #29712c; border-radius: 999px; }
