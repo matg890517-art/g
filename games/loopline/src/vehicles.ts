@@ -1,6 +1,7 @@
-import { Box3, Group, Mesh, Vector3 } from 'three';
+import { Box3, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Model } from './traffic.ts';
+import { paintTexture } from './vehicle-paint.ts';
 
 const wheels = ['wheel-front-left', 'wheel-front-right', 'wheel-back-left', 'wheel-back-right'];
 const axis = new Vector3(1, 0, 0);
@@ -75,6 +76,7 @@ export async function loadAssets() {
       }
     });
   }
+  const paintMaterials = new Map<string, MeshStandardMaterial>();
   return {
     cone, scenery, buildings, shared,
     vehicle(model: Model) {
@@ -83,8 +85,36 @@ export async function loadAssets() {
       const mesh = normalized.clone(true);
       root.add(mesh);
       const animated = wheels.map(name => mesh.getObjectByName(name)!);
+      const panels: { mesh: Mesh; original: MeshStandardMaterial }[] = [];
+      mesh.traverse(node => {
+        if (node instanceof Mesh && node.material instanceof MeshStandardMaterial && node.material.map
+          && /^(body$|door|spoiler$|kart-)/.test(node.name)) {
+          panels.push({ mesh: node, original: node.material });
+        }
+      });
+      let currentPaint: number | null = null;
       return {
         root,
+        paint(color: number | null) {
+          if (color === currentPaint) return;
+          currentPaint = color;
+          for (const { mesh: panel, original } of panels) {
+            if (color === null) {
+              panel.material = original;
+              continue;
+            }
+            const key = `${model}:${original.id}:${color}`;
+            let painted = paintMaterials.get(key);
+            if (!painted) {
+              painted = original.clone();
+              painted.map = paintTexture(original.map!, model, color);
+              paintMaterials.set(key, painted);
+              shared.add(painted);
+              shared.add(painted.map);
+            }
+            panel.material = painted;
+          }
+        },
         roll(distance: number) {
           const radians = (distance / radius) % (2 * Math.PI);
           for (const wheel of animated) wheel.quaternion.setFromAxisAngle(axis, radians);

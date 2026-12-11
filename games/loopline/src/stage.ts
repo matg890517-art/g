@@ -172,7 +172,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     releaseResources(world);
     world.clear();
     vehicles.clear();
-    markers.clear();
     headings.clear();
     displayedLevel = traffic.level.id;
     const { loop: circle, entry, stop: STOP_LINE, exit, bridge } = traffic.level.course;
@@ -539,7 +538,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     resize();
   }
 
-  const markers = new Map<number,T.Mesh>();
   return {
     adjustView,
     preview(model: Model) {
@@ -593,15 +591,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           world.add(vehicle.root);
         }
         vehicle.root.visible = true;
-        let marker = markers.get(car.id);
-        if (car.exitColor !== null && !marker) {
-          marker = new T.Mesh(new T.BoxGeometry(.38,.075,.25), new T.MeshBasicMaterial({color:car.exitColor}));
-          const bounds = new T.Box3().setFromObject(vehicle.root);
-          marker.position.y = bounds.max.y - vehicle.root.position.y + .045;
-          vehicle.root.add(marker);
-          markers.set(car.id,marker);
-        }
-        if (marker) marker.visible = car.exitColor !== null;
+        vehicle.paint(car.exitColor);
         const desired = Math.atan2(tangent.x, tangent.z);
         const previous = headings.get(car.id) ?? desired;
         const heading = previous + angleDelta(previous, desired);
