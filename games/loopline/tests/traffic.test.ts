@@ -1,3 +1,4 @@
+import { exitColor } from '../src/exit-colors.ts';
 import { bounce, stepWreck, type Wreck } from '../src/wreck.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -357,6 +358,45 @@ test('a busy exit defers an eligible vehicle by one lap', () => {
   traffic.update(dt);
   assert.equal(car.phase,'loop');
   assert.equal(car.exitAfter,.02+loop.length);
+});
+
+test('police and converted cars use the level color and take their first available exit', () => {
+  const chapter = levels[9];
+  const traffic = new Traffic({ ...chapter, initial:[.16,.45],queue:[chapter.queue[0]] });
+  const police = traffic.queue[0];
+  const color = exitColor(chapter.id).hex;
+  assert.equal(police.exitColor,color);
+  assert.equal(traffic.loop[0].exitColor,null);
+  traffic.request();
+  while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(traffic.state,'playing');
+  assert.ok(Math.abs(police.exitAfter! - chapter.course.run - chapter.course.exit!.at)<1e-8);
+  const converted = traffic.cars.find(car=>car.convertedAt!==null);
+  assert.equal(converted?.exitColor,color);
+  while (police.phase === 'loop' && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(police.phase,'exit');
+  assert.ok(police.travelled < chapter.course.run + chapter.course.loop.length);
+});
+
+test('a tap on an off-board queued car never becomes a delayed launch', () => {
+  const traffic = new Traffic();
+  const car = traffic.queue[0];
+  car.distance = -.1;
+  traffic.request();
+  advance(traffic, .2);
+  assert.ok(traffic.ready);
+  assert.equal(traffic.entering.length,0);
+  traffic.request();
+  assert.deepEqual(traffic.entering,[car]);
+});
+
+test('bridge approach begins at road height in both travel directions', () => {
+  for (const level of [levels[8], levels[10]]) {
+    const { entry } = level.course;
+    entry.sample(0,pos,tangent);
+    assert.ok(Math.abs(pos.y - .19) < .002);
+    assert.ok(Math.abs(tangent.y) < .002);
+  }
 });
 
 test('progress unlocks in order, survives a round trip and rejects corrupt saves', () => {

@@ -108,13 +108,14 @@ export function makeCourse(loop: TrackPath, queueCount: number, run: number, exi
   const join = new Vector3();
   const heading = new Vector3();
   loop.sample(0, join, heading);
-  const outside = new Vector3(-heading.z, 0, heading.x);
+  const approachHeading = new Vector3(heading.x, 0, heading.z).normalize();
+  const outside = new Vector3(-approachHeading.z, 0, approachHeading.x);
   if (outside.dot(join) < 0) outside.negate();
-  const bend = join.clone().addScaledVector(heading, -5.8).addScaledVector(outside, 2.65);
-  const start = bend.clone().addScaledVector(heading, -Math.max(6.7, queueCount * QUEUE_SPACING + run - 4.6));
+  const bend = join.clone().addScaledVector(approachHeading, -5.8).addScaledVector(outside, 2.65);
+  const start = bend.clone().addScaledVector(approachHeading, -Math.max(6.7, queueCount * QUEUE_SPACING + run - 4.6));
   const approach = new CurvePath<Vector3>();
   approach.add(new LineCurve3(start, bend));
-  approach.add(new CubicBezierCurve3(bend, bend.clone().addScaledVector(heading, 1.9),
+  approach.add(new CubicBezierCurve3(bend, bend.clone().addScaledVector(approachHeading, 1.9),
     join.clone().addScaledVector(heading, -1.25), join));
   const entryPath = sampledPath(t => approach.getPoint(t), false, 512);
   const course: Course = { loop, entry: entryPath, stop: entryPath.length - run, run, bridge };

@@ -8,7 +8,7 @@ Twelve reusable paths cover circles, wide and tall ovals, rounded squares, capsu
 
 Courses use a minimum capacity-length sizing factor of 1.85 units per authored headway slot before widening. Levels 54, 80, 82, 83, 106, 108 and 118 use an extra 35% capacity margin after replay tests exposed gaps that the continuous merge driver could not reliably use. The keyhole exit uses a clear outer branch near .25 of its arc rather than the central return at .50. Figure-eight ramps use early outer exit points to avoid crossing other branches. No authored queue or speed multiplier was changed.
 
-The visible lead queue is bounded by the entry road. Negative approach distances stage remaining cars off-board, and the queue counter includes them. Pairwise queue spacing includes both footprints. Valid presses launch immediately without checking loop safety. Up to two presses wait when the lead car is off-board and drain in order as the entry becomes available.
+The visible lead queue is bounded by the entry road. Negative approach distances stage remaining cars off-board, and the queue counter includes them. Pairwise queue spacing includes both footprints. Valid presses launch immediately without checking loop safety. Presses made when the lead car is off-board are discarded. Pointer input releases only when a tap finishes inside the board, and drag or pinch gestures consume their input.
 
 ## Roles and progression
 
@@ -19,12 +19,12 @@ The visible lead queue is bounded by the entry road. Negative approach distances
 | Taxi | Exits after at least one lap |
 | Ambulance | Takes the first available exit |
 | Delivery | Exits after at least two laps |
-| Police | Converts one eligible car ahead and exits after one lap |
+| Police | Converts one eligible car ahead and takes the first available exit |
 | Fire | Converts up to two eligible cars ahead and exits after one lap |
 | Garbage | Converts one eligible car behind and exits after one lap |
-| Green converted | Retains its model and footprint and takes the next available exit |
+| Color-marked converted | Retains its model and footprint and takes the next available exit |
 
-Targets are sorted by wrapped arc distance and then stable vehicle ID. Selection happens once after merge. Each target is marked immediately and excluded from future selections. An occupied exit defers a departure for one loop. The round finishes after all released traffic has merged and all required exits have finished. Contact uses true normalized vehicle footprints on the three-dimensional paths. First impact adds an 80 ms presentation freeze and original synthesized sound. Crash momentum and secondary impacts resume after the brief freeze.
+Targets are sorted by wrapped arc distance and then stable vehicle ID. Selection happens once after merge. Each target receives the level’s fixed exit color and is excluded from future selections. Scheduled vehicles must match that color to leave. The asphalt stripes and HUD display the level color, and a separate roadside signal shows ramp occupancy. An occupied exit defers a departure for one loop. The round finishes after all released traffic has merged and all required exits have finished. Contact uses true normalized vehicle footprints on the three-dimensional paths. First impact adds an 80 ms presentation freeze and original synthesized sound. Crash momentum and secondary impacts resume after the brief freeze.
 
 The current save key remains `darehop.loopline.progress`. Existing contiguous completions and selected level migrate by ID. Completed levels grant their listed skin rewards idempotently, and the save stores selected skins by role and viewed tutorial IDs. The chapter map, reward previews, vehicle tutorial cards, and skin previews reuse the existing renderer and UI. The live SDK can pause or mute the game.
 

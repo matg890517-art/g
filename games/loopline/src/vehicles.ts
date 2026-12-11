@@ -1,18 +1,9 @@
-import { Box3, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { Box3, Group, Mesh, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Model } from './traffic.ts';
 
 const wheels = ['wheel-front-left', 'wheel-front-right', 'wheel-back-left', 'wheel-back-right'];
 const axis = new Vector3(1, 0, 0);
-
-function vehicleBody(root: Group, model: Model) {
-  let body: Mesh | undefined;
-  root.traverse(node => {
-    if (node instanceof Mesh && (node.name === 'body' || node.name.startsWith(model))) body ??= node;
-  });
-  if (!body) throw new Error(`Missing body mesh for ${model}`);
-  return body;
-}
 
 import { models as modelIds } from './levels.ts';
 import { bodyLength } from './contact.ts';
@@ -22,9 +13,6 @@ export type Vehicle = ReturnType<Awaited<ReturnType<typeof loadAssets>>['vehicle
 export async function loadAssets() {
   const loader = new GLTFLoader();
   const url = (path: string) => import.meta.env.BASE_URL + 'kenney/' + path;
-  const exitTexture = await new TextureLoader().loadAsync(url('cars/Textures/exit-colormap.png'));
-  exitTexture.flipY = false;
-  exitTexture.colorSpace = SRGBColorSpace;
   const models = await Promise.all((modelIds).map(async model => {
     const { scene } = await loader.loadAsync(url('cars/' + model + '.glb'));
     const heavy = model === 'truck' || model === 'truck-flat';
@@ -47,14 +35,10 @@ export async function loadAssets() {
     for (const name of wheels) {
       if (!(normalized.getObjectByName(name) instanceof Mesh)) throw new Error(model + ' is missing ' + name);
     }
-    const body = vehicleBody(normalized, model);
-    const original = body.material as MeshStandardMaterial;
-    const green = original.clone();
-    green.map = exitTexture;
     const wheel = normalized.getObjectByName(wheels[0]) as Mesh;
     wheel.geometry.computeBoundingBox();
     const radius = wheel.geometry.boundingBox!.getSize(new Vector3()).y * scale / 2;
-    return [model, { normalized, radius, green }] as const;
+    return [model, { normalized, radius }] as const;
   }));
   const templates = new Map(models);
   const cone = (await loader.loadAsync(url('roads/construction-cone.glb'))).scene;
@@ -80,7 +64,7 @@ export async function loadAssets() {
     ['industrial',['building-a','building-d','building-g']],
   ].map(([pack, names]) => Promise.all((names as string[]).map((name,index) =>
     loadProp([`${pack}/${name}.glb`, 1.16 + index * .16])))));
-  const shared = new Set<unknown>([exitTexture]);
+  const shared = new Set<unknown>();
   for (const root of [cone, ...scenery, ...buildings.flat(), ...models.map(([, value]) => value.normalized)]) {
     root.traverse(node => {
       if (!(node instanceof Mesh)) return;
@@ -91,20 +75,16 @@ export async function loadAssets() {
       }
     });
   }
-  for (const [, { green }] of models) shared.add(green);
   return {
     cone, scenery, buildings, shared,
     vehicle(model: Model) {
-      const { normalized, radius, green } = templates.get(model)!;
+      const { normalized, radius } = templates.get(model)!;
       const root = new Group();
       const mesh = normalized.clone(true);
       root.add(mesh);
-      const body = vehicleBody(mesh, model);
-      const original = body.material;
       const animated = wheels.map(name => mesh.getObjectByName(name)!);
       return {
         root,
-        colorExit(active: boolean) { body.material = active ? green : original; },
         roll(distance: number) {
           const radians = (distance / radius) % (2 * Math.PI);
           for (const wheel of animated) wheel.quaternion.setFromAxisAngle(axis, radians);

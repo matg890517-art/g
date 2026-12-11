@@ -19,11 +19,11 @@ Open the URL printed by Vite. The production build goes to `dist/`, the GitHub P
 
 ## How to play
 
-Tap the board, click **Release car**, or press **Space** or **Enter**. A visible queued car launches immediately from its current position. Later chapters stage spare vehicles off-board and feed them into the visible queue. Its counter always shows the full remaining count. A collision ends the round and opens **Retry**.
+Tap the board, click **Release car**, or press **Space** or **Enter**. A deliberate tap or click launches one visible queued car from its current position. An input made before a car is visible expires immediately. Later chapters stage spare vehicles off-board and feed them into the visible queue. Its counter always shows the full remaining count. A collision ends the round and opens **Retry**.
 
-Normal cars and heavy trucks stay in circulation. Taxis and delivery trucks leave after at least one and two laps respectively. Ambulances leave at their first available exit. Police, fire trucks, and garbage trucks convert nearby eligible traffic and leave after a patrol lap. Converted vehicles turn green and take the next available exit.
+Normal cars and heavy trucks stay in circulation. Taxis and delivery trucks leave after at least one and two laps respectively. Ambulances and police leave at their first available exit. Police, fire trucks, and garbage trucks convert nearby eligible traffic. Fire and garbage trucks keep their patrol lap. Vehicles assigned to exit carry a roof marker matching the level’s exit color. The roadside signal shows whether the ramp is clear.
 
-**Continue** opens the next unlocked level. **Map** pages through unlocked chapters and supports replays. The **Skins** panel lists role-specific choices earned by clearing milestone levels. Progress, tutorials, and selected skins are saved locally, and existing level completions retain their IDs. **View** rotates, tilts, zooms, and resets the camera.
+**Continue** opens the next unlocked level. **Map** pages through unlocked chapters and supports replays. The **Skins** panel lists role-specific choices earned by clearing milestone levels. Progress, tutorials, and selected skins are saved locally, and existing level completions retain their IDs. Drag on the board to orbit and tilt, pinch on touch screens to zoom, or use right-drag or Shift-drag vertically to zoom with a mouse. **View** offers buttons and Reset.
 
 ## Assets and verification
 
@@ -48,4 +48,4 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.6.0-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.6.1-darehop.zip` and run the build checks before submitting for review.
