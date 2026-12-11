@@ -1,7 +1,7 @@
 import "./game.css";
 import { platform } from "../shell/platform";
 import { DT, type Key, type Who } from "../sim/types";
-import { inputs, parseRoom, rooms, roomIds, roomWorld, TreasureRoom, type RoomId } from "./room";
+import { inputs, parseLaunchRoom, rooms, launchRoomIds, TreasureRoom, type RoomId } from "./room";
 import { View, type Scene } from "./view";
 import { sceneSeconds } from "./choreography";
 import { BOOST } from "./boost";
@@ -9,15 +9,24 @@ import { mountReview } from "./review";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const view=new View(get<HTMLCanvasElement>("stage"));
-const play=get<HTMLButtonElement>("play"), coop=get<HTMLButtonElement>("coop");
+const play=get<HTMLButtonElement>("play");
+const title=get("title-screen"), game=get("game");
+const titlePlay=get<HTMLButtonElement>("title-play"), titleCoop=get<HTMLButtonElement>("title-coop"), titleLevels=get<HTMLButtonElement>("title-levels");
 const pause=get<HTMLButtonElement>("pause"), swap=get<HTMLButtonElement>("swap");
 const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
 const cleared=new Set<RoomId>();
 const boost=get<HTMLButtonElement>("boost");
-const campaign=get<HTMLDetailsElement>("campaign");
+const campaign=get<HTMLDialogElement>("campaign");
+const settings=get<HTMLDialogElement>("settings-dialog"), keyboard=get<HTMLDialogElement>("keyboard-dialog");
+const motionSetting=get<HTMLInputElement>("reduce-motion");
+const motionKey="pip-and-rumble:reduce-motion";
+function storedReduced(){
+  try{return localStorage.getItem(motionKey)==="true";}catch{return false;}
+}
 const touchOnly=matchMedia("(pointer: coarse) and (hover: none)").matches;
-const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const systemReduced=matchMedia("(prefers-reduced-motion: reduce)");
+let reduced=systemReduced.matches||storedReduced();
 const held=new Set<string>();
 const fingers=new Map<number,Key>();
 let selected:RoomId=1, room=new TreasureRoom(), active:Who=1, dual=false;
@@ -37,14 +46,15 @@ function buttonState(){
   get("keys").textContent=(dual?"Milo: A / D + W. Toto: ← / → + ↑. Escape pauses.":"Move: ← / → or A / D. Jump: ↑ / W / Space. Switch: Q.")+(room.puzzle.boost?" Boost: E.":room.puzzle.kick?" Milo kicks with F.":"");
 }
 const roomNumber=(id:RoomId)=>String(id).padStart(2,"0");
-const nextRoom=():RoomId|null=>roomIds[roomIds.indexOf(selected)+1]??null;
+const nextRoom=():RoomId|null=>launchRoomIds[launchRoomIds.findIndex(id=>id===selected)+1]??null;
 function selectRoom(id:RoomId,updateLink:boolean){
   selected=id;room=new TreasureRoom(id);active=room.puzzle.first;
   view.reset();beat=0;stepBudget=0;drawTime=0;previousHint="";
-  const world=roomWorld(id);
-  get("chapter").textContent="W"+world+"–"+String(id-(world-1)*12).padStart(2,"0")+" · "+room.lv.name;
-  get("game").dataset.theme=String(world);
-  showWorld(world);
+  get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
+  const titleNote=get("title-note");
+  titleNote.textContent=id===1?"":"Selected: "+roomNumber(id)+" · "+room.lv.name;
+  titleNote.hidden=id===1;
+  showWorld(1);
   get("room-frame").setAttribute("aria-label",room.lv.name);
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   for(const b of roomButtons){
@@ -86,6 +96,10 @@ function clearInput(){
 }
 function showScreen(which:typeof state){
   state=which;
+  const front=which==="menu"||which==="loading";
+  title.hidden=!front;
+  game.hidden=front;
+  for(const b of [titlePlay,titleCoop,titleLevels])b.disabled=which==="loading";
   const cinematic=which==="intro"||which==="outro";
   overlay.hidden=which==="playing"||cinematic||which==="caught";overlay.dataset.screen=which;
   story.hidden=!cinematic;pause.disabled=which!=="playing";
@@ -97,15 +111,12 @@ function showScreen(which:typeof state){
   }
   get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
   get("controls").style.visibility=which==="playing"?"visible":"hidden";
-  if(which==="playing")campaign.open=false;
+  if(which==="playing"&&campaign.open)campaign.close();
   play.disabled=which==="loading";
-  coop.disabled=which==="loading";
   for(const b of roomButtons)b.disabled=which==="loading";
   next.hidden=which!=="won"||nextRoom()===null;
-  next.textContent=selected===12?"Enter Crystal Caves":"Next room";
-  coop.hidden=touchOnly||which==="paused"||which==="won"||which==="failed";
   if(which==="menu"){
-    get("kicker").textContent=worlds[roomWorld(selected)-1].toUpperCase()+" · TWO HEROES";
+    get("kicker").textContent="JUNGLE TEMPLE · TWO HEROES";
     get("popup-title").textContent="Milo & Toto: Lost Treasure";
     get("popup-text").textContent=roomNumber(selected)+" · "+room.lv.name+" — "+room.lv.hint;
     play.textContent="Play solo";
@@ -125,7 +136,7 @@ function showScreen(which:typeof state){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="You escaped together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (selected===12?"Jungle Temple complete! Crystal Caves is open.":nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"That’s the end of this Crystal Caves preview.");
+      (selected===12?"Jungle Temple complete!":nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
   }
 }
@@ -199,6 +210,7 @@ window.addEventListener("keydown",e=>{
   if((state==="intro"||state==="outro")&&["Escape","Space"].includes(e.code)&&!e.repeat){
     e.preventDefault();skipScene();return;
   }
+  if(campaign.open||settings.open||keyboard.open)return;
   if(e.code==="Escape"){if(state==="playing"||state==="paused"){e.preventDefault();if(!e.repeat)setPause(state==="playing");}return;}
   if(state!=="playing")return;
   const focus=document.activeElement;
@@ -232,17 +244,40 @@ function showWorld(world:number){
   for(const b of worldButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.world)===world));
   const panel=get("world-panel");panel.dataset.theme=String(world);
   get("world-title").textContent="World "+world+" · "+worlds[world-1];
-  get("world-note").textContent=world===1?"All 12 Jungle Temple rooms are playable.":world===2?"Four rooms are playable. Rooms 17–24 are in development.":"Coming later. This world isn’t playable in the current preview.";
+  get("world-note").textContent=world===1?"All 12 Jungle Temple rooms are playable.":"Will develop in the future";
   get("jungle-rooms").hidden=world!==1;
-  get("crystal-rooms").hidden=world!==2;
-  get("future-rooms").hidden=world<3;
+  get("future-rooms").hidden=world===1;
+}
+function openMap(){
+  if(state==="playing")setPause(true);
+  showWorld(1);
+  if(!campaign.open)campaign.showModal();
 }
 for(const b of worldButtons)b.addEventListener("click",()=>showWorld(Number(b.dataset.world)));
-coop.addEventListener("click",()=>{start(true);coop.blur();});
+titlePlay.addEventListener("click",()=>start(false));
+titleLevels.addEventListener("click",openMap);
+get("game-levels").addEventListener("click",openMap);
+titleCoop.addEventListener("click",()=>{if(touchOnly)keyboard.showModal();else start(true);});
+get("keyboard-start").addEventListener("click",()=>{keyboard.close();start(true);});
+get("title-settings").addEventListener("click",()=>{
+  motionSetting.checked=reduced;motionSetting.disabled=systemReduced.matches;settings.showModal();
+});
+motionSetting.addEventListener("change",()=>{
+  reduced=systemReduced.matches||motionSetting.checked;
+  try{localStorage.setItem(motionKey,String(motionSetting.checked));}catch{/* Works for this session. */}
+});
+systemReduced.addEventListener("change",()=>{reduced=systemReduced.matches||storedReduced();});
+get("return-title").addEventListener("click",()=>{
+  clearInput();platform.gameplayStop();
+  if(state==="paused")flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
+  showScreen("menu");titlePlay.focus();
+});
 next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==null)start(dual,id);next.blur();});
 for(const button of roomButtons)button.addEventListener("click",()=>{
-  const id=parseRoom(button.dataset.room??null);
-  if(state==="loading"||id===selected)return;
+  const id=parseLaunchRoom(button.dataset.room??null);
+  if(state==="loading")return;
+  campaign.close();
+  if(id===selected)return;
   const abandon=state==="playing"||state==="paused"||state==="intro";
   clearInput();platform.gameplayStop();
   if(abandon)flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
@@ -257,7 +292,7 @@ async function boot(){
   await platform.init();
   const query=new URLSearchParams(location.search);
   if(query.has("anim")&&!platform.isPortal){
-    get("game").hidden=true;get("motion-review").hidden=false;
+    title.hidden=true;game.hidden=true;get("motion-review").hidden=false;
     try{await mountReview();}catch{get("review-status").textContent="The character art didn’t load. Try reloading.";}
     platform.loading(1);return;
   }
@@ -266,7 +301,7 @@ async function boot(){
   get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
-  selectRoom(platform.isPortal?1:parseRoom(query.get("level")),false);
+  selectRoom(platform.isPortal?1:parseLaunchRoom(query.get("level")),false);
   platform.loading(1);showScreen("menu");requestAnimationFrame(tick);
 }
-void boot().catch(()=>{get("popup-text").textContent="The art didn’t load. Reload this page to try again.";});
+void boot().catch(()=>{get("title-note").hidden=false;get("title-note").textContent="The art didn’t load. Reload this page to try again.";});

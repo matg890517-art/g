@@ -303,6 +303,11 @@ export function parseRoom(value:string|null):RoomId{
   return roomIds.find(id=>String(id)===value)??1;
 }
 export const roomIds=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] as const
+// Launch release scope: only Jungle Temple. Future rooms remain testable as source prototypes.
+export const launchRoomIds=[1,2,3,4,5,6,7,8,9,10,11,12] as const;
+export function parseLaunchRoom(value:string|null):RoomId{
+  return launchRoomIds.find(id=>String(id)===value)??1;
+}
 export const roomWorld=(id:RoomId)=>id>=13?2:1;;
 
 export class TreasureRoom extends World {

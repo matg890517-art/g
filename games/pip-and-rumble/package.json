@@ -1,6 +1,6 @@
 {
   "name": "pip-and-rumble",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -28,7 +28,7 @@
   },
   "darehop": {
     "title": "Milo & Toto: Lost Treasure",
-    "short": "Two explorers, sixteen puzzles in the jungle temple and crystal caves. Open routes for each other, find the relics, and escape together.",
+    "short": "Two explorers, twelve Jungle Temple puzzles. Open routes for each other, find the relics, and escape together.",
     "category": "Puzzle",
     "orientation": "both",
     "cover": "art/cover.png",

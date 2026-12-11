@@ -9,7 +9,33 @@
   <script src="/__darehop/sdk.js"></script>
 </head>
 <body>
-  <main id="game">
+  <section id="title-screen" class="title-screen" aria-labelledby="title-heading">
+    <div class="title-layout">
+      <img class="title-art" src="./src/treasure/art/start-menu.webp" alt="" fetchpriority="high">
+      <h1 id="title-heading" class="sr-only">Milo &amp; Toto: Lost Treasure</h1>
+      <button id="title-settings" class="title-settings" type="button" aria-label="Settings">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M13 2h6l1 4 3 1 4-2 4 4-2 4 1 3 4 1v6l-4 1-1 3 2 4-4 4-4-2-3 1-1 4h-6l-1-4-3-1-4 2-4-4 2-4-1-3-4-1v-6l4-1 1-3-2-4 4-4 4 2 3-1z" transform="translate(2.5 0) scale(.82)"/><circle cx="15.6" cy="16.2" r="4.5" fill="#7c421e"/></svg>
+      </button>
+      <nav class="title-actions" aria-label="Start menu">
+        <button id="title-play" class="title-play" type="button" disabled>
+          <span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.7c0-.9 1-1.45 1.77-.96l12 7.3c.77.47.77 1.53 0 2l-12 7.3c-.77.46-1.77-.08-1.77-.97z"/></svg></span><span>Play</span>
+        </button>
+        <div class="title-secondary">
+          <button id="title-levels" type="button" disabled aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>
+            <span>Levels</span>
+          </button>
+          <button id="title-coop" type="button" disabled>
+            <svg viewBox="0 0 30 24" aria-hidden="true" fill="currentColor"><circle cx="8" cy="6" r="5"/><circle cx="22" cy="6" r="5"/><path d="M1 22v-4a7 7 0 1 1 14 0v4zm14 0v-4a7 7 0 1 1 14 0v4z"/></svg>
+            <span>2 Players</span>
+          </button>
+        </div>
+        <p id="title-note" class="title-note" aria-live="polite">Loading the jungle…</p>
+      </nav>
+      <a id="open-review" class="title-review" href="?anim" hidden>Animation review</a>
+    </div>
+  </section>
+  <main id="game" hidden>
     <header>
       <div><span class="eyebrow">LOST TREASURE</span><h1>Milo <em>&amp;</em> Toto</h1></div>
       <div class="header-tools"><span class="chapter" id="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause"><span aria-hidden="true"></span></button></div>
@@ -28,7 +54,7 @@
           <p id="kicker">JUNGLE TEMPLE · TWO HEROES</p>
           <h2 id="popup-title">Temple Gate</h2>
           <p id="popup-text">Loading the jungle…</p>
-          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="coop" type="button" disabled>2 players</button><button id="next" type="button" hidden>Next room</button></div>
+          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="return-title" type="button">Main menu</button><button id="next" type="button" hidden>Next room</button></div>
         </div>
       </div>
     </section>
@@ -38,8 +64,11 @@
       <div><button type="button" id="boost" data-hold="K" hidden>Boost</button><button type="button" data-hold="J" aria-label="Jump">Jump ↑</button></div>
     </div>
     <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
-    <details id="campaign" class="campaign" open>
-      <summary>Worlds &amp; rooms</summary>
+    <button id="game-levels" class="game-map" type="button" aria-haspopup="dialog">Worlds &amp; rooms</button>
+    <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
+  </main>
+    <dialog id="campaign" class="launch-dialog campaign" aria-labelledby="map-title">
+      <div class="dialog-title"><h2 id="map-title">World map</h2><form method="dialog"><button aria-label="Close world map" autofocus>×</button></form></div>
       <nav aria-label="Worlds" class="worlds">
         <button type="button" data-world="1" aria-pressed="true"><b>01</b> Jungle Temple</button>
         <button type="button" data-world="2" aria-pressed="false"><b>02</b> Crystal Caves</button>
@@ -64,20 +93,6 @@
           <button type="button" data-room="11" disabled><b>11</b><span>Rising Steps</span></button>
           <button type="button" data-room="12" disabled><b>12</b><span>Sunstone Vault</span></button>
         </div>
-        <div class="room-pick" id="crystal-rooms" hidden>
-          <button type="button" data-room="13" disabled><b>13</b><span>Crystal Steps</span></button>
-          <button type="button" data-room="14" disabled><b>14</b><span>Counterweight</span></button>
-          <button type="button" data-room="15" disabled><b>15</b><span>Twin Gates</span></button>
-          <button type="button" data-room="16" disabled><b>16</b><span>Glass Watch</span></button>
-          <span class="unbuilt" aria-label="Round 17: not available">17 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 18: not available">18 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 19: not available">19 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 20: not available">20 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 21: not available">21 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 22: not available">22 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 23: not available">23 <small>Coming later</small></span>
-          <span class="unbuilt" aria-label="Round 24: not available">24 <small>Coming later</small></span>
-        </div>
         <div class="room-pick" id="future-rooms" hidden>
           <span class="unbuilt" aria-label="Round 1: not available">01</span>
           <span class="unbuilt" aria-label="Round 2: not available">02</span>
@@ -93,10 +108,18 @@
           <span class="unbuilt" aria-label="Round 12: not available">12</span>
         </div>
       </section>
-    </details>
-    <a id="open-review" class="review-link" href="?anim" hidden>Animation review</a>
-    <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
-  </main>
+  </dialog>
+  <dialog id="settings-dialog" class="launch-dialog options-dialog" aria-labelledby="settings-title">
+    <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus>×</button></form></div>
+    <label><input id="reduce-motion" type="checkbox"> Reduce intro and victory animation</label>
+    <p>Play solo: arrow keys or touch controls. Press Q to switch heroes.</p>
+    <p>2 Players: Milo uses A, D and W. Toto uses ←, → and ↑.</p>
+  </dialog>
+  <dialog id="keyboard-dialog" class="launch-dialog options-dialog" aria-labelledby="keyboard-title">
+    <div class="dialog-title"><h2 id="keyboard-title">2 Players</h2><form method="dialog"><button aria-label="Close 2 Players" autofocus>×</button></form></div>
+    <p>2 Players uses a shared keyboard. Milo: A, D, W. Toto: ←, →, ↑.</p>
+    <button id="keyboard-start" type="button">Start with keyboard</button>
+  </dialog>
   <section id="motion-review" class="motion-review" aria-labelledby="review-title" hidden>
     <header><div><span class="eyebrow">MILO &amp; TOTO · STUDIO</span><h1 id="review-title">Animation review</h1></div><a href="?level=1">Back to game</a></header>
     <p>Both heroes use the same sprite renderer as the game. The controls here are review samples, not separate levels.</p>

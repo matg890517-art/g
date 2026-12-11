@@ -3,7 +3,7 @@ import { T } from "../sim/world";
 import type { CharState } from "../sim/types";
 import { Choreography, type MotionContext } from "./choreography";
 
-const assets = import.meta.glob<string>("./art/*-*.webp",{eager:true,query:"?url",import:"default"});
+const assets = import.meta.glob<string>(["./art/milo-*.webp","./art/toto-*.webp"],{eager:true,query:"?url",import:"default"});
 const TAU=Math.PI*2;
 
 /** Prepare the ink edge once, at source resolution, without changing the pose or anchor. */
