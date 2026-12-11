@@ -18,45 +18,45 @@ import type { ThemeId } from '../core/content';
 
 export const THEMES: Record<ThemeId, ThemeColors> = {
   garden: {
-    sky: '#b8e3ff', skyTop: '#369fea', fog: [9, 35], floor: '#719c54', table: '#145bc5', tableSide: '#222b42', line: '#ffffff', legs: '#2b2f3a',
+    sky: '#a9dcff', skyTop: '#1595f4', fog: [9, 35], floor: '#719c54', table: '#145bc5', tableSide: '#222b42', line: '#ffffff', legs: '#2b2f3a',
     hemiSky: '#e8f6ff', hemiGround: '#5d8f4a', sun: '#fff4d6', sunI: 2.2,
   },
   pier: {
-    sky: '#f3c7cf', skyTop: '#b39ce6', fog: [12, 42], floor: '#c4874e', table: '#1f8a64', tableSide: '#176b4d', line: '#ffffff', legs: '#3b2a1e',
-    hemiSky: '#ffe9e4', hemiGround: '#7a5233', sun: '#ffd9b0', sunI: 2.1,
+    sky: '#a6e5ff', skyTop: '#158df2', fog: [21, 64], floor: '#d99655', table: '#135eaf', tableSide: '#173b75', line: '#ffffff', legs: '#3b2a1e',
+    hemiSky: '#e7f7ff', hemiGround: '#8a633f', sun: '#fff0d6', sunI: 2.2,
   },
   rooftop: {
-    sky: '#2b2f5e', skyTop: '#0d1030', fog: [9, 30], floor: '#3c4160', table: '#5b3fc4', tableSide: '#43309a', line: '#e8e6ff', legs: '#15172a',
+    sky: '#283ba0', skyTop: '#061f65', fog: [12, 54], floor: '#253f88', table: '#244dba', tableSide: '#172d78', line: '#e8e6ff', legs: '#15172a',
     hemiSky: '#8f96ff', hemiGround: '#20233d', sun: '#d8dcff', sunI: 1.5,
   },
   // Worlds 4–10. Tables stay clear of orange/yellow so the orange ball always reads.
-  snow: { // late-afternoon winter: lavender sky, peach haze, warm low sun on snow
-    sky: '#ffd9c8', skyTop: '#a3a6dc', fog: [11, 36], floor: '#eef3fa', table: '#2e7052', tableSide: '#215640', line: '#ffffff', legs: '#2b2f3a',
-    hemiSky: '#e4ebff', hemiGround: '#b9c4dc', sun: '#ffd6ae', sunI: 1.9,
+  snow: { // bright alpine daylight
+    sky: '#c4e7ff', skyTop: '#2676ce', fog: [24, 76], floor: '#edf6ff', table: '#245f96', tableSide: '#173d79', line: '#ffffff', legs: '#2b2f3a',
+    hemiSky: '#e4ebff', hemiGround: '#b9c4dc', sun: '#eaf4ff', sunI: 2.05,
   },
   desert: { // warm golden sky over pale sand; turquoise table
-    sky: '#ffe3b5', skyTop: '#f2b26a', fog: [12, 44], floor: '#ead3a8', table: '#17a39b', tableSide: '#107a74', line: '#ffffff', legs: '#3b2a1e',
+    sky: '#ffd09c', skyTop: '#f68b5d', fog: [12, 44], floor: '#ead3a8', table: '#17a39b', tableSide: '#107a74', line: '#ffffff', legs: '#3b2a1e',
     hemiSky: '#fff0d6', hemiGround: '#b08a5a', sun: '#ffe2b0', sunI: 2.3,
   },
   beach: { // bright midday
     sky: '#c8ecff', skyTop: '#4aa8f2', fog: [14, 50], floor: '#f2e0b6', table: '#1e86cf', tableSide: '#16659c', line: '#ffffff', legs: '#2b2f3a',
     hemiSky: '#eaf7ff', hemiGround: '#c9ad7a', sun: '#fff6e0', sunI: 2.4,
   },
-  autumn: { // soft autumn day, warm haze
-    sky: '#f4e6d0', skyTop: '#86b2dc', fog: [13, 44], floor: '#9bb25f', table: '#47409e', tableSide: '#352f7c', line: '#ffffff', legs: '#2b2f3a',
+  autumn: { // pink blossom garden
+    sky: '#efcefc', skyTop: '#5e9dec', fog: [21, 66], floor: '#9bb25f', table: '#47409e', tableSide: '#352f7c', line: '#ffffff', legs: '#2b2f3a',
     hemiSky: '#fff1dc', hemiGround: '#6f7a3e', sun: '#ffe2b8', sunI: 2.1,
   },
   neon: { // night indoors: near-black floor, indigo table with hot-pink edges, cyan-white lines
-    sky: '#2a1050', skyTop: '#08051a', fog: [10, 30], floor: '#100c24', table: '#2a2f7a', tableSide: '#ff4fa8', line: '#c8fbff', legs: '#14112a',
+    sky: '#55227c', skyTop: '#17104c', fog: [10, 30], floor: '#100c24', table: '#2a2f7a', tableSide: '#ff4fa8', line: '#c8fbff', legs: '#14112a',
     hemiSky: '#8a6cff', hemiGround: '#1c1033', sun: '#d6c8ff', sunI: 1.5,
   },
   moon: { // black sky, hard white sun on grey dust
-    sky: '#11152a', skyTop: '#000005', fog: [26, 78], floor: '#85878f', table: '#7a3590', tableSide: '#5b2870', line: '#ffffff', legs: '#22242c',
+    sky: '#241652', skyTop: '#070824', fog: [24, 75], floor: '#9090b1', table: '#7a3590', tableSide: '#5b2870', line: '#ffffff', legs: '#22242c',
     hemiSky: '#8a93b5', hemiGround: '#2a2c35', sun: '#ffffff', sunI: 2.7,
   },
-  stadium: { // evening under floodlights
-    sky: '#8a6a9e', skyTop: '#1a2152', fog: [20, 70], floor: '#262b40', table: '#1c3f86', tableSide: '#142e63', line: '#ffffff', legs: '#1a1d29',
-    hemiSky: '#d4dbff', hemiGround: '#3c3754', sun: '#fff6e6', sunI: 2.4,
+  stadium: { // volcanic arena at dusk
+    sky: '#c36b48', skyTop: '#4a1637', fog: [28, 75], floor: '#463136', table: '#1c3f86', tableSide: '#142e63', line: '#ffffff', legs: '#1a1d29',
+    hemiSky: '#ffd5b2', hemiGround: '#713523', sun: '#ffd3a2', sunI: 2.25,
   },
 };
 

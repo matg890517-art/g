@@ -63,7 +63,6 @@ export class Stage {
   private theme: Theme | null = null;
   private ray = new Raycaster();
   private batPlane = new Plane(new Vector3(0, 1, 0), -(C.TABLE_Y + C.BAT_AIM_HEIGHT)); // where balls are usually hit
-  private gripOffset = new Vector3();
   private tmpM = new Matrix4();
   private tmpQ = new Quaternion();
   private tmpV = new Vector3();
@@ -115,7 +114,7 @@ export class Stage {
     }
 
     // Serve hint: a soft ring under the ball while it waits for your serve.
-    this.serveHint = new Mesh(new RingGeometry(0.05, 0.065, 32), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, side: DoubleSide }));
+    this.serveHint = new Mesh(new RingGeometry(0.05, 0.065, 32), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide }));
     this.serveHint.visible = false;
     this.scene.add(this.serveHint);
 
@@ -315,13 +314,13 @@ export class Stage {
     cam.aspect = aspect;
     cam.fov = portrait ? 60 : 32;
     cam.updateProjectionMatrix();
-    const target = new Vector3(0, C.TABLE_Y, portrait ? -0.7 : 0.18);
-    const dir = new Vector3(0, portrait ? 0.4 : 0.27, 1).normalize();
+    const target = new Vector3(0, C.TABLE_Y + (portrait ? 0.12 : 0.23), portrait ? -0.7 : 0.18);
+    const dir = new Vector3(0, portrait ? 0.37 : 0.22, 1).normalize();
     const nearW = portrait ? 0.9 : Math.min(0.87, 0.87 * (1.78 / Math.max(aspect, 1.2)) ** 0.5);
     const corners = [new Vector3(-C.HALF_W, C.TABLE_Y, C.HALF_L), new Vector3(C.HALF_W, C.TABLE_Y, C.HALF_L)];
     const must = [
       new Vector3(-0.85, C.TABLE_Y + 0.35, -C.HALF_L - 0.5), new Vector3(0.85, C.TABLE_Y + 0.35, -C.HALF_L - 0.5),
-      new Vector3(0, C.TABLE_Y - 0.10, C.SERVE_Z + 0.23), // leave room for a mouse windup at grip height
+      new Vector3(0, C.TABLE_Y - 0.10, C.SERVE_Z + 0.23), // keep space to start a swipe behind the served ball
     ];
     const top = portrait ? 0.66 : 0.76; // room for the HUD
     const ok = (d: number) => {
@@ -342,19 +341,16 @@ export class Stage {
     this.camTarget.copy(target);
   }
 
-  /** Project the pointer onto the grip plane, then recover the blade centre. */
+  /** Mouse follows the visible blade centre. Touch keeps its raised aiming point. */
   screenToBat(clientX: number, clientY: number, touch: boolean): { x: number; z: number } {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const y = clientY - (touch ? this.height * 0.07 : 0);
     const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
-    // Touch keeps its raised aiming point. Mouse follows the actual rendered hand grip.
-    const grip = this.gripOffset.set(0, 0, 0);
-    if (!touch) grip.set(0, NECK_Y + 0.004 - HANDLE_LEN / 2, 0).applyQuaternion(this.yourBat.quaternion);
-    this.batPlane.constant = -(touch ? C.TABLE_Y + C.BAT_AIM_HEIGHT : Math.max(0.15, this.yourBat.position.y + grip.y));
+    this.batPlane.constant = -(touch ? C.TABLE_Y + C.BAT_AIM_HEIGHT : Math.max(0.15, this.yourBat.position.y));
     this.ray.setFromCamera(ndc, this.camera);
     const hit = this.ray.ray.intersectPlane(this.batPlane, this.tmpV);
     if (!hit) return { x: Math.max(-1.3, Math.min(1.3, ndc.x * 1.5)), z: C.BAT_MIN_Z };
-    return { x: hit.x - grip.x, z: hit.z - grip.z };
+    return { x: hit.x, z: hit.z };
   }
 
   // ---------- per frame ----------
