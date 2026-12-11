@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { angleDelta, circle, LOOP_LENGTH, QUEUE_SPACING, RADIUS, wrap } from '../src/paths.ts';
 import { levels, type Level } from '../src/levels.ts';
-import { BUFFER_LIMIT, Traffic } from '../src/traffic.ts';
+import { Traffic } from '../src/traffic.ts';
 import { highestUnlocked, markComplete, readProgress } from '../src/progress.ts';
 
 const pos = new Vector3();
@@ -73,7 +73,7 @@ for (const level of levels) {
         traffic.update(1 / fps);
       }
       assert.equal(traffic.state, 'complete', `level ${level.id} at ${fps} FPS`);
-      assert.equal(traffic.entering, null);
+      assert.equal(traffic.entering.length, 0);
       assert.ok(traffic.cars.every(car => car.role === 'normal' || car.phase === 'removed'));
     }
   });
@@ -87,10 +87,10 @@ test('an ordinary unsafe tap launches immediately and hits before the merge', ()
   traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
   assert.equal(traffic.canMerge(), false);
   traffic.request();
-  assert.ok(traffic.entering);
+  assert.ok(traffic.entering.length);
   advance(traffic, .6);
   assert.equal(traffic.state, 'failed');
-  assert.ok(traffic.entering && traffic.entering.distance < -.5);
+  assert.ok(traffic.entering[0] && traffic.entering[0].distance < -.5);
   const pair = traffic.crash;
   const positions = pair!.map(car => car.wreck!.position.clone());
   advance(traffic, 1);
@@ -103,25 +103,27 @@ test('an unsafe first tap starts immediately', () => {
   traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
   assert.equal(traffic.canMerge(), false);
   traffic.request();
-  assert.ok(traffic.entering);
+  assert.ok(traffic.entering.length);
   assert.equal(traffic.time, 0);
   advance(traffic, .6);
   assert.equal(traffic.state, 'failed');
 });
 
-test('the buffer is capped and releases at the next available slot', () => {
-  const traffic = new Traffic(levels[0]);
-  traffic.request();
-  for (let i = 0; i < 20; i++) traffic.request();
-  assert.equal(traffic.buffered, BUFFER_LIMIT);
-  let elapsed = 0;
-  while (traffic.buffered === BUFFER_LIMIT && elapsed < 1) {
-    traffic.update(dt);
-    elapsed += dt;
+test('rapid taps release every car immediately from its current position', () => {
+  const traffic = new Traffic();
+  const { course } = traffic.level;
+  const cars = [...traffic.queue];
+  const positions = cars.map(car => car.distance);
+  for (let i = 0; i < cars.length; i++) {
+    traffic.request();
+    assert.equal(traffic.entering[i], cars[i]);
+    assert.equal(cars[i].distance, positions[i] - course.entry.length);
   }
-  const expected = traffic.level.course.run / traffic.speed;
-  assert.ok(elapsed >= expected && elapsed <= expected + dt);
-  assert.equal(traffic.queue.length, traffic.level.queue.length - 2);
+  assert.equal(traffic.queue.length, 0);
+  assert.equal(traffic.time, 0);
+  traffic.update(dt);
+  assert.equal(traffic.state, 'playing');
+  assert.ok(cars.every(car => car.travelled > 0));
 });
 
 test('the two branches of each bridge cross horizontally with vertical clearance', () => {
@@ -154,7 +156,7 @@ test('queued green takes the first exit and completion waits for the ramp', () =
   assert.ok(traffic.canMerge());
   traffic.request();
   while (car.phase === 'entry') traffic.update(dt);
-  assert.equal(car.exitAfter, level.course.run + level.course.exit!.at);
+  assert.ok(Math.abs(car.exitAfter! - level.course.run - level.course.exit!.at) < 1e-10);
   while (car.phase === 'loop') traffic.update(dt);
   assert.equal(car.phase, 'exit');
   assert.ok(car.travelled < level.course.run + level.course.loop.length);
@@ -215,11 +217,11 @@ test('contact is detected at the same position across frame rates', () => {
   const positions = [30, 60, 120].map(fps => {
     const traffic = new Traffic();
     traffic.request();
-    assert.ok(traffic.entering);
+    assert.ok(traffic.entering.length);
     traffic.loop[0].distance = traffic.level.course.loop.length - traffic.level.course.run;
     advance(traffic, .8, fps);
     assert.equal(traffic.state, 'failed');
-    assert.ok(traffic.entering && traffic.entering.distance < -.5);
+    assert.ok(traffic.entering[0] && traffic.entering[0].distance < -.5);
     return traffic.impacts[0].point.clone();
   });
   assert.ok(positions.every(position => position.distanceTo(positions[0]) < .001));

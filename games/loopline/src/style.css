@@ -89,7 +89,6 @@ h1 { margin: 0; font: 950 clamp(26px, 3.6vw, 46px)/.89 system-ui, sans-serif; le
 .status { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; font-weight: 900; }
 .status i { width: 9px; height: 9px; border-radius: 50%; background: #819084; }
 .status[data-state="converted"] i, .status[data-state="accepted"] i { background: #4d9958; box-shadow: 0 0 0 3px #e0edde; }
-.status[data-state="buffered"] i { background: #b47728; box-shadow: 0 0 0 3px #faecd3; }
 .primary {
   min-height: 49px;
   border: 1px solid #d06c41;
