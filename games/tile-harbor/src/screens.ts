@@ -6,6 +6,7 @@
  * and Stats popups. Also harbor environments (Themes), the daily streak and daily login rewards.
  */
 import { TH } from "./state";
+import { RECORD_MODES } from "./engine";
 import { SPRITES } from "./atlas";
 const P = TH.profile;
 const S: Record<string, any> = TH.screens = { current: "menu" };
@@ -41,7 +42,7 @@ TH.completeDaily = function (key) {
   d.bestStreak = Math.max(d.bestStreak, d.streak);
   d.lastDone = key;
   var coins = TH.dailyReward(d.streak);
-  P.coins += coins;
+  TH.changeCoins(coins);
   TH.save();
   TH.sdk.event("daily_complete", { streak: d.streak });
   return { streak: d.streak, coins: coins };
@@ -62,16 +63,38 @@ TH.refreshDots = function () {
 S.show = function (name) {
   S.current = name;
   document.querySelectorAll(".screen").forEach(function (s) { s.classList.toggle("on", s.id === name); });
-  if (name === "menu") { TH.setEnv(TH.currentEnv()); S.refreshMenu(); }
+  if (name === "menu") { TH.setEnv(TH.currentEnv()); S.refreshMenu(); void TH.refreshWallet(); }
   if (name === "levels") S.buildLevels();
   TH.fit();
 };
 S.refreshMenu = function () {
-  var best = 0;
-  Object.keys(P.best).forEach(function (k) { if (k !== "adventure") best = Math.max(best, P.best[k] || 0); });
-  TH.setDigits(document.getElementById("menuBest"), best, 44);
+  TH.setDigits(document.getElementById("menuBest"), Math.max(...RECORD_MODES.map(mode => P.best[mode] || 0)), 44, 140);
+  const scores = document.getElementById("menuModeScores")!;
+  scores.replaceChildren(...RECORD_MODES.map(mode => {
+    const entry = document.createElement("div");
+    const name = document.createElement("dt");
+    const score = document.createElement("dd");
+    name.textContent = TH.MODES[mode].name;
+    score.textContent = TH.fmt(P.best[mode] || 0);
+    entry.append(name, score);
+    return entry;
+  }));
+  TH.refreshCoinDisplays();
   TH.refreshDots();
 };
+
+TH.refreshCoinDisplays = function () {
+  const value = TH.fmt(TH.coinBalance());
+  document.querySelectorAll("[data-coin-balance]").forEach(el => { el.textContent = value; });
+};
+
+function coinChip() {
+  const chip = TH.el("div", "coins-chip");
+  const balance = TH.el("span", "", TH.fmt(TH.coinBalance()));
+  balance.dataset.coinBalance = "";
+  chip.append(TH.spr("coin", { w: 44 }), balance);
+  return chip;
+}
 
 // ---------- Menu layout ----------
 // Positions in design px for the landscape (L, 1672×941) and portrait (P, 941×1672) menus.
@@ -106,56 +129,92 @@ S.layoutMenu = function (land) {
 };
 
 // ---------- Adventure map ----------
-var NODE_POS = [[160, 90], [410, 90], [660, 90], [660, 280], [410, 280], [160, 280], [160, 470], [410, 470], [660, 470]];
-var DECO = [["deco-lighthouse", 720, -40, 1.2], ["deco-palm", 20, 330, 1.2], ["deco-gull", 260, 180, 0.9], ["deco-barrel", 740, 360, 1], ["deco-house", 520, 370, 1.1], ["deco-island", 30, 140, 1.2], ["deco-lifebuoy", 300, 380, 0.9], ["deco-anchor", 770, 180, 1]];
+const MAP_WIDTH = 900;
+const HARBOR_HEIGHT = 960;
+const ROUTE_X = [248, 468, 667, 722, 549, 313, 174, 342, 577];
+
 S.buildLevels = function () {
-  var host = document.getElementById("lvScroll"), total = 0, nextLevel = 1;
-  host.innerHTML = "";
-  for (var i = 1; i <= TH.LEVELS; i++) { total += P.adventure.stars[i] || 0; if (P.adventure.stars[i]) nextLevel = i + 1; }
-  document.getElementById("lvStars").textContent = String(total);
-  TH.HARBORS.forEach(function (hb, hi) {
-    var card = TH.el("div", "harbor"), first = hb.from, unlocked = first === 1 || !!P.adventure.stars[first - 1];
-    if (!unlocked) card.classList.add("locked");
-    card.innerHTML = "<h2>" + hb.name + "</h2><div class='h-sub'>Levels " + first + "–" + (first + 8) + (unlocked ? "" : " · clear level " + (first - 1) + " to unlock") + "</div>";
-    var path = TH.el("div", "h-path");
-    var pts = NODE_POS.map(function (p) { return p.join(","); }).join(" ");
-    path.innerHTML = '<svg viewBox="0 0 820 560" preserveAspectRatio="none"><polyline points="' + pts + '" fill="none" stroke="#7a5230" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><polyline points="' + pts + '" fill="none" stroke="#c99a5c" stroke-width="10" stroke-dasharray="16 10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    [DECO[hi * 2], DECO[hi * 2 + 1]].forEach(function (dc) {
-      var e = TH.spr(dc[0], { k: dc[3] }); e.classList.add("h-deco"); e.style.position = "absolute"; e.style.left = dc[1] + "px"; e.style.top = dc[2] + "px";
-      path.appendChild(e);
-    });
-    NODE_POS.forEach(function (p, j) {
-      var lv = first + j, stars = P.adventure.stars[lv] || 0, open = lv === 1 || !!P.adventure.stars[lv - 1];
-      var node = TH.el("button", "node" + (open ? "" : " lock") + (lv === nextLevel && open ? " next" : ""));
-      node.style.left = p[0] + "px"; node.style.top = p[1] + "px";
-      node.innerHTML = '<div class="disc">' + (open ? lv : '<svg viewBox="0 0 24 24">' + TH.ICONS.lock + "</svg>") + "</div>";
+  const host = document.getElementById("lvScroll")!;
+  const map = TH.el("div", "journey-map") as HTMLElement;
+  const height = HARBOR_HEIGHT * TH.HARBORS.length;
+  map.style.height = height + "px";
+  host.replaceChildren(map);
+
+  let total = 0, nextLevel = 1;
+  for (let i = 1; i <= TH.LEVELS; i++) {
+    total += P.adventure.stars[i] || 0;
+    if (P.adventure.stars[i]) nextLevel = Math.min(i + 1, TH.LEVELS);
+  }
+  document.getElementById("lvStars")!.textContent = String(total);
+
+  const points: { x: number; y: number }[] = [];
+  const path = document.createElement("canvas");
+  path.width = MAP_WIDTH;
+  path.height = height;
+  path.setAttribute("aria-hidden", "true");
+  map.appendChild(path);
+  let nextNode: HTMLElement | undefined;
+
+  TH.HARBORS.forEach((harbor, harborIndex) => {
+    const offset = harborIndex * HARBOR_HEIGHT;
+    const heading = TH.el("h2", "journey-harbor", harbor.name) as HTMLElement;
+    heading.style.top = offset + 42 + "px";
+    map.appendChild(heading);
+
+    ROUTE_X.forEach((x, index) => {
+      const id = harbor.from + index;
+      const stars = P.adventure.stars[id] || 0;
+      const open = id === 1 || Boolean(stars || P.adventure.stars[id - 1]);
+      const point = { x: harborIndex % 2 ? MAP_WIDTH - x : x, y: offset + 190 + index * 89 };
+      points.push(point);
+      const node = TH.el("button", "node" + (open ? "" : " lock") + (id === nextLevel ? " next" : "")) as HTMLButtonElement;
+      node.style.left = point.x + "px";
+      node.style.top = point.y + "px";
+      node.setAttribute("aria-label", "Level " + id + (open ? "" : ", locked"));
+      node.setAttribute("aria-disabled", String(!open));
+      const disc = TH.el("div", "disc", String(id));
+      node.appendChild(disc);
       if (open) {
-        var st = TH.el("div", "stars");
-        for (var s = 0; s < 3; s++) st.appendChild(TH.spr(s < stars ? "star" : "star-dark", { w: 36 }));
-        node.appendChild(st);
-        node.addEventListener("click", function () { TH.sfx.click(); S.play("adventure", { level: lv }); });
+        const rating = TH.el("div", "stars");
+        for (let star = 0; star < 3; star++) rating.appendChild(TH.spr(star < stars ? "star" : "star-dark", { w: 32 }));
+        node.appendChild(rating);
+        node.addEventListener("click", () => { TH.sfx.click(); S.play("adventure", { level: id }); });
       } else {
-        node.addEventListener("click", function () { TH.sfx.bad(); TH.toast("Clear level " + (lv - 1) + " first", 1200); });
+        node.addEventListener("click", () => { TH.sfx.bad(); TH.toast("Clear level " + (id - 1) + " first", 1200); });
       }
-      path.appendChild(node);
+      if (id === nextLevel) nextNode = node;
+      map.appendChild(node);
     });
-    card.appendChild(path);
-    host.appendChild(card);
   });
-  // Scroll to the harbor holding the next level.
-  var idx = Math.min(TH.HARBORS.length - 1, Math.floor((Math.min(nextLevel, TH.LEVELS) - 1) / 9));
-  setTimeout(function () { var c = host.children[idx] as HTMLElement | undefined; if (c) host.scrollTop = c.offsetTop - 20; }, 30);
+
+  const ctx = path.getContext("2d")!;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) {
+    const previous = points[i - 1], point = points[i];
+    const halfway = (previous.y + point.y) / 2;
+    ctx.bezierCurveTo(previous.x, halfway, point.x, halfway, point.x, point.y);
+  }
+  ctx.lineCap = "round";
+  ctx.lineWidth = 17;
+  ctx.strokeStyle = "#103b567d";
+  ctx.stroke();
+  ctx.lineWidth = 8;
+  ctx.setLineDash([11, 17]);
+  ctx.strokeStyle = "#ffdf8c";
+  ctx.stroke();
+  host.scrollTop = nextLevel > 1 && nextNode ? Math.max(0, nextNode.offsetTop - 215) : 0;
 };
 
 // ---------- Starting / leaving runs ----------
 S.play = function (mode, opts) {
+  if (!P.tutorial) { S.howto(() => S.play(mode, opts)); return; }
   if (TH.game.on && !TH.game.ended) TH.endRun();
   TH.closeAllPopups();
   S.lastPlay = { mode: mode, opts: opts };
   S.show("game");
   TH.startGame(mode, opts);
   TH.fit();
-  if (!P.tutorial) { P.tutorial = true; TH.save(); setTimeout(function () { S.howto(); }, 400); }
 };
 S.restart = function () {
   if (TH.game.on && !TH.game.ended) TH.endRun();
@@ -196,7 +255,7 @@ S.settings = function () {
 };
 
 S.pause = function () {
-  if (S.current !== "game" || TH.game.over) return;
+  if (S.current !== "game" || TH.game.over || TH.game.tutorial != null) return;
   var p = TH.openPopup({ frame: "pop-pause", close: true, closeTop: 0.06 });
   var big = TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () { p.close(); }, "big");
   big.style.marginTop = "34px";
@@ -274,7 +333,7 @@ S.levelComplete = function () {
   var coins = prev ? 10 : 40 + stars * 10;
   var gift = stars === 3 && prev < 3;
   P.adventure.stars[def.id] = Math.max(prev, stars);
-  P.coins += coins;
+  TH.changeCoins(coins);
   if (gift) P.adventure.bonusReplace = (P.adventure.bonusReplace || 0) + 1;
   TH.endRun();
   TH.THEMES.forEach(themeOwned);
@@ -319,49 +378,45 @@ S.rewards = function () {
       if (claimed) { var ck = TH.spr("ico-check", { w: 36 }); ck.classList.add("chk"); ck.style.position = "absolute"; cell.appendChild(ck); }
       cell.addEventListener("click", function () {
         if (!today) { TH.sfx.bad(); TH.toast(claimed ? "Already collected" : "Come back tomorrow!", 1000); return; }
-        P.coins += amt; P.rewards.day = st.day + 1; P.rewards.lastClaim = TH.todayKey(); TH.save();
+        TH.changeCoins(amt); P.rewards.day = st.day + 1; P.rewards.lastClaim = TH.todayKey(); TH.save();
         TH.sfx.coin(); TH.toast("+" + amt + " coins", 1200);
         TH.sdk.event("daily_reward", { day: i + 1 });
-        build(); chip.lastChild.textContent = TH.fmt(P.coins); TH.refreshDots();
+        build(); TH.refreshDots();
       });
       grid.appendChild(cell);
     });
   }
-  var chip = TH.el("div", "coins-chip"); chip.appendChild(TH.spr("coin", { w: 44 })); chip.appendChild(document.createTextNode(TH.fmt(P.coins)));
+  var chip = coinChip();
   chip.style.marginBottom = "8px";
   p.inner.appendChild(chip);
   build();
   p.inner.appendChild(grid);
 };
 
-S.howto = function () {
-  var p = TH.openPopup({ frame: "pop-howto", close: true, closeTop: 0.04, pad: [10, 26, 24, 26] });
-  var page = 0, art = TH.el("div", "howto-art"), txt = TH.el("div", "note"), dots = TH.el("div", "dots", "<i></i><i></i><i></i>");
-  txt.style.fontSize = "34px"; txt.style.minHeight = "90px"; txt.style.color = "#5a3410";
-  function grid(cells, cols, color) {
-    var g = TH.el("div", "mini-grid"); g.style.gridTemplateColumns = "repeat(" + cols + ", 62px)";
-    cells.forEach(function (v) { g.appendChild(v === 1 ? TH.spr("crate-" + color, { w: 62 }) : v === 2 ? TH.spr("crate-3", { w: 62 }) : v === 0 ? TH.el("i") : TH.el("i", "", "")); if (v === -1) g.lastChild.style.visibility = "hidden"; });
-    return g;
-  }
-  var arrow = '<svg class="howto-arrow" viewBox="0 0 70 50"><path d="M0 18h40V4l30 21-30 21V32H0z"/></svg>';
-  var PAGES = [
-    function () { art.innerHTML = ""; art.appendChild(grid([-1, 1, 1, 1], 2, 0)); art.insertAdjacentHTML("beforeend", arrow); art.appendChild(grid([0, 0, 0, 0, 1, 0, 1, 1, 1], 3, 0)); txt.innerHTML = "Drag crates from the tray onto the dock."; },
-    function () { art.innerHTML = ""; art.appendChild(grid([2, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0], 4, 0)); art.insertAdjacentHTML("beforeend", arrow); art.appendChild(grid([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], 4, 6)); txt.innerHTML = "Fill a whole row or column to clear it.<br>Clear again soon after for a <b>combo</b>!"; },
-    function () { art.innerHTML = ""; var a = TH.el("div", "", ""); a.style.cssText = "display:flex;gap:30px;align-items:center"; a.appendChild(TH.spr("pill-replace", { w: 300 })); a.appendChild(TH.spr("stash-bag", { w: 150 })); art.appendChild(a); txt.innerHTML = "<b>Replace</b> swaps your pieces. <b>Stash</b> keeps one for later.<br>No room for any piece? The game ends."; },
-  ];
-  function show() { PAGES[page](); dots.querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("on", i === page); }); }
-  var nav = TH.el("div", "row-btns");
-  nav.style.gap = "120px";
-  nav.appendChild(TH.rb("prev", function () { page = (page + 2) % 3; show(); }, "Previous"));
-  nav.appendChild(dots);
-  nav.appendChild(TH.rb("next", function () { page = (page + 1) % 3; show(); }, "Next"));
-  p.inner.appendChild(art); p.inner.appendChild(txt); p.inner.appendChild(nav);
-  show();
+let closeTutorial: (() => void) | undefined;
+S.howto = function (after?: () => void) {
+  if (closeTutorial) return;
+  const returnTo = S.current;
+  TH.closeAllPopups();
+  S.show("game");
+  TH.startTutorial();
+  closeTutorial = () => {
+    TH.stopTutorial();
+    P.tutorial = true;
+    TH.save();
+    S.show(returnTo);
+    after?.();
+  };
+};
+S.finishTutorial = function () {
+  const close = closeTutorial;
+  closeTutorial = undefined;
+  close?.();
 };
 
 S.themes = function () {
   var p = TH.openPopup({ frame: "pop-howto", title: "Themes", titleIcon: "palette", close: true, closeTop: 0.04, pad: [14, 26, 24, 26] });
-  var chip = TH.el("div", "coins-chip"); chip.appendChild(TH.spr("coin", { w: 44 })); chip.appendChild(document.createTextNode(TH.fmt(P.coins)));
+  var chip = coinChip();
   chip.style.marginBottom = "12px";
   var grid = TH.el("div", "themes");
   function build() {
@@ -379,12 +434,11 @@ S.themes = function () {
       b.appendChild(small);
       b.addEventListener("click", function () {
         if (!owned) {
-          if (P.coins < t.price) { TH.sfx.bad(); TH.toast("Not enough coins<small>Clear Adventure level " + t.level + " to unlock free</small>", 1600); return; }
-          P.coins -= t.price; P.themes.owned.push(t.id); TH.sfx.coin();
+          if (TH.coinBalance() < t.price) { TH.sfx.bad(); TH.toast("Not enough coins<small>Clear Adventure level " + t.level + " to unlock free</small>", 1600); return; }
+          TH.changeCoins(-t.price); P.themes.owned.push(t.id); TH.sfx.coin();
         }
         P.themes.current = t.id; TH.save(); TH.sfx.click();
         if (S.current === "menu") TH.setEnv(t.env);
-        chip.lastChild.textContent = TH.fmt(P.coins);
         build();
       });
       grid.appendChild(b);
@@ -425,9 +479,9 @@ S.stats = function () {
   var rows = [
     ["Games played", TH.fmt(st.games)], ["Lines cleared", TH.fmt(st.lines)], ["Crates placed", TH.fmt(st.pieces)],
     ["Best combo", "x" + st.bestCombo], ["Adventure", cleared + " / " + TH.LEVELS + " · " + stars + "★"],
-    ["Daily streak", P.daily.streak + " (best " + P.daily.bestStreak + ")"], ["Coins", TH.fmt(P.coins)], ["Time at sea", mins + " min"],
+    ["Daily streak", P.daily.streak + " (best " + P.daily.bestStreak + ")"], ["Coins", TH.fmt(TH.coinBalance())], ["Time at sea", mins + " min"],
   ];
-  MODE_ORDER.forEach(function (m) { if (m !== "adventure") rows.push(["Best · " + TH.MODES[m].name, TH.fmt(P.best[m] || 0)]); });
+  MODE_ORDER.forEach(function (m) { rows.push(["Best · " + TH.MODES[m].name, TH.fmt(P.best[m] || 0)]); });
   var list = TH.el("div", "list");
   rows.forEach(function (r) { list.appendChild(TH.el("div", "li", '<span class="k">' + r[0] + '</span><span class="v">' + r[1] + "</span>")); });
   p.inner.appendChild(list);

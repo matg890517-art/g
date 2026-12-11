@@ -48,18 +48,13 @@ var sdk = (TH.sdk = {
     if (!window.DareHop) return Promise.resolve(sdk);
     sdk.reportLoading(0.5);
     return DareHop.init().then(function (info) {
-      sdk.ready = true; sdk.signedIn = !!(info && info.signedIn);
+      sdk.ready = true; sdk.signedIn = info.player ? info.player.status === "signed_in" : !!info.signedIn;
       sdk.reportLoading(1);
       return sdk;
     }, function () { return sdk; });
   },
   start: function () { return sdk.ready ? DareHop.sessionStart().catch(function () { return null; }) : Promise.resolve(null); },
   end: function (score) { return sdk.ready ? DareHop.sessionEnd({ score: Math.floor(score) }).catch(function () { return null; }) : Promise.resolve(null); },
-  load: function (key) {
-    if (!sdk.ready || !sdk.signedIn) return Promise.resolve(null);
-    return DareHop.save.get(key).then(function (v) { return v && typeof v === "object" ? v : null; }, function () { return null; });
-  },
-  store: function (key, value) { if (sdk.ready && sdk.signedIn) DareHop.save.set(key, value).catch(function () {}); },
   event: function (name, data) { if (sdk.ready) { try { DareHop.event(name, data || {}); } catch (e) {} } },
   /** Rewarded ad; resolves true when the bonus should be given (always true offline: the MVP ad is a placeholder). */
   rewarded: function () {
@@ -98,25 +93,112 @@ var profile = fresh();
 try { profile = merge(fresh(), JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) {}
 TH.profile = profile;
 
-var saveTimer = null;
+const PROFILE_SLOT = "profile";
+let saveTimer: ReturnType<typeof setTimeout>;
+let revision: number | undefined;
+let walletBalance: number | undefined;
+let pendingCoins = 0;
+let needsSave = false;
+let saving = false;
+let refreshingCoins = false;
+
+function saveLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch {}
+}
+
+function coinBalance() {
+  return walletBalance === undefined ? profile.coins : Math.max(0, walletBalance + pendingCoins);
+}
+TH.coinBalance = coinBalance;
+
+TH.changeCoins = function (delta: number) {
+  if (walletBalance === undefined) profile.coins += delta;
+  else pendingCoins += delta;
+  TH.refreshCoinDisplays?.();
+};
+
+TH.refreshWallet = async function () {
+  if (!sdk.signedIn || !DareHop.economy || refreshingCoins || saving || pendingCoins) return;
+  refreshingCoins = true;
+  const readRevision = revision;
+  try {
+    const { coins } = await DareHop.economy.getCoins();
+    if (sdk.signedIn && revision === readRevision && !saving && !pendingCoins) {
+      walletBalance = coins;
+      TH.refreshCoinDisplays?.();
+    }
+  } catch {
+    // Guests and games without the economy grant retain their local balance.
+  } finally {
+    refreshingCoins = false;
+  }
+};
+
+async function flushProfile() {
+  if (saving || !sdk.signedIn || revision === undefined || !needsSave) return;
+  saving = true;
+  try {
+    while (needsSave && sdk.signedIn) {
+      needsSave = false;
+      const delta = pendingCoins;
+      const options = { expectedRevision: revision, ...(delta ? { coinsDelta: delta } : {}) };
+      const result = await DareHop.storage.set(PROFILE_SLOT, structuredClone(profile), options);
+      revision = result.revision;
+      pendingCoins -= delta;
+      if (result.coins !== undefined) walletBalance = result.coins;
+      TH.refreshCoinDisplays?.();
+    }
+  } catch {
+    needsSave = true;
+    // Keep the revision on a failed response so a retry cannot replay a committed coin delta.
+    TH.toast("DareHop save could not sync", 1800);
+  } finally {
+    saving = false;
+  }
+}
+
 TH.save = function () {
   profile.t = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch (e) {}
+  saveLocal();
+  needsSave = true;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(function () { sdk.store("profile", profile); }, 800);
+  if (pendingCoins) void flushProfile();
+  else saveTimer = setTimeout(flushProfile, 800);
 };
-/** After the SDK is ready: take the cloud save when it is newer than the local one. */
-TH.syncProfile = function () {
-  return sdk.load("profile").then(function (cloud) {
-    if (cloud && (cloud.t || 0) > (profile.t || 0)) {
-      var next = merge(fresh(), cloud);
-      Object.keys(profile).forEach(function (k) { delete profile[k]; });
-      Object.assign(profile, next);
-      try { localStorage.setItem(KEY, JSON.stringify(profile)); } catch (e) {}
-    } else if (profile.t) {
-      sdk.store("profile", profile);
+
+TH.syncProfile = async function () {
+  if (!sdk.signedIn) return;
+  await TH.refreshWallet();
+  if (!DareHop.storage) return;
+  try {
+    const saved = await DareHop.storage.get(PROFILE_SLOT);
+    revision = saved.revision;
+    const cloud = merge(fresh(), saved.value);
+    const local = profile;
+    const newest = cloud.t > local.t ? cloud : local;
+    const best = { ...newest.best };
+    for (const mode of Object.keys(fresh().best)) {
+      best[mode] = Math.max(local.best[mode] || 0, cloud.best[mode] || 0);
     }
-  });
+    const changed = Object.keys(best).some(mode => best[mode] !== cloud.best[mode]);
+    const pushLocal = local.t > cloud.t;
+    Object.assign(profile, newest, { best, coins: walletBalance === undefined ? newest.coins : local.coins });
+    saveLocal();
+    if (changed || pushLocal) TH.save();
+  } catch {
+    // A missing or unavailable cloud save leaves the browser copy usable.
+  }
+};
+
+TH.onPlayerChange = function (player: { status: string; reloadRecommended?: boolean }) {
+  sdk.signedIn = player.status === "signed_in";
+  if (!sdk.signedIn || player.reloadRecommended) {
+    sdk.signedIn = false;
+    walletBalance = undefined;
+    TH.refreshCoinDisplays?.();
+  } else {
+    void TH.syncProfile().then(() => TH.screens.refreshMenu());
+  }
 };
 
 // ---------- Audio ----------

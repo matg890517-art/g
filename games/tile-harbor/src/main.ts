@@ -37,6 +37,7 @@ var ACTIONS = {
   pause: function () { S.pause(); },
   replace: function () { TH.replacePieces(); },
   home: function () { S.home(); },
+  finishTutorial: function () { S.finishTutorial(); },
 };
 document.addEventListener("click", function (e) {
   TH.audioUnlock();
@@ -54,6 +55,7 @@ document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") {
     var top = TH.topPopup();
     if (top && top.opts.close) top.close();
+    else if (TH.game.tutorial != null) S.finishTutorial();
     else if (S.current === "game" && !TH.popupOpen()) S.pause();
   }
 });
@@ -65,14 +67,15 @@ function setPaused(on) {
   document.getElementById("veil").classList.toggle("on", on);
   TH.suspendAudio(on);
 }
+TH.sdk.on("player", TH.onPlayerChange);
 TH.sdk.on("pause", function () { setPaused(true); });
-TH.sdk.on("resume", function () { setPaused(false); });
+TH.sdk.on("resume", function () { setPaused(false); void TH.refreshWallet(); });
 TH.sdk.on("mute", function (m) { TH.setPortalMute(m && typeof m === "object" ? m.muted : m !== false); });
 document.addEventListener("visibilitychange", function () {
   if (document.hidden) {
     TH.suspendAudio(true);
     if (S.current === "game" && TH.game.on && !TH.game.over && !TH.popupOpen()) S.pause();
-  } else if (!TH.paused) TH.suspendAudio(false);
+  } else if (!TH.paused) { TH.suspendAudio(false); void TH.refreshWallet(); }
 });
 
 // ---------- Boot ----------
