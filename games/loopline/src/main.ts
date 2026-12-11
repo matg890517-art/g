@@ -31,6 +31,8 @@ const hintText = el('hint-text');
 const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const taxiHelp = ['Taxi', 'Completes one full lap, then takes the next available exit.'] as const;
+const deliveryHelp = ['Delivery truck', 'Completes two full laps, then takes the next available exit.'] as const;
 
 async function boot() {
   let hostPaused = false;
@@ -71,9 +73,10 @@ async function boot() {
   let stageReady = false;
   let startRequested = false;
   let transition = 0;
-  let pinnedLevel: number | undefined;
   let onMap = true;
   const lesson = el<HTMLDialogElement>('lesson-dialog');
+  const vehicleHelp = button('vehicle-help');
+  let tutorialLevel: number | undefined;
   const garage = el<HTMLDialogElement>('garage-dialog');
   let roundOpen = false;
   let lastScreen = '';
@@ -108,10 +111,12 @@ async function boot() {
       overlay.hidden = !screen;
       overlay.dataset.screen = screen;
       el('reward-preview').hidden = true;
+      overlay.removeAttribute('data-reward');
       if (screen) {
         const earned = screen === 'complete' && !progress.completed.includes(traffic.level.id)
           ? rewards.find(([id]) => id === traffic.level.id) : undefined;
         if (earned) {
+          overlay.setAttribute('data-reward', '');
           const preview = el<HTMLImageElement>('reward-preview');
           preview.src = stage.preview(earned[1]);
           preview.alt = traffic.level.reward ?? '';
@@ -120,7 +125,7 @@ async function boot() {
         const finale = traffic.level.id === levels.length;
         const [icon, title, detail, label] = screen === 'complete'
           ? ['✓', finale ? 'LOOPLINE complete' : 'Loop complete',
-            finale ? '120 levels cleared.' : traffic.level.reward && !progress.completed.includes(traffic.level.id) ? `New skin unlocked · ${traffic.level.reward}` : `${traffic.level.title} cleared.`, finale ? 'Replay level' : 'You did it!\nTap for the next round.']
+            earned ? `New skin unlocked · ${traffic.level.reward}` : finale ? '120 levels cleared.' : '', finale ? 'Replay level' : 'You did it!\nTap for the next round.']
           : screen === 'failed' ? ['!', 'Collision', 'Traffic keeps moving until it reaches the wreck.', 'Tap to restart']
             : ['Ⅱ', 'Paused', 'Traffic will resume where you left it.', 'Resume'];
         el('result-icon').textContent = icon;
@@ -134,6 +139,7 @@ async function boot() {
       action.hidden = remotePause;
       moreActions.hidden = remotePause || screen === 'failed' || (screen === 'complete' && traffic.level.id !== levels.length);
       restart.hidden = screen !== 'paused';
+      vehicleHelp.hidden = screen !== 'paused';
       button('sound').hidden = screen !== 'paused';
       if (screenChanged && !action.hidden) action.focus({ preventScroll: true });
       if (screen === 'paused') el('detail').textContent = remotePause
@@ -190,13 +196,11 @@ async function boot() {
     const level = levels[id - 1];
     if (!level || hostPaused || (!practice && id > highestUnlocked(progress))) return;
     const sequence = ++transition;
-    levelChip.getAnimations().forEach(animation => animation.cancel());
     if (!fromSplash) {
       splash.hidden = true;
       identity.style.visibility = '';
     }
-    const showTitle = !autoplay && pinnedLevel !== id && (id !== 1 || pinnedLevel !== undefined);
-    introPending = fromSplash || showTitle;
+    introPending = fromSplash;
     closeRound();
     onMap = false;
     userPaused = false;
@@ -207,24 +211,19 @@ async function boot() {
     save();
     game.dataset.screen = 'playing';
     levelChip.hidden = false;
-    levelChip.style.visibility = fromSplash && showTitle ? 'hidden' : '';
     levelMap.hidden = true;
     board.hidden = false;
     el('controls').hidden = false;
     mapToggle.hidden = false;
     viewToggle.hidden = false;
     pause.hidden = false;
-    if (pinnedLevel !== id) {
-      const number = el('level-number');
-      number.textContent = String(id);
-      number.title = level.title;
-    }
+    el('level-number').textContent = String(id);
     const exitBadge = el('exit-badge');
     exitBadge.hidden = !level.course.exit;
     const routeColor = exitColor(id);
     exitBadge.textContent = `${routeColor.name} exit`;
     exitBadge.style.setProperty('--exit-color', '#' + routeColor.hex.toString(16).padStart(6, '0'));
-    board.setAttribute('aria-label', `Level ${id}, ${level.title}`);
+    board.setAttribute('aria-label', `Level ${id}`);
     traffic.reset(level, progress.skins);
     playedImpacts = 0;
     hitStop = 0;
@@ -239,43 +238,28 @@ async function boot() {
       splash.hidden = true;
       identity.style.visibility = '';
     }
-    levelChip.style.visibility = '';
-    if (showTitle && !motion.matches) {
-      const badge = levelChip.getBoundingClientRect();
-      const dx = (innerWidth - badge.width) / 2 - badge.x;
-      const dy = (innerHeight - badge.height) / 2 - badge.y;
-      const centered = `translate(${dx}px, ${dy}px) scale(2.5)`;
-      await levelChip.animate([
-        { transform: centered, offset: 0 },
-        { transform: centered, offset: 700 / 1040, easing: 'cubic-bezier(.29,.06,.24,1)' },
-        { transform: 'none', offset: 1 },
-      ], { duration: 1040 }).finished.catch(() => {});
-      if (sequence !== transition) return;
-    }
-    pinnedLevel = id;
     introPending = false;
     platform.start();
     roundOpen = true;
-    const tutorial: Record<number, [string,string]> = {
-      6:['Taxi','Yellow taxis stay in the loop until a clearance vehicle sends them to the exit.'],
+    const tutorial: Record<number, readonly [string, string]> = {
+      6:taxiHelp,
       10:['Police','Sends the nearest unmarked normal car ahead to the exit, then takes its own exit.'],15:['Ambulance','Takes the first available exit.'],
       20:['Fire truck','Sends up to two unmarked normal cars ahead to the exit.'],
-      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:['Delivery','Delivery trucks stay in traffic unless a clearance vehicle sends them to the exit.'],
+      21:['Exit-sign car','Cars painted to match the exit sign leave at the first available exit.'],25:deliveryHelp,
       30:['Garbage truck','Sends the nearest unmarked normal car behind to the exit.'],35:['Heavy truck','Needs a bigger gap.'],
     };
     const card = tutorial[id];
     if (!practice && !autoplay && card && !progress.tutorials.includes(id)) {
-      el('lesson-title').textContent = card[0];
-      el('lesson-copy').textContent = card[1];
-      const preview = el<HTMLImageElement>('lesson-preview');
       const vehicle = id === 21 ? level.queue.find(car => car.role === 'exit')! : level.queue[0];
-      preview.src = stage.preview(vehicle.model);
-      preview.alt = card[0];
+      tutorialLevel = id;
+      el('lesson-pages').hidden = true;
+      el('lesson-close').textContent = 'Play level';
+      showVehicleCard(card, vehicle.model);
       lesson.showModal();
     }
     sync();
     stage.render();
-    launch.focus({ preventScroll: true });
+    if (!lesson.open) launch.focus({ preventScroll: true });
   }
 
   function showSplash() {
@@ -297,7 +281,6 @@ async function boot() {
     ++transition;
     introPending = false;
     game.dataset.screen = 'map';
-    levelChip.getAnimations().forEach(animation => animation.cancel());
     splash.hidden = true;
     identity.style.visibility = '';
     levelChip.hidden = true;
@@ -324,11 +307,10 @@ async function boot() {
       if (level.id === progress.selected) node.classList.add('last-played');
       const badge = document.createElement('strong');
       badge.textContent = String(level.id);
-      const name = document.createElement('span');
-      name.textContent = level.title;
+      node.setAttribute('aria-label', `Level ${level.id}`);
       const indicator = document.createElement('small');
       indicator.textContent = completed ? '✓' : node.disabled ? '🔒' : level.id === next ? 'Next' : '';
-      node.append(badge, name, indicator);
+      node.append(badge, indicator);
       item.append(node);
       return item;
     }));
@@ -357,11 +339,37 @@ async function boot() {
   window.addEventListener('pointerup', endDrag);
   mapScroll.addEventListener('pointercancel', endDrag);
 
+  function showVehicleCard([title, copy]: readonly [string, string], model: Model) {
+    el('lesson-title').textContent = title;
+    el('lesson-copy').textContent = copy;
+    const preview = el<HTMLImageElement>('lesson-preview');
+    preview.src = stage.preview(model);
+    preview.alt = title;
+  }
+
+  function showHelpPage(page: 'taxi' | 'delivery') {
+    button('taxi-help').setAttribute('aria-pressed', String(page === 'taxi'));
+    button('delivery-help').setAttribute('aria-pressed', String(page === 'delivery'));
+    if (page === 'taxi') showVehicleCard(taxiHelp, 'taxi');
+    else showVehicleCard(deliveryHelp, progress.skins.delivery ?? 'delivery');
+  }
+
+  vehicleHelp.addEventListener('click', () => {
+    el('lesson-pages').hidden = false;
+    el('lesson-close').textContent = 'Close';
+    showHelpPage('taxi');
+    lesson.showModal();
+  });
+  button('taxi-help').addEventListener('click', () => showHelpPage('taxi'));
+  button('delivery-help').addEventListener('click', () => showHelpPage('delivery'));
   lesson.addEventListener('close', () => {
-    if (!progress.tutorials.includes(traffic.level.id)) progress.tutorials.push(traffic.level.id);
-    save();
-    sync();
-    launch.focus();
+    if (tutorialLevel !== undefined) {
+      progress.tutorials.push(tutorialLevel);
+      tutorialLevel = undefined;
+      save();
+      sync();
+      launch.focus();
+    } else vehicleHelp.focus();
   });
   button('garage').addEventListener('click', () => {
     const options = el('skin-options');
