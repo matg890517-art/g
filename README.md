@@ -50,6 +50,7 @@ pnpm install
 | `pnpm test` | Run every game's tests (each game plays all its levels) |
 | `pnpm test:scripts` | Test the repo's own scripts (source zip, which games a change touches, every game's `package.json`) |
 | `pnpm release stretchbug` | Tests → DareHop build → `games/stretchbug/release/stretchbug-<ver>-darehop.zip` → DareHop's 6 checks → `stretchbug-<ver>-source.zip` next to it |
+| `pnpm release:all` | Package every game locally. Keep going after failures and list them at the end |
 | `pnpm source-zip stretchbug` | Only the source zip: `games/stretchbug/` as committed in git (no `node_modules`, builds or `release/`) |
 
 The source zip holds the **last commit**, not files you haven't committed: commit first. If the game folder has uncommitted changes, both commands list them. Prebuilt games (below) have no source, so they get no source zip.
