@@ -1,3 +1,4 @@
+import { createExitSign, findExitSignPosition } from './exit-sign.ts';
 import { exitColor } from './exit-colors.ts';
 import { sampleCar } from './contact.ts';
 import { CRASH_EFFECT_SECONDS, CRASH_REVEAL_SECONDS, createCrashEffect } from './crash.ts';
@@ -147,7 +148,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   let panX = 0;
   let panY = 0;
   let unitsPerPixel = 1;
-  let signal: T.Mesh<T.SphereGeometry,T.MeshBasicMaterial> | undefined;
   const pulse = new T.Mesh(new T.RingGeometry(.62, .70, 24),
     new T.MeshBasicMaterial({ color: 0x80f65d, transparent: true, depthWrite: false, side: T.DoubleSide }));
   pulse.rotation.x = -Math.PI / 2;
@@ -173,7 +173,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   function buildCourse() {
     releaseResources(world);
     world.clear();
-    signal = undefined;
     vehicles.clear();
     markers.clear();
     headings.clear();
@@ -209,6 +208,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     updateView();
     resize();
 
+    let exitSignPosition: T.Vector3 | null = null;
     if (isStarter) {
       const outer = flatCircle(RADIUS - .95, 0xc0d797, .13);
       const inner = flatCircle(3.38, 0xafc889, .145);
@@ -231,16 +231,13 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       for (const edge of [-.74,.74]) {
         world.add(ribbon(exit.path, .09, color, ROAD_Y + .013, 1.5, exit.path.length, edge, 60));
       }
-      exit.path.sample(2.15, position, tangent);
-      const roadside = position.clone().addScaledVector(new T.Vector3(tangent.z,0,-tangent.x),1.16);
-      const pole = new T.Mesh(new T.CylinderGeometry(.055,.08,.83,8),
-        new T.MeshStandardMaterial({color:0x424b48}));
-      pole.position.copy(roadside);
-      pole.position.y += .415;
-      signal = new T.Mesh(new T.SphereGeometry(.14,10,8),new T.MeshBasicMaterial({color:0x85ef84}));
-      signal.position.copy(roadside);
-      signal.position.y += .86;
-      world.add(pole,signal);
+      exitSignPosition = findExitSignPosition(exit.path, samples, bounds);
+      if (exitSignPosition) {
+        const sign = createExitSign(color);
+        sign.position.copy(exitSignPosition);
+        sign.rotation.y = DEFAULT_ORBIT.theta;
+        world.add(sign);
+      }
       const arrowStart = exit.path.length - 2.4;
       world.add(ribbon(exit.path, .09, color, ROAD_Y + .012, arrowStart, arrowStart + .75, 0, 8));
       for (const side of [-1, 1]) {
@@ -382,8 +379,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     // Scene IDs vary the composition without changing the playable routes.
     const rank = (point: T.Vector3) => Math.sin(point.x * 47 + point.z * 29 + seed * 17);
     const land = candidates.filter(point => samples.every(sample => Math.hypot(point.x-sample.x,point.z-sample.z)>1.75));
-    const placed: T.Vector3[] = [];
-    const buildingLimit = 3 + district;
+    const placed: T.Vector3[] = exitSignPosition ? [exitSignPosition] : [];
+    const buildingLimit = 3 + district + Number(!!exitSignPosition);
     const districtModels = assets.buildings[family];
     const lots = land.filter(point => point.z < cz + .5 && samples.every(sample =>
       Math.hypot(point.x-sample.x,point.z-sample.z) > 2.65)).sort((a,b) => a.z*.20+rank(a)-b.z*.20-rank(b));
@@ -562,10 +559,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       if (displayedLevel !== traffic.level.id) buildCourse();
 
       pulse.visible = false;
-      if (signal) {
-        const busy = traffic.cars.some(car => car.phase === 'exit' && (car.wreck || car.distance < 1.4));
-        signal.material.color.setHex(busy ? 0xff5850 : 0x85ef84);
-      }
       for (const car of traffic.cars) {
         let vehicle = vehicles.get(car.id);
         const visible = sampleCar(traffic.level.course, car, position, tangent);
