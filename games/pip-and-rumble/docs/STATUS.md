@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.8.0 — 11 Dec 2026
+- Paul narrowed launch scope again: omit Worlds 2–5 from the menu entirely for now. The dedicated Level Select screen shows Jungle Temple’s 12 rooms only, with direct launches and session clear/relic markers. Future-world prototype data stays in source.
+
 ## 2.7.0 — 11 Dec 2026
 - Paul approved the illustrated start menu and specified the launch scope: World 1 Jungle Temple, all 12 rooms, is the only playable world. Worlds 2–5 appear only on the level map with “Will develop in the future”; Crystal Caves prototypes stay in source only. Gameplay physics and Jungle Temple layouts are unchanged.
 

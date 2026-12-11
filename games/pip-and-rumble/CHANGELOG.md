@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.8.0 (2026-12-11): Added a dedicated illustrated Jungle Temple Level Select with direct room launch and session relic markers. Removed Worlds 2–5 from the menu.
+
 - 2.7.0 (2026-12-11): New illustrated start menu with live Play, Levels, 2 Players and Settings. The launch build plays Jungle Temple only; Worlds 2–5 are level-map previews.
 
 - 2.6.0 (2026-12-11): Opened Crystal Caves with four rooms, blue-violet glimmering cave art, gravity-driven block drops, linked gates, and a moving guardian behind glass.

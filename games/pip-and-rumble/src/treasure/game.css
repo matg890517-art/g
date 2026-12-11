@@ -47,16 +47,7 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 @media(max-width:650px){.overlay[data-screen="menu"]::before{left:-4%;width:32%;height:59%}.overlay[data-screen="menu"]::after{left:auto;right:-2%;width:26%;height:45%}}
 
 .objectives [data-current="true"]{border-color:#d6bb69;color:#ffdf87}
-.room-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0 5px}
-.room-pick button{min-height:36px;background:#254034;color:#eaf2dc;font-size:clamp(.64rem,1.5vw,.79rem);padding:4px;border-color:#526c55;line-height:1.18}
-.room-pick button b{display:inline-block;color:#cbd4a1;margin-right:.22em;font-size:.92em}
-.room-pick button[aria-current="step"]{background:#4a482d;border-color:#d7b966;color:#ffedab}
-.room-pick button[data-cleared] b{color:#adf2ac}
-.room-pick button[data-cleared] b::after{content:" ✓"}
 #next{background:linear-gradient(#22aacd,#11698e);border-color:#71dce5;color:#fbfeff}
-@media(orientation:portrait){.room-pick button{min-height:44px}}
-@media(max-height:470px) and (orientation:landscape){.room-pick{margin:4px 0 0}.room-pick button{min-height:26px}}
-
 .review-link{display:inline-block;margin:.34rem 0;color:#e5daa0;font-size:.75rem}
 .motion-review{width:min(100% - 24px,900px);margin:18px auto;color:#fbefcf}
 .motion-review header a{color:#ffe38f;font-size:.86rem}
@@ -69,40 +60,12 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 #review-status{display:block;color:#f5d67f;font:700 .76rem system-ui;min-height:1.2em}
 .motion-review .review-footnote{font-size:.76rem;color:#d1ddb8}
 
-/* World reference: themed banners and a four-by-three stone level grid.
-   The panorama belongs to Jungle Temple only; future worlds are previews. */
-.campaign{margin:8px 0 5px}
-.campaign summary{cursor:pointer;font-size:.83rem;font-weight:800;color:#ffdf87;padding:5px 2px}
-.worlds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:3px 0 6px}
-.worlds button{min-width:0;padding:5px 2px;line-height:1.1;font-size:clamp(.61rem,1.55vw,.8rem);background:linear-gradient(#445f36,#263f2d)}
-.worlds b{display:block;letter-spacing:.12em;font-size:.68em;opacity:.83;margin-bottom:4px}
-.worlds [data-world="2"]{background:linear-gradient(#3a3771,#252442);border-color:#8274b6}
-.worlds [data-world="3"]{background:linear-gradient(#863d2c,#492c20);border-color:#c87749}
-.worlds [data-world="4"]{background:linear-gradient(#226879,#1a414e);border-color:#63a4b1}
-.worlds [data-world="5"]{background:linear-gradient(#765d30,#494123);border-color:#d6b467}
-.worlds [aria-pressed="true"]{outline:2px solid #f1cb72;outline-offset:-2px}
-#world-panel{padding:7px;border:1px solid #767751;border-radius:9px;background:linear-gradient(#163222aa,#193122f0),url("./art/temple.webp") center/cover}
-#world-panel h2{margin:0;font-size:clamp(.82rem,2vw,1.16rem);color:#ffecb2}
-#world-panel p{margin:3px 0 0;color:#f0e5bf;font-size:.68rem}
-#world-panel[data-theme="2"]{background:radial-gradient(ellipse at top,#453978,#252437)}
-#world-panel[data-theme="3"]{background:radial-gradient(ellipse at top,#894b32,#482921)}
-#world-panel[data-theme="4"]{background:radial-gradient(ellipse at top,#285c70,#213843)}
-#world-panel[data-theme="5"]{background:radial-gradient(ellipse at top,#7b673b,#453e2a)}
-.room-pick{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 0}
-.room-pick button,.room-pick .unbuilt{display:grid;align-content:center;justify-items:center;padding:5px 1px;min-height:47px;text-align:center}
-.room-pick button{background:linear-gradient(#786844,#494633);border-color:#bdab72;box-shadow:inset 0 -2px 0 #29291f}
-.room-pick button[aria-current="step"]{background:linear-gradient(#97703a,#5c4b29);outline:2px solid #ffd665;outline-offset:-2px}
-.room-pick button b{font-size:1.15em;margin:0 0 2px}
-.unbuilt{background:#1a261ea8;border:1px dashed #b0a37575;border-radius:7px;font-size:.77rem;color:#d4cbaa;font-weight:750}
-.unbuilt small{font-size:.59rem;margin-top:2px;font-weight:500}
 .controls.dual:not(:has(#boost[hidden])){display:flex;justify-content:end}
 .controls.dual :is([data-hold="L"],[data-hold="R"],[data-hold="J"]){display:none}
 #boost{background:#473e2b;border-color:#a99258}
 #boost[data-ready="true"]{background:linear-gradient(#ffdc80,#e9a84b);color:#332518;border-color:#ffdc80}
 @media(max-width:380px){.controls button{padding:3px 5px;min-width:34px}.controls .swap{font-size:.73rem}}
 
-.room-pick [data-room="12"]{border-color:#efbb6c;background:linear-gradient(#805e36,#523b27)}
-.room-pick [data-room="12"] b{color:#ffe189}
 .overlay[data-screen="failed"] .card{border-color:#a97a52}
 .controls.dual #boost{min-width:62px}
 
@@ -112,10 +75,6 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 #game[data-theme="2"] .objectives li{background:#282e53;border-color:#6572a5}
 #game[data-theme="2"] .objectives [data-current="true"]{border-color:#bba5ff;color:#ecdbff}
 #game[data-theme="2"] .objectives [data-done="true"]{border-color:#75d4cb;color:#baeeeb;background:#244c62}
-#world-panel[data-theme="2"]{background:linear-gradient(#292349a0,#1b203ce0),var(--cave-art) center/cover;border-color:#8078b7}
-#crystal-rooms button{background:linear-gradient(#4b5889,#353659);border-color:#8a9ad1;box-shadow:inset 0 -2px 0 #2b2d4a}
-#crystal-rooms button b{color:#d2dfff}
-#crystal-rooms button[aria-current="step"]{background:linear-gradient(#6158a9,#4d3b75);outline-color:#c4d1ff}
 
 /* Opening title: approved illustrated clean plate; all UI remains real HTML. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -155,9 +114,6 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
 .options-dialog label{display:flex;align-items:center;gap:.55em;margin:12px 0}
 .options-dialog :is(p,label){line-height:1.45}
 .options-dialog input{accent-color:#ffd572;width:19px;height:19px}
-.launch-dialog .worlds button{min-block-size:42px}
-.launch-dialog .room-pick button{min-block-size:52px}
-.launch-dialog #world-note{font-size:.77rem}
 .game-map{min-height:29px;margin-top:.5em;font-size:.75rem}
 @media (max-aspect-ratio:4/5){
   .title-screen{display:block;background:linear-gradient(#083f41,#0d2926 62%,#15261e)}
@@ -167,4 +123,70 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active,
   .title-actions .title-play{width:100%;min-height:68px;font-size:clamp(29px,9.5cqw,54px);border-width:4px;border-radius:17px}
   .title-secondary button{min-height:53px;font-size:clamp(14px,4.35cqw,22px);border-width:3px;border-radius:12px}
   .title-settings{z-index:1;width:44px;font-size:25px;border-width:2px;border-radius:10px;top:7px;right:7px}
+}
+
+/* Jungle Temple level select: art underneath, actual buttons and real progress on top. */
+.level-select{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:auto;background:#102d26;color:#fff0bf}
+.level-select[open]{display:grid;place-items:center}
+.level-select::backdrop{background:#0d261f}
+.level-layout{position:relative;width:100%;min-height:100%;padding:clamp(12px,2.8vh,28px) clamp(12px,3.2vw,44px);isolation:isolate;display:grid;grid-template-rows:auto 1fr;align-items:center;
+  background:linear-gradient(#092a2577,#0c2f2694 65%,#071d19a1),url("./art/level-select.webp") center/cover #143c32}
+.level-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.65rem;align-self:start;max-width:1350px;width:100%;margin:auto}
+.level-back,.level-relics{min-height:42px;display:inline-flex;justify-content:center;align-items:center;gap:.5em;padding:.48em .8em;
+  border:2px solid #a87b4f;border-radius:12px;color:#fff2cb;font-weight:850;
+  background:linear-gradient(#9c6237,#754223 62%,#573418);box-shadow:inset 0 2px 0 #e2ad71,0 3px 0 #39271b}
+.level-back svg{width:1.08em;height:1.08em}.level-back:active{background:#8e562d;transform:translateY(1px)}
+.level-kicker{margin:0;color:#e9f8cb;font-size:clamp(.7rem,1.75vw,1rem);font-weight:900;text-transform:uppercase;letter-spacing:.2em;text-shadow:0 2px 3px #15392c}
+.level-relics{justify-self:end;font-variant-numeric:tabular-nums;background:linear-gradient(#613e26,#38241b);white-space:nowrap}
+.level-relics span{color:#ffdc6d;font-size:1.1em;text-shadow:0 1px 1px #6b3d19}
+.temple-levels{width:min(100%,650px);margin:clamp(8px,2vh,18px) auto;text-align:center;align-self:center}
+.world-sign{position:relative;isolation:isolate;max-width:410px;margin:auto;padding:.52em 1em .59em;
+  border:3px solid #ad8650;border-radius:20px;color:#53351b;background:linear-gradient(#ffdf9d,#d8a362);
+  box-shadow:inset 0 2px 0 #ffebbc,inset 0 -4px 0 #c18b4f,0 5px 0 #633d22,0 7px 16px #0d241dbc}
+.world-sign::before,.world-sign::after{position:absolute;z-index:-1;content:"";top:38%;width:30px;height:25px;border-radius:88% 0 80% 10%;
+  background:linear-gradient(#b9cf55,#538934);border:2px solid #365b28;left:-14px;transform:rotate(-15deg)}
+.world-sign::after{left:auto;right:-14px;transform:rotate(90deg)}
+.world-sign b{display:block;font-size:clamp(.62rem,1.45vw,.86rem);font-weight:950;text-transform:uppercase;letter-spacing:.22em}
+.world-sign h2{margin:0;font-weight:1000;text-shadow:0 1px #ffedc7;color:#4f2e1b;font-size:clamp(1.36rem,4vw,2.2rem);letter-spacing:-.045em}
+.level-caption{margin:.9em 0 .6em;color:#ecf1cb;font-size:clamp(.74rem,1.7vw,.89rem);font-weight:750;text-shadow:0 1px 3px #061710}
+.level-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.5vw,13px);padding:clamp(7px,1.65vw,16px);
+  background:#18392cba;border-radius:18px;border:1px solid #89a5758c;box-shadow:0 7px 24px #09211c93}
+.level-grid .level-tile{position:relative;min-width:0;min-height:clamp(76px,12.8dvh,119px);display:grid;grid-template-rows:auto minmax(2.2em,1fr) auto;justify-items:center;align-items:center;gap:.05em;
+  padding:5px 3px 4px;border:2px solid #bfa378;border-radius:12px;color:#fff0c6;font-weight:900;
+  background:linear-gradient(135deg,#aea07a 0,#86794e 60%,#665d3c 97%);
+  box-shadow:inset 0 2px 0 #ebd5a7,inset 0 -4px 0 #4f5132,0 3px 0 #3c3a28,0 4px 7px #122a2199}
+.level-grid .level-tile::before{content:"";position:absolute;pointer-events:none;inset:3px;border-radius:9px;border:1px solid #fff2b43d}
+.level-grid .level-tile:nth-child(3n){background:linear-gradient(135deg,#a69b73,#817c50 59%,#626546)}
+.level-grid .level-tile[aria-current="step"]{border-color:#ffdf86;outline:1.5px solid #ffdd757b;background:linear-gradient(135deg,#caa05e,#a87734 64%,#74512a);
+  box-shadow:inset 0 2px 0 #fff0aa,inset 0 -4px 0 #73502a,0 3px 0 #4a3924,0 0 11px #ffc46b91}
+.level-grid .level-tile:hover{filter:brightness(1.11)}
+.level-grid .level-tile:active{transform:translateY(2px)}
+.level-grid [data-room="12"]{border-color:#ffc873;background:linear-gradient(135deg,#aa78bd,#78478d 58%,#552d6e);
+  box-shadow:inset 0 2px 0 #e8b9e7,inset 0 -4px 0 #492a60,0 3px 0 #3b2b30}
+.level-number{line-height:1;color:#fff4d0;font-size:clamp(1.12rem,2.8vw,2rem);font-weight:1000;text-shadow:0 2px #49331e,0 0 2px #2b2419}
+.level-name{font-size:clamp(.60rem,1.47vw,.84rem);line-height:1.14;max-width:100%;overflow-wrap:anywhere;text-shadow:0 1px #342d24}
+.level-medal{line-height:.84;font-size:clamp(.78rem,1.5vw,1.05rem)}
+.level-medal::before{content:"☆";color:#fff4c48e;text-shadow:0 1px #4b4430}
+.level-tile[data-cleared]:not([data-relic]) .level-medal::before{content:"✓";color:#d5f7a2}
+.level-tile[data-relic] .level-medal::before{content:"★";color:#ffe275;text-shadow:0 1px #84501b}
+.level-progress{margin:.8em 0 0;color:#d7e7b2;font-size:.78rem;font-weight:800;text-shadow:0 1px 3px #102218}
+@media(max-width:450px){
+  .level-layout{padding:12px 8px;align-content:start}
+  .level-top{gap:4px;padding:0 3px}
+  .level-back,.level-relics{padding:.32em .45em;min-height:38px;font-size:.76rem}
+  .temple-levels{align-self:center;margin:12px auto;max-width:98%}
+  .world-sign{width:84%}
+  .level-grid{gap:6px;padding:6px}
+  .level-grid .level-tile{min-height:87px;border-radius:9px}
+}
+@media(max-height:470px) and (orientation:landscape){
+  .level-layout{padding:5px 12px}
+  .level-back,.level-relics{padding:.22em .55em;min-height:30px;font-size:.75rem}
+  .temple-levels{margin:4px auto;max-width:530px}
+  .world-sign{padding:.2em 1em}
+  .world-sign b{font-size:.54rem}.world-sign h2{font-size:1.18rem}
+  .level-caption,.level-progress{margin:.33em 0;font-size:.68rem}
+  .level-grid{padding:5px;gap:5px}
+  .level-grid .level-tile{min-height:57px;padding:3px;grid-template-rows:auto 1fr auto}
+  .level-number{font-size:1.07rem}.level-name{font-size:.62rem}
 }
