@@ -1,5 +1,5 @@
 import { guardRect, rectHit, T, World } from "../sim/world";
-import { TILE, type BoostState, type CharState, type CharInput, type LevelDef, type Who } from "../sim/types";
+import { TILE, type Body, type BoostState, type CharState, type CharInput, type LevelDef, type Who } from "../sim/types";
 
 import { BOOST, grip, templeBoost, totoTrack, type BoostSite } from "./boost";
 import type { MotionContext } from "./choreography";
@@ -428,9 +428,17 @@ export class TreasureRoom extends World {
   }
   constructor(readonly id:RoomId=1){super(rooms[id].level);}
   get puzzle(){return rooms[this.id];}
+  protected override carriesRiderSideways(carrier:Body,rider:Body){
+    // Toto stands on the hat, not on a conveyor: player steering or a still Milo keeps him there.
+    return carrier!==this.s.chars[1]||rider!==this.s.chars[0];
+  }
+
   override step(pair:[CharInput,CharInput]){
+    const wasPerched=stackPair(this.s.chars)?.top===0;
     super.step(pair);
     const toto=this.s.chars[0];
+    // Milo moves after Toto within a fixed tick. Clear a lost surface that same tick.
+    if(wasPerched&&toto.grounded&&!this.blockedBelow(toto))toto.grounded=false;
     this.discovered ||= this.id===5?!!this.s.pressed[0]||this.boxOnPlate(0):(this.id===6||this.id===10)&&this.kickReachable;
     this.lofty ||= this.s.chars.some(c=>{const l=this.liftUnder(c);return !!l&&l.y!==l.y1;});
     this.launched ||= this.s.events.includes("kick-box");

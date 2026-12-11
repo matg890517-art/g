@@ -129,8 +129,8 @@ function pairedStackReplay(top:Who){
   const samples=[];
   for(let f=0;f<=120;f++){
     const pair=inputs();
-    pair[base.who].R=f>=40&&f<61;
-    pair[top].R=f>=84;pair[top].J=f>=84&&f<92;
+    pair[base.who].R=f>=40&&f<(top===0?68:61);
+    if(top===1){pair[top].R=f>=84;pair[top].J=f>=84&&f<92;}
     w.step(pair);
     samples.push(w.s.chars.map(c=>({...c})) as [CharState,CharState]);
   }
@@ -196,7 +196,8 @@ export async function mountReview(){
       const upperPose=actors.draw(upper,f/60,false,"play",false,false,{stack:contact,onPartner:!!contact,stackY});
       ctx.restore();
       ctx.fillStyle="#f0dfb0";ctx.fillText(top===0?"TOTO ON MILO":"MILO ON TOTO",W/2,270);
-      const beat=contact?(top===0?"Light load • steady balance":"Heavy load • deeper brace"):f<40?"Landing approach":"Dismount and recover";
+      const beat=contact?(top===0?(f<40?"Milo steadies Toto":"Toto balances as Milo moves away"):"Heavy load • deeper brace"):
+        f<40?"Landing approach":top===0?"Lost footing • Toto drops":"Dismount and recover";
       scrub.value=String(f);status.value=beat+" · "+basePose.pose+" / "+upperPose.pose+" · "+f+"/120";
       stage.dataset.clip=clip;
       return;

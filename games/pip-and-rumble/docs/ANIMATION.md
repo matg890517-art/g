@@ -10,10 +10,10 @@
 
 ## Partner stacking in both directions
 
-- Toto on Milo is light: Milo barely compresses while Toto makes quicker balance corrections.
-- Milo on Toto is heavier-looking: Toto plants and crouches farther under the load, and Milo leans and catches his balance more visibly. This changes the presentation, not collision, speed or jumping.
-- Four original raster poses per hero (brace, carry, balance, catch), aligned at their soles. The upper hero follows the visual crown of the one supporting them without moving the physical collision box. On dismount the base recovers.
-- The two gallery entries replay ordinary support and a jump away in the same simulation as the game. This is separate from Milo’s two-handed boost.
+- Toto on Milo: Milo raises his hands to steady Toto, and Toto has to keep his footing. He stays at his own x-coordinate if Milo walks, and falls naturally if Milo leaves the overlap. Toto can steer to keep the stack together. An idle Milo gives stable support.
+- Milo on Toto is heavier-looking: Toto plants and crouches farther under the load, and Milo leans and catches his balance more visibly. The reverse stack still rides as before. Jump height, walk speed, and the separate hand boost are unchanged.
+- Four original raster poses per hero (brace, carry, balance, catch), plus two raised-hand Milo variants, aligned at their soles. The upper hero follows the visual crown of the one supporting them without moving the physical collision box. On dismount the base recovers.
+- The two gallery entries replay ordinary support, loss of footing, or a jump away in the same simulation as the game. This is separate from Milo’s two-handed boost.
 
 ## Hand boost: The Helping Hand
 

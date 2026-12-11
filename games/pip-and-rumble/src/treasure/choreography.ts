@@ -4,7 +4,7 @@ import { stackPair, type StackContact } from "./stack";
 import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
-export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch";
+export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
 export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
 
@@ -106,8 +106,13 @@ export class Choreography {
       const clip=heavyTop?"partner_support_reverse":"partner_support";
       const load=1-smooth((m.stackTicks-1)/(heavyTop?11:6));
       const pace=clamp(Math.abs(pair.speed)/130);
-      const sway=reduced?0:Math.sin(t*(heavyTop?9:5.8));
+      const sway=reduced?0:Math.sin(t*(heavyTop?9:8));
       const shift= Math.max(-1,Math.min(1,pair.offset/18));
+      if(isBase&&!heavyTop){
+        const reaching=load>.27||Math.abs(shift)>.38||pace>.42&&sway>.44;
+        return {...neutral,clip,pose:reaching?"stack-reach":"stack-steady",
+          sy:1-.085*load-.04*pace,lean:reduced?0:c.face*(shift*.062+sway*.018*pace)};
+      }
       if(isBase){
         return {...neutral,clip,pose:load>.30||heavyTop&&Math.abs(sway)>.81?"stack-brace":"stack-carry",
           sy:1-(heavyTop?.135:.064)*load-(heavyTop?.035:.013)*pace,
@@ -115,9 +120,9 @@ export class Choreography {
           lean:reduced?0:c.face*(shift*.025+(heavyTop?.023:.011)*sway*pace)};
       }
       const wobble=Math.abs(shift)*.60+pace*.32+load*.45+Math.abs(sway)*.14;
-      return {...neutral,clip,pose:wobble>(heavyTop?.31:.47)?"stack-catch":"stack-balance",
+      return {...neutral,clip,pose:wobble>(heavyTop?.31:.33)?"stack-catch":"stack-balance",
         y:context.stackY??0,sy:1-(heavyTop?.09:.044)*load,
-        lean:reduced?0:c.face*(shift*(heavyTop?.12:.07)+sway*(heavyTop?.073:.038)*(.35+pace))};
+        lean:reduced?0:c.face*(shift*(heavyTop?.12:.145)+sway*(heavyTop?.073:.065)*(.35+pace))};
     }
     if(m.unload>0&&c.grounded&&!c.pushing&&Math.abs(c.vx)<18){
       const q=m.unload/10;

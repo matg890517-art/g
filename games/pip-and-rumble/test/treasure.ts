@@ -588,11 +588,12 @@ for(const top of [0,1] as const){
   assert.equal(stack.motionContext(base).loaded,true);
   assert.equal(stack.motionContext(upper).onPartner,true);
   assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).clip,clip);
-  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).pose,"stack-brace");
+  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).pose,top===0?"stack-reach":"stack-brace");
   leanAmounts.push(cm.sample(base,0,"play",false,false,stack.motionContext(base)).sy);
   const x=upper.x;
   active(stack,10,base.who,{R:true});
-  assert.ok(upper.x>x,"the top hero rides the lower one in either arrangement");
+  if(top===0)assert.equal(upper.x,x,"Toto does not stick to a moving Milo");
+  else assert.ok(upper.x>x,"Milo still rides on Toto");
   assert.equal(stackPair(stack.s.chars)?.top,top);
   active(stack,4);
   cm.tick(stack.s.chars);
@@ -602,4 +603,34 @@ for(const top of [0,1] as const){
   assert.equal(cm.sample(base,0,"play",false,true,stack.motionContext(base)).pose,"stack-brace","the lower hero rebounds on dismount");
 }
 assert.ok(leanAmounts[1]<leanAmounts[0],"Toto compresses more under Milo’s weight");
-console.log("Both partner stacks: land, carry, distinct loading, and dismount verified using the existing simulation.");
+console.log("Both partner stacks: landing, directional support, distinct loading and dismount verified.");
+
+for(const pose of ["steady","reach"])assert.ok(existsSync(new URL(`../src/treasure/art/milo-stack-${pose}.webp`,import.meta.url)));
+for(const direction of ["L","R"] as const){
+  const pairRoom=new TreasureRoom(4),[t,m]=pairRoom.s.chars;
+  m.x=185;t.x=195;t.y=m.y-t.h;
+  active(pairRoom,5);
+  assert.equal(stackPair(pairRoom.s.chars)?.top,0);
+  const x=t.x;
+  active(pairRoom,40,1,{[direction]:true});
+  assert.equal(t.x,x,"unsteered Toto is not pulled horizontally");
+  assert.equal(stackPair(pairRoom.s.chars),undefined);
+  assert.ok(t.y>m.y-t.h,"Toto falls once Milo walks out from under him");
+}
+const still=new TreasureRoom(4),[stableToto,stableMilo]=still.s.chars;
+stableMilo.x=185;stableToto.x=195;stableToto.y=stableMilo.y-stableToto.h;
+active(still,120);
+assert.equal(stackPair(still.s.chars)?.top,0,"still Milo gives stable support indefinitely");
+for(const direction of ["L","R"] as const){
+  const matched=new TreasureRoom(4),[mt,mm]=matched.s.chars;
+  mm.x=185;mt.x=195;mt.y=mm.y-mt.h;
+  active(matched,4);
+  for(let f=0;f<33;f++){
+    const keys=inputs();
+    keys[1][direction]=true;
+    keys[0][direction]=Math.abs(mm.x+mm.w/2-mt.x-mt.w/2)>2;
+    matched.step(keys);
+  }
+  assert.equal(stackPair(matched.s.chars)?.top,0,"steering both explorers keeps the stack together");
+}
+console.log("ZOOM-BE-style head support: Toto stays put, slips when Milo moves away, and can steer to stay balanced.");

@@ -77,7 +77,8 @@ export class Actors {
     const key=big?"milo":"toto";
     const img=this.art.get(key+"-"+sample.pose)??this.art.get(key+"-idle");
     if(!img)return 0;
-    const height= (big?66:37)*(1-img.crown/img.height)*sample.sy;
+    const reach=sample.pose==="stack-reach";
+    const height=(big?66:37)*(1-img.crown/img.height)*sample.sy-(reach?2:0);
     return Math.max(-10,Math.min(10,base.h-height+(big?2:1)));
   }
 

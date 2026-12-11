@@ -1,6 +1,6 @@
 # Milo & Toto / Pip & Rumble changelog
 
-- 2.9.1 (2026-12-11): Original painted partner-stack poses and a distinct weight reaction for each direction, with both sequences shown in Animation review.
+- 2.9.1 (2026-12-11): Original painted partner-stack poses for both directions. Milo raises his hands to steady Toto; Toto keeps his own footing instead of riding along automatically.
 
 - 2.9.0 (2026-12-11): New painted jungle background and one repeated sandstone WebP tile for Temple Gate, without changing the puzzle.
 

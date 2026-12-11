@@ -5,7 +5,7 @@
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
 ## 2.9.1 — 11 Dec 2026
-- Toto can balance on Milo and Milo can balance on Toto. Both directions now have unique loaded, bracing, balance, and recovery art on the existing head-stack physics. No third-party sprites or asset packs were added.
+- Toto can balance on Milo and Milo can balance on Toto. Both directions have distinct original support art. Milo raises his hands and doesn’t automatically carry Toto sideways; Toto drops if Milo walks out from under him. The reverse stack and hand boost are unchanged. No third-party sprites or asset packs were added.
 
 ## 2.9.0 — 11 Dec 2026
 - Temple Gate (round 01 only) uses a generated opaque WebP sandstone block on the existing platform collision grid and a separate painted jungle backdrop. No SVG or code-drawn terrain in round 01. Layout, collision, controls, and rooms 02–12 are unchanged.
