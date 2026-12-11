@@ -5,15 +5,38 @@ import { Choreography } from "./choreography";
 const assets = import.meta.glob<string>("./art/*-*.webp",{eager:true,query:"?url",import:"default"});
 const TAU=Math.PI*2;
 
+/** Prepare the ink edge once, at source resolution, without changing the pose or anchor. */
+function inkedPose(img:HTMLImageElement,big:boolean){
+  const stroke=big?3:4;
+  const art=document.createElement("canvas");
+  art.width=img.naturalWidth+stroke*2;
+  art.height=img.naturalHeight+stroke*2;
+  const g=art.getContext("2d")!;
+  for(let i=0;i<8;i++){
+    const a=i*TAU/8;
+    g.drawImage(img,stroke+Math.round(Math.cos(a)*stroke),stroke+Math.round(Math.sin(a)*stroke));
+  }
+  g.globalCompositeOperation="source-in";
+  g.fillStyle="#39221ce8";
+  g.fillRect(0,0,art.width,art.height);
+  g.globalCompositeOperation="source-over";
+  g.drawImage(img,stroke,stroke);
+  return {art,stroke,width:img.naturalWidth,height:img.naturalHeight};
+}
+
 type Phase="intro"|"play"|"outro"|"win";
 export class Actors {
-  private readonly art=new Map<string,HTMLImageElement>();
+  private readonly art=new Map<string,ReturnType<typeof inkedPose>>();
   private readonly motion=new Choreography();
   constructor(private g:CanvasRenderingContext2D){}
   async load(){
     await Promise.all(Object.entries(assets).map(([path,url])=>new Promise<void>((resolve,reject)=>{
       const img=new Image();
-      img.onload=()=>{this.art.set(path.split("/").pop()!.slice(0,-5),img);resolve();};
+      img.onload=()=>{
+        const key=path.split("/").pop()!.slice(0,-5);
+        this.art.set(key,inkedPose(img,key.startsWith("milo-")));
+        resolve();
+      };
       img.onerror=()=>reject(new Error("Couldn’t load "+path));img.src=url;
     })));
   }
@@ -34,9 +57,9 @@ export class Actors {
       g.restore();
     }
     const baseline=big?66:37; // Height of the neutral artwork; includes its original transparent padding.
-    const width=baseline*img.width/img.height;
+    const scale=baseline/img.height, width=img.width*scale, edge=img.stroke*scale;
     g.save();g.globalAlpha=visibility;g.translate(cx,cy+p.y);g.scale(c.face*p.sx,p.sy);g.rotate(p.lean);
-    g.drawImage(img,-width/2,-baseline,width,baseline);
+    g.drawImage(img.art,-width/2-edge,-baseline-edge,width+2*edge,baseline+2*edge);
     g.restore();
   }
 }

@@ -5,6 +5,12 @@ import { clamp, smooth, sceneSeconds } from "./choreography";
 import type { TreasureRoom } from "./room";
 
 const TAU=Math.PI*2;
+// Preserve the simulation's logical coordinates; rasterize at the actual display density.
+export function backingSize(cssWidth:number,cssHeight:number,deviceScale:number){
+  const scale=Math.min(3,Math.max(1,deviceScale||1));
+  return {width:Math.max(1,Math.round(cssWidth*scale)),height:Math.max(1,Math.round(cssHeight*scale))};
+}
+
 export type Scene="intro"|"play"|"outro"|"win";
 export class View {
   private g:CanvasRenderingContext2D;
@@ -12,16 +18,31 @@ export class View {
   private actors:Actors;
   private w:number;
   private h:number;
+  private cssW=0;
+  private cssH=0;
   private pulse=0;
   private switched=false;
   private seated=false;
   private dust:{x:number;y:number;vx:number;vy:number;life:number;max:number}[]=[];
   constructor(private canvas:HTMLCanvasElement) {
-    this.g=canvas.getContext("2d")!;
+    this.g=canvas.getContext("2d",{alpha:false})!;
     this.actors=new Actors(this.g);
     this.w=canvas.width;this.h=canvas.height;
     this.background.width=this.w;this.background.height=this.h;
     this.paint();
+    const rect=canvas.getBoundingClientRect();
+    this.cssW=rect.width;this.cssH=rect.height;
+    new ResizeObserver(([entry])=>{
+      this.cssW=entry.contentRect.width;this.cssH=entry.contentRect.height;
+    }).observe(canvas);
+  }
+  private prepareFrame(){
+    const {width,height}=backingSize(this.cssW||this.w,this.cssH||this.h,window.devicePixelRatio);
+    if(this.canvas.width!==width)this.canvas.width=width;
+    if(this.canvas.height!==height)this.canvas.height=height;
+    this.g.setTransform(width/this.w,0,0,height/this.h,0,0);
+    this.g.imageSmoothingEnabled=true;
+    this.g.imageSmoothingQuality="high";
   }
   async load(){
     const painted=new Image();painted.src=backdrop;
@@ -107,6 +128,7 @@ export class View {
     g.stroke();
   }
   draw(room:TreasureRoom, active:0|1|null,t:number,scene:Scene,beat:number,reduced:boolean) {
+    this.prepareFrame();
     const g=this.g;g.save();
     if(!reduced && (scene==="intro"||scene==="outro")){
       const zoom=scene==="intro"?1+.21*(1-smooth(beat/sceneSeconds.intro)):1+.36*smooth(beat/.74);
