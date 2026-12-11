@@ -2,7 +2,8 @@ import "./game.css";
 import { platform } from "../shell/platform";
 import { DT, type Key, type Who } from "../sim/types";
 import { inputs, TreasureRoom } from "./room";
-import { View } from "./view";
+import { View, type Scene } from "./view";
+import { sceneSeconds } from "./choreography";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const view=new View(get<HTMLCanvasElement>("stage"));
@@ -14,9 +15,11 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const held=new Set<string>();
 const fingers=new Map<number,Key>();
 let room=new TreasureRoom(), active:Who=1, dual=false;
-let state:"loading"|"menu"|"playing"|"paused"|"won"="loading";
+let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"="loading";
 let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
 let previousHint="";
+let beat=0;
+const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
 function buttonState(){
   swap.textContent=active===1?"Milo ⇄ Toto":"Toto ⇄ Milo";
@@ -38,7 +41,15 @@ function clearInput(){
   document.querySelectorAll<HTMLElement>("[data-held]").forEach(b=>delete b.dataset.held);
 }
 function showScreen(which:typeof state){
-  state=which;overlay.hidden=which==="playing";pause.disabled=which!=="playing";
+  state=which;
+  const cinematic=which==="intro"||which==="outro";
+  overlay.hidden=which==="playing"||cinematic;overlay.dataset.screen=which;
+  story.hidden=!cinematic;pause.disabled=which!=="playing";
+  if(cinematic){
+    beat=0;
+    get("story-kicker").textContent=which==="intro"?"CHAPTER 01":"TEMPLE GATE";
+    get("story-title").textContent=which==="intro"?"The trail ends here.":"Out together!";
+  }
   get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
   get("controls").style.visibility=which==="playing"?"visible":"hidden";
   play.disabled=which==="loading";
@@ -46,7 +57,7 @@ function showScreen(which:typeof state){
   coop.hidden=touchOnly||which==="paused"||which==="won";
   if(which==="menu"){
     get("kicker").textContent="ONE ROOM · TWO HEROES";
-    get("popup-title").textContent="Temple Gate";
+    get("popup-title").textContent="Milo & Toto: Lost Treasure";
     get("popup-text").textContent="Milo moves the stone. Toto reaches the switch. Escape together.";
     play.textContent="Play solo";
   }else if(which==="paused"){
@@ -61,11 +72,21 @@ function showScreen(which:typeof state){
     play.textContent="Play again";
   }
 }
-function start(coopMode:boolean){
-  const restarting=state==="playing"||state==="paused";
-  clearInput();dual=coopMode;active=1;room=new TreasureRoom();view.reset();stepBudget=0;drawTime=0;
-  note();buttonState();showScreen(byHost?"paused":"playing");
+function enterPlay(){
+  stepBudget=0;showScreen(byHost?"paused":"playing");
   if(!byHost)platform.gameplayStart();
+}
+function skipScene(){
+  if(state==="intro")enterPlay();
+  else if(state==="outro")showScreen("won");
+  skip.blur();
+}
+function start(coopMode:boolean){
+  const newOpening=state==="menu"||state==="won";
+  const restarting=state==="playing"||state==="paused"||state==="intro";
+  clearInput();dual=coopMode;active=1;room=new TreasureRoom();view.reset();stepBudget=0;drawTime=0;
+  note();buttonState();
+  if(newOpening&&!reduced&&!byHost)showScreen("intro");else enterPlay();
   flow=flow.then(async()=>{if(restarting)await platform.roundEnd(null);await platform.roundStart();});
 }
 function setPause(value:boolean){
@@ -88,24 +109,33 @@ function scan(){
 }
 function tick(now:number){
   const delta=before?Math.min(.10,(now-before)/1000):0;before=now;
+  if((state==="intro"||state==="outro")&&!byHost){
+    beat+=delta;
+    if(state==="intro"&&beat>=sceneSeconds.intro)enterPlay();
+    else if(state==="outro"&&beat>=sceneSeconds.outro)showScreen("won");
+  }
   if(state==="playing"){
     stepBudget+=delta;
     while(stepBudget>=DT && state==="playing"){
       stepBudget-=DT;room.step(scan());view.tick(room);note();
       if(room.s.status==="won"){
-        clearInput();platform.gameplayStop();showScreen("won");
+        clearInput();platform.gameplayStop();showScreen(reduced?"won":"outro");
         const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
       }
     }
   }
   if(state!=="paused"&&!reduced)drawTime+=delta;
-  view.draw(room,dual?null:active,drawTime);
+  const scene:Scene=state==="intro"?"intro":state==="outro"?"outro":state==="won"?"win":"play";
+  view.draw(room,dual?null:active,drawTime,scene,beat,reduced);
   requestAnimationFrame(tick);
 }
 
 const gameplayKeys=new Set(["KeyA","KeyD","KeyW","ArrowLeft","ArrowRight","ArrowUp","Space"]);
 window.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if((state==="intro"||state==="outro")&&["Escape","Space"].includes(e.code)&&!e.repeat){
+    e.preventDefault();skipScene();return;
+  }
   if(e.code==="Escape"){if(state==="playing"||state==="paused"){e.preventDefault();if(!e.repeat)setPause(state==="playing");}return;}
   if(state!=="playing")return;
   const focus=document.activeElement;
@@ -132,6 +162,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-hold]").forEach(b=>{
 });
 play.addEventListener("click",()=>{if(state==="paused")setPause(false);else start(state==="won"&&dual);play.blur();});
 coop.addEventListener("click",()=>{start(true);coop.blur();});
+skip.addEventListener("click",skipScene);
 pause.addEventListener("click",()=>setPause(true));
 swap.addEventListener("click",()=>{switchHero();swap.blur();});
 get("reset").addEventListener("click",()=>start(dual));
