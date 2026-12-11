@@ -41,7 +41,7 @@ export const firstRoom: LevelDef = {
   doors:[{id:"exit-gate",x:3,y:0,h:8}],
   switches:[{x:15,y:4,links:[]}],
   exit:{x:0,y:5,w:3,h:3}, stars:[{x:17,y:4}],
-  hint:"Milo pushes the stone. Toto finds the switch. Both return to the gate.", solve:[],
+  hint:"Milo pushes the stone. Toto finds the switch. Both return to the treasure.", solve:[],
 };
 
 export const rooms: Record<RoomId,Puzzle>={
@@ -49,10 +49,10 @@ export const rooms: Record<RoomId,Puzzle>={
     level:firstRoom, first:1, intro:"The trail ends here.",
     palette:["#807258","#8a7a61","#756950"], accent:"#ffd27b",
     socket:{x:10,y:6,stop:12},
-    goals:["Seat the stone","Flip the seal","Exit together"],
+    goals:["Seat the stone","Flip the seal","Claim treasure"],
     hints:["Toto: jump onto the stone to clear the way. Milo: push it into the gold socket.",
       "Toto: jump onto the stone, then up into the low passage. Touch the seal.",
-      "Gate open! Bring Milo and Toto back to the exit on the left."],
+      "Treasure ready! Bring Milo and Toto back to the treasure on the left."],
   },
   2:{
     level:{
@@ -65,10 +65,10 @@ export const rooms: Record<RoomId,Puzzle>={
     },
     first:0,intro:"Toto takes the high road.",
     palette:["#547b70","#5f887a","#4b6d65"],accent:"#8ff1d5",
-    goals:["Reach the ledge","Open Milo’s route","Exit together"],
+    goals:["Reach the ledge","Touch the canopy seal","Claim treasure"],
     hints:["Toto: jump right onto the hanging shelf, then up to the passage.",
       "Toto: follow the low passage and touch the turquoise seal.",
-      "The lower route is open. Bring both explorers to the exit on the right."],
+      "Treasure ready. Bring both explorers to the treasure on the right."],
   },
   3:{
     level:{
@@ -85,10 +85,10 @@ export const rooms: Record<RoomId,Puzzle>={
     first:0,intro:"Two seals. One way home.",
     palette:["#886845","#937550","#7b5d43"],accent:"#ffba79",
     socket:{x:14,y:6,stop:16},
-    goals:["Free the stone","Seat the stone","Seal & exit"],
+    goals:["Free the stone","Seat the stone","Seal & claim"],
     hints:["Toto: take the hanging shelf to the first seal. It frees Milo’s stone.",
       "Milo: seat the stone on the east side, then return to the west gold plate.",
-      "Toto: reach the far seal while Milo holds the west plate. Then meet at the left exit."],
+      "Toto: reach the far seal while Milo holds the west plate. Then meet at the treasure on the left."],
   },
   4:{
     level:{
@@ -98,14 +98,14 @@ export const rooms: Record<RoomId,Puzzle>={
       doors:[{id:"exit-gate",x:16,y:0,h:8}],
       switches:[{x:12,y:4,links:[]}],
       exit:{x:18,y:5,w:3,h:3},stars:[{x:14,y:4}],
-      hint:"Milo lifts Toto to the high ledge. Toto opens the golden exit.",solve:[],
+      hint:"Milo lifts Toto to the high ledge. Toto unlocks the golden treasure.",solve:[],
     },
     first:1,intro:"A little help goes a long way.",
     palette:["#607450","#768361","#535e43"],accent:"#ffe297",boost:templeBoost,
-    goals:["Reach the high ledge","Touch the sun seal","Exit together"],
+    goals:["Reach the high ledge","Touch the sun seal","Claim treasure"],
     hints:["With Milo on the carved marker and Toto beside him, press E.",
       "Toto: walk right along the balcony to touch the sun seal.",
-      "Gate open! Bring both explorers to the exit on the right."],
+      "Treasure ready! Bring both explorers to the treasure on the right."],
   },
   5:{
     level:{
@@ -121,7 +121,7 @@ export const rooms: Record<RoomId,Puzzle>={
     goals:["Hold the west shutter","Anchor the east plate","Reunite past the shutter"],
     hints:["Toto: hold the west green plate. Milo: hop past Toto and cross the open shutter.",
       "Milo: push the heavy stone onto the east gold plate. Toto can rejoin over the high shelf.",
-      "Keep the heavy stone on the gold plate. Take the two shelves for the relic, then exit together."],
+      "Keep the heavy stone on the gold plate. Take the two shelves for the relic, then claim the treasure together."],
   },
 
   6:{
@@ -133,10 +133,10 @@ export const rooms: Record<RoomId,Puzzle>={
     },
     first:1,intro:"That stone doesn’t look so solid.",
     palette:["#846a4d","#8f7958","#674f38"],accent:"#ffcb83",kick:"door",
-    goals:["Approach the crack","Kick the door open","Exit together"],
+    goals:["Approach the crack","Kick the door open","Claim treasure"],
     hints:["Milo: get close to the cracked door and face it.",
       "Press F. Toto can’t break the door.",
-      "The route is open. Bring both explorers to the exit."],
+      "The route is open. Bring both explorers to the treasure."],
   },
   7:{
     level:{
@@ -149,14 +149,14 @@ export const rooms: Record<RoomId,Puzzle>={
     },
     first:1,intro:"A long way for a little stone.",
     palette:["#725d48","#8a765b","#5c4f42"],accent:"#ffc76d",kick:"box",plateBox:[0],
-    goals:["Launch the stone","Land it on the plate","Exit together"],
+    goals:["Launch the stone","Land it on the plate","Claim treasure"],
     hints:["Milo: face the small stone and press F to send it over the gap.",
       "The stone needs to rest on the orange plate below. You can nudge it if it falls short.",
-      "Both explorers: drop down, jump over the low step, and head to the exit."],
+      "Both explorers: drop down, jump over the low step, and head to the treasure."],
   },
   8:{
     level:{
-      id:"MT08",name:"Two Stones, One Gate",tiles:tiles((x,y)=>x===14&&y===7,(x,y)=>(y===7&&x>=10&&x<=11)||(y===6&&x>=12&&x<=15)),
+      id:"MT08",name:"Two Stones, One Treasure",tiles:tiles((x,y)=>x===14&&y===7,(x,y)=>(y===7&&x>=10&&x<=11)||(y===6&&x>=12&&x<=15)),
       spawns:{small:[4,7],big:[2,7]},boxes:[{x:6,y:7},{x:10,y:6,big:true}],
       buttons:[{x:8,y:7,links:[]},{x:13,y:7,heavy:true,links:[]}],
       doors:[{id:"exit-gate",x:16,y:0,h:8}],exit:{x:18,y:5,w:3,h:3},
@@ -164,7 +164,7 @@ export const rooms: Record<RoomId,Puzzle>={
     },
     first:1,intro:"Two plates. Two kinds of weight.",
     palette:["#7d734d","#948159","#5f5f3e"],accent:"#ffe58b",plateBox:[0,1],
-    goals:["Hold the light plate","Hold the heavy plate","Exit together"],
+    goals:["Hold the light plate","Hold the heavy plate","Claim treasure"],
     hints:["Park the small stone on the green plate. Either explorer can push it.",
       "Milo: push the large stone onto the gold plate. Toto and the small stone are too light on their own.",
       "Keep both plates covered. Use the two shelves above the big stone to pass it."],
@@ -183,10 +183,10 @@ export const rooms: Record<RoomId,Puzzle>={
     },
     first:0,intro:"The lantern can see through glass.",
     palette:["#526f5b","#6e8b72","#405548"],accent:"#91e9e1",
-    goals:["Take the lower trail","Touch the shaded seal","Exit together"],
+    goals:["Take the lower trail","Touch the shaded seal","Claim treasure"],
     hints:["Stay low beneath the guardian’s balcony. Glass won’t hide you.",
       "Follow the ground trail to the shaded seal.",
-      "The gate is open. Bring both explorers through the lower trail."],
+      "Treasure ready. Bring both explorers along the lower trail."],
   },
   10:{
     level:{
@@ -197,10 +197,10 @@ export const rooms: Record<RoomId,Puzzle>={
     },
     first:1,intro:"Watch where the lantern points.",
     palette:["#706b4e","#89805d","#58563e"],accent:"#ffd18a",kick:"guardian",
-    goals:["Get behind the patrol","Knock it out","Exit together"],
+    goals:["Get behind the patrol","Knock it out","Claim treasure"],
     hints:["Milo: approach from behind while the lantern faces away. Stay out of its beam.",
       "Press F from behind. A kick from the front won’t work.",
-      "The guardian is asleep. Guide both explorers to the exit."],
+      "The guardian is asleep. Guide both explorers to the treasure."],
   },
   11:{
     level:{
@@ -208,14 +208,14 @@ export const rooms: Record<RoomId,Puzzle>={
       spawns:{small:[8,7],big:[7,7]},lifts:[{id:"temple-lift",x:9,y:8,w:4,y2:4,stopFrames:100,guardedShaft:true}],
       switches:[{x:15,y:3,links:[]}],doors:[{id:"exit-gate",x:17,y:0,h:4}],
       exit:{x:18,y:1,w:3,h:3},stars:[{x:16,y:3}],
-      hint:"Ride the lift, step onto the upper balcony, and open the gate for both explorers.",solve:[],
+      hint:"Ride the lift, step onto the upper balcony, and unlock the treasure for both explorers.",solve:[],
     },
     first:1,intro:"This temple has another floor.",
     palette:["#79774b","#8d8a66","#626044"],accent:"#e8d98b",
-    goals:["Board the lift","Open the upper gate","Exit together"],
+    goals:["Board the lift","Unlock the upper treasure","Claim treasure"],
     hints:["Step onto the carved lift at floor level. It cycles up and down.",
       "Ride to the upper balcony and touch the seal. Bring your partner up on the next ride.",
-      "Both explorers must reach the upper exit."],
+      "Both explorers must reach the upper treasure."],
   },
   12:{
     level:{
@@ -473,7 +473,11 @@ export class TreasureRoom extends World {
     }
     if(b.tick===0||b.tick>=BOOST.ticks)delete this.s.boost;
   }
-  constructor(readonly id:RoomId=1){super(rooms[id].level);}
+  constructor(readonly id:RoomId=1){
+    const level=rooms[id].level;
+    super(id<=12?{...level,doors:level.doors?.filter(d=>d.id!=="exit-gate")}:level);
+  }
+  protected override canCompleteExit(){return this.switched;}
   get puzzle(){return rooms[this.id];}
   protected override carriesRiderSideways(carrier:Body,rider:Body){
     // Partners support weight from below, but do not carry one another sideways.
@@ -540,7 +544,7 @@ export class TreasureRoom extends World {
   }
   get hint(){
     if(this.id>=5)return this.puzzle.hints[this.goals[0]&&this.goals[1]?2:this.goals[0]?1:0];
-    if(this.switched)return this.id===3?"Both seals are lit. Bring both explorers back to the exit on the left.":this.puzzle.hints[2];
+    if(this.switched)return this.id===3?"Both seals are lit. Bring both explorers back to the treasure on the left.":this.puzzle.hints[2];
     return this.puzzle.hints[this.id===3?(this.goals[1]?2:this.goals[0]?1:0):(this.goals[0]?1:0)];
   }
   override linkActive(id:string){
@@ -570,7 +574,7 @@ export class TreasureRoom extends World {
     const plate=(this.lv.buttons??[]).findIndex((b,i)=>this.s.pressed[i]&&c.grounded&&feet===(b.y+1)*TILE
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
     const mate=this.s.chars[c.who===1?0:1];
-    const exitWait=c.inExit&&!mate.inExit?(mate.x+mate.w/2<c.x+c.w/2?-1:1) as 1|-1:undefined;
+    const exitWait=this.switched&&c.inExit&&!mate.inExit?(mate.x+mate.w/2<c.x+c.w/2?-1:1) as 1|-1:undefined;
     return {edge,exitWait,totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){

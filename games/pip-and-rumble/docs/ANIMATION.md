@@ -10,9 +10,9 @@
 
 ## Seven special moves
 
-Open **Animation Review → Special moves** to jump straight to the barrier kick, both partner stacks, the slow partner shove in both directions, Toto’s plate handoff, the paired celebration, or the shared exit.
+Open **Animation Review → Special moves** to jump straight to the barrier kick, both partner stacks, the slow partner shove in both directions, Toto’s plate handoff, the paired celebration, or the shared treasure reveal.
 
-After the pair steps through the exit, an original fist bump plays once on the Room Complete card. Milo stoops to Toto’s height, their fists meet, then they hop and cheer. It uses the existing character art and jointed arms, never delays Next Room, and becomes a static pose with reduced motion. Use `?anim=partner_celebrate` for a direct replay.
+After the pair opens the treasure chest, original generated frames show a wind-up, a fist bump, and a cheer on the Room Complete card. It never delays Next Room and becomes a static pose with reduced motion. Use `?anim=partner_celebrate` for a direct replay.
 
 ## Toto and the moon plate
 

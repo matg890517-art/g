@@ -90,10 +90,10 @@ export class Choreography {
       if(context.duoExit){
         const {dx,face}=context.duoExit;
         if(reduced)return {...neutral,pose:"cheer",clip:"exit_duo"};
-        const walk=smooth((beat-.42)/.57), step=walk>0&&walk<1;
-        const pose=beat<.16?"land":beat<.42?"cheer":step?stridePose(walk*1.72):"idle";
+        const walk=smooth((beat-.08)/.46), step=walk>0&&walk<1;
+        const pose=step?stridePose(walk*1.72):beat>=.55?"cheer":"idle";
         return {...neutral,pose,clip:"exit_duo",x:face*dx*walk,facing:face,
-          sy:beat<.16?.93:1,opacity:1-smooth((beat-.88)/.34)};
+          sy:1};
       }
       if(beat<.24)return {...neutral,pose:"land",sy:.92,sx:1.04,clip:"victory_loop"};
       const hop=reduced?0:Math.sin(Math.PI*clamp((beat-.24)/(big?.54:.72)))*(big?9:15);

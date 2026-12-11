@@ -2,14 +2,15 @@ import "./game.css";
 import { platform } from "../shell/platform";
 import { DT } from "../sim/types";
 import { inputs, parseLaunchRoom, rooms, launchRoomIds, TreasureRoom, type RoomId } from "./room";
-import { View, type Scene } from "./view";
+import type { View, Scene } from "./view";
+import { mountTreasureStage } from "./phaser-stage";
 import { sceneSeconds } from "./choreography";
 import { BOOST } from "./boost";
 import { mountReview } from "./review";
 import { celebrationSeconds } from "./celebration";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
-const view=new View(get<HTMLCanvasElement>("stage"));
+let view:View;
 const play=get<HTMLButtonElement>("play");
 const title=get("title-screen"), game=get("game");
 const titlePlay=get<HTMLButtonElement>("title-play"), titleLevels=get<HTMLButtonElement>("title-levels");
@@ -31,7 +32,7 @@ let reduced=systemReduced.matches||storedReduced();
 const held=new Set<string>();
 let selected:RoomId=1, room=new TreasureRoom();
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"|"caught"|"failed"="loading";
-let byHost=false, before=0, stepBudget=0, drawTime=0, flow=Promise.resolve();
+let byHost=false, stepBudget=0, drawTime=0, flow=Promise.resolve();
 let previousHint="", actionQueued=false;
 let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
@@ -83,9 +84,9 @@ function note(){
   const relicValue=count+" / "+room.lv.stars.length;
   if(relic.value!==relicValue){relic.value=relicValue;relic.parentElement!.classList.toggle("found",count>0);}
   const [totoAt,miloAt]=room.s.chars.map(c=>c.inExit);
-  const waiting=totoAt!==miloAt;
+  const waiting=room.switched&&totoAt!==miloAt;
   const action=room.boost;
-  const hint=waiting?(totoAt?"Toto is at the exit. Bring Milo over.":"Milo is at the exit. Bring Toto over."):action?(action.returning?"Milo is lowering Toto safely.":action.tick<BOOST.release?"Lifting Toto. Press E again to lower him.":"Toto is climbing onto the ledge."):room.hint;
+  const hint=waiting?(totoAt?"Toto is at the treasure. Bring Milo over.":"Milo is at the treasure. Bring Toto over."):action?(action.returning?"Milo is lowering Toto safely.":action.tick<BOOST.release?"Lifting Toto. Press E again to lower him.":"Toto is climbing onto the ledge."):room.hint;
   if(hint!==previousHint){get("hint").textContent=hint;get("hint-title").textContent=waiting?"TEAM CHECK":"FIELD NOTE";previousHint=hint;}
   if(selected===4){
     const label=action&&action.tick<BOOST.release&&!action.returning?"E · Lower":"E · Boost";
@@ -116,7 +117,7 @@ function showScreen(which:typeof state){
   if(cinematic){
     beat=0;
     get("story-kicker").textContent=which==="intro"?"CHAPTER "+roomNumber(selected):room.lv.name.toUpperCase();
-    get("story-title").textContent=which==="intro"?room.puzzle.intro:"Out together!";
+    get("story-title").textContent=which==="intro"?room.puzzle.intro:"Treasure found!";
   }
   get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
   if(which==="playing"&&campaign.open)campaign.close();
@@ -142,7 +143,7 @@ function showScreen(which:typeof state){
     play.textContent="Try again";
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
-    get("popup-title").textContent="You escaped together!";
+    get("popup-title").textContent="Treasure found together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
       (selected===12?"Jungle Temple complete!":nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
@@ -177,8 +178,8 @@ function scan(){
   actionQueued=false;
   return pair;
 }
-function tick(now:number){
-  const delta=before?Math.min(.10,(now-before)/1000):0;before=now;
+function tick(delta:number){
+  if(state==="loading")return;
   if((state==="intro"||state==="outro"||state==="caught")&&!byHost&&!campaign.open){
     beat+=delta;
     if(state==="intro"&&beat>=sceneSeconds.intro)enterPlay();
@@ -207,7 +208,6 @@ function tick(now:number){
     if(!byHost)beat=Math.min(celebrationSeconds,beat+delta);
     view.drawWinCelebration(celebration,beat,reduced);
   }
-  requestAnimationFrame(tick);
 }
 
 const gameplayKeys=new Set(["KeyA","KeyD","KeyW","ArrowLeft","ArrowRight","ArrowUp"]);
@@ -266,11 +266,11 @@ async function boot(){
     try{await mountReview(query.get("anim"));}catch{get("review-status").textContent="The character art didn’t load. Try reloading.";}
     platform.loading(1);return;
   }
-  await view.load();
+  view=await mountTreasureStage(get<HTMLCanvasElement>("stage"),{frame:tick});
   get<HTMLAnchorElement>("open-review").hidden=platform.isPortal;
   platform.onPause(()=>{byHost=true;setPause(true);});
   platform.onResume(()=>{byHost=false;setPause(false);});
   selectRoom(platform.isPortal?1:parseLaunchRoom(query.get("level")??document.body.dataset.startRoom??null),false);
-  platform.loading(1);showScreen("menu");requestAnimationFrame(tick);
+  platform.loading(1);showScreen("menu");
 }
 void boot().catch(()=>{get("title-note").hidden=false;get("title-note").textContent="The art didn’t load. Reload this page to try again.";});

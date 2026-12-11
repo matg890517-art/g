@@ -89,8 +89,7 @@ const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
 active(canopy,4);
 until(canopy,()=>canopyToto.x>=134&&canopyToto.grounded&&canopyToto.y+canopyToto.h===192,0,{R:true,J:true});
-active(canopy,230,1,{R:true});
-assert.ok(canopyMilo.x+canopyMilo.w<=canopy.s.doors[0].x,"Milo cannot walk past the closed route");
+assert.ok(canopy.s.doors.every(d=>d.id!=="exit-gate"),"the reward has no physical gate");
 assert.equal(canopy.linkActive("exit-gate"),false);
 assert.equal(canopy.goals[0],true,"Toto reaches the hanging shelf");
 active(canopy,4);
@@ -106,7 +105,7 @@ const relay = new TreasureRoom(3);
 const [relayToto,relayMilo] = relay.s.chars;
 active(relay,4);
 active(relay,105,1,{R:true});
-assert.ok(relayMilo.x+relayMilo.w<=relay.s.doors[1].x,"Milo cannot enter the stone chamber first");
+assert.ok(relayMilo.x+relayMilo.w<=relay.s.doors.find(d=>d.id==="stone-gate")!.x,"Milo cannot enter the stone chamber first");
 assert.equal(relay.s.boxes[0].x,11*32);
 assert.equal(relay.linkActive("stone-gate"),false);
 until(relay,()=>relayToto.x>=134&&relayToto.grounded&&relayToto.y+relayToto.h===192,0,{R:true,J:true});
@@ -250,13 +249,12 @@ active(wrong,1);
 assert.equal(wrong.boostReady,false);
 const blocked=new TreasureRoom(4);
 active(blocked,4);
-const gate=blocked.s.doors[0];
-Object.assign(gate,{x:326,y:134,w:32,h:28,open:0});
+blocked.s.doors.push({id:"test-obstruction",x:326,y:134,w:32,h:28,open:0});
 assert.equal(blocked.boostReady,false,"an obstructed ledge is rejected before attaching");
 const moved=new TreasureRoom(4);
 active(moved,4);
 active(moved,1,1,{K:true});active(moved,45);
-Object.assign(moved.s.doors[0],{x:326,y:134,w:32,h:28,open:0});
+moved.s.doors.push({id:"test-obstruction",x:326,y:134,w:32,h:28,open:0});
 active(moved,10);
 assert.equal(moved.boost?.returning,true,"an obstruction introduced mid-lift cancels");
 active(moved,60);
@@ -817,14 +815,14 @@ for(const who of [0,1] as const){
   assert.equal(wave.pose,who===0?"stack-catch":"stack-steady");
   const duoExit={dx:20,face:1} as const;
   const intro=choreography.sample(hero,.05,"outro",false,false,{duoExit});
-  const stride=choreography.sample(hero,.76,"outro",false,false,{duoExit});
+  const stride=choreography.sample(hero,.35,"outro",false,false,{duoExit});
   const done=choreography.sample(hero,1.28,"outro",false,false,{duoExit});
   assert.equal(intro.x,0);assert.equal(stride.clip,"exit_duo");assert.ok(stride.x>0&&stride.x<20);
-  assert.equal(done.opacity,0);
+  assert.equal(done.opacity,undefined);assert.equal(done.pose,"cheer");
   const reduced=choreography.sample(hero,.76,"outro",false,true,{duoExit});
   assert.equal(reduced.x,0);assert.equal(reduced.pose,"cheer");
 }
-console.log("Shared exit: wait/beckon, paired entry, fade, and reduced-motion handling verified.");
+console.log("Shared treasure: wait/beckon, approach, no fade-through, and reduced-motion handling verified.");
 
 const { celebrationFrame,celebrationSeconds }=await import("../src/treasure/celebration");
 const { SPECIAL_CLIPS,CLIPS }=await import("../src/treasure/motion-clips");
@@ -841,3 +839,16 @@ assert.ok(celebrationFrame(1.14).hop>.95);
 assert.ok(Math.abs(celebrationFrame(celebrationSeconds).hop)<.0001);
 assert.deepEqual(celebrationFrame(0,true),celebrationFrame(.57,true),"reduced motion holds a static cheer");
 console.log("Special moves: all direct replays, paired celebration timing, and reduced motion verified.");
+
+// The two heroes can visit the chest early; without the co-op solution it stays sealed.
+const early=new TreasureRoom(1);
+const [earlyT,earlyM]=early.s.chars;
+Object.assign(earlyT,{x:16,y:256-earlyT.h});Object.assign(earlyM,{x:46,y:256-earlyM.h});
+active(early,6);
+assert.ok(early.s.chars.every(c=>c.inExit));
+assert.equal(early.s.status,"play");
+assert.equal(early.switched,false);
+for(const id of launchRoomIds)assert.ok(new TreasureRoom(id).s.doors.every(d=>d.id!=="exit-gate"));
+for(const key of ["chest-closed","chest-open","temple-interior","ledge","block-light","block-heavy","stopper","shutter","plate","seal","guardian","sleeping","lift","glass","relic","beam","socket","boost","spark","pair-ready","pair-bump","pair-cheer","kick-wind","kick-hit","kick-recover","boost-low","boost-mid","boost-high"]){
+  assert.ok(existsSync(new URL(`../src/treasure/art/painted-${key}.webp`,import.meta.url)),`Missing generated art: ${key}`);
+}

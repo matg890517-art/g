@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.13.0: Replaced physical finish gates with shared treasure chests. Added generated gameplay art and hero action frames. The live game now runs in a Phaser 4 scene built by Vite.
+
 - 2.12.0: Added Milo and Toto’s original fist-bump celebration to room clear, with a direct replay and a Special moves group for all seven requested behaviors.
 
 - 2.11.1: Toto plants his feet on light plates, looks toward Milo, and springs off. Added a direct plant–hold–release replay; plate physics and Milo’s motion are unchanged.

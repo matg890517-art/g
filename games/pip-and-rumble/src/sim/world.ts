@@ -492,6 +492,9 @@ export class World {
     return [lx, ly];
   }
 
+  /** Default exit behavior for the legacy levels. Campaigns may require a live puzzle condition. */
+  protected canCompleteExit(){return true;}
+
   // ---------- stars, exit, falling ----------
   private updateStarsExitFalls() {
     const s = this.s;
@@ -512,7 +515,7 @@ export class World {
       if (!c.inExit) both = false;
       if (c.y > this.H + 32) { s.status = "fell"; s.events.push("fell"); return; }
     }
-    if (both) { s.status = "won"; s.events.push("won"); }
+    if (both && this.canCompleteExit()) { s.status = "won"; s.events.push("won"); }
   }
 
   starCount(): number { return this.s.stars.filter(Boolean).length; }

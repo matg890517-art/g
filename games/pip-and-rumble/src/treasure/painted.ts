@@ -1,0 +1,28 @@
+/// <reference types="vite/client" />
+const urls=import.meta.glob<string>("./art/painted-*.webp",{eager:true,query:"?url",import:"default"});
+const images=new Map<string,HTMLImageElement>();
+let ready:Promise<void>|undefined;
+export function loadPainted(){
+  return ready??=Promise.all(Object.entries(urls).map(async ([name,url])=>{
+    const img=new Image();img.src=url;await img.decode();
+    images.set(name.split("/").pop()!.slice(8,-5),img);
+  })).then(()=>{});
+}
+export function painted(g:CanvasRenderingContext2D,key:string,x:number,y:number,w:number,h:number){
+  const img=images.get(key);if(img&&w>0&&h>0)g.drawImage(img,x,y,w,h);
+}
+export function paintedAtHeight(g:CanvasRenderingContext2D,key:string,x:number,floor:number,h:number,leftAligned=false){
+  const img=images.get(key);if(!img)return;
+  const w=h*img.width/img.height;
+  g.drawImage(img,leftAligned?x:x-w/2,floor-h,w,h);
+}
+export function paintedCover(g:CanvasRenderingContext2D,key:string,w:number,h:number){
+  const img=images.get(key);if(!img)return;
+  const scale=Math.max(w/img.width,h/img.height);
+  g.drawImage(img,(w-img.width*scale)/2,(h-img.height*scale)/2,img.width*scale,img.height*scale);
+}
+export const treasureReadyAt=.55;
+export function treasureArt(g:CanvasRenderingContext2D,x:number,floor:number,open:boolean,width:number) {
+  const w=Math.min(62,width*.74);
+  paintedAtHeight(g,open?"chest-open":"chest-closed",x,floor,w*(open?.72:.56));
+}
