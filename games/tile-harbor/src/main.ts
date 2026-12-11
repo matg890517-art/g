@@ -34,6 +34,7 @@ var ACTIONS = {
   themes: function () { S.themes(); },
   ranking: function () { S.ranking(); },
   rewards: function () { S.rewards(); },
+  coins: function () { void S.coins(); },
   pause: function () { S.pause(); },
   replace: function () { TH.replacePieces(); },
   home: function () { S.home(); },
@@ -70,7 +71,7 @@ function setPaused(on) {
 TH.sdk.on("player", TH.onPlayerChange);
 TH.sdk.on("pause", function () { setPaused(true); });
 TH.sdk.on("resume", function () { setPaused(false); void TH.refreshWallet(); });
-TH.sdk.on("mute", function (m) { TH.setPortalMute(m && typeof m === "object" ? m.muted : m !== false); });
+TH.sdk.on("settings", (settings: { muted: boolean }) => { TH.setPortalMute(settings.muted); });
 document.addEventListener("visibilitychange", function () {
   if (document.hidden) {
     TH.suspendAudio(true);

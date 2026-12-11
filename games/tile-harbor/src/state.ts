@@ -9,19 +9,31 @@ declare global {
   const DareHop: DareHopSdk;
 }
 
+export interface CoinPackage {
+  id: string;
+  title: string;
+  coins: number;
+  credits: number;
+}
+
 interface DareHopSdk {
-  init(): Promise<{ signedIn?: boolean; player?: { status: string } }>;
-  loading(progress: number): void;
-  sessionStart(): Promise<unknown>;
-  sessionEnd(result: { score: number }): Promise<unknown>;
+  init(): Promise<{ player: { status: string }; settings?: { muted: boolean }; capabilities?: string[] }>;
+  game: {
+    loading(progress: number): void;
+    gameplayStart(): void;
+    gameplayStop(): void;
+    start(): Promise<{ sessionId: string }>;
+    end(sessionId: string, result?: { score: number }): Promise<unknown>;
+  };
   storage: {
     get(key: string): Promise<{ value: unknown; revision: number }>;
     set(key: string, value: unknown, options: { expectedRevision: number; coinsDelta?: number }): Promise<{ revision: number; coins?: number }>;
   };
   economy: {
     getCoins(): Promise<{ coins: number }>;
+    getPackages(): Promise<{ packages: CoinPackage[] }>;
+    buyPackage(id: string): Promise<{ coinsTotal: number }>;
   };
-  event(name: string, data: object): void;
-  ad(options: { kind: 'rewarded' }): Promise<{ ok?: boolean }>;
+  analytics: { event(name: string, data: object): Promise<unknown> };
   on(event: string, callback: (data?: any) => void): void;
 }

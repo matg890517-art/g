@@ -286,3 +286,9 @@ canvas.env.env-night { filter: brightness(0.55) saturate(1.1) hue-rotate(10deg);
 #veil { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; font-size: 80px; font-weight: 700;
   background: rgba(4, 28, 52, 0.7); paint-order: stroke fill; -webkit-text-stroke: 10px #0f3352; }
 #veil.on { display: flex; }
+
+.coin-store-status { margin: 10px 0; }
+.coin-store-packs { width: 100%; display: grid; gap: 10px; }
+.coin-store-pack { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px;
+  color: #fff; background: #164665; border-radius: 14px; font-size: 25px; text-align: left; }
+.coin-store-pack:disabled { opacity: 0.6; }

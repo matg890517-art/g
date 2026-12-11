@@ -5,7 +5,7 @@
  * Settings, Pause, Game Over, New Best, Level Complete, Rewards, How to Play, Themes, Ranking
  * and Stats popups. Also harbor environments (Themes), the daily streak and daily login rewards.
  */
-import { TH } from "./state";
+import { TH, type CoinPackage } from "./state";
 import { RECORD_MODES } from "./engine";
 import { SPRITES } from "./atlas";
 const P = TH.profile;
@@ -95,6 +95,44 @@ function coinChip() {
   chip.append(TH.spr("coin", { w: 44 }), balance);
   return chip;
 }
+
+S.coins = async function () {
+  const popup = TH.openPopup({ frame: "pop-howto", title: "DareHop Coins", close: true, closeTop: 0.04, pad: [14, 26, 24, 26] });
+  popup.inner.appendChild(coinChip());
+  const status = TH.el("p", "note coin-store-status", "Loading Coin packages…");
+  status.setAttribute("aria-live", "polite");
+  popup.inner.appendChild(status);
+  const result: { packages?: CoinPackage[]; message?: string } = await TH.coinPackages();
+  if (!popup.isOpen()) return;
+  const packages = result.packages ?? [];
+  status.textContent = result.message ?? (packages.length ? "" : "DareHop has no Coin packages for Tile Harbor yet.");
+  if (!packages.length) return;
+  const list = TH.el("div", "coin-store-packs") as HTMLElement;
+  for (const pack of packages) {
+    const button = TH.el("button", "coin-store-pack") as HTMLButtonElement;
+    const title = document.createElement("strong");
+    title.textContent = pack.title;
+    const price = document.createElement("span");
+    price.textContent = TH.fmt(pack.coins) + " Coins · " + TH.fmt(pack.credits) + " Credits";
+    button.append(title, price);
+    button.addEventListener("click", async () => {
+      list.querySelectorAll<HTMLButtonElement>("button").forEach(item => { item.disabled = true; });
+      status.textContent = "Confirm your purchase on DareHop.";
+      try {
+        await TH.buyCoinPackage(pack.id);
+        status.textContent = "Coins added.";
+      } catch (error) {
+        const code = (error as { code?: string })?.code;
+        status.textContent = code === "cancelled" ? "" : code === "insufficient_credits"
+          ? "You need more DareHop Credits for this package." : "DareHop could not complete the purchase.";
+      } finally {
+        list.querySelectorAll<HTMLButtonElement>("button").forEach(item => { item.disabled = false; });
+      }
+    });
+    list.appendChild(button);
+  }
+  popup.inner.appendChild(list);
+};
 
 // ---------- Menu layout ----------
 // Positions in design px for the landscape (L, 1672×941) and portrait (P, 941×1672) menus.
@@ -299,11 +337,9 @@ function gameOverCard(why, canRevive) {
   btns.appendChild(TH.rb("refresh", function () { finish(function () { S.restart(); }); }, "Restart"));
   if (canRevive) {
     var cont = TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () {
-      cont.classList.add("off");
-      TH.sdk.rewarded().then(function (ok) {
-        if (!ok) { cont.classList.remove("off"); TH.toast("Ad not available", 1200); return; }
-        p.close(true); TH.revive(); TH.toast("Second wind!<small>Space cleared — keep going</small>", 1500);
-      });
+      p.close(true);
+      TH.revive();
+      TH.toast("Second wind!<small>Space cleared — keep going</small>", 1500);
     });
     cont.setAttribute("aria-label", "Continue");
     btns.appendChild(cont);
