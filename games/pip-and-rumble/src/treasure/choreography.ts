@@ -1,28 +1,66 @@
-import type { BoostState, CharState } from "../sim/types";
+import type { BoostState, CharState, WorldState } from "../sim/types";
 import { T } from "../sim/world";
+import { stackPair, type StackContact } from "./stack";
 import { BOOST } from "./boost";
 import type { ClipId } from "./motion-clips";
 
-export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer";
-export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1 };
-export type MotionContext={edge?:boolean; loaded?:boolean; onPartner?:boolean; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"};
+export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
+export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number; opacity?:number };
+export type MotionContext={exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
 export const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export const smooth=(x:number)=>{const a=clamp(x);return a*a*(3-2*a);};
+// Indexed by the same tick as the door, stone and guardian contact event.
+const kickKeys=[
+  {at:0, x:0, lean:0, sy:1, kneeX:11,kneeY:-11,footX:11,footY:-4},
+  {at:3, x:-1,lean:-.19,sy:.95,kneeX:16,kneeY:-24,footX:10,footY:-13},
+  {at:T.kickHitFrame,x:0,lean:-.13,sy:1,kneeX:23,kneeY:-19,footX:39,footY:-19},
+  {at:T.kickHitFrame+1,x:0,lean:-.11,sy:1,kneeX:23,kneeY:-18,footX:39,footY:-17},
+  {at:10,x:0,lean:-.08,sy:.98,kneeX:18,kneeY:-20,footX:18,footY:-12},
+  {at:T.kickFrames-2,x:0,lean:0,sy:1,kneeX:12,kneeY:-12,footX:12,footY:-4},
+] as const;
+export const kickElapsed=(remaining:number)=>T.kickFrames-remaining-1;
+export function kickKeyframe(tick:number){
+  const i=kickKeys.findIndex(k=>k.at>=tick);
+  if(i<=0)return i===0?kickKeys[0]:kickKeys[kickKeys.length-1];
+  const a=kickKeys[i-1],b=kickKeys[i],q=smooth((tick-a.at)/(b.at-a.at));
+  const blend=(key:Exclude<keyof typeof a,"at">)=>a[key]+(b[key]-a[key])*q;
+  return {x:blend("x"),lean:blend("lean"),sy:blend("sy"),kneeX:blend("kneeX"),kneeY:blend("kneeY"),footX:blend("footX"),footY:blend("footY")};
+}
 const state=():Motion=>({x:0,distance:0,grounded:true,land:0,brace:0,pace:0,ready:false,
-  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false});
+  vx:0,vy:0,face:1,entry:0,entered:false,takeoff:0,idle:0,turn:0,oldFace:1,start:0,brake:0,hard:false,stackTicks:0,unload:0,stackBase:false,heavyRider:false,heavySlip:0,plateIndex:-1,platePlant:0,plateRelease:0,plateJump:false});
 type Motion={x:number;distance:number;grounded:boolean;land:number;brace:number;pace:number;ready:boolean;
   vx:number;vy:number;face:1|-1;entry:number;entered:boolean;takeoff:number;idle:number;turn:number;
-  oldFace:1|-1;start:number;brake:number;hard:boolean};
+  oldFace:1|-1;start:number;brake:number;hard:boolean;stackTicks:number;unload:number;stackBase:boolean;heavyRider:boolean;heavySlip:number;
+  plateIndex:number;platePlant:number;plateRelease:number;plateJump:boolean};
 export class Choreography {
   private track=[state(),state()];
   reset(){this.track=[state(),state()];}
-  tick(chars:readonly CharState[]){
+  tick(chars:readonly CharState[],totoPlate?:MotionContext["totoPlate"]){
+    const pair=stackPair(chars);
     for(const c of chars){
       const m=this.track[c.who], big=c.who===1, delta=m.ready?Math.abs(c.x-m.x):0;
       const speed=Math.abs(c.vx), previous=Math.abs(m.vx);
+      const base=pair?.base===c.who;
+      if(!big){
+        const index=totoPlate?.index??-1;
+        if(index<0&&m.platePlant>=5&&(c.grounded||c.vy<-95)){
+          m.plateRelease=7;
+          m.plateJump=!c.grounded;
+        }else m.plateRelease=Math.max(0,m.plateRelease-1);
+        const planted=index>=0&&index===m.plateIndex?m.platePlant:0;
+        m.platePlant=index<0?0:speed<36?Math.min(24,planted+1):planted;
+        m.plateIndex=index;
+        if(index>=0)m.plateRelease=0;
+      }
+      m.unload=big&&m.stackBase&&!base?10:Math.max(0,m.unload-1);
+      const heavyRider=big&&pair?.top===1;
+      m.heavySlip=m.heavyRider&&!heavyRider&&!c.grounded&&c.vy>=0?6:c.grounded?0:Math.max(0,m.heavySlip-1);
+      m.heavyRider=heavyRider;
+      m.stackTicks=pair?m.stackTicks+1:0;
+      m.stackBase=base;
       if(c.grounded&&delta>.08)m.distance=(m.distance+delta)%(big?49:39);
       if(c.grounded&&!m.grounded&&m.ready){
         m.hard=m.vy>(big?260:330);
@@ -45,6 +83,14 @@ export class Choreography {
     const neutral:Sample={pose:"idle",x:0,y:0,lean:0,sx:1,sy:1,clip:"idle_loop"};
     if(phase==="outro"||phase==="win"){
       const beat=phase==="win"?2:t;
+      if(context.duoExit){
+        const {dx,face}=context.duoExit;
+        if(reduced)return {...neutral,pose:"cheer",clip:"exit_duo"};
+        const walk=smooth((beat-.42)/.57), step=walk>0&&walk<1;
+        const pose=beat<.16?"land":beat<.42?"cheer":step?stridePose(walk*1.72):"idle";
+        return {...neutral,pose,clip:"exit_duo",x:face*dx*walk,facing:face,
+          sy:beat<.16?.93:1,opacity:1-smooth((beat-.88)/.34)};
+      }
       if(beat<.24)return {...neutral,pose:"land",sy:.92,sx:1.04,clip:"victory_loop"};
       const hop=reduced?0:Math.sin(Math.PI*clamp((beat-.24)/(big?.54:.72)))*(big?9:15);
       return {...neutral,pose:"cheer",clip:"victory_loop",y:hop?-hop:0,lean:reduced?0:Math.sin(beat*9)*.025};
@@ -70,17 +116,50 @@ export class Choreography {
         lean:reduced?0:n>=BOOST.reach&&n<BOOST.land?.14:0,facing:b.face};
     }
     if(big&&c.kickT&&context.kick){
-      const f=T.kickFrames-c.kickT;
+      const f=kickElapsed(c.kickT),shape=kickKeyframe(f);
       const clip=context.kick==="guardian"?"milo_knockout":context.kick==="door"?"milo_kick_door":"milo_kick_box";
-      if(f<=T.kickHitFrame)return {...neutral,clip,pose:"land",sx:.98,sy:.94,lean:-.10};
-      if(f<=T.kickHitFrame+4)return {...neutral,clip,pose:"action",sy:1.01,lean:-.105,x:2};
-      return {...neutral,clip,pose:"land",sy:.98,lean:.035};
+      const pose=f>=T.kickHitFrame&&f<=T.kickHitFrame+1?"action":f>0&&f<T.kickFrames-2?"land":"idle";
+      return {...neutral,clip,pose,sx:1,sy:shape.sy,lean:reduced?0:shape.lean,x:shape.x};
+    }
+    if(c.grounded&&context.partnerContact){
+      const {mover,dir,moved}=context.partnerContact;
+      if(mover===c.who){
+        if(!big){
+          // Toto keeps his torso up and his palm at Milo's side. Only the feet cycle.
+          // Advance from actual distance, not elapsed time, so a blocked Toto plants.
+          const step=moved||m.pace>.07?1+Math.floor(m.distance/39*24)%12:0;
+          return {...neutral,pose:"stack-catch",clip:"partner_push",facing:dir,
+            lean:reduced?0:.055,totoPushStep:step};
+        }
+        const stepping=Math.sin(m.distance/8)<0;
+        return {...neutral,pose:stepping?"action-step":"action",clip:"partner_push",facing:dir,
+          sy:.975,lean:reduced?0:.095};
+      }
+      if(moved||m.pace>.05){
+        return {...neutral,pose:stridePose(m.distance/(big?49:39)),clip:"partner_push",
+          lean:reduced?0:-dir*c.face*.06,sy:.985};
+      }
     }
     if(c.grounded&&c.pushing&&context.pushSmall){
       const plant=m.brace<3;
       const stride=Math.sin(m.distance/(big?12:8));
       return {...neutral,clip:big?"milo_push_small":"toto_push_small",pose:plant?"land":stride<0&&Math.abs(c.vx)>8?"action-step":"action",
         sy:plant?.945:1-.026*m.pace*(.5+.5*stride),lean:big?.035:.085,x:Math.min(3,m.brace*.4)};
+    }
+    // A grounded plate is a teamwork cue even beneath a low ceiling.
+    if(!big&&!context.stack&&!c.inExit&&!c.pushing){
+      if(context.totoPlate&&m.platePlant>0&&Math.abs(c.vx)<36){
+        const impact=m.platePlant<=7;
+        const compression=impact?.065+.115*(1-smooth((m.platePlant-1)/7)):.035;
+        return {...neutral,clip:"plate_light_hold",pose:!reduced&&impact?"land":"idle",
+          sy:reduced?1:1-compression,sx:reduced?1:1+compression*.38,
+          facing:m.platePlant>=12?context.totoPlate.towardMilo:c.face};
+      }
+      if(!reduced&&m.plateRelease>0&&(m.plateJump?(!c.grounded&&c.vy<-95):c.grounded&&Math.abs(c.vx)>6)){
+        const spring=m.plateRelease/7;
+        return {...neutral,clip:"plate_light_hold",pose:m.plateJump?"leap":stridePose(m.distance/39),
+          sy:1+.075*spring,sx:1-.035*spring,lean:.09*spring};
+      }
     }
     if(!big&&low){
       const moving=Math.abs(c.vx)>8;
@@ -95,6 +174,43 @@ export class Choreography {
       return {...neutral,pose:step?"action-step":"action",clip:"milo_push_large",x:Math.min(m.brace,5)*.75,
         sy:.99-.03*m.pace*loaded,lean:reduced?0:.02*m.pace*loaded};
     }
+    if(context.stack){
+      const pair=context.stack, isBase=pair.base===c.who, heavyTop=pair.top===1;
+      const clip=heavyTop?"partner_support_reverse":"partner_support";
+      const load=1-smooth((m.stackTicks-1)/6);
+      const pace=clamp(Math.abs(pair.speed)/130);
+      const sway=reduced?0:Math.sin(t*(heavyTop?9:8));
+      const shift= Math.max(-1,Math.min(1,pair.offset/18));
+      if(isBase&&!heavyTop){
+        const reaching=load>.27||Math.abs(shift)>.38||pace>.42&&sway>.44;
+        return {...neutral,clip,pose:reaching?"stack-reach":"stack-steady",
+          sy:1-.085*load-.04*pace,lean:reduced?0:c.face*(shift*.062+sway*.018*pace)};
+      }
+      if(heavyTop){
+        if(isBase){
+          // Toto does not hoist Milo. While moving, reuse Toto's own footfalls.
+          const walking=Math.abs(c.vx)>10;
+          return {...neutral,clip,pose:walking?stridePose(m.distance/39):"idle",
+            sy:1-.018*load};
+        }
+        const tipping=smooth((Math.abs(pair.offset)-4)/15);
+        const catching=load>.35||tipping>.26;
+        return {...neutral,clip,pose:catching?"stack-catch":"stack-balance",
+          y:context.stackY??0,sy:1-.038*load,
+          lean:reduced?0:-c.face*Math.sign(pair.offset)*.22*tipping};
+      }
+      const wobble=Math.abs(shift)*.60+pace*.32+load*.45+Math.abs(sway)*.14;
+      return {...neutral,clip,pose:wobble>.33?"stack-catch":"stack-balance",
+        y:context.stackY??0,sy:1-.044*load,
+        lean:reduced?0:c.face*(shift*.145+sway*.065*(.35+pace))};
+    }
+    if(m.heavySlip&&!c.grounded){
+      return {...neutral,pose:"stack-catch",clip:"partner_support_reverse"};
+    }
+    if(m.unload>0&&c.grounded&&!c.pushing&&Math.abs(c.vx)<18){
+      const q=m.unload/10;
+      return {...neutral,pose:q>.53?"stack-brace":"stack-carry",sy:1+.035*Math.sin(Math.PI*q)};
+    }
     if(!c.grounded){
       if(m.takeoff>0&&c.vy<-95)return {...neutral,pose:m.takeoff>=3?"land":"leap",clip:"jump_anticipate",
         sy:1-.045*m.takeoff/4,lean:.06};
@@ -107,13 +223,18 @@ export class Choreography {
       return {...neutral,pose:"land",clip:m.hard?"land_hard":"land_soft",
         sy:1-amount*q,sx:1+amount*.58*q};
     }
+    if(context.exitWait&&m.entry===0&&c.grounded&&Math.abs(c.vx)<7){
+      const raised=!reduced&&Math.sin(t*5+c.who*.4)>.28;
+      return {...neutral,pose:raised?(big?"stack-steady":"stack-catch"):"idle",
+        clip:"exit_wait",facing:context.exitWait,lean:raised?.045:0};
+    }
     if(m.entry>0){
       const settle=m.entry/13;
       return {...neutral,pose:settle>.45&&Math.abs(c.vx)>9?"passing":"idle",clip:"exit_enter",
         lean:.03*settle,sy:1-.032*settle};
     }
     if(context.lift&&Math.abs(c.vx)<6)return {...neutral,clip:"lift_ride",pose:"idle",sy:.98};
-    if(context.plate&&Math.abs(c.vx)<6){
+    if(context.plate&&(big||context.plate==="heavy")&&Math.abs(c.vx)<6){
       const heavy=context.plate==="heavy";
       return {...neutral,clip:heavy?"plate_heavy_hold":"plate_light_hold",pose:heavy?"land":"idle",
         sy:heavy?.94:.98};

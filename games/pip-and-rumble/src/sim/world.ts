@@ -279,6 +279,9 @@ export class World {
   }
 
   // ---------- movement primitives ----------
+  /** Automatic sideways attachment is optional; vertical support still uses the same bodies. */
+  protected carriesRiderSideways(_carrier:Body,_rider:Body){return true;}
+
   /** Moves actor `a` one pixel sideways, pushing boxes up to `strength`. False if blocked. */
   stepX(a: Body, sx: number, strength: number): boolean {
     const nx = a.x + sx;
@@ -300,7 +303,7 @@ export class World {
     }
     const riders = this.ridersOf(a);
     a.x = nx;
-    for (const r of riders) this.stepX(r, sx, 0);
+    for (const r of riders) if(this.carriesRiderSideways(a,r)) this.stepX(r, sx, 0);
     return true;
   }
 

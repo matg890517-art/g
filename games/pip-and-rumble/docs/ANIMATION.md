@@ -6,7 +6,18 @@
 - Takeoff compression without input delay, velocity-driven rise/apex/fall, and distinct soft and hard landing recovery.
 - Ledge-balance and partner-support reactions selected from actual stage contact. Standing on Milo is not the hand boost.
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
-- Animation Review in the local and Pages builds. Inspect 32 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+- Animation Review in the local and Pages builds. Inspect 33 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+
+## Toto and the moon plate
+
+Toto compresses into his existing painted landing pose, plants both feet, and looks toward Milo after settling. Stepping off gives a quick push-off; jumping adds a short spring to the normal takeoff. The clip follows actual light-plate contact, not a cutscene timer, and never changes movement, a linked gate, or Milo's kick. Choose **Toto • Plant, hold and release the moon plate** under **Temple actions** in Animation Review. It replays the game simulation in Room 5.
+
+## Partner stacking in both directions
+
+- Toto on Milo: Milo raises his hands to steady Toto, and Toto has to keep his footing. He stays at his own x-coordinate if Milo walks, and falls naturally if Milo leaves the overlap. Toto can steer to keep the stack together. An idle Milo gives stable support.
+- Milo on Toto is heavier-looking: Toto plants and crouches farther under the load, and Milo leans and catches his balance more visibly. The reverse stack still rides as before. Jump height, walk speed, and the separate hand boost are unchanged.
+- Four original raster poses per hero (brace, carry, balance, catch), plus two raised-hand Milo variants, aligned at their soles. The upper hero follows the visual crown of the one supporting them without moving the physical collision box. On dismount the base recovers.
+- The two gallery entries replay ordinary support, loss of footing, or a jump away in the same simulation as the game. This is separate from Milo’s two-handed boost.
 
 ## Hand boost: The Helping Hand
 

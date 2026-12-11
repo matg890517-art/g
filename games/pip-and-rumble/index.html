@@ -25,10 +25,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>
             <span>Levels</span>
           </button>
-          <button id="title-coop" type="button" disabled>
-            <svg viewBox="0 0 30 24" aria-hidden="true" fill="currentColor"><circle cx="8" cy="6" r="5"/><circle cx="22" cy="6" r="5"/><path d="M1 22v-4a7 7 0 1 1 14 0v4zm14 0v-4a7 7 0 1 1 14 0v4z"/></svg>
-            <span>2 Players</span>
-          </button>
         </div>
         <p id="title-note" class="title-note" aria-live="polite">Loading the jungle…</p>
       </nav>
@@ -36,13 +32,24 @@
     </div>
   </section>
   <main id="game" hidden>
-    <header>
-      <div><span class="eyebrow">LOST TREASURE</span><h1>Milo <em>&amp;</em> Toto</h1></div>
-      <div class="header-tools"><span class="chapter" id="chapter">01 · Temple Gate</span><button type="button" id="pause" aria-label="Pause"><span aria-hidden="true"></span></button></div>
+    <header class="game-hud">
+      <div class="hud-heading"><span class="eyebrow">MILO &amp; TOTO · JUNGLE TEMPLE</span><h1 class="chapter" id="chapter">01 · Temple Gate</h1></div>
+      <div class="header-tools">
+        <div class="hud-relic" title="Relic found in this room"><span aria-hidden="true">★</span><output id="hud-relic" aria-label="Relic found">0 / 1</output></div>
+        <button id="reset" type="button" class="hud-tool" aria-label="Restart room" title="Restart room">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 1.7 6M4 11V5m0 6h6"/></svg>
+        </button>
+        <button id="game-levels" class="hud-tool" type="button" aria-haspopup="dialog" aria-label="Level select" title="Level select">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button id="pause" class="hud-tool" type="button" aria-label="Pause" title="Pause (Esc)"><span aria-hidden="true"></span></button>
+      </div>
     </header>
-    <ul class="objectives" aria-label="Puzzle objectives">
-      <li id="stone">1 · Move the stone</li><li id="switch">2 · Flip the switch</li><li id="gate">3 · Exit together</li>
-    </ul>
+    <ol class="objectives" aria-label="Puzzle objectives">
+      <li id="stone" data-step="1"><span>Move the stone</span></li>
+      <li id="switch" data-step="2"><span>Flip the switch</span></li>
+      <li id="gate" data-step="3"><span>Exit together</span></li>
+    </ol>
     <section class="frame" id="room-frame" aria-label="Temple Gate">
       <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and exit gate"></canvas>
       <div id="story" class="story" hidden>
@@ -58,14 +65,13 @@
         </div>
       </div>
     </section>
-    <div class="controls" id="controls" aria-label="Touch controls">
-      <div><button type="button" data-hold="L" aria-label="Move left">←</button><button type="button" data-hold="R" aria-label="Move right">→</button></div>
-      <button class="swap" type="button" id="swap">Milo ⇄ Toto</button>
-      <div><button type="button" id="boost" data-hold="K" hidden>Boost</button><button type="button" data-hold="J" aria-label="Jump">Jump ↑</button></div>
+    <aside class="notes gameplay-hint"><strong id="hint-title">FIELD NOTE</strong><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p></aside>
+    <div class="keys" id="keys" aria-label="Keyboard controls">
+      <span class="keyset milo-keys"><strong>Milo</strong> <kbd>A</kbd><kbd>D</kbd> <small>move</small> <kbd>W</kbd> <small>jump</small></span>
+      <span class="keyset toto-keys"><strong>Toto</strong> <kbd>←</kbd><kbd>→</kbd> <small>move</small> <kbd>↑</kbd> <small>jump</small></span>
+      <output id="action-status" hidden></output>
+      <span class="esc-note"><kbd>Esc</kbd> pause</span>
     </div>
-    <div class="notes"><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p><button id="reset" type="button">Restart</button></div>
-    <button id="game-levels" class="game-map" type="button" aria-haspopup="dialog">Level select</button>
-    <p class="keys" id="keys">Move with ← / →, jump with ↑, and switch characters with Q.</p>
   </main>
   <dialog id="campaign" class="level-select" aria-labelledby="map-title">
     <div class="level-layout">
@@ -100,13 +106,7 @@
   <dialog id="settings-dialog" class="launch-dialog options-dialog" aria-labelledby="settings-title">
     <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus>×</button></form></div>
     <label><input id="reduce-motion" type="checkbox"> Reduce intro and victory animation</label>
-    <p>Play solo: arrow keys or touch controls. Press Q to switch heroes.</p>
-    <p>2 Players: Milo uses A, D and W. Toto uses ←, → and ↑.</p>
-  </dialog>
-  <dialog id="keyboard-dialog" class="launch-dialog options-dialog" aria-labelledby="keyboard-title">
-    <div class="dialog-title"><h2 id="keyboard-title">2 Players</h2><form method="dialog"><button aria-label="Close 2 Players" autofocus>×</button></form></div>
-    <p>2 Players uses a shared keyboard. Milo: A, D, W. Toto: ←, →, ↑.</p>
-    <button id="keyboard-start" type="button">Start with keyboard</button>
+    <p>Two players can play on a shared keyboard. Milo uses A, D and W. Toto uses ←, → and ↑. Walk into your partner to move them slowly, or jump over them where there’s room.</p>
   </dialog>
   <section id="motion-review" class="motion-review" aria-labelledby="review-title" hidden>
     <header><div><span class="eyebrow">MILO &amp; TOTO · STUDIO</span><h1 id="review-title">Animation review</h1></div><a href="?level=1">Back to game</a></header>

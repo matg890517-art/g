@@ -22,15 +22,14 @@ Each room hides an optional relic. Use the room picker anytime to jump straight 
 
 ## Start menu
 
-The approved menu art is a clean background; Play, Levels, 2 Players and Settings are real buttons. Use Levels to open the illustrated Jungle Temple grid. Choose any tile to start that room directly. The map marks cleared rooms and found relics during the current session. Two-player mode requires a shared keyboard.
+The approved menu art is a clean background; Play, Levels and Settings are real buttons. Use Levels to open the illustrated Jungle Temple grid. Choose any tile to start that room directly. The map marks cleared rooms and found relics during the current session. Play and Level Select both start local co-op on a shared keyboard.
 
 ## Play
 
 - From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL. Use `?level=1` through `?level=12` to start on the corresponding room’s title card.
-- Solo: **← / →** to move, **↑** to jump, **Q** to swap. Touch has hold-to-move, jump, and character switch controls.
-- Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses either mode.
-- In The Helping Hand, press **E** or tap **Boost** at the carved station. Press again before Toto grabs the ledge to lower him. The action works in solo and co-op.
-- In rooms 06–07, 10 and 12, press **F** or tap **Kick** with Milo facing the target. In co-op, F controls Milo’s kick.
+- Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses both players. Walk into the other explorer to slowly push them without swapping sides; jump over them where there’s room.
+- In The Helping Hand, press **E** at the carved station. Press again before Toto grabs the ledge to lower him.
+- In rooms 06–07, 10 and 12, press **F** with Milo facing the target.
 - Intro and shared victory are skippable; with reduced motion they are bypassed. No downloaded art, music or tools are needed to play the inlined HTML preview.
 
 ## Temple Gate art
@@ -47,6 +46,6 @@ Open the Animation review link or append ?anim in local and Pages builds. See [a
 
 ## Build and test
 
-From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover twelve launch-room clears and four future-room prototype checks, solo-player restrictions and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
+From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover twelve launch-room clears and four future-room prototype checks, character-specific abilities and both-at-exit win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
 
 The earlier toy-factory source and tests remain in Git for engine regression coverage only. They are not shipped as a second game.

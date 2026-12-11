@@ -1,5 +1,9 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.11.1: Toto plants his feet on light plates, looks toward Milo, and springs off. Added a direct plant–hold–release replay; plate physics and Milo’s motion are unchanged.
+
+- 2.9.1 (2026-12-11): Original painted partner-stack poses for both directions. Milo raises his hands to steady Toto; Toto keeps his own footing instead of riding along automatically.
+
 - 2.9.0 (2026-12-11): New painted jungle background and one repeated sandstone WebP tile for Temple Gate, without changing the puzzle.
 
 - 2.8.0 (2026-12-11): Added a dedicated illustrated Jungle Temple Level Select with direct room launch and session relic markers. Removed Worlds 2–5 from the menu.

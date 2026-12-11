@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { T } from "../sim/world";
 import type { CharState } from "../sim/types";
-import { Choreography, type MotionContext } from "./choreography";
+import { Choreography, kickElapsed, kickKeyframe, type MotionContext } from "./choreography";
 
 const assets = import.meta.glob<string>(["./art/milo-*.webp","./art/toto-*.webp"],{eager:true,query:"?url",import:"default"});
 const TAU=Math.PI*2;
@@ -35,7 +35,42 @@ function inkedPose(img:HTMLImageElement,big:boolean,rig: "boost"|"kick"|undefine
     }else cut([[104,137],[132,133],[162,154],[174,185],[104,185],[109,160]]);
     g.globalCompositeOperation="source-over";
   }
-  return {art,stroke,width:img.naturalWidth,height:img.naturalHeight};
+  const w=img.naturalWidth,h=img.naturalHeight;
+  const a=g.getImageData(stroke,stroke,w,h).data;
+  let crown=h*.09;
+  top: for(let y=0;y<h*.43;y++){
+    let run=0;
+    for(let x=Math.floor(w*.36);x<w*.64;x++){
+      run=a[(y*w+x)*4+3]>210?run+1:0;
+      if(run>=3){crown=y;break top;}
+    }
+  }
+  return {art,stroke,width:w,height:h,crown};
+}
+
+// Derive a compact walk cycle from Toto's painted upright pose. The torso and
+// braced hand never swim; only the lower legs take alternating steps. Bake it
+// once at source resolution so the canvas never scales or rebuilds cutouts per tick.
+function totoPushFrames(base:ReturnType<typeof inkedPose>){
+  const {art,stroke}=base, splitX=111+stroke,ankle=151+stroke;
+  return Array.from({length:12},(_,frame)=>{
+    const out=document.createElement("canvas");
+    out.width=art.width;out.height=art.height;
+    const g=out.getContext("2d")!;
+    g.drawImage(art,0,0,art.width,ankle,0,0,art.width,ankle);
+    const phase=frame/12*TAU;
+    for(const side of [1,-1] as const){
+      const a=phase+(side===1?Math.PI:0);
+      const stride=Math.sin(a)*8, lift=Math.max(0,Math.cos(a))*9;
+      const from=side===1?splitX:0, width=side===1?art.width-splitX:splitX;
+      const depth=art.height-ankle;
+      for(let i=0;i<depth;i++){
+        const q=Math.min(1,i/25), q1=Math.min(1,(i+1)/25);
+        g.drawImage(art,from,ankle+i,width,1,from+stride*q,ankle+i-lift*q,width,1+(q-q1)*lift+.05);
+      }
+    }
+    return {...base,art:out};
+  });
 }
 
 type Phase="intro"|"play"|"outro"|"win";
@@ -48,7 +83,9 @@ export class Actors {
       const img=new Image();
       img.onload=()=>{
         const key=path.split("/").pop()!.slice(0,-5);
-        this.art.set(key,inkedPose(img,key.startsWith("milo-")));
+        const pose=inkedPose(img,key.startsWith("milo-"));
+        this.art.set(key,pose);
+        if(key==="toto-stack-catch")totoPushFrames(pose).forEach((frame,i)=>this.art.set("toto-partner-push-"+(i+1),frame));
         if(key==="milo-idle"){
           this.art.set("milo-boost-rig",inkedPose(img,true,"boost"));
           this.art.set("milo-kick-rig",inkedPose(img,true,"kick"));
@@ -59,7 +96,18 @@ export class Actors {
     })));
   }
   reset(){this.motion.reset();}
-  tick(chars:readonly CharState[]){this.motion.tick(chars);}
+  tick(chars:readonly CharState[],totoPlate?:MotionContext["totoPlate"]){this.motion.tick(chars,totoPlate);}
+
+  stackOffset(base:CharState,t:number,reduced:boolean,context:MotionContext){
+    const big=base.who===1;
+    const sample=this.motion.sample(base,t,"play",false,reduced,context);
+    const key=big?"milo":"toto";
+    const img=this.art.get(key+"-"+sample.pose)??this.art.get(key+"-idle");
+    if(!img)return 0;
+    const reach=sample.pose==="stack-reach";
+    const height=(big?66:37)*(1-img.crown/img.height)*sample.sy-(reach?2:0);
+    return Math.max(-10,Math.min(10,base.h-height+(big?2:1)));
+  }
 
   draw(c:CharState,t:number,active:boolean,phase:Phase,low:boolean,reduced:boolean,context:MotionContext={}){
     const big=c.who===1,g=this.g,key=big?"milo":"toto";
@@ -67,12 +115,12 @@ export class Actors {
     const face=p.facing??c.face;
     const cx=c.x+c.w/2+face*p.x,cy=c.y+c.h;
     const rig=big&&context.boost&&context.boost.tick>=7&&context.boost.tick<=69;
-    const kickFrame=big&&context.kick&&c.kickT?T.kickFrames-c.kickT:0;
-    const kick=kickFrame>=T.kickHitFrame-2&&kickFrame<=T.kickHitFrame+5;
-    const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":key+"-"+p.pose)??this.art.get(key+"-idle");
+    const kickFrame=big&&context.kick&&c.kickT?kickElapsed(c.kickT):-1;
+    const kick=kickFrame>0&&kickFrame<T.kickFrames-2;
+    const img=this.art.get(rig?"milo-boost-rig":kick?"milo-kick-rig":p.totoPushStep?"toto-partner-push-"+p.totoPushStep:key+"-"+p.pose)??this.art.get(key+"-idle");
     if(!img)return p;
-    const visibility=phase==="intro"?Math.min(1,.2+t*2):1;
-    if(c.grounded){
+    const visibility=(phase==="intro"?Math.min(1,.2+t*2):1)*(p.opacity??1);
+    if(c.grounded&&!context.onPartner){
       g.save();g.globalAlpha=visibility;g.beginPath();g.ellipse(cx,cy-1,big?18:12,big?4:2.5,0,0,TAU);
       g.fillStyle="#14281b95";g.fill();
       if(active&&phase==="play"){g.strokeStyle=big?"#ffdb6ebd":"#98f490bd";g.lineWidth=1.3;g.stroke();}
@@ -82,22 +130,18 @@ export class Actors {
     const scale=baseline/img.height, width=img.width*scale, edge=img.stroke*scale;
     g.save();g.globalAlpha=visibility;g.translate(cx,cy+p.y);g.scale(face*p.sx,p.sy);g.rotate(p.lean);
     g.drawImage(img.art,-width/2-edge,-baseline-edge,width+2*edge,baseline+2*edge);
-    g.restore();
     if(kick){
-      // Same fixed-step contact as kickHit; a real raised leg, not a shove pose with hit effects.
-      const arc=kickFrame<=T.kickHitFrame+1
-        ?(kickFrame-T.kickHitFrame+3)/4:1-(kickFrame-T.kickHitFrame-1)/5;
-      const reach=Math.max(0,Math.min(1,arc));
-      const footX=13+reach*26,footY=-9-reach*16,kneeX=12+reach*11;
-      g.save();g.translate(c.x+c.w/2,cy);g.scale(face,1);g.lineCap="round";
-      const leg=()=>{g.beginPath();g.moveTo(5,-15);g.quadraticCurveTo(kneeX,-26,kneeX+2,-19-reach*3);g.lineTo(footX-3,footY);};
+      // Limb and body share one transform, so the thigh stays attached as Milo leans back.
+      const {footX,footY,kneeX,kneeY}=kickKeyframe(kickFrame);
+      g.lineCap="round";
+      const leg=()=>{g.beginPath();g.moveTo(5,-15);g.lineTo(kneeX,kneeY);g.lineTo(footX-3,footY);};
       leg();g.lineWidth=10;g.strokeStyle="#3b251d";g.stroke();
       leg();g.lineWidth=7.6;g.strokeStyle="#865641";g.stroke();
       g.beginPath();g.ellipse(footX,footY,6,4,-.16,0,TAU);
       g.fillStyle="#da9360";g.fill();g.lineWidth=1.2;g.strokeStyle="#553021";g.stroke();
       g.strokeStyle="#a76a49";g.beginPath();g.moveTo(footX+2,footY-2);g.lineTo(footX+3,footY+1);g.stroke();
-      g.restore();
     }
+    g.restore();
     return p;
   }
 }

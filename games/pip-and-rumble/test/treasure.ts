@@ -1,3 +1,4 @@
+import { kickElapsed, kickKeyframe } from "../src/treasure/choreography";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { TreasureRoom, inputs } from "../src/treasure/room";
@@ -23,6 +24,7 @@ const start = crate.x;
 active(room, 37, 0, {R:true});
 assert.equal(crate.x,start,"Toto must not move the heavy crate");
 assert.equal(room.linkActive("exit-gate"),false);
+until(room,()=>toto.grounded&&toto.y+toto.h===192,0,{R:true,J:true},80);
 until(room,()=>room.seated,1,{R:true});
 assert.ok(crate.x > start,"Milo seats the heavy crate");
 assert.equal(room.linkActive("exit-gate"),false,"crate alone must not open the gate");
@@ -86,10 +88,10 @@ for(const invalid of [null,"0","17","2abc","-1"])assert.equal(parseRoom(invalid)
 const canopy = new TreasureRoom(2);
 const [canopyToto,canopyMilo] = canopy.s.chars;
 active(canopy,4);
+until(canopy,()=>canopyToto.x>=134&&canopyToto.grounded&&canopyToto.y+canopyToto.h===192,0,{R:true,J:true});
 active(canopy,230,1,{R:true});
 assert.ok(canopyMilo.x+canopyMilo.w<=canopy.s.doors[0].x,"Milo cannot walk past the closed route");
 assert.equal(canopy.linkActive("exit-gate"),false);
-until(canopy,()=>canopyToto.x>=134&&canopyToto.grounded&&canopyToto.y+canopyToto.h===192,0,{R:true,J:true});
 assert.equal(canopy.goals[0],true,"Toto reaches the hanging shelf");
 active(canopy,4);
 until(canopy,()=>canopyToto.x>=228&&canopyToto.grounded&&canopyToto.y+canopyToto.h===160,0,{R:true,J:true});
@@ -115,14 +117,22 @@ assert.equal(relay.linkActive("stone-gate"),true);
 assert.equal(relay.linkActive("exit-gate"),false,"the first seal opens only the stone chamber");
 assert.equal(relay.sealReady(1),false);
 until(relay,()=>relay.seated,1,{R:true},320);
-assert.equal(relay.sealReady(1),true);
+assert.equal(relay.sealReady(1),false,"the east seal still needs Milo at the west plate");
 assert.equal(relay.linkActive("exit-gate"),false,"the stone alone does not open the exit");
-until(relay,()=>relayToto.x>=390&&relayToto.grounded&&relayToto.y+relayToto.h===256,0,{R:true});
 active(relay,4);
+until(relay,()=>relayToto.x+relayToto.w===relayMilo.x,0,{R:true});
 until(relay,()=>relayToto.x>=452&&relayToto.grounded&&relayToto.y+relayToto.h===192,0,{R:true,J:true});
 active(relay,4);
-until(relay,()=>relay.switched,0,{R:true,J:true});
-until(relay,()=>relay.starCount()===1,0,{R:true});
+until(relay,()=>!!relay.s.onSwitch[1],0,{R:true,J:true});
+assert.equal(relay.switched,false,"Toto cannot operate the unpowered east seal");
+until(relay,()=>relay.relayEastReady,1,{L:true},350);
+assert.equal(relay.switched,true);
+active(relay,4);
+until(relay,()=>relayToto.x+relayToto.w<=17*32,0,{L:true},55);
+until(relay,()=>relayToto.grounded&&relayToto.y+relayToto.h===4*32,0,{L:true,J:true},110);
+active(relay,3);
+until(relay,()=>relayToto.grounded&&relayToto.y+relayToto.h===3*32,0,{L:true,J:true},110);
+until(relay,()=>relay.starCount()===1,0,{L:true},100);
 until(relay,()=>relayMilo.inExit,1,{L:true},400);
 assert.equal(relay.s.status,"play","Milo alone cannot win the relay");
 until(relay,()=>relay.s.status==="won",0,{L:true},400);
@@ -280,36 +290,90 @@ const bothOut=(r:TreasureRoom)=>{
 };
 const moon=new TreasureRoom(5),[moonToto,moonMilo]=moon.s.chars;
 active(moon,4);
-until(moon,()=>moon.goals[1],0,right);
-until(moon,()=>moon.s.boxes[0].x+32===11*32,0,right);
+assert.equal(moon.linkActive("moon-shutter"),false);
+until(moon,()=>moon.s.pressed[0],0,{R:true},90);
+active(moon,5);
+assert.equal(moon.linkActive("moon-shutter"),true,"Toto powers the shutter while standing below the scaffold");
+until(moon,()=>moonMilo.x+moonMilo.w>=moonToto.x,1,right);
+until(moon,()=>moonMilo.x>=6*32,1,jump,115);
+active(moon,8);
+until(moon,()=>moon.s.boxes[0].x+moon.s.boxes[0].w===11*32,1,right,265);
+active(moon,4);
+assert.equal(moon.linkActive("exit-gate"),true,"only the heavy stone anchors the east gate");
+// Back out from beneath the west ledge before jumping onto it.
+until(moon,()=>moonToto.x+moonToto.w<4*32,0,{L:true},90);
+active(moon,4);
+until(moon,()=>moonToto.grounded&&moonToto.y+moonToto.h===7*32,0,jump,100);
+active(moon,4);
+until(moon,()=>moonToto.grounded&&moonToto.y+moonToto.h===5*32,0,jump,110);
+assert.equal(moon.linkActive("moon-shutter"),false,"the high route bypasses a closed shutter");
+active(moon,4);
+until(moon,()=>moonToto.x>=8*32&&moonToto.grounded,0,right,120);
+until(moon,()=>moonToto.x>=12*32&&moonToto.grounded&&moonToto.y+moonToto.h===6*32,0,jump,170);
+until(moon,()=>moon.starCount()===1,0,right,150);
+until(moon,()=>moonToto.inExit,0,right,240);
+until(moon,()=>moonMilo.grounded&&moonMilo.y+moonMilo.h===7*32,1,{J:true},100);
+active(moon,4);
 active(moon,1);
-assert.ok(moon.s.pressed[0]);
-assert.equal(moon.starCount(),0);
-until(moon,()=>moonToto.x+moonToto.w===moon.s.boxes[0].x,0,right);
-until(moon,()=>moonToto.x>=12*32,0,jump);
-until(moon,()=>moonToto.inExit,0,right);
-until(moon,()=>moonMilo.x+moonMilo.w===moon.s.boxes[0].x,1,right);
-until(moon,()=>moonMilo.x>=12*32,1,jump);
-until(moon,()=>moon.s.status==="won",1,right);
+until(moon,()=>moonMilo.x>=9*32&&moonMilo.grounded&&moonMilo.y+moonMilo.h===6*32,1,jump,130);
+until(moon,()=>moon.s.status==="won",1,right,230);
 bothOut(moon);
 const personPlate=new TreasureRoom(5);
 active(personPlate,4);
-Object.assign(personPlate.s.chars[0],{x:10*32+5});
+Object.assign(personPlate.s.chars[0],{x:5*32+5});
 active(personPlate,3);
 assert.ok(personPlate.s.pressed[0],"Toto’s weight activates the light plate");
 assert.equal(personPlate.motionContext(personPlate.s.chars[0]).plate,"light");
 assert.equal(personPlate.goals[1],false,"standing there is not parking a stone");
 Object.assign(personPlate.s.chars[0],{x:12*32+5});
 active(personPlate,3);
-assert.equal(personPlate.linkActive("exit-gate"),false);
+assert.equal(personPlate.linkActive("moon-shutter"),false);
+
+// Replay the same contacts that drive the renderer. Test both kinds of release.
+for(const jumpOff of [false,true]){
+  const r=new TreasureRoom(5),[t,m]=r.s.chars, animated=new Choreography();
+  let beat=0;
+  const frame=(keys:Partial<CharInput>={},reduced=false)=>{
+    const pair=inputs();Object.assign(pair[0],keys);
+    r.step(pair);animated.tick(r.s.chars,r.totoPlate());
+    return animated.sample(t,++beat/60,"play",r.inLowPassage(t.x,t.y,t.w,t.y+t.h),reduced,r.motionContext(t));
+  };
+  for(let i=0;i<5;i++)frame();
+  const b=r.lv.buttons![0];
+  assert.notEqual(frame().clip,"plate_light_hold","Toto does not animate before the plate depresses");
+  t.x=b.x*32+16-t.w/2;
+  const press=frame();
+  assert.equal(press.clip,"plate_light_hold");
+  assert.equal(press.pose,"land");
+  assert.ok(press.sy<.88);
+  for(let i=0;i<18;i++)frame();
+  const hold=frame();
+  assert.equal(hold.pose,"idle");
+  assert.equal(hold.facing,-1,"Toto checks on Milo to the left");
+  assert.equal(hold.y,0,"soles stay anchored during the hold");
+  assert.equal(frame({},true).sy,1,"reduced motion uses a static pose");
+  const oldX=m.x;
+  let sprung=false;
+  for(let i=0;i<25;i++){
+    const pose=frame({L:true,J:jumpOff&&i===0});
+    sprung ||= !r.totoPlate()&&pose.clip==="plate_light_hold"&&pose.sy>1;
+  }
+  assert.ok(sprung,jumpOff?"spring on takeoff":"spring on step-off");
+  assert.equal(m.x,oldX);
+  assert.ok(!r.linkActive("moon-shutter"),"plate and gate release normally");
+  animated.reset();
+  assert.notEqual(animated.sample(t,0,"play",false,false,r.motionContext(t)).clip,"plate_light_hold");
+}
 
 const cracked=new TreasureRoom(6),[crackToto,crackMilo]=cracked.s.chars;
 active(cracked,4);
-until(cracked,()=>crackToto.x+crackToto.w===cracked.s.breaks[0].x,0,right);
+until(cracked,()=>crackToto.x+crackToto.w===crackMilo.x,0,right);
+until(cracked,()=>crackToto.x+crackToto.w===cracked.s.breaks[0].x&&crackToto.grounded,0,jump);
 active(cracked,20,0,{K:true});
 assert.equal(cracked.switched,false,"Toto cannot kick open the door");
 active(cracked,1,1,{K:true});active(cracked,16);
 assert.equal(cracked.switched,false,"kicking from out of range cannot open a door");
+until(cracked,()=>crackToto.x+crackToto.w<crackMilo.x-9&&crackToto.grounded,0,{L:true,J:true});
 until(cracked,()=>cracked.kickReachable&&!crackMilo.kickCd,1,right);
 const kicks:string[][]=[];
 const chop=new Choreography();
@@ -320,12 +384,18 @@ for(let f=0;f<=T.kickFrames;f++){
   if(f<T.kickFrames)assert.equal(crackMilo.face,1,"kick locks facing until recovery");
   kicks.push([...cracked.s.events]);
   if(f<T.kickHitFrame)assert.equal(cracked.switched,false);
-  if(f===T.kickHitFrame)assert.equal(cracked.switched,true);
+  if(f===T.kickHitFrame){
+    assert.equal(cracked.switched,true);
+    assert.equal(kickElapsed(crackMilo.kickT),T.kickHitFrame,"full extension meets the real contact tick");
+    assert.equal(chop.sample(crackMilo,0,"play",false,false,cracked.motionContext(crackMilo)).pose,"action");
+    assert.ok(kickKeyframe(f).footX>kickKeyframe(f-1).footX&&kickKeyframe(f).footX>=kickKeyframe(f+1).footX);
+    assert.ok(kickKeyframe(f-2).kneeY<kickKeyframe(f).kneeY,"the knee chambers before extension");
+  }
 }
 assert.deepEqual(kicks[T.kickHitFrame],["kick_contact","break"]);
 assert.equal(kicks.flat().filter(e=>e==="break").length,1);
-until(cracked,()=>crackToto.inExit,0,right,330);
-until(cracked,()=>cracked.s.status==="won",1,right,330);
+until(cracked,()=>crackMilo.inExit,1,right,330);
+until(cracked,()=>cracked.s.status==="won",0,right,330);
 bothOut(cracked);
 
 const gap=new TreasureRoom(7),[gapToto,gapMilo]=gap.s.chars;
@@ -464,11 +534,31 @@ for(let i=0;i<620&&!vault.s.chars.every(c=>vault.liftUnder(c));i++){
 }
 assert.ok(vault.s.chars.every(c=>vault.liftUnder(c)),"both heroes can board the vault lift");
 until(vault,()=>VL.y===VL.y2,1,{},400);
-for(let i=0;i<350&&vault.s.status==="play";i++){
-  const pair=inputs();pair[0].R=!vaultToto.inExit;pair[1].R=!vaultMilo.inExit;
+assert.equal(vault.switched,false,"riding the lift does not open the vault");
+// Toto takes the west gallery while Milo crosses right to the plate chamber.
+for(let i=0;i<100;i++){
+  const pair=inputs();
+  pair[0].L=vaultToto.x>10.5*32;
+  pair[1].R=!vault.kickReachable;
+  if(vault.kickReachable&&vaultMilo.y+vaultMilo.h===4*32)break;
   vault.step(pair);
 }
+assert.ok(vault.kickReachable&&vaultMilo.y+vaultMilo.h===4*32,"Milo reaches the upper door");
+active(vault,1,1,{K:true});active(vault,16);
+assert.equal(vault.s.breaks[0].broken,true);
+assert.equal(vault.switched,false,"the upper door does not open the exit on its own");
+until(vault,()=>vaultToto.x<=8.6*32&&vaultToto.grounded&&vaultToto.y+vaultToto.h===2*32,0,{L:true,J:true},95);
+assert.equal(vault.switched,false,"Toto cannot power the upper seal alone");
+until(vault,()=>vault.vaultUpperReady,1,right,100);
+until(vault,()=>vault.switched,0,{L:true},65);
+assert.equal(VL.linked,true,"the lift is pinned as a bridge after the final handoff");
+until(vault,()=>vaultToto.inExit,0,{L:true},350);
+assert.equal(vault.starCount(),1);
+assert.equal(vault.s.status,"play","Milo still has to return from the plate");
+until(vault,()=>vault.s.status==="won",1,{L:true},440);
 bothOut(vault);
+assert.equal(vault.s.pressed[1],false,"the west seal remains latched after Milo leaves the gold plate");
+assert.equal(new TreasureRoom(12).switched,false,"restart clears the vault seal");
 for(const id of [9,10,11,12])assert.equal(parseRoom(String(id)),id);
 console.log("Jungle Temple finale: glass blocks bodies not sight, catch/restart, rear-only KO, two riders and entire vault routing verified.");
 
@@ -570,3 +660,168 @@ console.log("Launch menu allows only Jungle Temple; prototype URLs cannot launch
 for(const name of ["temple-gate-backdrop","temple-gate-block"]){
   assert.ok(existsSync(new URL(`../src/treasure/art/${name}.webp`,import.meta.url)),`Missing raster art: ${name}`);
 }
+
+const { stackPair }=await import("../src/treasure/stack");
+for(const id of ["milo","toto"])for(const pose of ["brace","carry","balance","catch"]){
+  assert.ok(existsSync(new URL(`../src/treasure/art/${id}-stack-${pose}.webp`,import.meta.url)));
+}
+for(const top of [0,1] as const){
+  const stack=new TreasureRoom(4),base=stack.s.chars[top===0?1:0],upper=stack.s.chars[top];
+  base.x=210-base.w/2;upper.x=210-upper.w/2;
+  const cm=new Choreography();
+  active(stack,4);
+  active(stack,1,top,{J:true});
+  until(stack,()=>stackPair(stack.s.chars)?.top===top,top,{J:true},135);
+  cm.tick(stack.s.chars);
+  const clip=top===0?"partner_support":"partner_support_reverse";
+  assert.equal(stack.motionContext(base).loaded,true);
+  assert.equal(stack.motionContext(upper).onPartner,true);
+  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).clip,clip);
+  assert.equal(cm.sample(base,0,"play",false,false,stack.motionContext(base)).pose,top===0?"stack-reach":"idle");
+  if(top===1)assert.equal(cm.sample(upper,0,"play",false,false,stack.motionContext(upper)).pose,"stack-catch");
+  const x=upper.x;
+  active(stack,10,base.who,{R:true});
+  assert.equal(upper.x,x,"neither explorer sticks to a moving partner");
+  assert.equal(stackPair(stack.s.chars)?.top,top);
+  active(stack,4);
+  cm.tick(stack.s.chars);
+  active(stack,1,top,{J:true});
+  cm.tick(stack.s.chars);
+  assert.equal(stackPair(stack.s.chars),undefined);
+  if(top===0)assert.equal(cm.sample(base,0,"play",false,true,stack.motionContext(base)).pose,"stack-brace","Milo still rebounds on dismount");
+}
+console.log("Both partner stacks: landing, directional support, distinct loading and dismount verified.");
+
+for(const pose of ["steady","reach"])assert.ok(existsSync(new URL(`../src/treasure/art/milo-stack-${pose}.webp`,import.meta.url)));
+for(const direction of ["L","R"] as const){
+  const pairRoom=new TreasureRoom(4),[t,m]=pairRoom.s.chars;
+  m.x=185;t.x=195;t.y=m.y-t.h;
+  active(pairRoom,5);
+  assert.equal(stackPair(pairRoom.s.chars)?.top,0);
+  const x=t.x;
+  active(pairRoom,40,1,{[direction]:true});
+  assert.equal(t.x,x,"unsteered Toto is not pulled horizontally");
+  assert.equal(stackPair(pairRoom.s.chars),undefined);
+  assert.ok(t.y>m.y-t.h,"Toto falls once Milo walks out from under him");
+}
+const still=new TreasureRoom(4),[stableToto,stableMilo]=still.s.chars;
+stableMilo.x=185;stableToto.x=195;stableToto.y=stableMilo.y-stableToto.h;
+active(still,120);
+assert.equal(stackPair(still.s.chars)?.top,0,"still Milo gives stable support indefinitely");
+for(const direction of ["L","R"] as const){
+  const matched=new TreasureRoom(4),[mt,mm]=matched.s.chars;
+  mm.x=185;mt.x=195;mt.y=mm.y-mt.h;
+  active(matched,4);
+  for(let f=0;f<33;f++){
+    const keys=inputs();
+    keys[1][direction]=true;
+    keys[0][direction]=Math.abs(mm.x+mm.w/2-mt.x-mt.w/2)>2;
+    matched.step(keys);
+  }
+  assert.equal(stackPair(matched.s.chars)?.top,0,"steering both explorers keeps the stack together");
+}
+console.log("ZOOM-BE-style head support: Toto stays put, slips when Milo moves away, and can steer to stay balanced.");
+
+for(const direction of ["L","R"] as const){
+  const room=new TreasureRoom(4),[toto,milo]=room.s.chars, motion=new Choreography();
+  toto.x=216-toto.w/2;milo.x=216-milo.w/2;milo.y=toto.y-milo.h-16;
+  const x=milo.x, floor=toto.y+toto.h;
+  const advance=(count:number, move=false)=>{
+    for(let i=0;i<count;i++){
+      const pair=inputs();pair[0][direction]=move;
+      room.step(pair);motion.tick(room.s.chars);
+    }
+  };
+  const sample=()=>motion.sample(milo,0,"play",false,false,room.motionContext(milo));
+  advance(60);
+  assert.equal(stackPair(room.s.chars)?.top,1,"Milo stands securely on a stationary Toto");
+  assert.equal(sample().pose,"stack-balance");
+  let tipped=false, dropped=false;
+  for(let f=0;f<32;f++){
+    advance(1,true);
+    assert.equal(milo.x,x,"Toto's horizontal movement never drags Milo");
+    if(stackPair(room.s.chars)?.top===1&&sample().pose==="stack-catch"){
+      assert.ok(direction==="R"?sample().lean*milo.face>0:sample().lean*milo.face<0);
+      tipped=true;
+    }
+    if(!milo.grounded&&sample().pose==="stack-catch"&&!stackPair(room.s.chars))dropped=true;
+  }
+  assert.ok(tipped&&dropped,"Milo wobbles before the passive fall in either direction");
+  advance(30);
+  assert.equal(milo.y+milo.h,floor,"Milo drops to the floor rather than hopping");
+  assert.equal(sample().pose,"idle");
+}
+console.log("Milo on Toto: stable hold, directional wobble, straight drop, and grounded recovery.");
+
+for(const who of [0,1] as const)for(const dir of [-1,1] as const){
+  const lane=new TreasureRoom(4), mover=lane.s.chars[who], target=lane.s.chars[who===0?1:0];
+  mover.x=180;target.x=dir===1?180+mover.w+10:180-target.w-10;
+  active(lane,4);
+  const forward=dir===1?{R:true}:{L:true}, back=dir===1?{L:true}:{R:true};
+  until(lane,()=>lane.s.partnerContact?.mover===who,who,forward,75);
+  const startTarget=target.x, startMover=mover.x;
+  active(lane,40,who,forward);
+  assert.equal((target.x-startTarget)*dir,30,"automatic contact is capped at 45 pixels/second");
+  assert.equal((mover.x-startMover)*dir,30,"both move together without overlap");
+  assert.equal(dir===1?mover.x+mover.w:target.x+target.w,dir===1?target.x:mover.x);
+  const stop=target.x;
+  active(lane,22,who,back);
+  assert.equal(target.x,stop,"backing away never drags the other explorer");
+  assert.equal(lane.s.partnerContact,undefined);
+}
+const crowded=new TreasureRoom(4),[leftHero,rightHero]=crowded.s.chars;
+leftHero.x=200;rightHero.x=220;active(crowded,4);
+for(let tick=0;tick<35;tick++){
+  const keys=inputs();keys[0].R=true;keys[1].L=true;
+  crowded.step(keys);
+}
+assert.equal(leftHero.x,200);
+assert.equal(rightHero.x,220,"opposing inputs do not cross");
+until(crowded,()=>leftHero.x>=rightHero.x+rightHero.w&&leftHero.grounded,0,{R:true,J:true},80);
+assert.equal(rightHero.x,220,"an airborne pass does not shove the hero below");
+
+const wallPair=new TreasureRoom(4),[blocker,pusher]=wallPair.s.chars;
+blocker.x=0;pusher.x=blocker.w;
+active(wallPair,35,1,{L:true});
+assert.equal(blocker.x,0);
+assert.equal(pusher.x,blocker.w,"pushing against a wall cannot overlap bodies");
+console.log("Partner collision: both directions, both heroes, slow speed, wall, opposing input, release, and jump-over verified.");
+
+const pushMotion=new Choreography(), pusherSprite={...new TreasureRoom(4).s.chars[0],grounded:true};
+const stepPoses=new Set<number>();
+const closeContact={mover:0,dir:1,moved:true} as const;
+for(let f=0;f<40;f++){
+  pusherSprite.x+=.75;
+  pushMotion.tick([pusherSprite]);
+  const sample=pushMotion.sample(pusherSprite,f/60,"play",false,false,{partnerContact:closeContact});
+  assert.equal(sample.pose,"stack-catch","Toto stays upright rather than reusing the crawl");
+  assert.equal(sample.sy,1,"no crawl compression");
+  stepPoses.add(sample.totoPushStep!);
+}
+assert.equal(stepPoses.size,12);
+for(let f=0;f<30;f++)pushMotion.tick([pusherSprite]);
+assert.equal(pushMotion.sample(pusherSprite,0,"play",false,false,{partnerContact:{...closeContact,moved:false}}).totoPushStep,0);
+assert.equal(pushMotion.sample(pusherSprite,0,"play",true,false).pose,"action","narrow passage still uses Toto's crawl");
+assert.equal(pushMotion.sample({...pusherSprite,who:1},0,"play",false,false,{partnerContact:{...closeContact,mover:1}}).totoPushStep,undefined);
+console.log("Toto partner push: upright brace, distance-driven footfalls, planted stop, and separate crawl verified.");
+
+for(const asset of ["sunstone-vault-chamber","temple-hud-panel"]){
+  assert.ok(existsSync(new URL(`../src/treasure/art/${asset}.webp`,import.meta.url)));
+}
+for(const who of [0,1] as const){
+  const choreography=new Choreography(),hero={...new TreasureRoom(4).s.chars[who],grounded:true,inExit:true};
+  for(let f=0;f<24;f++)choreography.tick([hero]);
+  const wave=choreography.sample(hero,.27,"play",false,false,{exitWait:-1});
+  assert.equal(wave.clip,"exit_wait");
+  assert.equal(wave.facing,-1);
+  assert.equal(wave.pose,who===0?"stack-catch":"stack-steady");
+  const duoExit={dx:20,face:1} as const;
+  const intro=choreography.sample(hero,.05,"outro",false,false,{duoExit});
+  const stride=choreography.sample(hero,.76,"outro",false,false,{duoExit});
+  const done=choreography.sample(hero,1.28,"outro",false,false,{duoExit});
+  assert.equal(intro.x,0);assert.equal(stride.clip,"exit_duo");assert.ok(stride.x>0&&stride.x<20);
+  assert.equal(done.opacity,0);
+  const reduced=choreography.sample(hero,.76,"outro",false,true,{duoExit});
+  assert.equal(reduced.x,0);assert.equal(reduced.pose,"cheer");
+}
+console.log("Shared exit: wait/beckon, paired entry, fade, and reduced-motion handling verified.");

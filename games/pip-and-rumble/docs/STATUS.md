@@ -4,6 +4,33 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
 
+## 2.11.0 — 11 Dec 2026
+- Room 03, Sunstone Relay: the east seal now depends on Milo returning to hold the west plate after seating the stone. Toto can return high via two new shelves and collect the relocated relic.
+- Room 05, Moon Plate: Toto holds the west shutter for Milo, Milo parks a heavy stone, and Toto rejoins from above without needing the shutter left open.
+- Room 12 uses a generated original WebP chamber interior. The gameplay HUD uses an original painted WebP trim, live relic indicator, numbered objectives, clear control badges, and grouped restart/map/pause controls. The approved title menu is unchanged.
+- At a shared exit, a waiting hero beckons toward their partner. When both arrive, the stone leaves part and both heroes step through together. Reduced motion skips the movement.
+
+## 2.10.0 — 11 Dec 2026
+- Rebuilt World 1 room 12, Sunstone Vault, into a two-floor finale. Clear the patrol and hold the lower green plate with the stone, ride up, then split again: Milo kicks into the east chamber and holds its gold plate while Toto climbs to the high west seal. Once the seal latches, the lift docks as a bridge for both to reach the west exit.
+- Kept rooms 01–11 and both keyboard control sets unchanged. The chamber creates difficulty through handoffs and logical dependencies, not an added timer or enemy type.
+- Room 12 input replay proves that the patrol, lift, broken door, and Toto’s seal by themselves do not win, and both players must reach the exit.
+
+## 2.9.4 — 11 Dec 2026
+- Toto now braces upright with a forward palm and short weight-bearing steps when moving Milo, instead of using his crawl poses. The push rules, reverse push, and narrow-passage crawl are unchanged.
+
+## 2.9.3 — 11 Dec 2026
+- Milo and Toto cannot walk through one another. Either can slowly push the other by holding movement into them. Backing away does not drag the partner. Jumping above a partner, both stacks, and the hand boost still work.
+- Added both directions to Animation Review and replayed all 12 launch rooms with the new collision rule.
+
+## 2.9.2 — 11 Dec 2026
+- Play and Level Select always start local two-player keyboard play. Milo uses A/D/W, Toto uses the arrows. No solo toggle, character switching, or touch movement.
+- Milo can balance on a still Toto. Milo catches his balance with his arms out, settles, wobbles if Toto moves underneath him, then drops without being carried along. Toto uses his regular steps, with no exaggerated squat or lift. The independent Toto-on-Milo stack and explicit hand boost are unchanged.
+- Animation Review → Milo balances on Toto plays the actual landing, hold, support loss, and recovery.
+- Milo plants, chambers his knee, extends exactly on the existing kick event, then resets. Door, stone and guardian hit rules are unchanged.
+
+## 2.9.1 — 11 Dec 2026
+- Toto can balance on Milo and Milo can balance on Toto. Both directions have distinct original support art. Milo raises his hands and doesn’t automatically carry Toto sideways; Toto drops if Milo walks out from under him. The reverse stack and hand boost are unchanged. No third-party sprites or asset packs were added.
+
 ## 2.9.0 — 11 Dec 2026
 - Temple Gate (round 01 only) uses a generated opaque WebP sandstone block on the existing platform collision grid and a separate painted jungle backdrop. No SVG or code-drawn terrain in round 01. Layout, collision, controls, and rooms 02–12 are unchanged.
 

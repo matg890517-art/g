@@ -1,13 +1,16 @@
+import { T } from "../sim/world";
+import { kickElapsed, smooth } from "./choreography";
 import { Actors, drawBoostHands } from "./actor";
 import { CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
-import { TILE, type CharState, type Who } from "../sim/types";
+import { TILE, type CharState, type Who, type WorldState } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
+import { stackPair } from "./stack";
 import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
 import { paintCrystal } from "./crystal";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
-import { crackedDoor, plate, stone } from "./objects";
+import { crackedDoor, exitLeaves, plate, stone } from "./objects";
 import backdrop from "./art/temple.webp";
 
 const W=720,H=300,BASE=232;
@@ -40,6 +43,7 @@ function probe(clip:ClipId,who:Who,frame:number,face:1|-1){
       if(frame<0){c.grounded=false;c.vy=clip==="land_hard"?430:177;c.y-=11;}
       break;
     case "edge_balance":context.edge=true;break;
+    case "exit_wait":c.inExit=true; context.exitWait=face;break;
     case "exit_enter":
       if(frame>=0){c.inExit=true;c.vx=face*Math.max(0,43-frame*7);c.x+=face*Math.min(10,frame)*2;}
       break;
@@ -50,11 +54,7 @@ function probe(clip:ClipId,who:Who,frame:number,face:1|-1){
     case "toto_narrow_passage":
       if(!big){low=true;c.vx=face*90;c.x+=face*Math.max(0,frame)*1.45;}
       break;
-    case "partner_support":
-      c.x=W/2-c.w/2;
-      if(big)context.loaded=true;
-      else{context.onPartner=true;c.y=BASE-56-c.h;}
-      break;
+
   }
   return {c,context,low,phase,t};
 }
@@ -83,19 +83,25 @@ function templeReplay(clip:TempleClip){
   const room=new TreasureRoom(id), hero=room.s.chars[who];
   const heavy=clip==="plate_heavy_hold", hold=heavy||clip==="plate_light_hold", kick=!!room.puzzle.kick;
   if(id===6)hero.x=room.s.breaks[0].x-hero.w-7;
+  if(id===5&&!hold){
+    // Keep the old light-stone demonstration independent of the live Moon Plate layout.
+    Object.assign(room.s.boxes[0],{x:288,y:224,w:32,h:32,big:false});
+  }
   if(!kick&&!hold)hero.x=room.s.boxes[0].x-hero.w-15;
   const plateIndex=heavy?1:0;
   if(hold){
     const b=room.lv.buttons![plateIndex];
     hero.x=b.x*TILE-hero.w-12;
-    for(const [i,b] of room.s.boxes.entries())b.x=96+80*i;
+    if(!heavy)room.s.chars[1].x=68;
+    if(heavy)for(const [i,b] of room.s.boxes.entries())b.x=96+80*i;
   }
   for(let i=0;i<4;i++)room.step(inputs());
   const samples=[];
   for(let f=0;f<=frames(clip);f++){
     const pair=inputs(), b=room.lv.buttons?.[plateIndex];
     if(kick)pair[who].K=f===12;
-    else if(f>=7)pair[who].R=!hold||hero.x+hero.w/2<b!.x*TILE+16;
+    else if(clip==="plate_light_hold"&&f>=81&&f<=103)pair[who].L=true;
+    else if(f>=7&&(clip!=="plate_light_hold"||f<81))pair[who].R=!hold||hero.x+hero.w/2<b!.x*TILE+16;
     room.step(pair);
     samples.push({char:{...hero},context:room.motionContext(hero),state:room.snapshot()});
   }
@@ -125,7 +131,38 @@ function guardianReplay(clip:GuardianClip){
   return {room,samples};
 }
 
-export async function mountReview(){
+function partnerPushReplay(mover:Who){
+  const world=new TreasureRoom(4),[t,m]=world.s.chars;
+  const leader=world.s.chars[mover], partner=world.s.chars[mover===0?1:0];
+  leader.x=180;partner.x=leader.x+leader.w+15;
+  leader.face=1;partner.face=1;
+  t.y=256-t.h;m.y=256-m.h;
+  const samples:{chars:[CharState,CharState];contact:WorldState["partnerContact"]}[]=[];
+  for(let f=0;f<=120;f++){
+    const pair=inputs();
+    pair[mover].R=f>=8&&f<79;
+    pair[mover].L=f>=92;
+    world.step(pair);
+    samples.push({chars:world.s.chars.map(c=>({...c})) as [CharState,CharState],contact:world.s.partnerContact});
+  }
+  return samples;
+}
+
+function pairedStackReplay(top:Who){
+  const w=new TreasureRoom(4), upper=w.s.chars[top], base=w.s.chars[top===1?0:1];
+  base.x=222-base.w/2;base.y=256-base.h;
+  upper.x=222-upper.w/2;upper.y=base.y-upper.h-16;
+  const samples=[];
+  for(let f=0;f<=120;f++){
+    const pair=inputs();
+    pair[base.who].R=f>=40&&f<(top===0?68:65);
+    w.step(pair);
+    samples.push(w.s.chars.map(c=>({...c})) as [CharState,CharState]);
+  }
+  return samples;
+}
+
+export async function mountReview(initialClip:string|null=null){
   const stage=document.querySelector<HTMLCanvasElement>("#review-canvas")!;
   const ctx=stage.getContext("2d",{alpha:false})!;
   const actors=new Actors(ctx);
@@ -150,8 +187,11 @@ export async function mountReview(){
 
   const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.filter(id=>!id.startsWith("crystal_")).map(id=>[id,guardianReplay(id)]));
   const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
+  const partnerPushes=[partnerPushReplay(0),partnerPushReplay(1)];
+  const stackOnMilo=pairedStackReplay(0),stackOnToto=pairedStackReplay(1);
   const boostReview=buildBoostReview(false), cancelReview=buildBoostReview(true);
-  let clip:ClipId="idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
+  let clip:ClipId=ids.find(id=>id===initialClip)??"idle_loop",paused=reduced,face:1|-1=1,frame=0,last=0,queued=false;
+  select.value=clip;
   function draw(){
     const rect=stage.getBoundingClientRect(),size=backingSize(rect.width,rect.height,devicePixelRatio);
     if(stage.width!==size.width)stage.width=size.width;
@@ -165,9 +205,63 @@ export async function mountReview(){
     ctx.setLineDash([4,6]);ctx.strokeStyle="#aacdad50";
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
-    if(clip==="partner_support")ctx.fillText("TOTO BALANCES ON MILO",W/2,270);
-    else if(!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    if(!clip.startsWith("partner_")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="exit_duo"){
+      const t=f/60, middle=W/2, top=BASE-114;
+      ctx.save();ctx.translate(middle,BASE);const z=Number(zoom.value)>1?1.42:1;
+      ctx.scale(face*z,z);ctx.translate(-middle,-BASE);
+      ctx.fillStyle="#315745";ctx.beginPath();ctx.roundRect(middle-63,top,126,114,[24,24,0,0]);ctx.fill();
+      const shine=ctx.createRadialGradient(middle,BASE-40,8,middle,BASE-40,64);
+      shine.addColorStop(0,"#fff4a8");shine.addColorStop(1,"#ecca5a00");ctx.fillStyle=shine;ctx.fillRect(middle-62,top,124,114);
+      exitLeaves(ctx,middle-56,top+5,112,109,smooth((t-.23)/.46),"#ffcf70");
+      for(const who of [1,0] as const){
+        const {c}=probe(clip,who,f,1);const start=middle+(who===1?-36:40);
+        c.x=start-c.w/2;c.inExit=true;
+        actors.draw(c,t,false,"outro",false,reduced,{duoExit:{dx:middle+(who===1?-9:9)-start,face:who===1?1:-1}});
+      }
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(meta.label,middle,270);
+      scrub.value=String(f);status.value=(t<.42?"Both arrived":t<.99?"Door opens • step through":"Both inside")+" · "+f+"/"+frames(clip);
+      stage.dataset.clip=clip;return;
+    }
+    if(clip==="partner_push"||clip==="partner_push_reverse"){
+      const mover:Who=clip==="partner_push"?0:1, samples=partnerPushes[mover], sample=samples[f];
+      actors.reset();
+      for(let i=0;i<=f;i++)actors.tick(samples[i].chars);
+      const enlargement=Number(zoom.value)>1?1.65:1;
+      ctx.save();ctx.translate(W/2,BASE-8);ctx.scale(face*enlargement,enlargement);ctx.translate(-236,-256);
+      ctx.fillStyle="#756d4c";ctx.fillRect(95,256,286,9);
+      ctx.fillStyle="#c0ab77";ctx.fillRect(95,256,286,2);
+      for(const c of [...sample.chars].reverse())actors.draw(c,f/60,false,"play",false,reduced,{partnerContact:sample.contact});
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(meta.label,W/2,270);
+      const beat=sample.contact?"Shoulder contact • slow steps":f>=92?"Back away • partner stays put":f>=79?"Release • both stop":"Approach";
+      scrub.value=String(f);status.value=beat+" · "+f+"/120";stage.dataset.clip=clip;return;
+    }
+    if(clip==="partner_support"||clip==="partner_support_reverse"){
+      const top:Who=clip==="partner_support"?0:1;
+      const samples=top===0?stackOnMilo:stackOnToto;
+      const chars=samples[f], contact=stackPair(chars);
+      const base=chars[top===1?0:1], upper=chars[top];
+      actors.reset();
+      for(let i=0;i<=f;i++)actors.tick(samples[i]);
+      const enlargement=Number(zoom.value)>1?1.65:1;
+      ctx.save();ctx.translate(W/2,BASE-8);ctx.scale(face*enlargement,enlargement);ctx.translate(-255,-256);
+      ctx.fillStyle="#756d4c";ctx.fillRect(155,256,234,9);
+      ctx.fillStyle="#c0ab77";ctx.fillRect(155,256,234,2);
+      const basePose=actors.draw(base,f/60,false,"play",false,false,{stack:contact,loaded:!!contact});
+      const stackY=contact?actors.stackOffset(base,f/60,false,{stack:contact,loaded:true}):0;
+      const upperPose=actors.draw(upper,f/60,false,"play",false,false,{stack:contact,onPartner:!!contact,stackY});
+      ctx.restore();
+      ctx.fillStyle="#f0dfb0";ctx.fillText(top===0?"TOTO ON MILO":"MILO ON TOTO",W/2,270);
+      const beat=contact?(top===0?(f<40?"Milo steadies Toto":"Toto balances as Milo moves away"):
+        f>=40?"Toto steps out • Milo wobbles":upperPose.pose==="stack-catch"?"Milo lands with arms out":"Milo balances • Toto stays planted"):
+        f<40?"Landing approach":top===0?"Lost footing • Toto drops":upper.grounded?"Milo settles on the floor":"Lost footing • Milo drops straight down";
+      scrub.value=String(f);status.value=beat+" · "+basePose.pose+" / "+upperPose.pose+" · "+f+"/120";
+      stage.dataset.clip=clip;
+      return;
+    }
     const guardReview=guardianReview.get(clip);
     if(guardReview){
       const room=guardReview.room, sample=guardReview.samples[f];
@@ -207,7 +301,10 @@ export async function mountReview(){
     if(temple){
       const sample=temple.samples[f], room=temple.room;
       actors.reset();
-      for(let i=0;i<=f;i++)actors.tick([temple.samples[i].char]);
+      for(let i=0;i<=f;i++){
+        const frame=temple.samples[i];
+        actors.tick(clip==="plate_light_hold"?frame.state.chars:[frame.char],frame.context.totoPlate);
+      }
       const enlargement=Number(zoom.value)>1?(room.id===7?1.09:1.45):1;
       ctx.save();ctx.translate(W/2,BASE-7);ctx.scale(face*enlargement,enlargement);
       ctx.translate(-temple.focus,-256);
@@ -218,11 +315,21 @@ export async function mountReview(){
       for(const b of sample.state.breaks)crackedDoor(ctx,b,false);
       for(const [i,b] of (room.lv.buttons??[]).entries())plate(ctx,b,sample.state.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
       for(const b of sample.state.boxes)stone(ctx,b);
-      const shown=actors.draw(sample.char,f/60,false,"play",false,false,sample.context);
+      if(clip==="plate_light_hold")actors.draw(sample.state.chars[1],f/60,false,"play",false,false);
+      const shown=actors.draw(sample.char,f/60,false,"play",false,clip==="plate_light_hold"&&reduced,sample.context);
       ctx.restore();
       ctx.fillStyle="#f0dfb0";ctx.fillText(CLIPS[clip].label,W/2,270);
       const events=sample.state.events.filter(e=>/kick|break|button|box/.test(e));
-      scrub.value=String(f);status.value=(shown.clip??shown.pose)+" · "+f+"/"+frames(clip)+(events.length?" · "+events.join(", "):"");
+      let beat=shown.clip??shown.pose as string;
+      if(clip==="plate_light_hold"&&shown.clip===clip){
+        beat=shown.pose==="land"?"Plant both feet":sample.context.totoPlate
+          ? "Hold and look to Milo" : "Spring off";
+      }
+      if((clip==="milo_kick_door"||clip==="milo_kick_box")&&sample.char.kickT){
+        const kickFrame=kickElapsed(sample.char.kickT);
+        beat=kickFrame<T.kickHitFrame?"Plant and chamber the knee":kickFrame===T.kickHitFrame?"Foot contact":kickFrame===T.kickHitFrame+1?"Follow-through":"Retract and plant";
+      }
+      scrub.value=String(f);status.value=beat+" · "+f+"/"+frames(clip)+(events.length?" · "+events.join(", "):"");
       stage.dataset.clip=clip;
       return;
     }
@@ -257,7 +364,7 @@ export async function mountReview(){
       const show=meta.actors==="both"||meta.actors===(who===1?"milo":"toto");
       if(!show)continue;
       const {c,context,phase,low,t}=probe(clip,who,f,face);
-      const enlargement=Number(zoom.value),pivot=clip==="partner_support"?W/2:who===1?208:506;
+      const enlargement=Number(zoom.value),pivot=who===1?208:506;
       ctx.save();ctx.translate(pivot,BASE);ctx.scale(enlargement,enlargement);ctx.translate(-pivot,-BASE);
       if(clip==="milo_push_large"){
         const bx=c.face===1?c.x+c.w+3:c.x-65;

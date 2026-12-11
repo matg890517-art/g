@@ -5,7 +5,7 @@ export const CLIPS = {
   milo_kick_box:{label:"Milo kicks a small stone",seconds:1.35,loop:false,category:"Temple actions",actors:"milo"},
   milo_push_small:{label:"Milo pushes a small stone",seconds:1.8,loop:false,category:"Temple actions",actors:"milo"},
   toto_push_small:{label:"Toto pushes a small stone",seconds:2.5,loop:false,category:"Temple actions",actors:"toto"},
-  plate_light_hold:{label:"Toto holds a light plate",seconds:2.0,loop:false,category:"Temple actions",actors:"toto"},
+  plate_light_hold:{label:"Toto • Plant, hold and release the moon plate",seconds:2.3,loop:false,category:"Temple actions",actors:"toto"},
   plate_heavy_hold:{label:"Milo holds a heavy plate",seconds:2.0,loop:false,category:"Temple actions",actors:"milo"},
   milo_knockout:{label:"Milo’s rear knockout",seconds:1.1,loop:false,category:"Guardian & lift",actors:"milo"},
   guard_patrol:{label:"Guardian patrol and turn",seconds:5,loop:true,category:"Guardian & lift",actors:"both"},
@@ -28,11 +28,16 @@ export const CLIPS = {
   land_soft:{label:"Soft landing",seconds:.13,loop:false,category:"Jump",actors:"both"},
   land_hard:{label:"Heavy landing",seconds:.22,loop:false,category:"Jump",actors:"both"},
   edge_balance:{label:"Ledge balance • pose study",seconds:1.8,loop:true,category:"Foundation",actors:"both"},
+  exit_wait:{label:"At the exit • call your partner",seconds:1.4,loop:true,category:"Finish",actors:"both"},
+  exit_duo:{label:"Shared vault exit • open and step through",seconds:2.1,loop:false,category:"Finish",actors:"both"},
   exit_enter:{label:"Enter the exit",seconds:.22,loop:false,category:"Finish",actors:"both"},
   victory_loop:{label:"Shared victory",seconds:2.1,loop:false,category:"Finish",actors:"both"},
   milo_push_large:{label:"Brace and shove",seconds:1.1,loop:true,category:"Cooperation",actors:"milo"},
   toto_narrow_passage:{label:"Narrow passage",seconds:.85,loop:true,category:"Cooperation",actors:"toto"},
-  partner_support:{label:"Stand and balance on Milo",seconds:1.8,loop:true,category:"Cooperation",actors:"both"},
+  partner_push:{label:"Toto slowly pushes Milo",seconds:2,loop:false,category:"Cooperation",actors:"both"},
+  partner_push_reverse:{label:"Milo slowly pushes Toto",seconds:2,loop:false,category:"Cooperation",actors:"both"},
+  partner_support:{label:"Toto balances on Milo",seconds:2,loop:false,category:"Cooperation",actors:"both"},
+  partner_support_reverse:{label:"Milo balances on Toto",seconds:2,loop:false,category:"Cooperation",actors:"both"},
 } as const;
 
 export type ClipId=keyof typeof CLIPS;
