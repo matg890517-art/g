@@ -1,3 +1,4 @@
+import { bounce, stepWreck, type Wreck } from '../src/wreck.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
@@ -91,10 +92,10 @@ test('an ordinary unsafe tap launches immediately and hits before the merge', ()
   assert.equal(traffic.state, 'failed');
   assert.ok(traffic.entering && traffic.entering.distance < -.5);
   const pair = traffic.crash;
-  const snapshot = structuredClone(pair);
+  const positions = pair!.map(car => car.wreck!.position.clone());
   advance(traffic, 1);
   assert.equal(traffic.crash, pair);
-  assert.deepEqual(pair, snapshot);
+  assert.ok(pair!.every((car, index) => car.wreck!.position.distanceTo(positions[index]) > .05));
 });
 
 test('the first tap waits at most 150 ms and then attempts even an occupied merge', () => {
@@ -248,18 +249,41 @@ test('uninvolved traffic continues into successive wrecks while Retry restores t
   assert.equal(traffic.queue.length, waiting);
 
   advance(traffic, 3);
-  assert.equal(traffic.impacts.length, 3);
+  assert.ok(traffic.impacts.length >= 3);
   assert.ok(follower.wreckedAt !== null && last.wreckedAt !== null);
   assert.ok(follower.wreckedAt < last.wreckedAt);
   assert.equal(traffic.moving, false);
-  const stopped = traffic.loop.map(car => car.distance);
+  const stopped = traffic.loop.map(car => car.wreck!.position.clone());
+  const impacts = traffic.impacts.length;
   advance(traffic, 1);
-  assert.deepEqual(traffic.loop.map(car => car.distance), stopped);
-  assert.equal(traffic.impacts.length, 3);
+  assert.deepEqual(traffic.loop.map(car => car.wreck!.position), stopped);
+  assert.equal(traffic.impacts.length, impacts);
   traffic.reset();
   assert.deepEqual(traffic.cars, initial);
   assert.deepEqual(traffic.impacts, []);
   assert.equal(traffic.state, 'playing');
+});
+
+test('head-on wrecks rebound in opposite directions and a rear impact transfers momentum', () => {
+  const make = (x: number, vx: number): Wreck => ({
+    position: new Vector3(x, .19, 0), velocity: new Vector3(vx, 0, 0), yaw: 0, pitch: 0, spin: 0,
+  });
+  const axis = new Vector3(1, 0, 0);
+  const [a, b] = [make(-.55, 4), make(.55, -4)];
+  bounce(a, b, axis, new Vector3(0, .19, .2), 0);
+  assert.ok(a.velocity.x < 0 && b.velocity.x > 0);
+  assert.ok(Math.abs(a.velocity.x + b.velocity.x) < 1e-10);
+  assert.ok(Math.abs(a.velocity.x) < 4);
+  assert.ok(a.spin * b.spin < 0);
+
+  const [c, d] = [make(-.55, 4), make(.55, 0)];
+  bounce(c, d, axis, new Vector3(0, .19, 0), 0);
+  assert.ok(d.velocity.x > c.velocity.x && c.velocity.x > 0);
+  assert.ok(Math.abs(c.velocity.x + d.velocity.x - 4) < 1e-10);
+  stepWreck(d, .2);
+  assert.ok(d.position.x > .8);
+  stepWreck(d, 2);
+  assert.equal(d.velocity.lengthSq(), 0);
 });
 
 test('progress unlocks in order, survives a round trip and rejects corrupt saves', () => {

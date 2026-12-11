@@ -2,6 +2,7 @@ import { Matrix4, Vector3 } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
 import { CAR_LENGTH, QUEUE_SPACING, wrap, type Course } from './paths.ts';
 import type { Model } from './levels.ts';
+import { sampleWreck } from './wreck.ts';
 import type { Car } from './traffic.ts';
 
 // Width and height of each Kenney model after normalizing length to CAR_LENGTH.
@@ -20,9 +21,12 @@ export function queueAdvance(distance: number, target: number, travel: number) {
 
 // Use the same tangent and position for rendered cars and predicted contact.
 export function sampleCar(course: Course, car: Car, position: Vector3, forward: Vector3,
-  travel = 0, queueIndex = -1, launching = false) {
+  travel = 0, queueIndex = -1, launching = false, wreckSeconds = 0) {
   const { loop, entry, exit, stop, run } = course;
-  if (car.wreckedAt !== null) travel = 0;
+  if (car.wreck) {
+    sampleWreck(car.wreck, wreckSeconds, position, forward);
+    return true;
+  }
   switch (launching ? 'entry' : car.phase) {
     case 'removed': return false;
     case 'queue': {
@@ -67,15 +71,45 @@ export class ContactDetector {
 
   pair: [Car, Car] | null = null;
   readonly point = new Vector3();
+  readonly normal = new Vector3();
+  depth = 0;
+  private axis = new Vector3();
+  private column = new Vector3();
+  private between = new Vector3();
 
-  check(course: Course, cars: Car[], queue: Car[], travel: number, launch?: Car) {
+  private extent(box: OBB) {
+    const { x, y, z } = box.halfSize;
+    return x * Math.abs(this.axis.dot(this.column.setFromMatrix3Column(box.rotation, 0)))
+      + y * Math.abs(this.axis.dot(this.column.setFromMatrix3Column(box.rotation, 1)))
+      + z * Math.abs(this.axis.dot(this.column.setFromMatrix3Column(box.rotation, 2)));
+  }
+
+  private contactNormal(a: OBB, b: OBB) {
+    this.between.subVectors(b.center, a.center);
+    this.depth = Infinity;
+    // Road impacts are resolved in the board plane. The 3D boxes separately test vertical clearance.
+    for (const box of [a, b]) {
+      for (const column of [0, 2]) {
+        this.axis.setFromMatrix3Column(box.rotation, column);
+        this.axis.y = 0;
+        this.axis.normalize();
+        const distance = this.between.dot(this.axis);
+        const overlap = this.extent(a) + this.extent(b) - Math.abs(distance);
+        if (overlap >= this.depth) continue;
+        this.depth = overlap;
+        this.normal.copy(this.axis).multiplyScalar(distance < 0 ? -1 : 1);
+      }
+    }
+  }
+
+  check(course: Course, cars: Car[], queue: Car[], travel: number, launch?: Car, wreckSeconds = 0) {
     this.pair = null;
     this.active.length = 0;
     for (const car of cars) {
       const index = this.active.length;
       const box = this.boxes[index] ?? (this.boxes[index] = new OBB());
       const queueIndex = car.phase === 'queue' ? queue.indexOf(car) - Number(!!launch) : -1;
-      if (!sampleCar(course, car, box.center, this.forward, travel, queueIndex, launch === car)) continue;
+      if (!sampleCar(course, car, box.center, this.forward, travel, queueIndex, launch === car, wreckSeconds)) continue;
       const [width, height] = dimensions[car.model];
       // A tiny inset avoids treating corners of the bounding box as bodywork.
       box.halfSize.set(width / 2 - .015, height / 2, CAR_LENGTH / 2 - .015);
@@ -85,9 +119,12 @@ export class ContactDetector {
       box.rotation.setFromMatrix4(this.basis.makeBasis(this.right, this.up, this.forward));
       for (let j = 0; j < index; j++) {
         const otherCar = this.active[j];
-        if (car.wreckedAt !== null && otherCar.wreckedAt !== null) continue;
+        if (car.wreck && otherCar.wreck && !car.wreck.velocity.lengthSq() && !otherCar.wreck.velocity.lengthSq()) continue;
         const other = this.boxes[j];
         if (box.center.distanceToSquared(other.center) > 2 || !box.intersectsOBB(other, 1e-8)) continue;
+        this.contactNormal(other, box);
+        if (car.wreck && otherCar.wreck
+          && otherCar.wreck.velocity.dot(this.normal) - car.wreck.velocity.dot(this.normal) <= .01) continue;
         this.pair = [otherCar, car];
         other.clampPoint(box.center, this.pointA);
         box.clampPoint(other.center, this.pointB);

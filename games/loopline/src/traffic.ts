@@ -1,6 +1,7 @@
 import { levels, type Level, type Model, type Role, type VehicleSpec } from './levels.ts';
 import { Vector3 } from 'three';
-import { ContactDetector, queueAdvance } from './contact.ts';
+import { ContactDetector, queueAdvance, sampleCar } from './contact.ts';
+import { bounce, stepWreck, type Wreck } from './wreck.ts';
 import { QUEUE_SPACING, wrap } from './paths.ts';
 
 export type { Model } from './levels.ts';
@@ -23,10 +24,11 @@ export interface Car {
   exitAfter: number | null;
   convertedAt: number | null;
   wreckedAt: number | null;
+  wreck: Wreck | null;
 }
 
 function makeCar(id: number, spec: VehicleSpec, phase: Phase, distance: number): Car {
-  return { id, model: spec.model, role: spec.role ?? 'normal', phase, distance, travelled: 0, exitAfter: null, convertedAt: null, wreckedAt: null };
+  return { id, model: spec.model, role: spec.role ?? 'normal', phase, distance, travelled: 0, exitAfter: null, convertedAt: null, wreckedAt: null, wreck: null };
 }
 
 export interface Impact {
@@ -125,7 +127,8 @@ export class Traffic {
       return;
     }
     let remaining = frame * this.speed;
-    while (this.state === 'playing' || this.moving) {
+    // Bound the work when several cars are compressed into the same space.
+    for (let contacts = 0; contacts < 24 && (this.state === 'playing' || this.moving); contacts++) {
       const hit = this.findContact(remaining);
       const pair = hit === null ? null : this.contact.pair;
       const point = pair ? this.contact.point.clone() : null;
@@ -133,8 +136,10 @@ export class Traffic {
       this.advance(step, !pair);
       if (!pair || !point) break;
 
+      const a = this.makeWreck(pair[0]);
+      const b = this.makeWreck(pair[1]);
+      bounce(a, b, this.contact.normal, point, this.contact.depth);
       this.impacts.push({ pair, point, time: this.time });
-      for (const car of pair) car.wreckedAt ??= this.time;
       this.buffered = 0;
       this.grace = 0;
       this.state = 'failed';
@@ -162,13 +167,18 @@ export class Traffic {
 
   get moving() {
     // Waiting cars remain queued when a round ends. Exiting cars may still clear the board.
-    return this.cars.some(car => car.wreckedAt === null && car.phase !== 'queue' && car.phase !== 'removed');
+    return this.cars.some(car => car.wreck
+      ? car.wreck.velocity.lengthSq() > 0 || car.wreck.spin !== 0
+      : car.phase !== 'queue' && car.phase !== 'removed');
   }
 
   private advance(step: number, allowSpecial: boolean) {
     const dt = step / this.speed;
     const { loop, stop, exit } = this.level.course;
     this.time += dt;
+    for (const car of this.cars) {
+      if (car.wreck) stepWreck(car.wreck, dt);
+    }
     if (this.feedback) {
       this.feedback.remaining -= dt;
       if (this.feedback.remaining <= 0) this.feedback = null;
@@ -209,9 +219,27 @@ export class Traffic {
     }
   }
 
+  private makeWreck(car: Car) {
+    if (car.wreck) return car.wreck;
+    const position = new Vector3();
+    const forward = new Vector3();
+    sampleCar(this.level.course, car, position, forward);
+    const queueIndex = this.queue.indexOf(car);
+    const queueTarget = this.level.course.stop - queueIndex * QUEUE_SPACING;
+    const rate = car.phase !== 'queue' ? 1
+      : this.state === 'playing' && car.distance < queueTarget - 1e-6 ? .85 : 0;
+    const yaw = Math.atan2(forward.x, forward.z);
+    const pitch = Math.asin(forward.y);
+    const velocity = forward.multiplyScalar(this.speed * rate);
+    velocity.y = 0;
+    car.wreckedAt = this.time;
+    car.wreck = { position, velocity, yaw, pitch, spin: 0 };
+    return car.wreck;
+  }
+
   private findContact(travel: number): number | null {
     const { course } = this.level;
-    const collides = (at: number) => this.contact.check(course, this.cars, this.state === 'playing' ? this.queue : [], at);
+    const collides = (at: number) => this.contact.check(course, this.cars, this.state === 'playing' ? this.queue : [], at, undefined, at / this.speed);
     if (collides(0)) return 0;
     const samples = Math.ceil(travel / CONTACT_STEP);
     for (let i = 1; i <= samples; i++) {
