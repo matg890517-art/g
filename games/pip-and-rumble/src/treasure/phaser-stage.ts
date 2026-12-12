@@ -42,9 +42,6 @@ export function mountTreasureStage(canvas:HTMLCanvasElement,hooks:TreasureStage)
       banner:false, audio:{noAudio:true}, input:{keyboard:false,mouse:false,touch:false,gamepad:false},
       fps:{smoothStep:false},
     });
-    // Phaser owns backing dimensions; CSS handles layout and keeps the DOM HUD
-    // aligned. Scene input comes from the existing split-keyboard controller.
-    canvas.style.width="100%";
-    canvas.style.height="auto";
+    // Phaser owns backing dimensions. CSS fits the stage to the available viewport.
   });
 }

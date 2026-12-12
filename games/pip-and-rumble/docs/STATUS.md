@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble. The player build has no studio, editor, or debug URL switches.
 
+## 2.14.5 — 12 Dec 2026
+- Gameplay fills its viewport without a border or shadow. The entire room stays visible on resize, and the compact HUD preserves all controls.
+
 ## 2.14.4 — 12 Dec 2026
 - Gameplay shows the room header and playfield only. Room guidance moved to Pause, keyboard help stays in Settings, and Main menu navigation is restored.
 

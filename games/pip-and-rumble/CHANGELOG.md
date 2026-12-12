@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.5 (2026-12-12): Removed the inset gameplay card and fit the full room inside the game viewport, with painted room art filling any spare space.
+
 - 2.14.4 (2026-12-12): Removed the objectives strip, field note bar, and keyboard footer from gameplay. Hints are available on Pause, controls in Settings, and the Main menu button is restored.
 
 - 2.14.3 (2026-12-12): Removed the in-game Main menu button. Settings stays available from Pause; restart, level select, and room progression stay in the game.
