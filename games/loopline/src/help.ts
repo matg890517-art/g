@@ -28,7 +28,7 @@ export const helpPages: readonly HelpPage[] = [
     models: ['police', 'ambulance', 'sedan'], cue: '→ 1' },
   { artwork: 'fire', title: 'Fire truck', description: 'A fire truck marks up to two eligible normal cars ahead for exit.',
     tip: 'Fire trucks skip taxis, delivery trucks, and other special vehicles.',
-    models: ['firetruck', 'suv', 'sedan'], cue: '→ 2', note: 'Fire trucks skip taxis and other special vehicles.' },
+    models: ['firetruck', 'suv', 'sedan'], cue: '→ 2', note: 'The fire truck takes the first available exit after merging.' },
   { artwork: 'garbage', title: 'Garbage truck', description: 'A garbage truck marks one eligible normal car behind it for exit.',
     tip: 'It searches backward along the loop, skipping special vehicles and marked cars.',
     models: ['sedan', 'garbage-truck'], cue: '1 ←' },

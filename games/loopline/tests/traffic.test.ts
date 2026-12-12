@@ -417,7 +417,10 @@ test('fire can select a single eligible car when its second target is unavailabl
   traffic.request();
   while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
   assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null), [target]);
-  assert.ok(fire.exitAfter !== null);
+  assert.ok(Math.abs(fire.exitAfter! - run - level.course.exit!.at) < 1e-8);
+  while (fire.phase === 'loop' && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(fire.phase, 'exit');
+  assert.ok(fire.travelled < run + loop.length);
   advance(traffic, 35);
   assert.equal(traffic.state, 'playing');
   assert.equal(fire.phase, 'removed');

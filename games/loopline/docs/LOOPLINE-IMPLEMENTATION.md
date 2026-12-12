@@ -21,7 +21,7 @@ The visible lead queue is bounded by the entry road. Negative approach distances
 | Ambulance | Takes the first available exit |
 | Delivery | Takes the next available exit after two full laps |
 | Police | Converts one eligible car ahead and takes the first available exit |
-| Fire | Converts up to two eligible cars ahead and exits after one lap |
+| Fire | Converts up to two eligible cars ahead and takes the first available exit |
 | Garbage | Converts one eligible car behind and exits after one lap |
 | Color-marked converted | Retains its model and footprint and takes the next available exit |
 
