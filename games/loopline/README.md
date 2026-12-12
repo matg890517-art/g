@@ -19,7 +19,7 @@ Open the URL printed by Vite. The production build goes to `dist/`, the GitHub P
 
 ## How to play
 
-Select **Tap to start** to continue. Open **Map** and drag across the single row of 120 levels to pick an unlocked level. During play, tap the board, click **Release car**, or press **Space** or **Enter**. A deliberate tap or click launches one visible queued car from its current position. Taps during an active merge or before a car is visible are discarded. Tap again once the next car is ready. Later chapters stage spare vehicles off-board and feed them into the visible queue. Its counter always shows the full remaining count. Tap the result card to restart after a collision or advance after a win.
+Select **Tap to start** to continue. Open **Map** and drag across the single row of 120 levels to pick an unlocked level. During play, tap the board, click **Release car**, or press **Space** or **Enter**. A deliberate tap or click launches one visible queued car from its current position. Fast taps can release multiple visible cars in succession. A tap before the next car is visible is discarded; tap again once it is ready. Later chapters stage spare vehicles off-board and feed them into the visible queue. Its counter always shows the full remaining count. Tap the result card to restart after a collision or advance after a win.
 
 Taxis take the next available exit after one full lap, and delivery trucks after two. Ambulances and police take the first available exit. Police marks one eligible car ahead, fire trucks mark up to two ahead, and garbage trucks mark one behind. Only unmarked normal cars, including cosmetic skins, can be selected. Marked cars keep their model and change to the roadside sign’s pass color. Open **How to play** in the pause menu for merge timing, exits, vehicle rules, and skins.
 
@@ -48,8 +48,9 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.6.11-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.6.12-darehop.zip` and run the build checks before submitting for review.
 
 ## Versions
 
+- 0.6.12 (2026-12-12): Restored fast launches without saving missed inputs for later.
 - 0.6.11 (2026-12-12): Discard taps during an active merge; another car requires a fresh press.

@@ -150,30 +150,29 @@ test('an unsafe first tap starts immediately', () => {
   assert.equal(traffic.state, 'failed');
 });
 
-test('ten rapid taps release only one car and never launch another after input stops', () => {
-  const traffic = new Traffic({ ...levels[0], initial: [], queue: Array(12).fill(parkedCar) });
-  const [first, second] = traffic.queue;
-  const start = first.distance;
+test('ten fast taps with five cars ready launch exactly five, with no deferred releases', () => {
+  const base = levels[0];
+  const traffic = new Traffic({
+    ...base, initial: [], course: { ...base.course, stop: 4 * QUEUE_SPACING + .05 },
+    queue: Array(12).fill(parkedCar),
+  });
+  const accepted = traffic.queue.slice(0, 5);
+  const waiting = traffic.queue.slice(5);
+  assert.equal(traffic.queue.filter(car => car.distance >= 0).length, 5);
 
-  for (let tap = 0; tap < 10; tap++) {
-    assert.equal(traffic.ready, tap === 0);
-    traffic.request();
-    traffic.update(dt);
-  }
-  assert.deepEqual(traffic.entering, [first]);
-  assert.ok(first.distance > start - traffic.level.course.entry.length);
-  assert.equal(traffic.queue.length, 11);
+  for (let tap = 0; tap < 10; tap++) traffic.request();
+  assert.deepEqual(traffic.entering, accepted, 'fast eligible taps launch together, without waiting for a merge');
+  assert.deepEqual(traffic.queue, waiting);
 
-  advance(traffic, 3);
+  advance(traffic, 10);
   assert.equal(traffic.state, 'playing');
   assert.equal(traffic.ready, true);
   assert.equal(traffic.entering.length, 0);
-  assert.deepEqual(traffic.loop, [first]);
-  assert.equal(traffic.queue.length, 11);
-  assert.equal(traffic.queue[0], second);
+  assert.deepEqual(traffic.loop, accepted);
+  assert.deepEqual(traffic.queue, waiting, 'missed taps do not launch cars that become ready later');
 
   traffic.request();
-  assert.deepEqual(traffic.entering, [second], 'a new tap can release the next car');
+  assert.deepEqual(traffic.entering, waiting.slice(0, 1), 'a fresh tap immediately releases exactly one car');
 });
 
 test('taps while the next car is off the board are discarded', () => {

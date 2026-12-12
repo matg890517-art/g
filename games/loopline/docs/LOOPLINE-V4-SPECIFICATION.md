@@ -10,7 +10,7 @@ LOOPLINE is a one-touch traffic timing puzzle. Cars circulate around a single co
 
 - All circulating cars use exactly the same world-space arc-length speed and direction for the current level. Correctly spaced cars never catch up, overtake, brake or collide merely by circulating. No role has a higher or lower speed.
 - Launch immediately when the lead queued car is visible and the entry road has no car merging. The player controls merge safety.
-- Discard release inputs during an active merge. Another car can launch only after a fresh input. UI controls consume their input and cannot trigger an extra release.
+- Allow consecutive fast launches, even during an active merge, when the next car is visible. Discard any press that cannot release a car; another car can launch only after a fresh eligible input. UI controls consume their input and cannot trigger an extra release.
 - Test the entering car against loop traffic throughout the actual swept merge zone, using its real normalized footprint. Do not artificially make heavy trucks invulnerable or use a single global collision radius. If a collision occurs, freeze movement, show local sparks/impact flash and sound, then show Retry. Retry restores the same deterministic state. No lives or ads.
 - Successful special abilities begin only after successful merge. A special vehicle has the same merge risk as any other vehicle. Exit transitions are tangent-continuous and cannot create surprise collisions between otherwise valid circulating cars.
 - Win as soon as the entire queue has merged and no car is entering. Vehicles may still be circulating or using the exit ramp. No extra input is required. Win and failure are mutually exclusive. Pause freezes simulation and effect timers.

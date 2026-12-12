@@ -8,7 +8,7 @@ Twelve reusable paths cover circles, wide and tall ovals, rounded squares, capsu
 
 Courses use at least 1.85 length units per slot before widening, taking the larger of the authored sizing target and the peak settled-wave headway estimate. The estimate counts taxis and delivery trucks as temporary traffic, heavy trucks as two slots, and clearance against eligible normal cars only. Layout floors retain the previously approved circumference when restoring special exits reduces the estimated headway. Levels 6–9 regain their taxi exit branches. Levels 54, 80, 82, 83, 106, 108 and 118 use an extra 35% capacity margin after replay tests exposed gaps that the continuous merge driver could not reliably use. Levels 105 and 109 retain sizing floors of 28 and 26 headway slots to preserve usable merge windows after adding exit-sign relief. The keyhole exit uses a clear outer branch near .25 of its arc rather than the central return at .50. Figure-eight ramps use early outer exit points to avoid crossing other branches. Exit-sign cars replace selected normal slots in dense queues. Taxi positions, queue lengths, and speed multipliers are preserved.
 
-The visible lead queue is bounded by the entry road. Negative approach distances stage remaining cars off-board, and the queue counter includes them. Pairwise queue spacing includes both footprints. Valid presses launch immediately without checking loop safety. Presses made during an active merge or while the lead car is off-board are discarded immediately. Pointer input releases only when a tap finishes inside the board, and drag or pinch gestures consume their input.
+The visible lead queue is bounded by the entry road. Negative approach distances stage remaining cars off-board, and the queue counter includes them. Pairwise queue spacing includes both footprints. Valid presses launch immediately without checking loop safety. Multiple cars may approach at once. Presses made while the lead car is off-board are discarded immediately. Pointer input releases only when a tap finishes inside the board, and drag or pinch gestures consume their input.
 
 ## Roles and progression
 
@@ -39,3 +39,4 @@ Asset filenames, licenses, archives, and scale conventions are in the [asset man
 - Review final scene art and profile on a physical low-end phone before production approval. No DareHop submission is part of this change.
 
 - 2026-12-12 (0.6.11): Enforced the existing one-active-merge rule for board taps, the release button, and keyboard input.
+- 2026-12-12 (0.6.12): Restored fast launches; only fresh eligible presses release cars, and taking over a practice replay stops autoplay.
