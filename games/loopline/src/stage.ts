@@ -1,3 +1,4 @@
+import { cityClearance, CITY_ROAD_CLEARANCE, planUrbanCity, renderUrbanCity } from './urban-city.ts';
 import { createExitSign, findExitSignPosition } from './exit-sign.ts';
 import { exitColor } from './exit-colors.ts';
 import { sampleCar } from './contact.ts';
@@ -159,7 +160,7 @@ function plinth(width: number, depth: number, xCenter: number, zCenter: number) 
   shape.quadraticCurveTo(-x, -y, -x + r, -y);
   const mesh = new T.Mesh(
     new T.ExtrudeGeometry(shape, { depth: 0.48, bevelSize: 0.4, bevelThickness: 0.15, bevelSegments: 3, curveSegments: 10 }),
-    [new T.MeshStandardMaterial({ color: 0x83be48 }), new T.MeshStandardMaterial({ color: 0x3e7e2a })],
+    [new T.MeshStandardMaterial({ color: 0xb9c8a8 }), new T.MeshStandardMaterial({ color: 0x617d69 })],
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(xCenter, -0.52, zCenter);
@@ -290,8 +291,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
 
     let exitSignPosition: T.Vector3 | null = null;
     if (isStarter) {
-      const outer = flatCircle(RADIUS - .95, 0xa6cd62, .13);
-      const inner = flatCircle(3.38, 0x98c953, .145);
+      const outer = flatCircle(RADIUS - .95, 0xc2cf9b, .13);
+      const inner = flatCircle(3.38, 0xbccba0, .138);
       outer.scale.x = inner.scale.x = 1.14;
       world.add(outer, inner);
     }
@@ -439,239 +440,27 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       viewBounds.push(footprint);
     }
 
-    const sceneId = traffic.level.scene ?? 'A-001';
-    const seed = Number(sceneId.slice(2)) || 1;
-    const district = Math.max(0,Math.min(2,sceneId.charCodeAt(0)-65));
-    const type = traffic.level.shape;
-    const family = ['Capsule','Rounded Hexagon'].includes(type) ? 2 :
-      ['Wide Oval','Rounded Square','Rounded Diamond'].includes(type) ? 1 : 0;
-    const palettes = [
-      { walk:0xe5d0b7, curb:0xf4e7cc, paving:0xc9a68c, green:0x77bc53, trim:0xe8d484 },
-      { walk:0xd4c9c5, curb:0xf1e1c8, paving:0xb59f9e, green:0x6cae59, trim:0xf3bc80 },
-      { walk:0xd8d5bb, curb:0xf1e6c8, paving:0xa9b092, green:0x80bd62, trim:0xf3d19c },
-    ];
-    const palette = palettes[district];
-    const occupied = [...terminals];
-    if (exitSignPosition) occupied.push(new T.Box3().setFromCenterAndSize(exitSignPosition,new T.Vector3(1.5,0,1.5)));
-    const clearance = (box: T.Box3, at: T.Vector3) => Math.hypot(
-      Math.max(0,box.min.x-at.x,at.x-box.max.x), Math.max(0,box.min.z-at.z,at.z-box.max.z),
-    );
-    const inside = (box: T.Box3) => box.min.x>cx-width/2+.48 && box.max.x<cx+width/2-.48
-      && box.min.z>cz-depth/2+.48 && box.max.z<cz+depth/2-.48;
-    const roadClear = (box: T.Box3, gap=1.55) => inside(box) && samples.every(sample=>clearance(box,sample)>gap);
-    const free = (box: T.Box3, gap=.24) => occupied.every(other=>box.max.x+gap<other.min.x || box.min.x-gap>other.max.x
-      || box.max.z+gap<other.min.z || box.min.z-gap>other.max.z);
-    const rect = (x:number,z:number,w:number,d:number) =>
-      new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,0,z+d/2));
-    const materials = new Map<number,T.MeshStandardMaterial>();
-    function tile(x:number,z:number,w:number,d:number,color:number,height=.033,surface=.151) {
-      let mat=materials.get(color);
-      if (!mat) {mat=new T.MeshStandardMaterial({color,roughness:.94});materials.set(color,mat);}
-      const mesh=new T.Mesh(new T.BoxGeometry(w,height,d),mat);
-      mesh.position.set(x,surface-height/2,z);
-      mesh.receiveShadow=true;
-      world.add(mesh);
-      return mesh;
+    const sceneId=traffic.level.scene??'A-001';
+    const seed=Number(sceneId.slice(2))||1;
+    const district=Math.max(0,Math.min(2,sceneId.charCodeAt(0)-65));
+    const reservations=terminals.map(b=>({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,w:b.max.x-b.min.x,d:b.max.z-b.min.z}));
+    if(exitSignPosition) reservations.push({x:exitSignPosition.x,z:exitSignPosition.z,w:1.52,d:1.52});
+    const middle=new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
+    const plaza={x:middle.x,z:middle.z,w:1.95,d:1.72};
+    if(samples.every(p=>cityClearance(plaza,p)>CITY_ROAD_CLEARANCE+.1)){
+      reservations.push(plaza);
+      const plazaBase=new T.Mesh(new T.BoxGeometry(plaza.w,.045,plaza.d),new T.MeshStandardMaterial({color:0xe0cbb0}));
+      plazaBase.position.set(plaza.x,.145,plaza.z);
+      plazaBase.receiveShadow=true;
+      const fountain=parkFountain();
+      fountain.position.set(plaza.x,.177,plaza.z);
+      fountain.scale.set(.57,.62,.57);
+      world.add(plazaBase,fountain);
     }
-    function sidewalk(points: readonly T.Vector3[], along:'x'|'z', offset:number) {
-      if (!points.length) return;
-      const at=(p:T.Vector3)=>along==='x'?p.x:p.z;
-      const low=Math.min(...points.map(at))-.95, high=Math.max(...points.map(at))+.95;
-      const fixed=(along==='x'?points[0].z:points[0].x)+offset;
-      const pos=(mid:number)=>along==='x'?[mid,fixed] as const:[fixed,mid] as const;
-      const dim=(length:number,thickness:number)=>along==='x'?[length,thickness] as const:[thickness,length] as const;
-      // Build joined paving only over a continuous run of clear ground.
-      const segments:number[]=[];
-      for(let i=low+.3;i<=high;i+=.6) if(roadClear(rect(...pos(i),...dim(.62,.79)),1.51)) segments.push(i);
-      for(let i=0;i<segments.length;){
-        let j=i+1;
-        while(j<segments.length && segments[j]-segments[j-1]<.65) j++;
-        const length=segments[j-1]-segments[i]+.60;
-        const mid=(segments[i]+segments[j-1])/2;
-        tile(...pos(mid),...dim(length,.79),palette.curb,.041,.159);
-        for(let k=i;k<j;k++) tile(...pos(segments[k]),...dim(.563,.64),palette.walk,.012,.171);
-        if(length>3.05){
-          const lamps=neighborhoodProp('lamps');
-          const [x,z]=pos(mid);
-          lamps.position.set(x,.169,z);
-          lamps.scale.set(Math.min(1.46,length*.34),.64,.64);
-          const silhouette=new T.Box3().setFromObject(lamps);
-          if(roadClear(silhouette)) world.add(lamps); else releaseResources(lamps);
-        }
-        i=j;
-      }
-    }
-    const trackCenter = new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
-    const candidates:T.Vector3[]=[];
-    for(let z=cz-depth/2+1.35;z<cz+depth/2-1.15;z+=1.05)
-      for(let x=cx-width/2+1.35;x<cx+width/2-1.15;x+=1.05)
-        if(samples.every(p=>Math.hypot(x-p.x,z-p.z)>2.05)) candidates.push(new T.Vector3(x,.148,z));
-    const byCenter=(a:T.Vector3,b:T.Vector3)=>a.distanceToSquared(trackCenter)-b.distanceToSquared(trackCenter);
-    const plazaChoices=[new T.Vector3(trackCenter.x,.148,trackCenter.z),...candidates.filter(p=>p.z<cz+1.9).sort(byCenter)];
-    const plaza=plazaChoices.map(p=>[p,[[4.8,3.65],[3.35,2.65]].find(([w,d])=>{
-      const b=rect(p.x,p.z,w,d);return roadClear(b)&&free(b,.3);
-    })] as const).find(([,size])=>size);
-    if(plaza?.[1]) {
-      const [{x,z},[w,d]]=plaza;
-      tile(x,z,w,d,palette.curb,.045,.168);
-      tile(x,z,w-.2,d-.2,family===2?0xb5b8a7:palette.walk,.015,.179);
-      // Joint lines make the open space read as one square rather than a platform.
-      for(const dx of [-1,-.5,0,.5,1])tile(x+dx,z,.028,d-.29,palette.paving,.004,.182);
-      for(const dz of [-.8,-.4,.4,.8])tile(x,z+dz,w-.29,.024,palette.paving,.004,.183);
-      if(family!==2){
-        const fountain=parkFountain();
-        fountain.position.set(x,.181,z);
-        const featureScale=w>4?.91:.72;
-        fountain.scale.set(featureScale,.78,featureScale);
-        world.add(fountain);
-        viewBounds.push(new T.Box3().setFromObject(fountain));
-        for(const side of [-1,1]) {
-          tile(x+side*(w/2-.42),z,.49,d-.75,palette.paving,.065,.224);
-          const flowers=neighborhoodProp('garden');
-          flowers.position.set(x+side*(w/2-.42),.224,z);
-          flowers.rotation.y=Math.PI/2;
-          flowers.scale.set(.65,.52,.54);
-          world.add(flowers);
-        }
-      }else{
-        // Faded parking marks on a paved depot court, not another driving lane.
-        for(const dx of [-1,-.45,.45,1])tile(x+dx,z,.053,1.02,palette.trim,.007,.191);
-        tile(x,z-.52,2.22,.053,palette.trim,.007,.192);
-        for(const dx of [-1.08,1.08])tile(x+dx,z+.66,.57,.27,palette.green,.08,.233);
-      }
-      occupied.push(rect(x,z,w,d));
-    }
-
-    const kit=family===0?[...assets.buildings[0],...assets.buildings[1]]:
-      family===1?[...assets.buildings[1],...assets.buildings[0]]:[...assets.buildings[2],...assets.buildings[1]];
-    let structures=0;
-    function frontBlock(x:number,z:number,row:number) {
-      const model=kit[(structures+seed+row*2+district)%kit.length].clone(true);
-      const natural=new T.Box3().setFromObject(model).getSize(new T.Vector3());
-      model.scale.multiplyScalar(Math.min(1,1.81/natural.x,1.45/natural.z));
-      model.position.set(x,.162,z);
-      const b=new T.Box3().setFromObject(model);
-      const foot=b.clone().expandByVector(new T.Vector3(.16,0,.16));
-      if(!roadClear(foot,1.73)||!free(foot))return false;
-      const d=b.getSize(new T.Vector3());
-      tile(x,z,d.x+.40,d.z+.42,palette.paving,.046,.162);
-      world.add(model);viewBounds.push(b);occupied.push(foot);
-      if (family!==2 && (structures+seed)%3!==0) {
-        const zFront=b.max.z+.09;
-        const stripe=Math.min(.17,d.x*.13);
-        const awning=[0xe18360,0x5bb694,0xe3ab51][(row+district)%3];
-        if (roadClear(rect(x,zFront,stripe*5,.41))) {
-          for(let i=-2;i<=2;i++) {
-            const panel=tile(x+i*stripe,zFront,stripe-.007,.39,i%2===0?awning:0xffe8c4,.075,.47);
-            panel.rotation.x=.09;
-          }
-        }
-      }
-      structures++;
-      return true;
-    }
-    function streetSpans() {
-      const spans:T.Vector3[][]=[];
-      const leftX=cx-width/2+1.76,rightX=cx+width/2-1.45;
-      const topZ=cz-depth/2+1.60,lastZ=Math.min(cz+depth*.14,cz+depth/2-3.8);
-      for(let z=topZ;z<=lastZ;z+=2.75){
-        let run:T.Vector3[]=[];
-        for(let x=leftX;x<=rightX;x+=2.05){
-          const building=rect(x,z,2.08,1.76);
-          const frontage=rect(x,z+1.20,1.99,.78);
-          if(roadClear(building,1.72)&&free(building,.23)&&roadClear(frontage,1.54)&&free(frontage,.06)) {
-            run.push(new T.Vector3(x,.152,z));
-          } else if(run.length) {
-            spans.push(run);run=[];
-          }
-        }
-        if(run.length)spans.push(run);
-      }
-      return spans;
-    }
-    for(let row=0;row<3&&structures<11;row++){
-      const rowZ=row===0?cz-depth*.44:row===1?cz-depth*.06:cz-depth*.23;
-      const rank=(span:T.Vector3[])=>Math.min(5,span.length)*2-.83*Math.abs(span[0].z-rowZ);
-      const spans=streetSpans().sort((a,b)=>rank(b)-rank(a)||a[0].z-b[0].z);
-      const chosen=spans.find(span=>span.length>=2);
-      if(!chosen)break;
-      const n=Math.min(row===0?5:4,11-structures,chosen.length);
-      const first=Math.floor((chosen.length-n)/2);
-      const built=chosen.slice(first,first+n).filter(p=>frontBlock(p.x,p.z,row));
-      sidewalk(built,'x',1.20);
-      if(built.length){
-        const start=built[0],end=built[built.length-1];
-        // Reserve the pedestrian strip so later rows or trees cannot cover it.
-        occupied.push(rect((start.x+end.x)/2,start.z+1.20,end.x-start.x+1.85,.82));
-      }
-    }
-    // Tight courses can safely support a kiosk even when there is no room for a row.
-    if(structures===0){
-      const site=streetSpans()[0]?.[0];
-      if(site&&frontBlock(site.x,site.z,0))sidewalk([site],'x',1.20);
-    }
-
-    // Small pocket parks occupy the open land that is not suitable for a building row.
-    for(const anchor of [new T.Vector3(cx-width*.22,.17,cz+depth*.16),new T.Vector3(cx+width*.29,.17,cz+depth*.17)]) {
-      const park=candidates.slice().sort((a,b)=>a.distanceToSquared(anchor)-b.distanceToSquared(anchor))
-        .find(p=>p.distanceToSquared(anchor)<38&&roadClear(rect(p.x,p.z,3.7,2.35))&&free(rect(p.x,p.z,3.7,2.35),.42));
-      if(!park)continue;
-      const {x,z}=park;
-      tile(x,z,3.7,2.35,palette.curb,.036,.162);
-      tile(x,z,3.53,2.17,palette.green,.026,.179);
-      tile(x,z,3.47,.34,palette.walk,.014,.19);
-      tile(x+.24,z,.32,2.11,palette.walk,.013,.191);
-      for(const [dx,dz,i] of [[-1.18,-.56,0],[1.12,.58,1],[-.45,.61,2]]) {
-        const plant=z<cz-1&&i!==2?assets.scenery[0].clone(true):neighborhoodProp('garden');
-        plant.position.set(x+dx,.19,z+dz);
-        plant.scale.multiplyScalar(i===2?.56:.68);
-        plant.rotation.y=.5*(seed+i);
-        world.add(plant);
-      }
-      occupied.push(rect(x,z,3.7,2.35));
-    }
-
-    // Plantings belong to deliberate beds at street corners and low foreground pockets.
-    const anchors=[
-      new T.Vector3(cx-width/2+2.1,.148,cz-depth/2+2.05),
-      new T.Vector3(cx+width/2-2.1,.148,cz-depth/2+2.05),
-      new T.Vector3(cx-width/2+2.1,.148,cz+depth/2-2.05),
-      new T.Vector3(cx+width/2-2.1,.148,cz+depth/2-2.05),
-      ...candidates.filter(p=>p.z<cz-2.0).sort(byCenter).slice(0,3),
-    ];
-    let beds=0;
-    for(const p of anchors){
-      const bed=rect(p.x,p.z,1.8,1.22);
-      if(!roadClear(bed)||!free(bed,.30))continue;
-      const near=p.z>cz;
-      tile(p.x,p.z,1.8,1.22,palette.curb,.04,.158);
-      tile(p.x,p.z,1.65,1.07,palette.green,.029,.190);
-      for(const [i,dx] of [-.5,.0,.5].entries()){
-        const obj=near||i===1?neighborhoodProp('garden'):assets.scenery[0].clone(true);
-        obj.position.set(p.x+dx,.183,p.z+(i===1?.13:-.09));
-        obj.rotation.y=(seed+i)*.72;
-        obj.scale.multiplyScalar(near?.58:i===1?.63:.73);
-        const b=new T.Box3().setFromObject(obj);
-        if(!roadClear(b)) {releaseResources(obj);continue;}
-        world.add(obj);
-        if(!near)viewBounds.push(b);
-      }
-      occupied.push(bed);
-      if(++beds>=5)break;
-    }
-    // Scatter only a few low accents on safe land to keep the car silhouettes clean.
-    const accentPoints=candidates.filter((_,i)=>((i*17+seed)%13)===0);
-    let accents=0;
-    for(const p of accentPoints){
-      const prop=(accents%3===0?assets.scenery[1].clone(true):neighborhoodProp('garden'));
-      prop.position.copy(p);
-      prop.scale.multiplyScalar(.55);
-      prop.rotation.y=(seed+accents)*.81;
-      const b=new T.Box3().setFromObject(prop);
-      if(!roadClear(b)||!free(b,.42)){releaseResources(prop);continue;}
-      world.add(prop);occupied.push(b);
-      if(++accents>=8)break;
-    }
+    const lots=planUrbanCity({cx,cz,width,depth},samples,reservations,seed,pathSamples.get(circle));
+    const city=renderUrbanCity(lots,district);
+    world.add(city);
+    if(city.children.length)viewBounds.push(new T.Box3().setFromObject(city));
     measureFraming();
     updateView();
     resize();

@@ -52,7 +52,7 @@ Use the DareHop developer console to upload `release/loopline-0.6.16-darehop.zip
 
 ## Versions
 
-- 0.6.16 (2026-12-12): Built connected 3D city blocks and planted courtyards around the existing tracks and fixed elevated-road vehicle shadows.
+- 0.6.16 (2026-12-12): Built a dense original city on both sides of each track and in the usable space inside each loop and fixed elevated-road vehicle shadows.
 - 0.6.15 (2026-12-12): Moved View beside Skins on the gameplay toolbar while keeping its camera panel in the center of the play controls.
 - 0.6.14 (2026-12-12): Put Skins, Restart, Help and Sound on the game toolbar, fixed View between the play controls, and simplified Pause.
 - 0.6.13 (2026-12-12): Installed eleven illustrated help cards, a one-tap Skins list with model thumbnails, and clearer level-map states.
