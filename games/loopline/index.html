@@ -75,19 +75,34 @@
         </div>
         <button class="secondary" id="skin-next" type="button" aria-label="Next skin">›</button>
       </div>
-      <div class="hint">
-        <div class="status" id="status" data-state="loading" aria-live="polite"><i></i><span id="status-text">Getting ready</span></div>
-        <p id="hint-text">Tap the board or press Space to release a car.</p>
-      </div>
       <button class="primary launch" type="button" id="launch" disabled>
         <span>Release car</span><kbd aria-hidden="true">SPACE</kbd><b aria-hidden="true">→</b>
       </button>
       <div class="camera-controls" id="camera-controls" role="group" aria-label="Board camera" aria-describedby="camera-help" hidden>
-        <button class="secondary" type="button" data-view="left" aria-label="Rotate left" title="Rotate left">↶</button>
-        <button class="secondary" type="button" data-view="right" aria-label="Rotate right" title="Rotate right">↷</button>
-        <button class="secondary" type="button" data-view="tilt" aria-label="Change tilt" title="Change tilt">Tilt</button>
-        <button class="secondary" type="button" data-view="out" aria-label="Zoom out" title="Zoom out">−</button>
-        <button class="secondary" type="button" data-view="in" aria-label="Zoom in" title="Zoom in">+</button>
+        <div class="camera-group" role="group" aria-label="Orbit">
+          <span aria-hidden="true">Orbit</span>
+          <button class="secondary" type="button" data-view="left" aria-label="Rotate left" title="Rotate left">←</button>
+          <button class="secondary" type="button" data-view="right" aria-label="Rotate right" title="Rotate right">→</button>
+          <button class="secondary" type="button" data-camera-key="ArrowUp" aria-label="Tilt up" title="Tilt up">↑</button>
+          <button class="secondary" type="button" data-camera-key="ArrowDown" aria-label="Tilt down" title="Tilt down">↓</button>
+        </div>
+        <div class="camera-group" role="group" aria-label="Pan">
+          <span aria-hidden="true">Pan</span>
+          <button class="secondary" type="button" data-camera-key="KeyD" aria-label="Pan left" title="Pan left">←</button>
+          <button class="secondary" type="button" data-camera-key="KeyA" aria-label="Pan right" title="Pan right">→</button>
+          <button class="secondary" type="button" data-camera-key="KeyS" aria-label="Pan up" title="Pan up">↑</button>
+          <button class="secondary" type="button" data-camera-key="KeyW" aria-label="Pan down" title="Pan down">↓</button>
+        </div>
+        <div class="camera-group" role="group" aria-label="Roll">
+          <span aria-hidden="true">Roll</span>
+          <button class="secondary" type="button" data-camera-key="KeyE" aria-label="Roll counterclockwise" title="Roll counterclockwise">↶</button>
+          <button class="secondary" type="button" data-camera-key="KeyQ" aria-label="Roll clockwise" title="Roll clockwise">↷</button>
+        </div>
+        <div class="camera-group" role="group" aria-label="Zoom">
+          <span aria-hidden="true">Zoom</span>
+          <button class="secondary" type="button" data-view="out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button class="secondary" type="button" data-view="in" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
         <button class="secondary" type="button" data-view="reset">Reset view</button>
         <small id="camera-help"><span class="camera-mouse-help">Drag to orbit · Middle-drag to pan · Scroll to zoom · Arrow keys to orbit · 0 to reset</span><span class="camera-touch-help">Drag to orbit · Two fingers to pan, pinch or twist</span></small>
       </div>
@@ -102,18 +117,17 @@
     <img class="help-logo" src="/src/art/loopline-logo.webp" width="1024" height="439" alt="">
     <h2 id="lesson-title"></h2>
     <img class="vehicle-preview" id="lesson-preview" alt=""><p id="lesson-copy"></p>
-    <div id="lesson-pages" hidden>
-      <img id="help-artwork" class="help-artwork" alt="" hidden>
-      <div class="help-board" id="help-board" aria-hidden="true">
-        <span class="help-cue" id="help-cue"></span>
-        <div class="help-cars" id="help-cars"></div>
+    <div id="lesson-pages" class="lesson-pages" hidden>
+      <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">‹</button>
+      <div class="help-page-content">
+        <img id="help-artwork" class="help-artwork" alt="" hidden>
+        <div class="help-board" id="help-board" aria-hidden="true">
+          <span class="help-cue" id="help-cue"></span>
+          <div class="help-cars" id="help-cars"></div>
+        </div>
+        <p class="help-tip" id="help-tip"></p>
       </div>
-      <p class="help-tip" id="help-tip"></p>
-      <nav class="lesson-pages" aria-label="Help pages">
-        <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">‹</button>
-        <select id="help-page" aria-label="Help topic"></select>
-        <button class="secondary" id="help-next" type="button" aria-label="Next help page">›</button>
-      </nav>
+      <button class="secondary" id="help-next" type="button" aria-label="Next help page">›</button>
     </div>
     <form method="dialog"><button class="primary" id="lesson-close">Play level</button></form>
   </dialog>

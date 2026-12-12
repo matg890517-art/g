@@ -417,10 +417,30 @@ test('fire can select a single eligible car when its second target is unavailabl
   traffic.request();
   while (traffic.entering.length && traffic.state === 'playing') traffic.update(dt);
   assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null), [target]);
-  assert.ok(fire.exitAfter !== null);
+  assert.ok(Math.abs(fire.exitAfter! - run - level.course.exit!.at) < 1e-8);
+  while (fire.phase === 'loop' && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(fire.phase, 'exit');
+  assert.ok(fire.travelled < run + loop.length);
   advance(traffic, 35);
   assert.equal(traffic.state, 'playing');
   assert.equal(fire.phase, 'removed');
+});
+
+test('the garbage truck marks a car behind and takes its first open exit', () => {
+  const level = levels[29];
+  const { loop, run, exit } = level.course;
+  const initial = [.82, .91].map(at => wrap(at - run / loop.length, 1));
+  const traffic = new Traffic({ ...level, initial, queue: [{ model: 'garbage-truck', role: 'garbage' }, parkedCar] });
+  const [target, taxi] = traffic.loop;
+  taxi.role = 'taxi';
+  const garbage = traffic.queue[0];
+  traffic.request();
+  while (garbage.phase === 'entry' && traffic.state === 'playing') traffic.update(dt);
+  assert.deepEqual(traffic.cars.filter(car => car.convertedAt !== null), [target]);
+  assert.ok(Math.abs(garbage.exitAfter! - run - exit!.at) < 1e-8);
+  while (garbage.phase === 'loop' && traffic.state === 'playing') traffic.update(dt);
+  assert.equal(garbage.phase, 'exit');
+  assert.ok(garbage.travelled < run + loop.length);
 });
 
 test('the same gap passes normal cars and collides with a heavy truck', () => {

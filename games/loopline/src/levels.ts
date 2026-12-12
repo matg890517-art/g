@@ -9,7 +9,7 @@ export const models = ['sedan','suv','taxi','police','ambulance','firetruck','de
 export type Model = typeof models[number];
 export type Role = 'normal' | 'taxi' | 'police' | 'ambulance' | 'fire' | 'delivery' | 'garbage' | 'heavy' | 'exit';
 export const exitAfterLaps: Partial<Record<Role, number>> = {
-  exit: 0, ambulance: 0, police: 0, fire: 1, garbage: 1, taxi: 1, delivery: 2,
+  exit: 0, ambulance: 0, police: 0, fire: 0, garbage: 0, taxi: 1, delivery: 2,
 };
 
 export interface VehicleSpec { model: Model; role?: Role }

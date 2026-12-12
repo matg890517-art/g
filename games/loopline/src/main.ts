@@ -26,9 +26,6 @@ const action = button('action');
 const restart = button('restart');
 const moreActions = el('more-actions');
 const count = el('queue-count');
-const status = el('status');
-const statusText = el('status-text');
-const hintText = el('hint-text');
 const helpArtwork = import.meta.glob<string>('./art/help/*.webp', { eager: true, query: '?url', import: 'default' });
 const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
@@ -92,7 +89,6 @@ async function boot() {
   const garage = el<HTMLDialogElement>('garage-dialog');
   let roundOpen = false;
   let lastScreen = '';
-  let lastStatus = '';
   let lastQueue = -1;
   const running = () => !introPending && !onMap && !hostPaused && !userPaused && !lesson.open && !document.hidden && traffic.state === 'playing';
   const nextLevel = () => practice ? Math.min(traffic.level.id + 1, levels.length) : highestUnlocked(progress);
@@ -203,20 +199,6 @@ async function boot() {
     if (lastQueue !== traffic.queue.length) {
       lastQueue = traffic.queue.length;
       count.textContent = String(lastQueue);
-      const touch = matchMedia('(pointer: coarse)').matches;
-      hintText.textContent = traffic.level.hint ?? (traffic.level.id === 1 && lastQueue === traffic.level.queue.length
-        ? (touch ? 'Tap to send a car into a gap.' : 'Tap the board or press Space to send a car into a gap.')
-        : 'Time your release so the merge is clear.');
-    }
-    const state = (revealingCrash ? 'failed' : screen) || traffic.feedback?.kind || (traffic.ready ? 'ready' : 'merging');
-    if (lastStatus !== state) {
-      lastStatus = state;
-      const labels: Record<string, string> = {
-        ready: 'Ready to release', accepted: 'Car released', converted: 'Exit car activated',
-        merging: 'Merging…', paused: 'Paused', failed: 'Collision', complete: 'Loop complete',
-      };
-      status.dataset.state = state;
-      statusText.textContent = labels[state];
     }
 
     if (traffic.state === 'complete' && roundOpen) {
@@ -255,7 +237,6 @@ async function boot() {
     onMap = false;
     userPaused = false;
     lastScreen = 'loading';
-    lastStatus = '';
     lastQueue = -1;
     progress.selected = id;
     save();
@@ -424,14 +405,13 @@ async function boot() {
     preview.hidden = false;
   }
 
-  const helpTopic = el<HTMLSelectElement>('help-page');
+  let helpPageIndex = 0;
   const helpPrevious = button('help-prev');
   const helpNext = button('help-next');
-  helpPages.forEach((page, index) => helpTopic.add(new Option(page.title, String(index))));
 
   function showHelpPage(index: number) {
     const page = helpPages[index];
-    helpTopic.selectedIndex = index;
+    helpPageIndex = index;
     helpPrevious.disabled = index === 0;
     helpNext.disabled = index === helpPages.length - 1;
     lesson.dataset.help = page.accent ?? 'green';
@@ -466,9 +446,8 @@ async function boot() {
     showHelpPage(0);
     lesson.showModal();
   });
-  helpTopic.addEventListener('change', () => showHelpPage(helpTopic.selectedIndex));
-  helpPrevious.addEventListener('click', () => showHelpPage(helpTopic.selectedIndex - 1));
-  helpNext.addEventListener('click', () => showHelpPage(helpTopic.selectedIndex + 1));
+  helpPrevious.addEventListener('click', () => showHelpPage(helpPageIndex - 1));
+  helpNext.addEventListener('click', () => showHelpPage(helpPageIndex + 1));
   lesson.addEventListener('close', () => {
     if (tutorialLevel !== undefined) {
       progress.tutorials.push(tutorialLevel);
@@ -523,6 +502,11 @@ async function boot() {
   const pointers = new Map<number, { x: number; y: number; mode: 'pan' | 'zoom' | 'orbit' }>();
   let tapOrigin: { x: number; y: number } | undefined;
   let gesture = false;
+  let twoFingerMode: 'pan' | 'zoom' | 'rotate' | undefined;
+  let pinchTravel = 0;
+  let twistTravel = 0;
+  let panTravelX = 0;
+  let panTravelY = 0;
   const dragThreshold = 7;
 
   board.addEventListener('pointerdown', event => {
@@ -536,6 +520,10 @@ async function boot() {
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY,
       mode: event.button === 1 || event.altKey ? 'pan'
         : event.button === 2 || event.shiftKey ? 'zoom' : 'orbit' });
+    if (pointers.size === 2) {
+      twoFingerMode = undefined;
+      pinchTravel = twistTravel = panTravelX = panTravelY = 0;
+    }
     if (event.button === 1) event.preventDefault();
     board.setPointerCapture(event.pointerId);
   });
@@ -552,10 +540,30 @@ async function boot() {
         if (before > 4 && after > 4) {
           const oldAngle = Math.atan2(from.y - other.y, from.x - other.x);
           const angle = Math.atan2(event.clientY - other.y, event.clientX - other.x);
-          stage.adjustView({
-            moveX: dx / 2, moveY: dy / 2, scale: after / before, twist: oldAngle - angle,
-            anchor: { x: (from.x + other.x) / 2, y: (from.y + other.y) / 2 },
+          const turn = oldAngle - angle;
+          const twist = Math.atan2(Math.sin(turn), Math.cos(turn));
+          const scale = after / before;
+          if (!twoFingerMode) {
+            // Classify the gesture from its accumulated motion, then keep the mode until lift.
+            // Touch positions arrive one finger at a time, briefly changing both angle and span.
+            pinchTravel += Math.log(scale);
+            twistTravel += twist;
+            panTravelX += dx / 2;
+            panTravelY += dy / 2;
+            const pinch = Math.abs(pinchTravel);
+            const rotate = Math.abs(twistTravel);
+            if (Math.max(pinch, rotate) >= .08) {
+              twoFingerMode = rotate >= pinch ? 'rotate' : 'zoom';
+            } else if (Math.hypot(panTravelX, panTravelY) > dragThreshold) {
+              twoFingerMode = 'pan';
+            }
+          }
+          if (twoFingerMode === 'rotate') stage.adjustView({ twist });
+          else if (twoFingerMode === 'zoom') stage.adjustView({
+            scale,
+            anchor: { x: (event.clientX + other.x) / 2, y: (event.clientY + other.y) / 2 },
           });
+          else if (twoFingerMode === 'pan') stage.adjustView({ moveX: dx / 2, moveY: dy / 2 });
         }
       }
     } else if (gesture) {
@@ -640,12 +648,6 @@ async function boot() {
     viewToggle.setAttribute('aria-expanded', String(open));
   }
   viewToggle.addEventListener('click', () => showCameraControls(cameraControls.hidden === true));
-  cameraControls.addEventListener('click', event => {
-    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-view]');
-    if (!control || !running()) return;
-    stage.changeView(control.dataset.view as ViewAction);
-
-  });
   mapToggle.addEventListener('click', showMap);
   button('return-map').addEventListener('click', showMap);
   playNext.addEventListener('click', () => startLevel(nextLevel()));
@@ -656,10 +658,16 @@ async function boot() {
   const cameraKeys: Record<string, Parameters<typeof stage.adjustView>[0]> = {
     ArrowLeft: { orbitX: -18 }, ArrowRight: { orbitX: 18 },
     ArrowUp: { orbitY: -18 }, ArrowDown: { orbitY: 18 },
-    KeyA: { moveX: -24 }, KeyD: { moveX: 24 }, KeyW: { moveY: -24 }, KeyS: { moveY: 24 },
+    KeyA: { moveX: 24 }, KeyD: { moveX: -24 }, KeyW: { moveY: 24 }, KeyS: { moveY: -24 },
     KeyQ: { twist: .10 }, KeyE: { twist: -.10 },
     Equal: { scale: 1.15 }, Minus: { scale: 1 / 1.15 }, NumpadAdd: { scale: 1.15 }, NumpadSubtract: { scale: 1 / 1.15 },
   };
+  cameraControls.addEventListener('click', event => {
+    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-view], [data-camera-key]');
+    if (!control || !running()) return;
+    if (control.dataset.cameraKey) stage.adjustView(cameraKeys[control.dataset.cameraKey]);
+    else stage.changeView(control.dataset.view as ViewAction);
+  });
   window.addEventListener('keydown', event => {
     if (lesson.open || garage.open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (running() && (cameraKeys[event.code] || event.code === 'Digit0' || event.code === 'Numpad0')) {
