@@ -17,6 +17,7 @@
       <nav class="game-nav" id="game-nav" aria-label="Game controls" hidden>
         <button class="secondary" id="map-toggle" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></svg>Map</button>
         <button class="secondary" id="garage" type="button" aria-haspopup="dialog">Skins</button>
+        <button class="secondary" id="view-toggle" type="button" aria-expanded="false" aria-controls="camera-controls"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>View</button>
         <button class="secondary game-icon" id="restart" type="button" aria-label="Restart level" title="Restart level"><span aria-hidden="true">↻</span></button>
         <button class="secondary game-icon" id="vehicle-help" type="button" aria-label="How to play" title="How to play" aria-haspopup="dialog"><span aria-hidden="true">?</span></button>
         <button class="secondary game-icon" id="sound" type="button" aria-label="Mute sound" title="Mute sound" aria-pressed="false"><svg class="ui-icon sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -75,7 +76,6 @@
         <button class="secondary" id="skin-next" type="button" aria-label="Next skin">›</button>
       </div>
       <div class="view-slot">
-      <button class="secondary" id="view-toggle" type="button" aria-expanded="false" aria-controls="camera-controls"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>View</button>
       <div class="camera-controls" id="camera-controls" role="group" aria-label="Board camera" aria-describedby="camera-help" hidden>
         <div class="camera-group" role="group" aria-label="Orbit">
           <span aria-hidden="true">Orbit</span>
