@@ -45,11 +45,6 @@
         <button id="pause" class="hud-tool" type="button" aria-label="Pause" title="Pause (Esc)"><img class="ui-icon" src="./src/treasure/art/ui-pause.webp" alt="" decoding="async"></button>
       </div>
     </header>
-    <ol class="objectives" aria-label="Puzzle objectives">
-      <li id="stone" data-step="1"><span>Move the stone</span></li>
-      <li id="switch" data-step="2"><span>Flip the switch</span></li>
-      <li id="treasure" data-step="3"><span>Claim treasure</span></li>
-    </ol>
     <section class="frame" id="room-frame" aria-label="Temple Trail">
       <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and treasure chest"></canvas>
       <div id="story" class="story" hidden>
@@ -62,17 +57,10 @@
           <h2 id="popup-title">Temple Trail</h2>
           <canvas id="win-celebration" class="win-celebration" width="148" height="80" aria-hidden="true" hidden></canvas>
           <p id="popup-text">Loading the jungle…</p>
-          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="pause-settings" type="button" aria-haspopup="dialog" hidden>Settings</button><button id="next" type="button" hidden>Next room</button></div>
+          <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="pause-settings" type="button" aria-haspopup="dialog" hidden>Settings</button><button id="return-title" type="button">Main menu</button><button id="next" type="button" hidden>Next room</button></div>
         </div>
       </div>
     </section>
-    <aside class="notes gameplay-hint"><strong id="hint-title">FIELD NOTE</strong><p id="hint" aria-live="polite">Milo moves heavy stones. Toto makes the high jumps.</p></aside>
-    <div class="keys" id="keys" aria-label="Keyboard controls">
-      <span class="keyset milo-keys"><strong>Milo</strong> <kbd>A</kbd><kbd>D</kbd> <small>move</small> <kbd>W</kbd> <small>jump</small></span>
-      <span class="keyset toto-keys"><strong>Toto</strong> <kbd>←</kbd><kbd>→</kbd> <small>move</small> <kbd>↑</kbd> <small>jump</small></span>
-      <output id="action-status" hidden></output>
-      <span class="esc-note"><kbd>Esc</kbd> pause</span>
-    </div>
   </main>
   <dialog id="campaign" class="level-select" aria-labelledby="map-title">
     <div class="level-layout">
@@ -108,6 +96,7 @@
     <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus><img class="ui-icon" src="./src/treasure/art/ui-back.webp" alt="" decoding="async"></button></form></div>
     <label><input id="reduce-motion" type="checkbox"> Reduce intro and victory animation</label>
     <p>Two players can play on a shared keyboard. Milo uses A, D and W. Toto uses ←, → and ↑. Walk into your partner to move them slowly, or jump over them where there’s room.</p>
+    <p>Press Esc to pause. In rooms with special actions, Milo uses E to boost Toto or F to kick.</p>
   </dialog>
   <script type="module" src="./src/treasure/main.ts"></script>
 </body>
