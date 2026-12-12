@@ -19,6 +19,8 @@ assert.ok(files.includes("index.html")&&files.some(f=>f.endsWith(".js")));
 const html=readFileSync(join(root,"index.html"),"utf8");
 assert.equal(/<script src="\/__darehop\/sdk\.js"><\/script>/.test(html),hosted);
 if(!hosted)assert.doesNotMatch(html,/__darehop\/sdk/);
+assert.doesNotMatch(html, /id="return-title"|>\s*(?:Quit game|Exit game|Main menu)\s*</i);
+assert.match(html, /id="pause-settings"/);
 const rooms=[...html.matchAll(/data-room="(\d+)"/g)].map(x=>Number(x[1]));
 assert.deepEqual(rooms,Array.from({length:12},(_,i)=>i+1));
 for(const f of files.filter(f=>/\.(?:js|html|css)$/.test(f))){

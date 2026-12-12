@@ -15,6 +15,7 @@ const play=get<HTMLButtonElement>("play");
 const title=get("title-screen"), game=get("game");
 const titlePlay=get<HTMLButtonElement>("title-play"), titleLevels=get<HTMLButtonElement>("title-levels");
 const pause=get<HTMLButtonElement>("pause");
+const pauseSettings=get<HTMLButtonElement>("pause-settings");
 const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
 const celebration=get<HTMLCanvasElement>("win-celebration");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
@@ -125,7 +126,7 @@ function showScreen(which:typeof state){
   game.hidden=front;
   for(const b of [titlePlay,titleLevels])b.disabled=which==="loading";
   const cinematic=which==="intro"||which==="outro";
-  overlay.hidden=which==="playing"||cinematic||which==="caught";overlay.dataset.screen=which;
+  overlay.hidden=front||which==="playing"||cinematic||which==="caught";overlay.dataset.screen=which;
   story.hidden=!cinematic;pause.disabled=which!=="playing";
   if(which==="caught")beat=0;
   if(cinematic){
@@ -138,12 +139,8 @@ function showScreen(which:typeof state){
   play.disabled=which==="loading";
   for(const b of roomButtons)b.disabled=which==="loading";
   next.hidden=which!=="won"||nextRoom()===null;
-  if(which==="menu"){
-    get("kicker").textContent="JUNGLE TEMPLE · TWO HEROES";
-    get("popup-title").textContent="Milo & Toto: Lost Treasure";
-    get("popup-text").textContent=roomNumber(selected)+" · "+room.lv.name+" — "+room.lv.hint;
-    play.textContent="Play";
-  }else if(which==="paused"){
+  pauseSettings.hidden=which!=="paused";
+  if(which==="paused"){
     get("kicker").textContent="LOST TREASURE";
     get("popup-title").textContent="Paused";
     get("popup-text").textContent=byHost?"Resume play from DareHop.":"Take your time. The temple can wait.";
@@ -183,7 +180,7 @@ function start(id:RoomId=selected){
 }
 function setPause(value:boolean){
   if(value && state==="playing"){clearInput();platform.gameplayStop();showScreen("paused");}
-  else if(!value && state==="paused"&&!byHost){clearInput();stepBudget=0;showScreen("playing");platform.gameplayStart();}
+  else if(!value && state==="paused"&&!byHost&&!settings.open){clearInput();stepBudget=0;showScreen("playing");platform.gameplayStart();}
   else if(state==="paused")showScreen("paused");
 }
 function scan(){
@@ -250,19 +247,16 @@ function openMap(){
 titlePlay.addEventListener("click",()=>{titlePlay.blur();start();});
 titleLevels.addEventListener("click",openMap);
 get("game-levels").addEventListener("click",openMap);
-get("title-settings").addEventListener("click",()=>{
+function openSettings(){
   motionSetting.checked=reduced;motionSetting.disabled=systemReduced.matches;settings.showModal();
-});
+}
+get("title-settings").addEventListener("click",openSettings);
+pauseSettings.addEventListener("click",openSettings);
 motionSetting.addEventListener("change",()=>{
   reduced=systemReduced.matches||motionSetting.checked;
   try{localStorage.setItem(motionKey,String(motionSetting.checked));}catch{/* Works for this session. */}
 });
 systemReduced.addEventListener("change",()=>{reduced=systemReduced.matches||storedReduced();});
-get("return-title").addEventListener("click",()=>{
-  clearInput();platform.gameplayStop();
-  if(state==="paused")flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
-  showScreen("menu");titlePlay.focus();
-});
 next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==null)start(id);next.blur();});
 for(const button of roomButtons)button.addEventListener("click",()=>{
   if(state==="loading"||byHost)return;
