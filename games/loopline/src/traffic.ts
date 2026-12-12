@@ -94,13 +94,12 @@ export class Traffic {
   get speed() { return SPEED * this.level.speed; }
 
   get ready() {
-    // One active merge at a time. Ineligible presses are discarded, not buffered.
-    return this.state === 'playing' && this.entering.length === 0 && this.queue.length > 0 && this.queue[0].distance >= 0;
+    return this.state === 'playing' && this.queue.length > 0 && this.queue[0].distance >= 0;
   }
 
   // Autoplay deliberately leaves room at the merge. Player input never uses this check.
   canMerge() {
-    if (!this.ready) return false;
+    if (!this.ready || this.entering.length) return false;
     const { course } = this.level;
     const next = this.queue[0];
     // The legal replay driver waits for a clearance cycle before trying another release.
@@ -121,6 +120,7 @@ export class Traffic {
   }
 
   request() {
+    // A human release is synchronous: use this press now or discard it.
     if (!this.ready) return;
     const car = this.queue.shift()!;
     car.phase = 'entry';

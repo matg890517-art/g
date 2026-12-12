@@ -63,6 +63,7 @@ async function boot() {
   const testUnlock = testTools && params.has('unlock');
   const selectedTestLevel = testTools ? levels.find(level => level.id === Number(params.get('level'))) : undefined;
   const autoplay = testTools && params.has('autoplay');
+  let autoReleases = autoplay;
   const practice = testUnlock || !!selectedTestLevel || autoplay;
   const speed = testTools ? Math.max(1, Math.min(8, Number(params.get('speed')) || 1)) : 1;
   let saved: string | null = null;
@@ -494,6 +495,8 @@ async function boot() {
 
   const request = () => {
     if (!running()) return;
+    // Taking over a practice replay stops its automatic releases for this session.
+    autoReleases = false;
     audio.unlock();
     traffic.request();
     sync();
@@ -586,11 +589,14 @@ async function boot() {
     const bounds = board.getBoundingClientRect();
     const inside = event.clientX >= bounds.left && event.clientX <= bounds.right &&
       event.clientY >= bounds.top && event.clientY <= bounds.bottom;
-    // A press that started during a merge cannot turn into a release when lifted later.
-    const tapped = !gesture && tapOrigin?.lead && tapOrigin.lead === traffic.queue[0] &&
-      Math.hypot(event.clientX - tapOrigin.x, event.clientY - tapOrigin.y) <= dragThreshold;
+    const press = tapOrigin;
     pointers.delete(event.pointerId);
-    if (tapped && inside && event.button === 0 && !pointers.size) request();
+    if (!gesture && press && inside && event.button === 0 && !pointers.size &&
+      Math.hypot(event.clientX - press.x, event.clientY - press.y) <= dragThreshold) {
+      autoReleases = false;
+      // A missed press must not release a car that became ready while it was held.
+      if (press.lead && press.lead === traffic.queue[0]) request();
+    }
   });
   const cancelGesture = (event: PointerEvent) => {
     if (pointers.delete(event.pointerId)) gesture = true;
@@ -610,7 +616,7 @@ async function boot() {
   });
   launch.addEventListener('click', event => {
     // Pointer input already released the car on press. Keep non-pointer activation available.
-    if (event.detail === 0) request();
+    if (event.detail === 0 && !('pointerType' in event && event.pointerType)) request();
   });
   skinPrevious.addEventListener('click', () => cycleSkin(-1));
   skinNext.addEventListener('click', () => cycleSkin(1));
@@ -720,7 +726,7 @@ async function boot() {
       if (running()) {
         const dt = Math.min(delta / 1000, 0.05);
         for (let i = 0; i < speed; i++) {
-          if (autoplay && traffic.canMerge()) traffic.request();
+          if (autoReleases && traffic.canMerge()) traffic.request();
           traffic.update(dt * Math.min(1, speed - i));
         }
       } else if (traffic.state === 'failed' && !hostPaused && !document.hidden) {
