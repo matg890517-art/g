@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble. The player build has no studio, editor, or debug URL switches.
 
+## 2.14.6 — 12 Dec 2026
+- Draw the full-width room directly at the available pixel density. Gameplay buttons have visible labels rather than transparent placeholders.
+
 ## 2.14.5 — 12 Dec 2026
 - Gameplay fills its viewport without a border or shadow. The entire room stays visible on resize, and the compact HUD preserves all controls.
 

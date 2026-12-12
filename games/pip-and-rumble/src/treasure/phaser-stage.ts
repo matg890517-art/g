@@ -14,16 +14,35 @@ export interface TreasureStage {
 export function mountTreasureStage(canvas:HTMLCanvasElement,hooks:TreasureStage):Promise<View>{
   return new Promise((resolve,reject)=>{
     const width=672,height=320;
-    const dpi=Math.max(1,Math.min(2,window.devicePixelRatio||1));
-    const physicalW=Math.round(width*dpi),physicalH=Math.round(height*dpi);
+    // Keep the simulation fixed, but size both render surfaces to the displayed pixels.
+    const maxPixels=4_200_000;
     class JungleTempleScene extends Phaser.Scene {
       private view?:View;
+      private fit?:()=>void;
       constructor(){super("jungle-temple");}
       create(){
-        const tex=this.textures.createCanvas("jungle-temple-layer",physicalW,physicalH);
+        const tex=this.textures.createCanvas("jungle-temple-layer",width,height);
         if(!tex){reject(new Error("Could not start the Jungle Temple texture"));return;}
         const layer=tex.getCanvas();
-        this.add.image(0,0,tex.key).setOrigin(0);
+        const layerImage=this.add.image(0,0,tex.key).setOrigin(0);
+        let dirty=true,lastDpr=0;
+        const observer=new ResizeObserver(()=>{dirty=true;});
+        observer.observe(canvas);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>observer.disconnect());
+        this.fit=()=>{
+          const dpr=window.devicePixelRatio||1;
+          if(!dirty&&lastDpr===dpr)return;
+          lastDpr=dpr;dirty=false;
+          const bounds=canvas.getBoundingClientRect();
+          if(bounds.width<1||bounds.height<1)return; // Hidden on the title screen.
+          const scale=Math.min(dpr,Math.sqrt(maxPixels/(bounds.width*bounds.height)));
+          const w=Math.max(1,Math.round(bounds.width*scale));
+          const h=Math.max(1,Math.round(bounds.height*scale));
+          if(w===tex.width&&h===tex.height)return;
+          tex.setSize(w,h);
+          layerImage.setSizeToFrame();
+          this.scale.resize(w,h);
+        };
         const view=new View(layer,width,height);
         void view.load().then(()=>{
           this.view=view;
@@ -31,13 +50,13 @@ export function mountTreasureStage(canvas:HTMLCanvasElement,hooks:TreasureStage)
         },reject);
       }
       update(_time:number,delta:number){
-        if(this.view)hooks.frame(Math.min(.10,delta/1000));
+        if(this.view){this.fit?.();hooks.frame(Math.min(.10,delta/1000));}
       }
     }
     new Phaser.Game({
       type:Phaser.CANVAS,canvas,backgroundColor:"#18382e",
-      width:physicalW,height:physicalH,scene:[JungleTempleScene],
-      scale:{mode:Phaser.Scale.NONE,width:physicalW,height:physicalH},
+      width,height,scene:[JungleTempleScene],
+      scale:{mode:Phaser.Scale.NONE,width,height},
       transparent:false,
       banner:false, audio:{noAudio:true}, input:{keyboard:false,mouse:false,touch:false,gamepad:false},
       fps:{smoothStep:false},
