@@ -656,8 +656,8 @@ async function boot() {
     if (node && !node.disabled) startLevel(Number(node.dataset.level));
   });
   const cameraKeys: Record<string, Parameters<typeof stage.adjustView>[0]> = {
-    ArrowLeft: { orbitX: -18 }, ArrowRight: { orbitX: 18 },
-    ArrowUp: { orbitY: -18 }, ArrowDown: { orbitY: 18 },
+    ArrowLeft: { orbitX: 18 }, ArrowRight: { orbitX: -18 },
+    ArrowUp: { orbitY: 18 }, ArrowDown: { orbitY: -18 },
     KeyA: { moveX: 24 }, KeyD: { moveX: -24 }, KeyW: { moveY: 24 }, KeyS: { moveY: -24 },
     KeyQ: { twist: .10 }, KeyE: { twist: -.10 },
     Equal: { scale: 1.15 }, Minus: { scale: 1 / 1.15 }, NumpadAdd: { scale: 1.15 }, NumpadSubtract: { scale: 1 / 1.15 },

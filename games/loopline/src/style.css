@@ -197,12 +197,7 @@ kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px
   .level-map { padding-inline: 8px; }
 }
 
-.controls:has(.camera-controls:not([hidden])) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 9px;
-}
-.camera-controls { display: flex; grid-column: 1 / -1; justify-content: center; gap: 5px; }
+.camera-controls { display: flex; min-width: 0; margin-inline: auto; justify-content: center; gap: 5px; }
 .camera-controls button { min-width: 40px; padding-inline: 8px; white-space: nowrap; }
 @media (max-width: 600px) {
   .header { gap: 7px; }
@@ -362,15 +357,20 @@ dialog::backdrop { background: #203c3360; }
   .game[data-screen="playing"] .canvas { inset: 108px 0 120px; }
   .game[data-screen="playing"] .hud { top: 102px; }
   .game[data-screen="playing"] #exit-badge { left: 0; transform: none; }
-  .game[data-screen="playing"] .controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px;
-  }
-  .game[data-screen="playing"] .launch { grid-area: 1 / 2; }
-  .game[data-screen="playing"] .skin-picker { grid-area: 1 / 1; }
+  .game[data-screen="playing"] .controls { gap: 6px; }
   .skin-picker button { width: 30px; min-height: 32px; }
-  .camera-controls { grid-row: 2; }
+  .controls:has(.camera-controls:not([hidden])) .skin-pedestal { width: clamp(42px, 12vw, 88px); }
+  .controls:has(.camera-controls:not([hidden])) .skin-picker button { width: 18px; }
+  .controls:has(.camera-controls:not([hidden])) .launch {
+    flex-basis: clamp(60px, 18vw, 112px);
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .controls:has(.camera-controls:not([hidden])) .launch :is(kbd, b) { display: none; }
+  .camera-controls { padding: 5px; gap: 4px; }
+  .camera-controls button { min-height: 32px; }
+  .camera-group button { min-width: 28px; }
+  #camera-help { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .game[data-screen="playing"] #board { margin-block: -8px; }

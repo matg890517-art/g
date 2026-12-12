@@ -75,16 +75,13 @@
         </div>
         <button class="secondary" id="skin-next" type="button" aria-label="Next skin">›</button>
       </div>
-      <button class="primary launch" type="button" id="launch" disabled>
-        <span>Release car</span><kbd aria-hidden="true">SPACE</kbd><b aria-hidden="true">→</b>
-      </button>
       <div class="camera-controls" id="camera-controls" role="group" aria-label="Board camera" aria-describedby="camera-help" hidden>
         <div class="camera-group" role="group" aria-label="Orbit">
           <span aria-hidden="true">Orbit</span>
           <button class="secondary" type="button" data-view="left" aria-label="Rotate left" title="Rotate left">←</button>
           <button class="secondary" type="button" data-view="right" aria-label="Rotate right" title="Rotate right">→</button>
-          <button class="secondary" type="button" data-camera-key="ArrowUp" aria-label="Tilt up" title="Tilt up">↑</button>
-          <button class="secondary" type="button" data-camera-key="ArrowDown" aria-label="Tilt down" title="Tilt down">↓</button>
+          <button class="secondary" type="button" data-camera-key="ArrowDown" aria-label="Tilt up" title="Tilt up">↑</button>
+          <button class="secondary" type="button" data-camera-key="ArrowUp" aria-label="Tilt down" title="Tilt down">↓</button>
         </div>
         <div class="camera-group" role="group" aria-label="Pan">
           <span aria-hidden="true">Pan</span>
@@ -92,11 +89,6 @@
           <button class="secondary" type="button" data-camera-key="KeyA" aria-label="Pan right" title="Pan right">→</button>
           <button class="secondary" type="button" data-camera-key="KeyS" aria-label="Pan up" title="Pan up">↑</button>
           <button class="secondary" type="button" data-camera-key="KeyW" aria-label="Pan down" title="Pan down">↓</button>
-        </div>
-        <div class="camera-group" role="group" aria-label="Roll">
-          <span aria-hidden="true">Roll</span>
-          <button class="secondary" type="button" data-camera-key="KeyE" aria-label="Roll counterclockwise" title="Roll counterclockwise">↶</button>
-          <button class="secondary" type="button" data-camera-key="KeyQ" aria-label="Roll clockwise" title="Roll clockwise">↷</button>
         </div>
         <div class="camera-group" role="group" aria-label="Zoom">
           <span aria-hidden="true">Zoom</span>
@@ -106,6 +98,9 @@
         <button class="secondary" type="button" data-view="reset">Reset view</button>
         <small id="camera-help"><span class="camera-mouse-help">Drag to orbit · Middle-drag to pan · Scroll to zoom · Arrow keys to orbit · 0 to reset</span><span class="camera-touch-help">Drag to orbit · Two fingers to pan, pinch or twist</span></small>
       </div>
+      <button class="primary launch" type="button" id="launch" disabled>
+        <span>Release car</span><kbd aria-hidden="true">SPACE</kbd><b aria-hidden="true">→</b>
+      </button>
     </footer>
   </main>
   <dialog id="garage-dialog" aria-labelledby="garage-title">
