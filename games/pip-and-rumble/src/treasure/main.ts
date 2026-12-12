@@ -11,7 +11,7 @@ import { celebrationSeconds } from "./celebration";
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 let view:View;
 const play=get<HTMLButtonElement>("play");
-const title=get("title-screen"), game=get("game");
+const title=get("title-screen"), game=get("game"), roomFrame=get("room-frame");
 const titlePlay=get<HTMLButtonElement>("title-play"), titleLevels=get<HTMLButtonElement>("title-levels");
 const pause=get<HTMLButtonElement>("pause");
 const pauseSettings=get<HTMLButtonElement>("pause-settings");
@@ -63,7 +63,8 @@ function selectRoom(id:RoomId){
   const titleNote=get("title-note");
   titleNote.textContent=id===1?"2 players · Shared keyboard":"Selected: "+roomNumber(id)+" · "+room.lv.name;
   titleNote.hidden=false;
-  get("room-frame").setAttribute("aria-label",room.lv.name);
+  roomFrame.setAttribute("aria-label",room.lv.name);
+  roomFrame.dataset.chamber=id===1?"entry":id===12?"vault":id>=9?"lower":id>=6?"gallery":"interior";
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   updateLevelCards();
   updateRelic();
