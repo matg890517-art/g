@@ -98,18 +98,17 @@
     <img class="help-logo" src="/src/art/loopline-logo.webp" width="1024" height="439" alt="">
     <h2 id="lesson-title"></h2>
     <img class="vehicle-preview" id="lesson-preview" alt=""><p id="lesson-copy"></p>
-    <div id="lesson-pages" hidden>
-      <img id="help-artwork" class="help-artwork" alt="" hidden>
-      <div class="help-board" id="help-board" aria-hidden="true">
-        <span class="help-cue" id="help-cue"></span>
-        <div class="help-cars" id="help-cars"></div>
+    <div id="lesson-pages" class="lesson-pages" hidden>
+      <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">‹</button>
+      <div class="help-page-content">
+        <img id="help-artwork" class="help-artwork" alt="" hidden>
+        <div class="help-board" id="help-board" aria-hidden="true">
+          <span class="help-cue" id="help-cue"></span>
+          <div class="help-cars" id="help-cars"></div>
+        </div>
+        <p class="help-tip" id="help-tip"></p>
       </div>
-      <p class="help-tip" id="help-tip"></p>
-      <nav class="lesson-pages" aria-label="Help pages">
-        <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">‹</button>
-        <select id="help-page" aria-label="Help topic"></select>
-        <button class="secondary" id="help-next" type="button" aria-label="Next help page">›</button>
-      </nav>
+      <button class="secondary" id="help-next" type="button" aria-label="Next help page">›</button>
     </div>
     <form method="dialog"><button class="primary" id="lesson-close">Play level</button></form>
   </dialog>

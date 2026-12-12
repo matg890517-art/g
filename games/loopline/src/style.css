@@ -282,7 +282,6 @@ dialog::backdrop { background: #203c3360; }
 .brand-art { display: block; width: clamp(110px, 18vw, 245px); height: auto; }
 .splash-brand .brand-art { width: min(86vw, 850px, 140vh); }
 
-.lesson-pages { margin-block: 12px; gap: 8px; }
 
 /* Bright miniature-town presentation. The canvas remains the live traffic board. */
 :root {
@@ -420,8 +419,18 @@ dialog::backdrop { background: #203c3360; }
 .help-cars img { width: min(32%, 118px); aspect-ratio: 1.6; object-fit: contain; filter: drop-shadow(0 4px 3px #142a4a60); }
 .help-cue { border-radius: 99px; background: #fff7d8; border: 2px solid #307d29; padding: 3px 11px; font-weight: 950; }
 .help-tip { border-radius: 12px; padding: 8px; margin: 10px 0; background: #e1f2b5; color: #244629; font-weight: 750; }
-.lesson-pages { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
-.lesson-pages select { padding: 6px; background: #fffef2; border: 1px solid #88a068; border-radius: 10px; font: inherit; color: inherit; }
+.lesson-pages {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(4px, 1vw, 8px);
+  margin-block: 12px;
+}
+.lesson-pages > button {
+  width: clamp(32px, 7vw, 44px);
+  padding-inline: 0;
+  font-size: 24px;
+}
 #lesson-dialog[data-help] form button { min-height: 40px; }
 
 #lesson-dialog[data-illustrated] { background: var(--loopline-sky); }

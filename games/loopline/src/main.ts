@@ -405,14 +405,13 @@ async function boot() {
     preview.hidden = false;
   }
 
-  const helpTopic = el<HTMLSelectElement>('help-page');
+  let helpPageIndex = 0;
   const helpPrevious = button('help-prev');
   const helpNext = button('help-next');
-  helpPages.forEach((page, index) => helpTopic.add(new Option(page.title, String(index))));
 
   function showHelpPage(index: number) {
     const page = helpPages[index];
-    helpTopic.selectedIndex = index;
+    helpPageIndex = index;
     helpPrevious.disabled = index === 0;
     helpNext.disabled = index === helpPages.length - 1;
     lesson.dataset.help = page.accent ?? 'green';
@@ -447,9 +446,8 @@ async function boot() {
     showHelpPage(0);
     lesson.showModal();
   });
-  helpTopic.addEventListener('change', () => showHelpPage(helpTopic.selectedIndex));
-  helpPrevious.addEventListener('click', () => showHelpPage(helpTopic.selectedIndex - 1));
-  helpNext.addEventListener('click', () => showHelpPage(helpTopic.selectedIndex + 1));
+  helpPrevious.addEventListener('click', () => showHelpPage(helpPageIndex - 1));
+  helpNext.addEventListener('click', () => showHelpPage(helpPageIndex + 1));
   lesson.addEventListener('close', () => {
     if (tutorialLevel !== undefined) {
       progress.tutorials.push(tutorialLevel);
