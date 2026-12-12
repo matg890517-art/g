@@ -22,7 +22,7 @@ The visible lead queue is bounded by the entry road. Negative approach distances
 | Delivery | Takes the next available exit after two full laps |
 | Police | Converts one eligible car ahead and takes the first available exit |
 | Fire | Converts up to two eligible cars ahead and takes the first available exit |
-| Garbage | Converts one eligible car behind and exits after one lap |
+| Garbage | Converts one eligible car behind and takes the first available exit |
 | Color-marked converted | Retains its model and footprint and takes the next available exit |
 
 Only unmarked sedans, SUVs, and cars using normal cosmetic skins are eligible. Every special, heavy truck, and already-marked car is skipped. Targets are sorted by wrapped arc distance and then stable vehicle ID. Selection happens once after merge. Each target receives the level’s fixed exit color and is excluded from future selections. Exit-sign cars and clearance targets display that color on their body. Autonomous exit vehicles keep their original paint and follow their designated timing. Lap counts start at the successful merge. The asphalt stripes, HUD, and octagonal roadside sign display the same fixed pass color. Sign placement clears all three road paths and reserves room from scenery. An occupied exit defers a departure for one loop. The round finishes at the last queued car’s successful merge, even if an exit is scheduled or in progress. Entry and exit tips have six-unit straight extensions. Contact uses true normalized vehicle footprints on the three-dimensional paths. First impact adds an 80 ms presentation freeze and original synthesized sound. Crash momentum and secondary impacts resume after the brief freeze.

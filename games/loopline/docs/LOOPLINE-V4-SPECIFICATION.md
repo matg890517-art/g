@@ -30,7 +30,7 @@ Use the supplied `kenney_car-kit.zip`, directory `Models/GLB format/`. All 25 co
 | A | Ambulance (`ambulance.glb`) | Take first available designated exit encountered after merge, even before one lap. | 15 |
 | F | Fire truck (`firetruck.glb`) | Mark up to two nearest distinct eligible cars ahead for exit, once; fire truck also takes the first available exit. | 20 |
 | D | Delivery truck (`delivery.glb`) | Completes two full laps after the merge, then takes the next available exit. | 25 |
-| G | Garbage truck (`garbage-truck.glb`) | Mark nearest eligible normal car behind for exit, once; garbage truck also exits after one lap. | 30 |
+| G | Garbage truck (`garbage-truck.glb`) | Mark nearest eligible normal car behind for exit, once; garbage truck also takes the first available exit. | 30 |
 | H | Heavy truck (`truck.glb`) | Stay on loop, same speed; longer body requires larger insertion gap. | 35 |
 | N | Sports cars / karts and luxury SUV | Cosmetic normal-car variants; no different speed, ability or collision advantage. | Skin rewards, §3 |
 
@@ -44,7 +44,7 @@ The following definitions are mandatory:
 
 **Delivery:** Standard and flatbed delivery trucks count two full laps of travel from the successful merge, then take the next available exit. The flatbed skin keeps the same timing and collision footprint.
 
-**Police, fire, and garbage — targeting:** On a successful merge, police selects the nearest eligible car ahead, fire selects up to two ahead, and garbage selects the nearest eligible car behind. Only unmarked, unwrecked normal cars on the loop are eligible. This includes sedans, SUVs, and vehicles using normal cosmetic skins. Skip taxis, delivery trucks, emergency vehicles, garbage and heavy trucks, autonomous exit cars, and any car already scheduled or painted for exit. Search by wrapped arc distance in the actual direction of traffic and break ties by stable vehicle ID. Each activation applies once and selects only the eligible cars available. Police and fire trucks take the first available exit. Garbage trucks patrol for at least one lap before exiting. They complete their own exits even if no eligible target exists.
+**Police, fire, and garbage — targeting:** On a successful merge, police selects the nearest eligible car ahead, fire selects up to two ahead, and garbage selects the nearest eligible car behind. Only unmarked, unwrecked normal cars on the loop are eligible. This includes sedans, SUVs, and vehicles using normal cosmetic skins. Skip taxis, delivery trucks, emergency vehicles, garbage and heavy trucks, autonomous exit cars, and any car already scheduled or painted for exit. Search by wrapped arc distance in the actual direction of traffic and break ties by stable vehicle ID. Each activation applies once and selects only the eligible cars available. Police, fire trucks, and garbage trucks take the first available exit. They complete their own exits even if no eligible target exists.
 
 **Exit-sign cars (X):** A sedan or SUV departs through the matching sign's exit at the first available opportunity. These cars are assigned their pass color before launch.
 
