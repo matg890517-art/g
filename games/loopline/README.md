@@ -48,4 +48,8 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.6.10-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.6.11-darehop.zip` and run the build checks before submitting for review.
+
+## Versions
+
+- 0.6.11 (2026-12-12): Discard taps during an active merge; another car requires a fresh press.
