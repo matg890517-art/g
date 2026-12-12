@@ -5,7 +5,6 @@ import { inputs, parseLaunchRoom, rooms, launchRoomIds, TreasureRoom, type RoomI
 import type { View, Scene } from "./view";
 import { mountTreasureStage } from "./phaser-stage";
 import { sceneSeconds } from "./choreography";
-import { BOOST } from "./boost";
 import { mergeCampaignProgress } from "./progress";
 import { celebrationSeconds } from "./celebration";
 
@@ -38,7 +37,6 @@ function saveProgress(){
     if(result)progressRevision=result.revision;
   });
 }
-const actionStatus=get<HTMLOutputElement>("action-status");
 const campaign=get<HTMLDialogElement>("campaign");
 const settings=get<HTMLDialogElement>("settings-dialog");
 const motionSetting=get<HTMLInputElement>("reduce-motion");
@@ -52,7 +50,7 @@ const held=new Set<string>();
 let selected:RoomId=1, room=new TreasureRoom();
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"|"caught"|"failed"="loading";
 let byHost=false, stepBudget=0, drawTime=0, flow=Promise.resolve();
-let previousHint="", actionQueued=false;
+let actionQueued=false;
 let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
@@ -60,7 +58,7 @@ const roomNumber=(id:RoomId)=>String(id).padStart(2,"0");
 const nextRoom=():RoomId|null=>launchRoomIds[launchRoomIds.findIndex(id=>id===selected)+1]??null;
 function selectRoom(id:RoomId){
   selected=id;room=new TreasureRoom(id);
-  view.reset();beat=0;stepBudget=0;drawTime=0;previousHint="";
+  view.reset();beat=0;stepBudget=0;drawTime=0;
   get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
   const titleNote=get("title-note");
   titleNote.textContent=id===1?"2 players · Shared keyboard":"Selected: "+roomNumber(id)+" · "+room.lv.name;
@@ -68,7 +66,7 @@ function selectRoom(id:RoomId){
   get("room-frame").setAttribute("aria-label",room.lv.name);
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   updateLevelCards();
-  actionStatus.hidden=!room.puzzle.boost&&!room.puzzle.kick;note();
+  updateRelic();
 }
 function updateLevelCards(){
   get<HTMLOutputElement>("level-relics").value=`${relics.size} / 12`;
@@ -83,36 +81,10 @@ function updateLevelCards(){
     else b.removeAttribute("aria-current");
   }
 }
-function note(){
-  const goals=room.goals;
-  const current=goals.indexOf(false);
-  for(const [i,id] of ["stone","switch","treasure"].entries()){
-    const elm=get(id),label=room.puzzle.goals[i],text=elm.firstElementChild!;
-    if(text.textContent!==label)text.textContent=label;
-    if(elm.dataset.done!==String(goals[i]))elm.dataset.done=String(goals[i]);
-    if(elm.dataset.current!==String(i===current)){
-      elm.dataset.current=String(i===current);
-      if(i===current)elm.setAttribute("aria-current","step");else elm.removeAttribute("aria-current");
-    }
-  }
+function updateRelic(){
   const relic=get<HTMLOutputElement>("hud-relic"), count=room.starCount();
-  const relicValue=count+" / "+room.lv.stars.length;
-  if(relic.value!==relicValue){relic.value=relicValue;relic.parentElement!.classList.toggle("found",count>0);}
-  const [totoAt,miloAt]=room.s.chars.map(c=>c.inExit);
-  const waiting=room.switched&&totoAt!==miloAt;
-  const action=room.boost;
-  const hint=waiting?(totoAt?"Toto is at the treasure. Bring Milo over.":"Milo is at the treasure. Bring Toto over."):action?(action.returning?"Milo is lowering Toto safely.":action.tick<BOOST.release?"Lifting Toto. Press E again to lower him.":"Toto is climbing onto the ledge."):room.hint;
-  if(hint!==previousHint){get("hint").textContent=hint;get("hint-title").textContent=waiting?"TEAM CHECK":"FIELD NOTE";previousHint=hint;}
-  if(selected===4){
-    const label=action&&action.tick<BOOST.release&&!action.returning?"E · Lower":"E · Boost";
-    if(actionStatus.value!==label)actionStatus.value=label;
-    actionStatus.dataset.ready=String(room.boostReady||!!action);
-  }else if(room.puzzle.kick){
-    if(actionStatus.value!=="F · Milo kicks")actionStatus.value="F · Milo kicks";
-    const milo=room.s.chars[1];
-    actionStatus.dataset.ready=String(milo.grounded&&!milo.kickCd&&room.kickReachable);
-  }
-
+  const value=count+" / "+room.lv.stars.length;
+  if(relic.value!==value){relic.value=value;relic.parentElement!.classList.toggle("found",count>0);}
 }
 function clearInput(){
   held.clear();actionQueued=false;
@@ -143,7 +115,7 @@ function showScreen(which:typeof state){
   if(which==="paused"){
     get("kicker").textContent="LOST TREASURE";
     get("popup-title").textContent="Paused";
-    get("popup-text").textContent=byHost?"Resume play from DareHop.":"Take your time. The temple can wait.";
+    get("popup-text").textContent=byHost?"Resume play from DareHop.":room.hint;
     play.textContent="Resume";play.disabled=byHost;
   }else if(which==="failed"){
     const spotted=room.s.status==="caught";
@@ -155,8 +127,6 @@ function showScreen(which:typeof state){
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="Treasure found together!";
-    get("hint-title").textContent="ROOM COMPLETE";
-    get("hint").textContent="Both explorers claimed the treasure.";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
       (selected===12?(cleared.size===launchRoomIds.length?"Jungle Temple complete!":`Sunstone Vault cleared. ${cleared.size} of ${launchRoomIds.length} rooms complete.`):nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
@@ -202,7 +172,7 @@ function tick(delta:number){
   if(state==="playing"){
     stepBudget+=delta;
     while(stepBudget>=DT && state==="playing"){
-      stepBudget-=DT;room.step(scan());view.tick(room);note();
+      stepBudget-=DT;room.step(scan());view.tick(room);updateRelic();
       if(room.s.status==="won"){
         clearInput();cleared.add(selected);if(room.starCount())relics.add(selected);updateLevelCards();saveProgress();platform.gameplayStop();showScreen(reduced?"won":"outro");
         const score=100+25*room.starCount();flow=flow.then(()=>platform.roundEnd(score)).then(()=>{});
@@ -257,6 +227,11 @@ motionSetting.addEventListener("change",()=>{
   try{localStorage.setItem(motionKey,String(motionSetting.checked));}catch{/* Works for this session. */}
 });
 systemReduced.addEventListener("change",()=>{reduced=systemReduced.matches||storedReduced();});
+get("return-title").addEventListener("click",()=>{
+  clearInput();platform.gameplayStop();
+  if(state==="paused")flow=flow.then(()=>platform.roundEnd(null)).then(()=>{});
+  showScreen("menu");titlePlay.focus();
+});
 next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==null)start(id);next.blur();});
 for(const button of roomButtons)button.addEventListener("click",()=>{
   if(state==="loading"||byHost)return;

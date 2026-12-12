@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.4 (2026-12-12): Removed the objectives strip, field note bar, and keyboard footer from gameplay. Hints are available on Pause, controls in Settings, and the Main menu button is restored.
+
 - 2.14.3 (2026-12-12): Removed the in-game Main menu button. Settings stays available from Pause; restart, level select, and room progression stay in the game.
 
 - 2.14.2: Production-only package with a strict file audit. Excludes prototype rooms, mock SDK, studio entry points, and source maps. Keeps the complete twelve-room adventure.
