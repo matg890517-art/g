@@ -41,3 +41,4 @@ Asset filenames, licenses, archives, and scale conventions are in the [asset man
 - 2026-12-12 (0.6.11): Enforced the existing one-active-merge rule for board taps, the release button, and keyboard input.
 - 2026-12-12 (0.6.12): Restored fast launches; only fresh eligible presses release cars, and taking over a practice replay stops autoplay.
 - 2026-12-12 (0.6.13): How to Play uses a shared road image, separate vehicle/title art, and live rules. Skins lists model thumbnails, unlock levels, and equipped state without changing rewards or saves. The map keeps its horizontal route and labels next, completed, and locked levels more clearly.
+- 2026-12-12 (0.6.14): Gameplay is the navigation hub. Map Back preserves the active round, modal Help/Skins suspend it, Pause has only a resume action, and View expands without reflowing Release or the skin picker.
