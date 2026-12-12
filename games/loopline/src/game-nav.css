@@ -29,12 +29,13 @@
 .game[data-screen="playing"] .skin-picker { grid-area: 1 / 1; justify-self: start; }
 .game[data-screen="playing"] .launch { grid-area: 1 / 3; justify-self: end; }
 .view-slot { grid-area: 1 / 2; position: relative; display: flex; justify-content: center; }
-#view-toggle { margin: 0; min-height: 38px; padding-inline: 9px; }
+#view-toggle { margin: 0; }
+#view-toggle[aria-expanded="true"] { outline: 2px solid #396f52; outline-offset: 1px; }
 .view-slot .camera-controls {
   position: absolute;
   z-index: 2;
   inset-block-end: 0;
-  inset-inline-start: calc(100% + 6px);
+  inset-inline-start: 50%;
   width: max-content;
   max-width: min(53vw, 590px);
   display: flex;
@@ -50,18 +51,23 @@
 .view-slot .camera-controls #camera-help { font-size: 10px; }
 
 @media (min-width: 1180px) {
-  .view-slot { min-width: min(48vw, 560px); align-items: center; }
-  #view-toggle { align-self: center; margin-inline-end: auto; }
-  .view-slot:has(.camera-controls:not([hidden])) #view-toggle { z-index: 3; }
-  .view-slot .camera-controls { inset-inline-start: 94px; inset-inline-end: 0; width: auto; max-width: none; }
+  .view-slot { min-width: min(48vw, 560px); }
+  .view-slot .camera-controls {
+    inset: 50% 0 auto;
+    width: auto;
+    max-width: none;
+    transform: translateY(-50%);
+  }
 }
 @media (max-width: 1179px) {
   .view-slot .camera-controls {
-    inset-inline-start: 50%;
-    inset-block-end: calc(100% + 10px);
+    inset-block-end: 38px;
     transform: translateX(-50%);
     max-width: min(90vw, 510px);
   }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .game[data-screen="playing"] .header-track .chip { position: relative; left: auto; translate: none; }
 }
 @media (max-width: 760px) {
   .game[data-screen="playing"] .header { flex-wrap: wrap; gap: 6px; }
@@ -79,8 +85,7 @@
   .game[data-screen="playing"] .skin-picker { gap: 2px; }
   .game[data-screen="playing"] .skin-picker button { width: 26px; }
   .game[data-screen="playing"] .skin-pedestal { width: clamp(49px, 15vw, 70px); }
-  #view-toggle { padding-inline: 5px; font-size: 13px; }
-  #view-toggle .ui-icon { display: none; }
+  .game-nav :is(#view-toggle, #map-toggle) .ui-icon { display: none; }
   .game[data-screen="playing"] .launch { min-height: 44px; padding-inline: 7px; gap: 4px; font-size: 13px; }
   .game[data-screen="playing"] .launch b { display: none; }
   .view-slot .camera-controls #camera-help { display: none; }
@@ -91,4 +96,8 @@
   .game-nav { flex-basis: auto; }
   .game[data-screen="playing"] .canvas { inset-block-start: 48px; }
   .game[data-screen="playing"] .hud { top: 54px; }
+}
+@media (max-width: 370px) {
+  .game-nav { gap: 3px; }
+  .game-nav .game-icon, .game-nav .pause { width: 32px; }
 }
