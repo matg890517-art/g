@@ -150,19 +150,30 @@ test('an unsafe first tap starts immediately', () => {
   assert.equal(traffic.state, 'failed');
 });
 
-test('rapid taps directly release visible cars while other cars are entering', () => {
-  const traffic = new Traffic({ ...levels[0], initial: [] });
-  const [first, second, third] = traffic.queue;
+test('ten rapid taps release only one car and never launch another after input stops', () => {
+  const traffic = new Traffic({ ...levels[0], initial: [], queue: Array(12).fill(parkedCar) });
+  const [first, second] = traffic.queue;
   const start = first.distance;
-  traffic.request();
-  traffic.request();
-  assert.deepEqual(traffic.entering, [first, second]);
-  assert.equal(first.distance, start - traffic.level.course.entry.length);
-  assert.equal(traffic.time, 0);
 
-  traffic.update(dt);
+  for (let tap = 0; tap < 10; tap++) {
+    assert.equal(traffic.ready, tap === 0);
+    traffic.request();
+    traffic.update(dt);
+  }
+  assert.deepEqual(traffic.entering, [first]);
   assert.ok(first.distance > start - traffic.level.course.entry.length);
-  assert.equal(third.phase, 'queue');
+  assert.equal(traffic.queue.length, 11);
+
+  advance(traffic, 3);
+  assert.equal(traffic.state, 'playing');
+  assert.equal(traffic.ready, true);
+  assert.equal(traffic.entering.length, 0);
+  assert.deepEqual(traffic.loop, [first]);
+  assert.equal(traffic.queue.length, 11);
+  assert.equal(traffic.queue[0], second);
+
+  traffic.request();
+  assert.deepEqual(traffic.entering, [second], 'a new tap can release the next car');
 });
 
 test('taps while the next car is off the board are discarded', () => {

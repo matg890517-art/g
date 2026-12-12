@@ -500,7 +500,7 @@ async function boot() {
   };
 
   const pointers = new Map<number, { x: number; y: number; mode: 'pan' | 'zoom' | 'orbit' }>();
-  let tapOrigin: { x: number; y: number } | undefined;
+  let tapOrigin: { x: number; y: number; lead: (typeof traffic.queue)[number] | undefined } | undefined;
   let gesture = false;
   let twoFingerMode: 'pan' | 'zoom' | 'rotate' | undefined;
   let pinchTravel = 0;
@@ -512,7 +512,7 @@ async function boot() {
   board.addEventListener('pointerdown', event => {
     if (!running() || overlay.contains(event.target as Node) || ![0,1,2].includes(event.button)) return;
     if (!pointers.size) {
-      tapOrigin = { x: event.clientX, y: event.clientY };
+      tapOrigin = { x: event.clientX, y: event.clientY, lead: traffic.ready ? traffic.queue[0] : undefined };
       gesture = event.button !== 0 || event.shiftKey || event.altKey;
     } else {
       gesture = true;
@@ -586,7 +586,9 @@ async function boot() {
     const bounds = board.getBoundingClientRect();
     const inside = event.clientX >= bounds.left && event.clientX <= bounds.right &&
       event.clientY >= bounds.top && event.clientY <= bounds.bottom;
-    const tapped = !gesture && tapOrigin && Math.hypot(event.clientX - tapOrigin.x, event.clientY - tapOrigin.y) <= dragThreshold;
+    // A press that started during a merge cannot turn into a release when lifted later.
+    const tapped = !gesture && tapOrigin?.lead && tapOrigin.lead === traffic.queue[0] &&
+      Math.hypot(event.clientX - tapOrigin.x, event.clientY - tapOrigin.y) <= dragThreshold;
     pointers.delete(event.pointerId);
     if (tapped && inside && event.button === 0 && !pointers.size) request();
   });
@@ -676,10 +678,10 @@ async function boot() {
       else stage.changeView('reset');
       return;
     }
-    if (event.repeat) return;
     if (['Space', 'Enter'].includes(event.code) && (!(event.target instanceof HTMLButtonElement) || event.target === launch) && running()) {
+      // Suppress native button activation even for held-key repeat events.
       event.preventDefault();
-      request();
+      if (!event.repeat) request();
     }
   });
   onPauseChange = sync;

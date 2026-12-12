@@ -37,3 +37,5 @@ Asset filenames, licenses, archives, and scale conventions are in the [asset man
 - `node games/loopline/scripts/verify-levels.mjs` checks `tests/winning-inputs.json` at 60 FPS by dispatching normal player requests. To regenerate from the deterministic timing driver, pass `--write`.
 - Chromium captured all 120 boards at desktop and portrait sizes. Additional smoke checks cover single-row map navigation, model previews, asset loading, an ambulance course and the finale's staged queue.
 - Review final scene art and profile on a physical low-end phone before production approval. No DareHop submission is part of this change.
+
+- 2026-12-12 (0.6.11): Enforced the existing one-active-merge rule for board taps, the release button, and keyboard input.
