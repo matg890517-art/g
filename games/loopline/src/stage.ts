@@ -238,6 +238,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   function releaseResources(root: T.Object3D) {
     const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
     root.traverse(node => {
+      // Instance transforms and colors are owned by the mesh, not its geometry.
+      if (node instanceof T.InstancedMesh) node.dispose();
       if (!(node instanceof T.Mesh)) return;
       resources.add(node.geometry);
       for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
