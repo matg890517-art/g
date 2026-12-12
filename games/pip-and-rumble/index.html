@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#152d25">
   <title>Milo &amp; Toto: Lost Treasure</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="./src/treasure/art/ui-relic.webp" type="image/webp">
   <script src="/__darehop/sdk.js"></script>
 </head>
 <body>
@@ -14,44 +14,44 @@
       <img class="title-art" src="./src/treasure/art/start-menu.webp" alt="" fetchpriority="high">
       <h1 id="title-heading" class="sr-only">Milo &amp; Toto: Lost Treasure</h1>
       <button id="title-settings" class="title-settings" type="button" aria-label="Settings">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M13 2h6l1 4 3 1 4-2 4 4-2 4 1 3 4 1v6l-4 1-1 3 2 4-4 4-4-2-3 1-1 4h-6l-1-4-3-1-4 2-4-4 2-4-1-3-4-1v-6l4-1 1-3-2-4 4-4 4 2 3-1z" transform="translate(2.5 0) scale(.82)"/><circle cx="15.6" cy="16.2" r="4.5" fill="#7c421e"/></svg>
+        <img class="ui-icon" src="./src/treasure/art/ui-settings.webp" alt="" decoding="async">
       </button>
       <nav class="title-actions" aria-label="Start menu">
         <button id="title-play" class="title-play" type="button" disabled>
-          <span class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.7c0-.9 1-1.45 1.77-.96l12 7.3c.77.47.77 1.53 0 2l-12 7.3c-.77.46-1.77-.08-1.77-.97z"/></svg></span><span>Play</span>
+          <span class="play-mark" aria-hidden="true"><img class="ui-icon" src="./src/treasure/art/ui-play.webp" alt="" decoding="async"></span><span>Play</span>
         </button>
         <div class="title-secondary">
           <button id="title-levels" type="button" disabled aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>
+            <img class="ui-icon" src="./src/treasure/art/ui-map.webp" alt="" decoding="async">
             <span>Levels</span>
           </button>
         </div>
         <p id="title-note" class="title-note" aria-live="polite">Loading the jungle…</p>
       </nav>
-      <a id="open-review" class="title-review" href="?anim" hidden>Animation review</a>
+
     </div>
   </section>
   <main id="game" hidden>
     <header class="game-hud">
-      <div class="hud-heading"><span class="eyebrow">MILO &amp; TOTO · JUNGLE TEMPLE</span><h1 class="chapter" id="chapter">01 · Temple Gate</h1></div>
+      <div class="hud-heading"><span class="eyebrow">MILO &amp; TOTO · JUNGLE TEMPLE</span><h1 class="chapter" id="chapter">01 · Temple Trail</h1></div>
       <div class="header-tools">
-        <div class="hud-relic" title="Relic found in this room"><span aria-hidden="true">★</span><output id="hud-relic" aria-label="Relic found">0 / 1</output></div>
+        <div class="hud-relic" title="Relic found in this room"><img class="ui-icon" src="./src/treasure/art/ui-relic.webp" alt="" decoding="async"><output id="hud-relic" aria-label="Relic found">0 / 1</output></div>
         <button id="reset" type="button" class="hud-tool" aria-label="Restart room" title="Restart room">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 1.7 6M4 11V5m0 6h6"/></svg>
+          <img class="ui-icon" src="./src/treasure/art/ui-restart.webp" alt="" decoding="async">
         </button>
         <button id="game-levels" class="hud-tool" type="button" aria-haspopup="dialog" aria-label="Level select" title="Level select">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <img class="ui-icon" src="./src/treasure/art/ui-map.webp" alt="" decoding="async">
         </button>
-        <button id="pause" class="hud-tool" type="button" aria-label="Pause" title="Pause (Esc)"><span aria-hidden="true"></span></button>
+        <button id="pause" class="hud-tool" type="button" aria-label="Pause" title="Pause (Esc)"><img class="ui-icon" src="./src/treasure/art/ui-pause.webp" alt="" decoding="async"></button>
       </div>
     </header>
     <ol class="objectives" aria-label="Puzzle objectives">
       <li id="stone" data-step="1"><span>Move the stone</span></li>
       <li id="switch" data-step="2"><span>Flip the switch</span></li>
-      <li id="gate" data-step="3"><span>Exit together</span></li>
+      <li id="treasure" data-step="3"><span>Claim treasure</span></li>
     </ol>
-    <section class="frame" id="room-frame" aria-label="Temple Gate">
-      <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and exit gate"></canvas>
+    <section class="frame" id="room-frame" aria-label="Temple Trail">
+      <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and treasure chest"></canvas>
       <div id="story" class="story" hidden>
         <div><p id="story-kicker"></p><h2 id="story-title"></h2></div>
         <button id="skip-story" type="button">Skip animation</button>
@@ -59,7 +59,8 @@
       <div id="overlay" class="overlay">
         <div class="card">
           <p id="kicker">JUNGLE TEMPLE · TWO HEROES</p>
-          <h2 id="popup-title">Temple Gate</h2>
+          <h2 id="popup-title">Temple Trail</h2>
+          <canvas id="win-celebration" class="win-celebration" width="148" height="80" aria-hidden="true" hidden></canvas>
           <p id="popup-text">Loading the jungle…</p>
           <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="return-title" type="button">Main menu</button><button id="next" type="button" hidden>Next room</button></div>
         </div>
@@ -77,23 +78,23 @@
     <div class="level-layout">
       <div class="level-top">
         <form method="dialog"><button id="level-back" type="submit" class="level-back" autofocus>
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4-8 8 8 8M4 12h16"/></svg><span>Back</span>
+          <img class="ui-icon" src="./src/treasure/art/ui-back.webp" alt="" decoding="async"><span>Back</span>
         </button></form>
         <p id="map-title" class="level-kicker">Level Select</p>
-        <div class="level-relics" aria-label="Relics found"><span aria-hidden="true">★</span> <output id="level-relics">0 / 12</output></div>
+        <div class="level-relics" aria-label="Relics found"><img class="ui-icon" src="./src/treasure/art/ui-relic.webp" alt="" decoding="async"> <output id="level-relics">0 / 12</output></div>
       </div>
       <section class="temple-levels" aria-labelledby="world-title">
         <div class="world-sign"><b>World 1</b><h2 id="world-title">Jungle Temple</h2></div>
         <p class="level-caption" id="level-caption">Choose a room to play</p>
         <div id="jungle-rooms" class="level-grid">
-          <button type="button" class="level-tile" data-room="1" aria-current="step" disabled><span class="level-number" aria-hidden="true">01</span><span class="level-name">Temple Gate</span><span class="level-medal" aria-hidden="true"></span></button>
+          <button type="button" class="level-tile" data-room="1" aria-current="step" disabled><span class="level-number" aria-hidden="true">01</span><span class="level-name">Temple Trail</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="2" disabled><span class="level-number" aria-hidden="true">02</span><span class="level-name">Canopy Passage</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="3" disabled><span class="level-number" aria-hidden="true">03</span><span class="level-name">Sunstone Relay</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="4" disabled><span class="level-number" aria-hidden="true">04</span><span class="level-name">The Helping Hand</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="5" disabled><span class="level-number" aria-hidden="true">05</span><span class="level-name">Moon Plate</span><span class="level-medal" aria-hidden="true"></span></button>
-          <button type="button" class="level-tile" data-room="6" disabled><span class="level-number" aria-hidden="true">06</span><span class="level-name">The Cracked Door</span><span class="level-medal" aria-hidden="true"></span></button>
+          <button type="button" class="level-tile" data-room="6" disabled><span class="level-number" aria-hidden="true">06</span><span class="level-name">The Cracked Barrier</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="7" disabled><span class="level-number" aria-hidden="true">07</span><span class="level-name">Stone Across the Gap</span><span class="level-medal" aria-hidden="true"></span></button>
-          <button type="button" class="level-tile" data-room="8" disabled><span class="level-number" aria-hidden="true">08</span><span class="level-name">Two Stones, One Gate</span><span class="level-medal" aria-hidden="true"></span></button>
+          <button type="button" class="level-tile" data-room="8" disabled><span class="level-number" aria-hidden="true">08</span><span class="level-name">Two Stones, One Treasure</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="9" disabled><span class="level-number" aria-hidden="true">09</span><span class="level-name">Through the Glass</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="10" disabled><span class="level-number" aria-hidden="true">10</span><span class="level-name">Behind the Lantern</span><span class="level-medal" aria-hidden="true"></span></button>
           <button type="button" class="level-tile" data-room="11" disabled><span class="level-number" aria-hidden="true">11</span><span class="level-name">Rising Steps</span><span class="level-medal" aria-hidden="true"></span></button>
@@ -104,24 +105,10 @@
     </div>
   </dialog>
   <dialog id="settings-dialog" class="launch-dialog options-dialog" aria-labelledby="settings-title">
-    <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus>×</button></form></div>
+    <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus><img class="ui-icon" src="./src/treasure/art/ui-back.webp" alt="" decoding="async"></button></form></div>
     <label><input id="reduce-motion" type="checkbox"> Reduce intro and victory animation</label>
     <p>Two players can play on a shared keyboard. Milo uses A, D and W. Toto uses ←, → and ↑. Walk into your partner to move them slowly, or jump over them where there’s room.</p>
   </dialog>
-  <section id="motion-review" class="motion-review" aria-labelledby="review-title" hidden>
-    <header><div><span class="eyebrow">MILO &amp; TOTO · STUDIO</span><h1 id="review-title">Animation review</h1></div><a href="?level=1">Back to game</a></header>
-    <p>Both heroes use the same sprite renderer as the game. The controls here are review samples, not separate levels.</p>
-    <div class="review-tools">
-      <label>Action <select id="review-clip" aria-label="Action"></select></label>
-      <label>Speed <select id="review-speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-      <label>Size <select id="review-zoom" aria-label="Sprite size"><option value="1">Game scale</option><option value="1.9" selected>Close-up</option></select></label>
-      <button id="review-mirror" type="button">Facing right</button>
-    </div>
-    <canvas id="review-canvas" width="720" height="300" aria-label="Milo and Toto animation preview"></canvas>
-    <div class="review-timeline"><button id="review-pause" type="button">Pause</button><button id="review-replay" type="button">Restart clip</button><label>Frame <input id="review-frame" type="range" min="0" max="1" value="0"></label></div>
-    <output id="review-status"></output>
-    <p class="review-footnote">Pose studies use existing art. The hand boost shows the same timed interaction as the game. Kick hits, stone weight, and plates use gameplay timing. Guardians and lifts use real simulation replays. Alarm sequences and action sounds are still in development.</p>
-  </section>
   <script type="module" src="./src/treasure/main.ts"></script>
 </body>
 </html>

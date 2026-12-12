@@ -6,11 +6,17 @@
 - Takeoff compression without input delay, velocity-driven rise/apex/fall, and distinct soft and hard landing recovery.
 - Ledge-balance and partner-support reactions selected from actual stage contact. Standing on Milo is not the hand boost.
 - A first reaction on entering the exit, shared victory, and the existing heavy shove and narrow passage.
-- Animation Review in the local and Pages builds. Inspect 33 entries, mirror either facing, change speed/size, pause, or scrub frames. Review scenarios reuse the gameplay sprite renderer; they cannot change gameplay or award progress. The hand-boost gallery samples a real, separate simulation replay.
+- The studio animation review is not present in the public player build.
+
+## Seven special moves
+
+The seven special moves in the finished game are the barrier kick, both partner stacks, the slow partner shove in both directions, Toto’s plate handoff, the paired celebration, or the shared treasure reveal.
+
+After the pair opens the treasure chest, original generated frames show a wind-up, a fist bump, and a cheer on the Room Complete card. It never delays Next Room and becomes a static pose with reduced motion. The internal review source is kept for the studio; it is not part of the player build.
 
 ## Toto and the moon plate
 
-Toto compresses into his existing painted landing pose, plants both feet, and looks toward Milo after settling. Stepping off gives a quick push-off; jumping adds a short spring to the normal takeoff. The clip follows actual light-plate contact, not a cutscene timer, and never changes movement, a linked gate, or Milo's kick. Choose **Toto • Plant, hold and release the moon plate** under **Temple actions** in Animation Review. It replays the game simulation in Room 5.
+Toto compresses into his existing painted landing pose, plants both feet, and looks toward Milo after settling. Stepping off gives a quick push-off; jumping adds a short spring to the normal takeoff. The clip follows actual light-plate contact, not a cutscene timer, and never changes movement, a linked gate, or Milo's kick. This interaction can be played in Moon Plate from Level Select.
 
 ## Partner stacking in both directions
 

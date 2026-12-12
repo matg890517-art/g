@@ -1,7 +1,7 @@
 import { T } from "../sim/world";
 import { kickElapsed, smooth } from "./choreography";
-import { Actors, drawBoostHands } from "./actor";
-import { CLIPS, type ClipId } from "./motion-clips";
+import { Actors } from "./actor";
+import { CLIPS, SPECIAL_CLIPS, type ClipId } from "./motion-clips";
 import { backingSize } from "./view";
 import { TILE, type CharState, type Who, type WorldState } from "../sim/types";
 import { boostLabel, BOOST, templeBoost } from "./boost";
@@ -10,8 +10,9 @@ import { inputs, TreasureRoom } from "./room";
 import type { MotionContext } from "./choreography";
 import { paintCrystal } from "./crystal";
 import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
-import { crackedDoor, exitLeaves, plate, stone } from "./objects";
+import { crackedDoor, plate, stone } from "./objects";
 import backdrop from "./art/temple.webp";
+import { loadPainted, painted, treasureArt, treasureReadyAt } from "./painted";
 
 const W=720,H=300,BASE=232;
 const bound=(n:number,l:number,h:number)=>Math.max(l,Math.min(h,n));
@@ -178,12 +179,16 @@ export async function mountReview(initialClip:string|null=null){
   const status=document.querySelector<HTMLOutputElement>("#review-status")!;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ids=(Object.keys(CLIPS) as ClipId[]).filter(id=>!id.startsWith("crystal_"));
+  const specials=document.createElement("optgroup");specials.label="Special moves";
+  const featured=new Set<ClipId>(SPECIAL_CLIPS);
+  for(const id of SPECIAL_CLIPS)specials.append(new Option(CLIPS[id].label,id));
+  select.append(specials);
   for(const group of [...new Set(ids.map(id=>CLIPS[id].category))]){
     const options=document.createElement("optgroup");options.label=group;
-    for(const id of ids.filter(id=>CLIPS[id].category===group))options.append(new Option(CLIPS[id].label,id));
+    for(const id of ids.filter(id=>CLIPS[id].category===group&&!featured.has(id)))options.append(new Option(CLIPS[id].label,id));
     select.append(options);
   }
-  await Promise.all([actors.load(),bg.decode()]);
+  await Promise.all([actors.load(),bg.decode(),loadPainted()]);
 
   const guardianReview=new Map<ClipId,ReturnType<typeof guardianReplay>>(guardianClips.filter(id=>!id.startsWith("crystal_")).map(id=>[id,guardianReplay(id)]));
   const templeReview=new Map<ClipId,ReturnType<typeof templeReplay>>(templeClips.map(id=>[id,templeReplay(id)]));
@@ -205,24 +210,31 @@ export async function mountReview(initialClip:string|null=null){
     ctx.setLineDash([4,6]);ctx.strokeStyle="#aacdad50";
     ctx.beginPath();ctx.moveTo(0,BASE-56);ctx.lineTo(W,BASE-56);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle="#f0dfb0";ctx.textAlign="center";ctx.font="700 17px system-ui";
-    if(!clip.startsWith("partner_")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
+    if(clip!=="exit_duo"&&!clip.startsWith("partner_")&&!clip.startsWith("hand_boost")&&!templeReview.has(clip)&&!guardianReview.has(clip)){ctx.fillText("MILO",208,270);ctx.fillText("TOTO",506,270);}
     const f=Math.floor(frame), meta=CLIPS[clip];
+    if(clip==="partner_celebrate"){
+      ctx.save();
+      const z=Number(zoom.value)>1?2.32:1.45;
+      ctx.translate(W/2,BASE-8);ctx.scale(face*z,z);ctx.translate(-74,-72);
+      const beat=actors.drawCelebration(ctx,f/60,reduced);
+      ctx.restore();
+      ctx.fillText(meta.label,W/2,270);scrub.value=String(f);
+      status.value=beat+" · "+f+"/"+frames(clip);stage.dataset.clip=clip;
+      return;
+    }
     if(clip==="exit_duo"){
-      const t=f/60, middle=W/2, top=BASE-114;
+      const t=f/60, middle=W/2;
       ctx.save();ctx.translate(middle,BASE);const z=Number(zoom.value)>1?1.42:1;
       ctx.scale(face*z,z);ctx.translate(-middle,-BASE);
-      ctx.fillStyle="#315745";ctx.beginPath();ctx.roundRect(middle-63,top,126,114,[24,24,0,0]);ctx.fill();
-      const shine=ctx.createRadialGradient(middle,BASE-40,8,middle,BASE-40,64);
-      shine.addColorStop(0,"#fff4a8");shine.addColorStop(1,"#ecca5a00");ctx.fillStyle=shine;ctx.fillRect(middle-62,top,124,114);
-      exitLeaves(ctx,middle-56,top+5,112,109,smooth((t-.23)/.46),"#ffcf70");
+      treasureArt(ctx,middle,BASE,reduced||t>=treasureReadyAt,100);
       for(const who of [1,0] as const){
         const {c}=probe(clip,who,f,1);const start=middle+(who===1?-36:40);
         c.x=start-c.w/2;c.inExit=true;
-        actors.draw(c,t,false,"outro",false,reduced,{duoExit:{dx:middle+(who===1?-9:9)-start,face:who===1?1:-1}});
+        actors.draw(c,t,false,"outro",false,reduced,{duoExit:{dx:middle+(who===1?-26:26)-start,face:who===1?1:-1}});
       }
       ctx.restore();
       ctx.fillStyle="#f0dfb0";ctx.fillText(meta.label,middle,270);
-      scrub.value=String(f);status.value=(t<.42?"Both arrived":t<.99?"Door opens • step through":"Both inside")+" · "+f+"/"+frames(clip);
+      scrub.value=String(f);status.value=(t<treasureReadyAt&&!reduced?"Both arrive":"Treasure revealed")+" · "+f+"/"+frames(clip);
       stage.dataset.clip=clip;return;
     }
     if(clip==="partner_push"||clip==="partner_push_reverse"){
@@ -275,7 +287,7 @@ export async function mountReview(initialClip:string|null=null){
       for(let y=2;y<room.rows;y++)for(let x=0;x<room.cols;x++){
         const tile=room.tileAt(x,y);
         if(tile===3)glass(ctx,x*TILE,y*TILE);
-        if(tile===2){ctx.fillStyle="#84b7df";ctx.fillRect(x*TILE,y*TILE,TILE,5);}
+        if(tile===2)painted(ctx,"ledge",x*TILE,y*TILE,TILE,8);
         if(tile===1&&room.tileAt(x,y-1)!==1){
           ctx.fillStyle="#756d4c";ctx.fillRect(x*TILE,y*TILE,TILE,10);
           ctx.fillStyle="#c0ab77";ctx.fillRect(x*TILE,y*TILE,TILE,2);
@@ -309,8 +321,7 @@ export async function mountReview(initialClip:string|null=null){
       ctx.save();ctx.translate(W/2,BASE-7);ctx.scale(face*enlargement,enlargement);
       ctx.translate(-temple.focus,-256);
       for(let y=4;y<room.rows;y++)for(let x=0;x<room.cols;x++)if(room.tileAt(x,y)===1&&room.tileAt(x,y-1)!==1){
-        ctx.fillStyle="#797651";ctx.fillRect(x*TILE,y*TILE,TILE,9);
-        ctx.fillStyle="#bdad78";ctx.fillRect(x*TILE,y*TILE,TILE,2);
+        painted(ctx,"ledge",x*TILE,y*TILE,TILE,9);
       }
       for(const b of sample.state.breaks)crackedDoor(ctx,b,false);
       for(const [i,b] of (room.lv.buttons??[]).entries())plate(ctx,b,sample.state.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
@@ -343,7 +354,6 @@ export async function mountReview(initialClip:string|null=null){
       actors.reset();actors.tick(data.chars);
       for(const c of [...data.chars].reverse()){
         actors.draw(c,f/60,false,"play",false,false,{boost:data.boost});
-        if(c.who===1&&data.hand&&data.boost)drawBoostHands(ctx,c,data.hand,data.boost.tick);
       }
       ctx.restore();
       const label=data.boost?boostLabel(data.boost):f===0?"Ready":clip==="hand_boost_cancel"?"Back on the ground":"Toto is on the ledge";

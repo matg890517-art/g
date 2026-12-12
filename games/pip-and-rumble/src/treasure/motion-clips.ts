@@ -1,4 +1,9 @@
+import { celebrationSeconds } from "./celebration";
+
 export const CLIPS = {
+  milo_wall_brace:{label:"Milo braces against a wall",seconds:1,loop:false,category:"Temple actions",actors:"milo"},
+  toto_wall_brace:{label:"Toto braces against a wall",seconds:1,loop:false,category:"Temple actions",actors:"toto"},
+  partner_celebrate:{label:"Paired celebration • fist bump",seconds:celebrationSeconds,loop:false,category:"Finish",actors:"both"},
   hand_boost:{label:"Hand boost • synchronized pair",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   hand_boost_cancel:{label:"Hand boost • safe lowering",seconds:1.2,loop:false,category:"Cooperation",actors:"both"},
   milo_kick_door:{label:"Milo kicks a cracked door",seconds:.8,loop:false,category:"Temple actions",actors:"milo"},
@@ -28,9 +33,9 @@ export const CLIPS = {
   land_soft:{label:"Soft landing",seconds:.13,loop:false,category:"Jump",actors:"both"},
   land_hard:{label:"Heavy landing",seconds:.22,loop:false,category:"Jump",actors:"both"},
   edge_balance:{label:"Ledge balance • pose study",seconds:1.8,loop:true,category:"Foundation",actors:"both"},
-  exit_wait:{label:"At the exit • call your partner",seconds:1.4,loop:true,category:"Finish",actors:"both"},
-  exit_duo:{label:"Shared vault exit • open and step through",seconds:2.1,loop:false,category:"Finish",actors:"both"},
-  exit_enter:{label:"Enter the exit",seconds:.22,loop:false,category:"Finish",actors:"both"},
+  exit_wait:{label:"At the treasure • call your partner",seconds:1.4,loop:true,category:"Finish",actors:"both"},
+  exit_duo:{label:"Shared treasure • open the chest",seconds:2.1,loop:false,category:"Finish",actors:"both"},
+  exit_enter:{label:"Reach the treasure",seconds:.22,loop:false,category:"Finish",actors:"both"},
   victory_loop:{label:"Shared victory",seconds:2.1,loop:false,category:"Finish",actors:"both"},
   milo_push_large:{label:"Brace and shove",seconds:1.1,loop:true,category:"Cooperation",actors:"milo"},
   toto_narrow_passage:{label:"Narrow passage",seconds:.85,loop:true,category:"Cooperation",actors:"toto"},
@@ -41,3 +46,9 @@ export const CLIPS = {
 } as const;
 
 export type ClipId=keyof typeof CLIPS;
+
+// Seven behaviors; the shove is shown in both directions.
+export const SPECIAL_CLIPS=[
+  "milo_kick_door","partner_support","partner_support_reverse","partner_push","partner_push_reverse",
+  "plate_light_hold","partner_celebrate","exit_duo",
+] as const satisfies readonly ClipId[];

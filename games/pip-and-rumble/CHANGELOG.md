@@ -1,5 +1,15 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.2: Production-only package with a strict file audit. Excludes prototype rooms, mock SDK, studio entry points, and source maps. Keeps the complete twelve-room adventure.
+
+- 2.14.1: Added separate generated wall-brace poses for both heroes. Removed Milo’s hand gesture from the intro; the Room 4 boost is unchanged.
+
+- 2.14.0: Player-only build with no studio menus or debug URL shortcuts. Added generated menu and HUD icons, separate Gallery and Lower Temple backdrops, and persistent room and relic progress.
+
+- 2.13.0: Replaced physical finish gates with shared treasure chests. Added generated gameplay art and hero action frames. The live game now runs in a Phaser 4 scene built by Vite.
+
+- 2.12.0: Added Milo and Toto’s original fist-bump celebration to room clear, with a direct replay and a Special moves group for all seven requested behaviors.
+
 - 2.11.1: Toto plants his feet on light plates, looks toward Milo, and springs off. Added a direct plant–hold–release replay; plate physics and Milo’s motion are unchanged.
 
 - 2.9.1 (2026-12-11): Original painted partner-stack poses for both directions. Milo raises his hands to steady Toto; Toto keeps his own footing instead of riding along automatically.

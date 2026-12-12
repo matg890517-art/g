@@ -1,12 +1,12 @@
 {
   "name": "pip-and-rumble",
-  "version": "2.11.1",
+  "version": "2.14.2",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/postbuild.mjs",
-    "build:pages": "vite build --mode pages",
+    "build": "vite build && node tools/postbuild.mjs && node tools/release-audit.mjs dist",
+    "build:pages": "vite build --mode pages && node tools/release-audit.mjs dist-pages",
     "test": "tsx test/run.ts && tsx test/treasure.ts",
     "typecheck": "tsc -p .",
     "package": "node tools/package.mjs",
@@ -28,10 +28,9 @@
   },
   "darehop": {
     "title": "Milo & Toto: Lost Treasure",
-    "short": "Two explorers, twelve Jungle Temple puzzles. Open routes for each other, find the relics, and escape together.",
+    "short": "Two explorers, twelve Jungle Temple puzzles. Open routes for each other, find the relics, and claim the treasure together.",
     "category": "Puzzle",
     "orientation": "both",
-    "cover": "art/cover.png",
-    "switches": ["level"]
+    "cover": "art/cover.png"
   }
 }
