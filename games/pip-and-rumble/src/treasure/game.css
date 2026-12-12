@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{
 #play{background:#f4c763;color:#2e2d17;border-color:#ffd982}
 #reset{min-height:29px;font-size:.72rem}
 @media(orientation:portrait){main{width:min(100% - 14px,720px);padding-top:16px}}
-@media(max-height:470px) and (orientation:landscape){main{width:min(calc(100% - 16px),calc((100dvh - 87px)*2.1));padding-top:3px}h1{font-size:1.35rem}.eyebrow{font-size:.51rem}}
+@media(max-height:470px) and (orientation:landscape){main{width:min(calc(100% - 16px),calc((100dvh - 108px)*2.1));padding-top:3px}h1{font-size:1.35rem}.eyebrow{font-size:.51rem}}
 @media(max-width:400px){.chapter{display:none}.card{padding:4px}.card button{min-height:32px}}
 
 
