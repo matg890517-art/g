@@ -118,7 +118,7 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{
   box-shadow:inset 0 2px 0 #fff0aa,inset 0 -4px 0 #73502a,0 3px 0 #4a3924,0 0 11px #ffc46b91}
 .level-grid .level-tile:hover{filter:brightness(1.11)}
 .level-grid .level-tile:active{transform:translateY(2px)}
-.level-grid [data-room="12"]{border-color:#ffc873;background:linear-gradient(135deg,#aa78bd,#78478d 58%,#552d6e);
+.level-grid [data-room="24"]{border-color:#ffc873;background:linear-gradient(135deg,#aa78bd,#78478d 58%,#552d6e);
   box-shadow:inset 0 2px 0 #e8b9e7,inset 0 -4px 0 #492a60,0 3px 0 #3b2b30}
 .level-number{line-height:1;color:#fff4d0;font-size:clamp(1.12rem,2.8vw,2rem);font-weight:1000;text-shadow:0 2px #49331e,0 0 2px #2b2419}
 .level-name{font-size:clamp(.60rem,1.47vw,.84rem);line-height:1.14;max-width:100%;overflow-wrap:anywhere;text-shadow:0 1px #342d24}

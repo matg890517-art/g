@@ -1,57 +1,44 @@
 # Milo & Toto: Lost Treasure
 
-A twelve-room co-op platform puzzle in the existing `pip-and-rumble` project. Milo moves the heavy stones. Toto can jump higher and slip through low passages. They have to solve each room and claim the treasure together.
-
-| Room | What it teaches |
-| --- | --- |
-| 01 · Temple Trail | Milo makes a step from a stone so Toto can reach a seal. |
-| 02 · Canopy Passage | Toto takes the upper trail to unlock the reward. |
-| 03 · Sunstone Relay | Toto frees the stone, Milo seats it, and Toto reaches the final seal. |
-| 04 · The Helping Hand | Milo lifts Toto from cupped hands to an upper ledge. |
-| 05 · Moon Plate | Toto holds the west plate; Milo anchors the east plate. |
-| 06 · The Cracked Barrier | Break a blocked passage with Milo’s kick. |
-| 07 · Stone Across the Gap | Kick a small stone from a high ledge onto a plate below. |
-| 08 · Two Stones, One Treasure | Seat different weights on two plates and claim the chest. |
-| 09 · Through the Glass | Stay below a lantern that can see through glass. |
-| 10 · Behind the Lantern | Read a moving patrol and knock it out from behind. |
-| 11 · Rising Steps | Ride the cycling lift and open the upper balcony. |
-| 12 · Sunstone Vault | Clear a patrol, weigh down a plate, and reach the vault together. |
-
-
-Each room hides an optional relic. Use the room picker anytime to jump straight to a room without replaying earlier ones, or choose **Next room** after a clear. The player build always opens on the title menu. Pick any room from Level Select. The game saves completed rooms and found relics. Jungle Temple has all 12 playable rooms. Worlds 2–5 are not shown in the current build. The Crystal Caves prototypes remain in source for studio tests, but are not compiled into player builds.
-
-## Start menu
-
-The approved menu art is a clean background; Play, Levels and Settings are real buttons. Use Levels to open the illustrated Jungle Temple grid. Choose any tile to start that room directly. The map marks cleared rooms and found relics across visits when storage is available. Play and Level Select both start local co-op on a shared keyboard.
+Jungle Temple contains 24 selectable rounds and 72 optional relics. The player entry is
+`src/treasure/temple.ts`. The previous 12-room platformer remains in source for reference
+and regression tests. Its [notes](docs/legacy-platformer.md) describe the older build.
 
 ## Play
 
-- From the repo root: `pnpm dev pip-and-rumble`. Open the Vite URL and use Level Select to start a room.
-- Same-keyboard co-op: **A/D/W** for Milo and **←/→/↑** for Toto. **Escape** pauses both players. Walk into the other explorer to slowly push them without swapping sides; jump over them where there’s room.
-- In The Helping Hand, press **E** at the carved station. Press again before Toto grabs the ledge to lower him.
-- In rooms 06–07, 10 and 12, press **F** with Milo facing the target.
-- Intro and shared victory are skippable; with reduced motion they are bypassed. No downloaded art, music or tools are needed to play the inlined HTML preview.
+From the repository root run `pnpm dev pip-and-rumble`. Choose Play or Levels.
 
-## Generated Jungle Temple art
+- Milo moves with A and D and turns wheels with E.
+- Toto moves with left and right arrows and turns wheels with down.
+- Tap an adjacent stop to move, or the current wheel to turn it.
+- Z undoes a step, including dial changes and relic pickups. Escape pauses.
+- Both explorers must reach their chests. They can leave the chest to help a partner.
 
-The playable campaign uses generated raster artwork for environments and gameplay objects, including the foreground tile, ledges, shutters, wooden stoppers, pushable stones, pressure plates, seals, the guardian and beam, the lift, the relic, and the treasure chest. New kick, boost, and paired celebration frames are also generated from Milo and Toto’s approved design. Canvas code places, clips, fades, and transforms authored images; it does not paint these objects or limbs.
+The two trails share the dials above them. A gold A+B wheel advances both
+values together. After the last value each dial returns to zero.
+A gate marked A1 B0 requires A at 1 and B at 0 when entering from either direction.
+It's safe to wait on a gate that closes. Match a relic code at any time and
+finish to save it. Relics accumulate across clears. Progress uses a separate
+`milo-toto.jungle24.v1` save so old room completions remain intact.
 
-The chest is not a door or a collision object. It opens only after the original puzzle condition is met and both heroes have assembled. Shutters and stoppers that are part of the puzzle still block movement.
+## Round design
 
-## Animation and feedback
+The mechanisms (water, light, weights, sentries and lifts) are represented by discrete
+dial states. There are no time steps, jump arcs, collisions or hazards on a clock.
+In `src/treasure/jungle.ts` each room defines the dial values, Milo's path,
+Toto's path and three optional targets. Lowercase tokens change dials and
+uppercase tokens require values (default 1). Some rooms also limit shared power.
+The hint button uses breadth-first search from the current position. If neither
+route can reach the chests, undo until a route becomes available.
 
-The first Milo & Toto title illustration is the art reference for the backdrop and the original full-body poses. No ZOOM-BE art, sounds, rigs, or level data ship. The renderer follows screen pixel density and uses a fine ink edge for each hero. Contact poses, passing steps, jump ascent, apex, descent, and landing are separate; Milo works his feet through a shove, while Toto alternates reaches through low spaces.
+## Verification
 
-Dust and compression distinguish a heavy stone settling from Toto landing. A seal lights up when it activates; the treasure changes from closed to open with both heroes present.
+Run `pnpm --filter pip-and-rumble test` from the repository root. The campaign tests
+search for a sequential solution with all three relics, verify the shortest
+ordinary route takes fewer steps, and rule out either player using fewer than
+two wheel turns. Each path also requires a nonzero dial controlled exclusively
+by the other explorer. Replay strings in the test output use a/d/e for Milo
+and l/r/f for Toto (left/right/turn).
 
-The player build does not ship animation review, debug launch switches, the mock SDK, or prototype room content. The standalone browser build saves progress locally. See [animation coverage](docs/ANIMATION.md) for the source-side inventory.
-
-## Vite + Phaser 4
-
-Vite builds the game. The live Jungle Temple uses a Phaser 4 Canvas scene, display list, frame clock, and a texture composed from the painted game layers. The fixed-step simulation remains the source of truth for collision, controls and puzzle rules, and runs without Phaser in regression tests. The accessible menu and HUD are HTML.
-
-## Build and test
-
-From this game directory run `pnpm test`, `pnpm typecheck`, and `pnpm build:pages`; for a local package run `pnpm release`. The tests cover twelve launch-room clears and four future-room prototype checks, character-specific abilities and both-at-treasure win conditions, animation states, and the original physics regressions. The repository and package slug stay `pip-and-rumble`.
-
-The earlier toy-factory source and tests remain in Git for engine regression coverage only. They are not shipped as a second game.
+Use `pnpm --filter pip-and-rumble build:pages` for standalone play or
+`pnpm --filter pip-and-rumble release` for the hosted package.

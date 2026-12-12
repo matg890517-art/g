@@ -24,9 +24,9 @@ assert.match(html, /class="game-hud"/);
 assert.match(html, /id="room-frame"/);
 assert.match(html, /id="pause-settings"/);
 const rooms=[...html.matchAll(/data-room="(\d+)"/g)].map(x=>Number(x[1]));
-assert.deepEqual(rooms,Array.from({length:12},(_,i)=>i+1));
+assert.deepEqual(rooms,Array.from({length:24},(_,i)=>i+1));
 for(const f of files.filter(f=>/\.(?:js|html|css)$/.test(f))){
   const text=readFileSync(join(root,f),"utf8");
   assert.doesNotMatch(text,/motion-review|open-review|Animation review|MILO &amp; TOTO · STUDIO|data-runtime|Crystal Steps|Crystal Caves|Twin Gates|Glass Watch|\?anim=|\?level=|\?edit\b|data-theme=["']2/, `Development entry in ${f}`);
 }
-console.log(`Player audit passed for ${root}: ${files.length} files, 12 rooms, no studio routes or bundled debug SDK.`);
+console.log(`Player audit passed for ${root}: ${files.length} files, 24 rounds, no studio routes or bundled debug SDK.`);
