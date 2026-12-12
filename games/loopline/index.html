@@ -110,24 +110,19 @@
   </main>
   <dialog id="garage-dialog" aria-labelledby="garage-title">
     <h2 id="garage-title">Vehicle skins</h2>
-    <img class="vehicle-preview" id="skin-preview" alt="Selected vehicle"><div id="skin-options"></div>
+    <div id="skin-options"></div>
     <form method="dialog"><button class="secondary">Close</button></form>
   </dialog>
   <dialog id="lesson-dialog" aria-labelledby="lesson-title">
-    <img class="help-logo" src="/src/art/loopline-logo.webp" width="1024" height="439" alt="">
     <h2 id="lesson-title"></h2>
     <img class="vehicle-preview" id="lesson-preview" alt=""><p id="lesson-copy"></p>
-    <div id="lesson-pages" class="lesson-pages" hidden>
-      <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">‹</button>
-      <div class="help-page-content">
-        <img id="help-artwork" class="help-artwork" alt="" hidden>
-        <div class="help-board" id="help-board" aria-hidden="true">
-          <span class="help-cue" id="help-cue"></span>
-          <div class="help-cars" id="help-cars"></div>
-        </div>
-        <p class="help-tip" id="help-tip"></p>
-      </div>
-      <button class="secondary" id="help-next" type="button" aria-label="Next help page">›</button>
+    <div id="lesson-pages" hidden>
+      <article class="deck-card" id="help-card"></article>
+      <nav class="deck-nav" aria-label="Help cards">
+        <button class="secondary" id="help-prev" type="button" aria-label="Previous help page">Previous</button>
+        <output id="help-page-count" aria-live="polite"></output>
+        <button class="secondary" id="help-next" type="button" aria-label="Next help page">Next</button>
+      </nav>
     </div>
     <form method="dialog"><button class="primary" id="lesson-close">Play level</button></form>
   </dialog>
