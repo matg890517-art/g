@@ -2,7 +2,10 @@
 
 > Copied from the claude.ai project "Game EcoSystem" (claude/pip-rumble-status.md) on 2026-12-08. This repo copy is now the source of truth. Other project docs: claude/pip-rumble-chatgpt-prompts.md, claude/zoom-be-reference-analysis.md. Requirements: https://claude.ai/artifact/QDkTqH2qWEDkvrr2AMcfPe
 
-Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble (`?edit` editor and `?anim` animation gallery work by URL; no portal checkbox).
+Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble. The player build has no studio, editor, or debug URL switches.
+
+## 2.14.3 — 12 Dec 2026
+- Removed the return-to-title action from gameplay overlays. Pause still offers Resume and Settings; the HUD keeps restart and level selection.
 
 ## 2.11.0 — 11 Dec 2026
 - Room 03, Sunstone Relay: the east seal now depends on Milo returning to hold the west plate after seating the stone. Toto can return high via two new shelves and collect the relocated relic.

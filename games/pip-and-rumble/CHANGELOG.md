@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.3 (2026-12-12): Removed the in-game Main menu button. Settings stays available from Pause; restart, level select, and room progression stay in the game.
+
 - 2.14.2: Production-only package with a strict file audit. Excludes prototype rooms, mock SDK, studio entry points, and source maps. Keeps the complete twelve-room adventure.
 
 - 2.14.1: Added separate generated wall-brace poses for both heroes. Removed Milo’s hand gesture from the intro; the Room 4 boost is unchanged.
