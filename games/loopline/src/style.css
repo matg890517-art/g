@@ -91,7 +91,7 @@ h1 { margin: 0; font: 950 clamp(23px, 3.2vw, 46px)/.94 system-ui, sans-serif; le
 .primary:enabled:hover { background: linear-gradient(#ffa443, #e97119); }
 .primary:enabled:active { transform: translateY(2px); box-shadow: 0 2px #a94108; }
 .primary:disabled { background: #d8ddcb; border-color: #aab59e; box-shadow: 0 3px #aab59e; color: #425342; opacity: 1; }
-.launch { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; }
+.launch { touch-action: manipulation; flex: 0 0 auto; display: flex; align-items: center; gap: 12px; }
 .launch b { font-size: 20px; line-height: 1; }
 kbd { font: 800 9px/1 system-ui, sans-serif; letter-spacing: .09em; padding: 5px 6px; border-radius: 5px; background: #ffceb4; }
 .overlay { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; padding: 14px; background: #18362c61; cursor: default; overflow: auto; }

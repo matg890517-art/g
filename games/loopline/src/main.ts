@@ -595,7 +595,13 @@ async function boot() {
     stage.adjustView({ scale: Math.exp(-delta * .0025), anchor: { x: event.clientX, y: event.clientY } });
   }, { passive: false });
   board.addEventListener('contextmenu', event => event.preventDefault());
-  launch.addEventListener('click', request);
+  launch.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0) request();
+  });
+  launch.addEventListener('click', event => {
+    // Pointer input already released the car on press. Keep non-pointer activation available.
+    if (event.detail === 0) request();
+  });
   skinPrevious.addEventListener('click', () => cycleSkin(-1));
   skinNext.addEventListener('click', () => cycleSkin(1));
   pause.addEventListener('click', () => {

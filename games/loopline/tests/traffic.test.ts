@@ -150,30 +150,33 @@ test('an unsafe first tap starts immediately', () => {
   assert.equal(traffic.state, 'failed');
 });
 
-test('rapid taps during a merge are discarded and a fresh tap launches the next car', () => {
+test('rapid taps directly release visible cars while other cars are entering', () => {
   const traffic = new Traffic({ ...levels[0], initial: [] });
-  const [first, second] = traffic.queue;
+  const [first, second, third] = traffic.queue;
   const start = first.distance;
   traffic.request();
-  assert.deepEqual(traffic.entering, [first]);
+  traffic.request();
+  assert.deepEqual(traffic.entering, [first, second]);
   assert.equal(first.distance, start - traffic.level.course.entry.length);
   assert.equal(traffic.time, 0);
 
-  for (let i = 0; i < 4; i++) {
-    assert.equal(traffic.ready, false);
-    traffic.request();
-    traffic.update(dt);
-    assert.deepEqual(traffic.entering, [first]);
-    assert.equal(traffic.queue[0], second);
-  }
-  advance(traffic, 1);
-  assert.equal(first.phase, 'loop');
-  assert.equal(second.phase, 'queue');
-  assert.equal(traffic.entering.length, 0);
+  traffic.update(dt);
+  assert.ok(first.distance > start - traffic.level.course.entry.length);
+  assert.equal(third.phase, 'queue');
+});
+
+test('taps while the next car is off the board are discarded', () => {
+  const traffic = new Traffic({ ...levels[0], initial: [] });
+  const next = traffic.queue[0];
+  next.distance = -0.001;
+  for (let tap = 0; tap < 5; tap++) traffic.request();
+  assert.deepEqual(traffic.entering, []);
+  traffic.update(dt);
   assert.equal(traffic.ready, true);
+  assert.equal(next.phase, 'queue');
 
   traffic.request();
-  assert.deepEqual(traffic.entering, [second]);
+  assert.deepEqual(traffic.entering, [next]);
 });
 
 test('the two branches of each bridge cross horizontally with vertical clearance', () => {
