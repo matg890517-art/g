@@ -229,7 +229,10 @@ dialog::backdrop { background: #203c3360; }
 #exit-badge::before { content: ''; display: inline-block; width: .65rem; height: .65rem;
   border-radius: 50%; background: var(--exit-color); vertical-align: middle; margin-right: .3rem; }
 
-.camera-controls { flex-wrap: wrap; }
+.camera-controls { flex-wrap: wrap; align-items: end; column-gap: 10px; }
+.camera-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.camera-group span { flex-basis: 100%; text-align: center; font-size: 12px; font-weight: 750; }
+.camera-group button { min-width: 34px; padding-inline: 6px; }
 #camera-help { flex-basis: 100%; text-align: center; color: #35534a; }
 .camera-touch-help { display: none; }
 @media (pointer: coarse) {

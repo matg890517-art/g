@@ -648,12 +648,6 @@ async function boot() {
     viewToggle.setAttribute('aria-expanded', String(open));
   }
   viewToggle.addEventListener('click', () => showCameraControls(cameraControls.hidden === true));
-  cameraControls.addEventListener('click', event => {
-    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-view]');
-    if (!control || !running()) return;
-    stage.changeView(control.dataset.view as ViewAction);
-
-  });
   mapToggle.addEventListener('click', showMap);
   button('return-map').addEventListener('click', showMap);
   playNext.addEventListener('click', () => startLevel(nextLevel()));
@@ -668,6 +662,12 @@ async function boot() {
     KeyQ: { twist: .10 }, KeyE: { twist: -.10 },
     Equal: { scale: 1.15 }, Minus: { scale: 1 / 1.15 }, NumpadAdd: { scale: 1.15 }, NumpadSubtract: { scale: 1 / 1.15 },
   };
+  cameraControls.addEventListener('click', event => {
+    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-view], [data-camera-key]');
+    if (!control || !running()) return;
+    if (control.dataset.cameraKey) stage.adjustView(cameraKeys[control.dataset.cameraKey]);
+    else stage.changeView(control.dataset.view as ViewAction);
+  });
   window.addEventListener('keydown', event => {
     if (lesson.open || garage.open || event.altKey || event.ctrlKey || event.metaKey) return;
     if (running() && (cameraKeys[event.code] || event.code === 'Digit0' || event.code === 'Numpad0')) {

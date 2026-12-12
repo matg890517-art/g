@@ -7,11 +7,10 @@ import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.
 import type { Model, Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 
-export type ViewAction = 'left' | 'right' | 'tilt' | 'out' | 'in' | 'reset';
+export type ViewAction = 'left' | 'right' | 'out' | 'in' | 'reset';
 
 const DEFAULT_OFFSET = new T.Vector3(3, 22, 18);
 const DEFAULT_ORBIT = new T.Spherical().setFromVector3(DEFAULT_OFFSET);
-const TILTS = [DEFAULT_ORBIT.phi, Math.PI / 4, Math.PI / 6];
 const MIN_ZOOM = .33;
 const MAX_ZOOM = 4;
 
@@ -609,7 +608,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       switch (action) {
         case 'left': yaw -= Math.PI / 6; break;
         case 'right': yaw += Math.PI / 6; break;
-        case 'tilt': pitch = TILTS[(TILTS.indexOf(pitch) + 1) % TILTS.length]; break;
         case 'out': zoom = Math.max(MIN_ZOOM, zoom / 1.2); break;
         case 'in': zoom = Math.min(MAX_ZOOM, zoom * 1.2); break;
         case 'reset': yaw = roll = panX = panY = 0; pitch = DEFAULT_ORBIT.phi; zoom = 1; break;
