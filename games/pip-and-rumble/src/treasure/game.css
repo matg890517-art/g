@@ -168,21 +168,20 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{
 #game .header-tools{gap:7px}
 #game .hud-tool,#game .hud-relic{background:linear-gradient(180deg,#30493c,#183527);border:1px solid #8c8d56;
   align-items:center;justify-content:center;min-height:34px;min-width:34px;display:flex;border-radius:7px;color:#f6ecc7}
-#game .hud-tool{padding:5px}
+#game .hud-tool{padding:4px 8px;font-size:.75rem;white-space:nowrap}
 #game .hud-tool:hover{border-color:#f7cd77;background:#4c6045}
-#game .hud-tool .ui-icon{width:19px;height:19px;display:block}
 #game .hud-relic{gap:4px;padding:0 8px;font-size:.74rem;font-weight:800;white-space:nowrap}
-#game .hud-relic span{color:#dbc775;font-size:1rem}
+#game .hud-relic span{color:#dbc775;font-size:inherit}
 #game .hud-relic.found{background:#554522;border-color:#efc563;color:#fff0bf}
 @media(max-width:620px){
   #game .game-hud{padding:5px 8px;gap:5px;min-height:44px}
   #game .hud-heading .eyebrow{font-size:.5rem}
   #game .header-tools{gap:3px}
   #game .hud-tool,#game .hud-relic{min-width:30px;min-height:32px;padding:3px}
-  #game .hud-tool .ui-icon{width:15px;height:15px}
-  #game .hud-relic{font-size:.6rem}
-  #game .hud-relic span{font-size:.75rem}
+  #game .hud-tool,#game .hud-relic{font-size:.65rem;padding-inline:5px}
 }
+
+@media(max-width:360px){#game .hud-relic span{display:none}}
 
 /* Generated bitmap iconography; buttons stay native and fully labeled. */
 .ui-icon{display:inline-block;width:1em;height:1em;object-fit:contain;flex:0 0 auto;vertical-align:middle}

@@ -1,5 +1,7 @@
 # Milo & Toto / Pip & Rumble changelog
 
+- 2.14.6 (2026-12-12): Render rooms at display pixel density and make the compact HUD controls readable.
+
 - 2.14.5 (2026-12-12): Removed the inset gameplay card and fit the full room inside the game viewport, with painted room art filling any spare space.
 
 - 2.14.4 (2026-12-12): Removed the objectives strip, field note bar, and keyboard footer from gameplay. Hints are available on Pause, controls in Settings, and the Main menu button is restored.
