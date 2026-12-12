@@ -94,6 +94,53 @@ function parkFountain() {
   return fountain;
 }
 
+function neighborhoodProp(kind: 'garden' | 'children' | 'lamps' | 'tree') {
+  const group = new T.Group();
+  const sphere = new T.SphereGeometry(1, 10, 8);
+  const box = new T.BoxGeometry(1, 1, 1);
+  const materials = new Map<number, T.MeshStandardMaterial>();
+  function piece(geometry: T.BufferGeometry, color: number, x: number, y: number, z: number,
+    sx: number, sy: number, sz: number) {
+    let material = materials.get(color);
+    if (!material) materials.set(color, material = new T.MeshStandardMaterial({ color }));
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.castShadow = sy > .14;
+    group.add(mesh);
+  }
+  if (kind === 'garden') {
+    for (const [x, z, color] of [[-.35, .12, 0xffaccd], [.32, -.16, 0xffda4a], [.13, .33, 0xfffaf0]]) {
+      piece(sphere, 0x61aa2e, x, .23, z, .34, .29, .32);
+      for (let petal = 0; petal < 5; petal++) {
+        const angle = petal * Math.PI * 2 / 5;
+        piece(sphere, color, x + .10 * Math.cos(angle), .49, z + .10 * Math.sin(angle), .078, .05, .078);
+      }
+      piece(sphere, 0xffbb27, x, .52, z, .06, .04, .06);
+    }
+  } else if (kind === 'tree') {
+    piece(box, 0x99542a, 0, .42, 0, .23, .84, .23);
+    piece(sphere, 0x73bc24, 0, 1.22, 0, .64, .72, .61);
+    piece(sphere, 0x8ed82c, -.42, 1.04, .12, .40, .46, .41);
+    piece(sphere, 0x9fde33, .37, 1.37, .18, .39, .46, .39);
+  } else if (kind === 'children') {
+    for (const [x, z, shirt, skin, hair] of [[-.28, -.07, 0xff6c80, 0x9a5435, 0x3d252b], [.25, .13, 0x35a8f3, 0xf0af78, 0x93532c]]) {
+      for (const side of [-1, 1]) piece(box, 0x344778, x + side * .063, .125, z, .091, .25, .105);
+      piece(sphere, shirt, x, .34, z, .145, .17, .105);
+      piece(sphere, skin, x, .56, z, .144, .14, .135);
+      piece(sphere, hair, x, .64, z - .025, .147, .09, .125);
+    }
+  } else {
+    for (const x of [-1, 1]) {
+      piece(box, 0x33477a, x, .46, 0, .07, .92, .07);
+      piece(sphere, 0xffe89a, x, .94, 0, .14, .18, .14);
+      piece(sphere, 0x33477a, x, 1.08, 0, .16, .06, .16);
+    }
+  }
+  if (kind === 'garden') box.dispose();
+  return group;
+}
+
 // A low rounded plinth frames the miniature and its entry road.
 function plinth(width: number, depth: number, xCenter: number, zCenter: number) {
   const x = width / 2 - 0.4;
@@ -390,13 +437,41 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       world.add(islandMark);
     }
 
+    const terminals: T.Box3[] = [];
+    for (const [path, at, direction, color] of [
+      [entry, 0, -1, 0xffd660],
+      ...(exit ? [[exit.path, exit.path.length, 1, exitColor(traffic.level.id).hex] as const] : []),
+    ] as const) {
+      path.sample(at, position, tangent);
+      const terminal = new T.Group();
+      terminal.position.set(position.x, 0, position.z);
+      terminal.rotation.y = Math.atan2(tangent.x, tangent.z);
+      // Continue the paved road into a neighborhood gateway while keeping the driveable path intact.
+      const apron = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH + .30, .055, 2.6),
+        new T.MeshStandardMaterial({ color: 0xf1d6ad }));
+      apron.position.set(0, .142, direction * 1.29);
+      const pavement = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH, .026, 2.55),
+        new T.MeshStandardMaterial({ color: 0x2e3545 }));
+      pavement.position.set(0, ROAD_Y - .021, direction * 1.26);
+      const stripe = new T.Mesh(new T.BoxGeometry(.12, .01, .76), new T.MeshStandardMaterial({ color }));
+      stripe.position.set(0, ROAD_Y + .008, direction * 1.43);
+      const lamps = neighborhoodProp('lamps');
+      lamps.scale.x = ROAD_WIDTH / 2 + .27;
+      lamps.position.set(0, .135, direction * 2.12);
+      terminal.add(apron, pavement, stripe, lamps);
+      world.add(terminal);
+      const footprint = new T.Box3().setFromObject(terminal);
+      terminals.push(footprint);
+      viewBounds.push(footprint);
+    }
+
     const sceneId = traffic.level.scene ?? 'A-001';
     const seed = Number(sceneId.slice(2));
     const district = sceneId.charCodeAt(0) - 65;
     const type = traffic.level.shape;
     const family = ['Capsule','Rounded Hexagon'].includes(type) ? 2 :
       ['Wide Oval','Rounded Square','Rounded Diamond'].includes(type) ? 1 : 0;
-    const palettes = [0xbfc9a0,0xd1c5ab,0xb3c4b7];
+    const palettes = [0xf0d6a9,0xf1cbad,0xd3dfbf];
     const paved = new T.MeshStandardMaterial({ color: palettes[district], roughness: .96 });
     const pad = new T.BoxGeometry(1, .025, 1);
     const candidates: T.Vector3[] = [];
@@ -408,7 +483,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     // Scene IDs vary the composition without changing the playable routes.
     const rank = (point: T.Vector3) => Math.sin(point.x * 47 + point.z * 29 + seed * 17);
     const land = candidates.filter(point => samples.every(sample => Math.hypot(point.x-sample.x,point.z-sample.z)>1.75));
-    const occupied: T.Box3[] = [];
+    const occupied = [...terminals];
     if (exitSignPosition) {
       occupied.push(new T.Box3().setFromCenterAndSize(exitSignPosition, new T.Vector3(1.5, 0, 1.5)));
     }
@@ -422,9 +497,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       && occupied.every(other => box.max.x + .45 < other.min.x || box.min.x - .45 > other.max.x
         || box.max.z + .45 < other.min.z || box.min.z - .45 > other.max.z);
     let buildings = 0;
-    const districtModels = assets.buildings[family];
-    const lots = land.filter(point => point.z < cz + .5 && samples.every(sample =>
-      Math.hypot(point.x-sample.x,point.z-sample.z) > 2.65)).sort((a,b) => a.z*.20+rank(a)-b.z*.20-rank(b));
+    const districtModels = [...assets.buildings[family], ...assets.buildings[1], ...assets.buildings[0]];
+    const lots = land.filter(point => point.z < cz + depth * .36 && samples.every(sample =>
+      Math.hypot(point.x-sample.x,point.z-sample.z) > 2.65)).sort((a,b) => a.z * .05 + rank(a) - b.z * .05 - rank(b));
     for (const lot of lots) {
       const building = districtModels[(buildings + seed + district) % districtModels.length].clone(true);
       building.position.copy(lot);
@@ -432,7 +507,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       const block = new T.Box3().setFromObject(building);
       const size = block.getSize(new T.Vector3());
       const footprint = block.clone().expandByVector(new T.Vector3(.31, 0, .31));
-      if (!fits(footprint)) continue;
+      if (!fits(footprint) || samples.some(sample =>
+        sample.z < footprint.max.z && sample.z > footprint.min.z - 3 &&
+        sample.x > footprint.min.x - .7 && sample.x < footprint.max.x + .7)) continue;
       const square = new T.Mesh(pad,paved);
       square.position.copy(lot);
       square.position.y -= .012;
@@ -441,7 +518,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       world.add(square, building);
       occupied.push(footprint);
       viewBounds.push(block);
-      if (++buildings >= 3 + district) break;
+      if (++buildings >= 8 + district) break;
     }
     const trackCenter = new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
     const theme = ({
@@ -466,7 +543,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         feature.scale.set(sx,sz,1);
         border.position.set(focal.x,.145,focal.z);
         border.scale.set(sx+.18,sz+.18,1);
-        if (type === 'Circle' || type === 'Wide Oval') {
+        if (corners >= 12 || type === 'Rounded Triangle') {
           border.geometry.dispose();
           border.material.dispose();
           feature.geometry.dispose();
@@ -491,19 +568,21 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const lowProps = land.sort((a,b)=>rank(a)-rank(b));
     let props = 0;
     for (const spot of lowProps) {
-      const prop = assets.scenery[(props + seed) % assets.scenery.length].clone(true);
+      const kind = (props + seed) % 5;
+      const prop = kind < 2 ? assets.scenery[kind].clone(true)
+        : neighborhoodProp(kind === 2 ? 'children' : kind === 3 ? 'tree' : 'garden');
       prop.position.copy(spot);
       prop.rotation.y = rank(spot) * Math.PI;
       const block = new T.Box3().setFromObject(prop);
       const tall = block.max.y - block.min.y > 1;
       // Place trees behind or beside the course so they do not hide approaching cars.
       if (tall && samples.some(sample => sample.z < spot.z && spot.z - sample.z < 3.8
-        && Math.abs(sample.x - spot.x) < 1.7)) continue;
-      if (!fits(block)) continue;
+        && Math.abs(sample.x - spot.x) < 1.7)) { releaseResources(prop); continue; }
+      if (!fits(block)) { releaseResources(prop); continue; }
       world.add(prop);
       occupied.push(block);
       viewBounds.push(block);
-      if (++props >= 12 + district * 3) break;
+      if (++props >= 30 + district * 4) break;
     }
     if (!buildings) { pad.dispose(); paved.dispose(); }
     measureFraming();
