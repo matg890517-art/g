@@ -1,5 +1,7 @@
 import { exitColor } from './exit-colors.ts';
 import { deliveryHelp, helpPages, taxiHelp } from './help.ts';
+import { renderHelpCard } from './help-deck.ts';
+import { renderSkinList } from './skin-list.ts';
 import { createImpactAudio } from './audio.ts';
 import Phaser from 'phaser';
 import { CRASH_REVEAL_SECONDS } from './crash.ts';
@@ -10,6 +12,7 @@ import { Traffic } from './traffic.ts';
 import { levels, rewards, type Model } from './levels.ts';
 import { highestUnlocked, markComplete, readProgress } from './progress.ts';
 import './style.css';
+import './map-polish.css';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T;
 const button = (id: string) => el<HTMLButtonElement>(id);
@@ -26,7 +29,6 @@ const action = button('action');
 const restart = button('restart');
 const moreActions = el('more-actions');
 const count = el('queue-count');
-const helpArtwork = import.meta.glob<string>('./art/help/*.webp', { eager: true, query: '?url', import: 'default' });
 const progressKey = 'darehop.loopline.progress';
 const traffic = new Traffic();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -298,8 +300,7 @@ async function boot() {
       const vehicle = id === 21 ? level.queue.find(car => car.role === 'exit')! : level.queue[0];
       tutorialLevel = id;
       el('lesson-pages').hidden = true;
-      delete lesson.dataset.help;
-      delete lesson.dataset.illustrated;
+      delete lesson.dataset.helpDeck;
       el('lesson-close').textContent = 'Play level';
       showVehicleCard(card, vehicle.model);
       lesson.showModal();
@@ -360,7 +361,9 @@ async function boot() {
       if (vehicle) milestones.push(`New vehicle: ${vehicle[0]}`);
       if (level.reward) milestones.push(`Skin unlock: ${level.reward}`);
       const indicator = document.createElement('small');
-      indicator.textContent = completed ? '✓' : node.disabled ? '🔒' : level.id === next ? 'Next' : '';
+      indicator.textContent = completed ? '✓' : node.disabled ? 'Locked' : level.id === next ? 'Next' : '';
+      const stateLabel = completed ? 'Completed' : node.disabled ? 'Locked' : level.id === next ? 'Next' : 'Available';
+      node.setAttribute('aria-label', [`Level ${level.id}`, stateLabel, ...milestones].join(', '));
       node.append(badge);
       for (const milestone of milestones) {
         const label = document.createElement('span');
@@ -412,36 +415,20 @@ async function boot() {
 
   function showHelpPage(index: number) {
     const page = helpPages[index];
+    if (!page) return;
     helpPageIndex = index;
     helpPrevious.disabled = index === 0;
     helpNext.disabled = index === helpPages.length - 1;
-    lesson.dataset.help = page.accent ?? 'green';
     el('lesson-title').textContent = page.title;
-    el('lesson-copy').textContent = page.description;
     el('lesson-preview').hidden = true;
-    el('help-cue').textContent = page.cue;
-    const artwork = el<HTMLImageElement>('help-artwork');
-    const artworkUrl = page.artwork && helpArtwork[`./art/help/${page.artwork}.webp`];
-    lesson.toggleAttribute('data-illustrated', Boolean(artworkUrl));
-    artwork.hidden = !artworkUrl;
-    el('help-board').hidden = Boolean(artworkUrl);
-    const tip = el('help-tip');
-    tip.hidden = Boolean(artworkUrl && !page.note);
-    tip.textContent = artworkUrl ? page.note ?? '' : page.tip;
-    if (artworkUrl) {
-      artwork.src = artworkUrl;
-      artwork.alt = `${page.description} ${page.tip}`;
-      return;
-    }
-    el('help-cars').replaceChildren(...page.models.map(model => {
-      const image = document.createElement('img');
-      image.alt = '';
-      image.src = stage.preview(model);
-      return image;
-    }));
+    el('help-page-count').textContent = `${index + 1} / ${helpPages.length}`;
+    renderHelpCard(el('help-card'), page);
+    if (helpPrevious.disabled && document.activeElement === helpPrevious) helpNext.focus();
+    if (helpNext.disabled && document.activeElement === helpNext) helpPrevious.focus();
   }
 
   vehicleHelp.addEventListener('click', () => {
+    lesson.dataset.helpDeck = '';
     el('lesson-pages').hidden = false;
     el('lesson-close').textContent = 'Close';
     showHelpPage(0);
@@ -459,37 +446,7 @@ async function boot() {
     } else vehicleHelp.focus();
   });
   button('garage').addEventListener('click', () => {
-    const options = el('skin-options');
-    options.replaceChildren();
-    const preview = el<HTMLImageElement>('skin-preview');
-    preview.src = stage.preview(progress.skins.normal ?? 'sedan');
-    for (const role of ['normal','delivery','heavy'] as const) {
-      const label = document.createElement('label');
-      label.textContent = role;
-      const select = document.createElement('select');
-      select.add(new Option('Default', ''));
-      if (role === 'normal') {
-        const suv = new Option('SUV', 'suv');
-        suv.disabled = highestUnlocked(progress) < 2;
-        select.add(suv);
-      }
-      for (const [at, model, skinRole] of rewards) {
-        if (role !== skinRole) continue;
-        const earned = progress.completed.includes(at);
-        const option = new Option(`${levels[at-1].reward}${earned ? '' : ` · Level ${at}`}`, model);
-        option.disabled = !earned;
-        select.add(option);
-      }
-      select.value = progress.skins[role] ?? '';
-      select.addEventListener('change', () => {
-        preview.src = stage.preview((select.value || (role === 'normal' ? 'sedan' : role === 'delivery' ? 'delivery' : 'truck')) as Model);
-        if (select.value) progress.skins[role] = select.value as Model;
-        else delete progress.skins[role];
-        save();
-      });
-      label.append(select);
-      options.append(label);
-    }
+    renderSkinList(el('skin-options'), progress, model => stage.preview(model), save);
     garage.showModal();
   });
 

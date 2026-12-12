@@ -1,0 +1,149 @@
+#lesson-dialog[data-help-deck] {
+  width: min(96vw, 30rem, max(19rem, 64dvh));
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  padding: 6px 10px 10px;
+  text-align: center;
+  background: #edf4e1;
+  border-color: #9eae8a;
+}
+#lesson-dialog[data-help-deck] #lesson-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#lesson-dialog[data-help-deck] :is(#lesson-preview, #lesson-copy) { display: none; }
+.deck-card {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0 auto 7px;
+  padding: 0 12px 12px;
+}
+.deck-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 27px 0 0;
+  content: "";
+  border: 4px solid #78af20;
+  border-radius: 24px;
+  background: #fffae8;
+  box-shadow: inset 0 0 0 2px #ecf3b8, inset 0 0 0 3px #397426;
+}
+.deck-logo {
+  display: block;
+  width: min(60%, 220px);
+  height: clamp(52px, 12dvh, 82px);
+  object-fit: contain;
+}
+.deck-title {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88%;
+  min-height: 38px;
+  margin: 0;
+  padding: 3px 9px 3px 33px;
+  border: 1px solid var(--card-edge);
+  border-radius: 999px;
+  background: linear-gradient(var(--card-top), var(--card-fill));
+  box-shadow: inset 0 1px #fff8, 0 2px var(--card-edge);
+  color: var(--card-ink);
+  font: 900 clamp(13px, 5.3cqw, 23px)/1.12 system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.deck-icon { position: absolute; inset-inline-start: 8px; width: 22px; height: 25px; object-fit: contain; }
+.deck-rule {
+  display: grid;
+  place-items: center;
+  min-height: 3.55em;
+  margin: 0;
+  padding: 0 2px;
+  font-size: clamp(13px, 3.75cqw, 17px);
+  font-weight: 780;
+  line-height: 1.17;
+  text-wrap: balance;
+}
+.deck-scene {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid #d4d8af;
+  border-radius: 12px;
+  background: #fff9e5;
+}
+.deck-road { position: absolute; inset: 0; width: 100%; height: 100%; }
+.deck-exit { position: absolute; width: 18.1%; top: 10%; right: 3.6%; filter: drop-shadow(1px 2px 2px #26332155); }
+.deck-exit.blue { filter: hue-rotate(103deg) drop-shadow(1px 2px 2px #26332155); }
+.deck-car {
+  position: absolute;
+  left: var(--x); top: var(--y); width: var(--w);
+  transform: translate(-50%, -100%) rotate(var(--tilt)) scaleX(var(--flip));
+  filter: drop-shadow(1px 2px 2px #11201775);
+}
+.deck-impact { position: absolute; width: 10%; left: 47%; top: 64%; }
+.deck-cue {
+  position: absolute;
+  left: var(--x); top: var(--y);
+  translate: -50% -50%;
+  border: 1px solid #fffce8;
+  border-radius: 999px;
+  padding: .28em .48em;
+  background: #ffed86;
+  color: #3b2714;
+  box-shadow: 0 1px 3px #273b284b;
+  font: 900 3.75cqw / 1.05 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.deck-cue.arrow {
+  border: 0; padding: 0; background: none; box-shadow: none; color: #ffe370;
+  font-size: 6cqw;
+  text-shadow: 0 1px 2px #513710;
+  rotate: var(--tilt);
+}
+.deck-cue.marker { padding: .3em .4em; border-color: #e2f3ff; background: #2074b2; color: #fff; }
+.deck-voice {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3em;
+  margin: 0;
+  border: 1px solid #a4be56;
+  border-radius: 10px;
+  padding: 4px 7px;
+  background: #eaf4bb;
+  text-wrap: balance;
+  font-size: clamp(12px, 3.6cqw, 16px);
+  font-weight: 780;
+  line-height: 1.15;
+}
+.deck-nav { display: grid; grid-template-columns: auto 1fr auto; gap: 4px; align-items: center; }
+.deck-nav button, #lesson-dialog[data-help-deck] form button { min-height: 38px; padding-inline: 9px; font-size: 13px; }
+.deck-nav output { color: #284a34; font-size: 13px; font-weight: 800; }
+#lesson-dialog[data-help-deck] form { margin-top: 5px; }
+@media (max-height: 580px) and (min-width: 620px) {
+  #lesson-dialog[data-help-deck] { width: min(92vw, 41rem); }
+  .deck-card {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    gap: 5px 12px;
+    padding: 4px 10px 8px;
+  }
+  .deck-card::before { inset-block-start: 16px; }
+  .deck-logo { grid-area: 1 / 1; width: min(80%, 175px); height: 52px; }
+  .deck-title { grid-area: 2 / 1; width: 100%; font-size: clamp(12px, 3cqw, 18px); }
+  .deck-rule { grid-area: 3 / 1; min-height: 0; font-size: 13px; }
+  .deck-voice { grid-area: 4 / 1; min-height: 0; font-size: 12px; }
+  .deck-scene { grid-area: 1 / 2 / span 4; align-self: center; }
+  .deck-cue { font-size: 2cqw; }
+  .deck-cue.arrow { font-size: 3.5cqw; }
+}
