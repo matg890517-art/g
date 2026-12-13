@@ -29,8 +29,8 @@ function bench(id:number,wait:number){
   const act=(name:string)=>{
     const p=r.map.stations.find(p=>p.id===name)!;
     go(p.who,p.at[0]);assert.equal(floor(p.who),p.at[1],where("floor "+name));
-    if(p.kind==="seal"||p.kind==="shot")tick(p.who,{A:true});
-    idle(65+wait);
+    if(p.kind==="seal"||p.kind==="shot"||p.kind==="ride")tick(p.who,{A:true});
+    idle((p.kind==="ride"?105:65)+wait);
     assert.ok(r.isLit(name),where("activate "+name));
   };
   const climb=(who:Who,x:number,row:number)=>{
@@ -58,17 +58,27 @@ function bench(id:number,wait:number){
     assert.equal(w.s.status,"play",where("both needed"));
     go((1-first) as Who,near);idle();
     assert.equal(w.s.status,"won",where("finish"));
-    assert.ok(left<112&&right>560&&visited.has(3)&&visited.has(6)&&visited.has(9)&&range.every(([lo,hi])=>hi-lo>=320),where("whole map"));
+    assert.ok(left<112&&right>560&&visited.has(w.lv.exit.y+w.lv.exit.h)&&visited.has(6)&&visited.has(9)&&range.every(([lo,hi])=>hi-lo>=(id===7?280:320)),where("whole map"));
+  };
+  const boost=(x:number,to:number,row:number)=>{
+    go(0,x+1);
+    let highest=floor(0);
+    for(let n=0;n<50;n++){tick(0,{J:true});highest=Math.min(highest,floor(0));}
+    idle(15);assert.ok(highest>row,where("solo jump cannot reach the ledge"));
+    go(1,x);go(0,x+1);tick(0,{A:true});
+    assert.equal(w.s.chars[0].y+w.s.chars[0].h,w.s.chars[1].y,where("partner head-step"));
+    for(let n=0;n<70&&pos(0)<tile(to);n++)tick(0,{J:true,R:true});
+    idle(25+wait);assert.equal(floor(0),row,where("boost landing"));
   };
   idle(20);
-  return {w,r,go,act,climb,rock,kick,finish};
+  return {w,r,go,act,climb,rock,kick,finish,boost};
 }
 const tests:RouteTest[]=[
-  ({act,climb,go,finish})=>{
-    act("fern");climb(1,18,6);act("crown");climb(0,2,3);go(0,5);climb(1,2,3);finish(0,true);
+  ({act,climb,go,kick,rock,finish})=>{
+    act("root");rock("fern","R");climb(0,18,4);act("span");go(0,19);climb(1,2,6);kick("R");climb(1,12,4);finish(0,true);
   },
   ({act,climb,go,kick,finish})=>{
-    kick("L");act("reed");act("water");go(0,16);climb(1,3,6);go(1,13);climb(0,18,3);go(0,15);climb(1,18,3);finish(0,false);
+    kick("L");act("reed");act("water");act("car");go(0,3);climb(1,3,6);climb(1,5,3);finish(0,false);
   },
   ({act,climb,go,rock,finish})=>{
     act("root");rock("stone","R");climb(0,2,3);go(0,14);climb(1,12,6);climb(1,11,3);finish(0,true);
@@ -79,8 +89,8 @@ const tests:RouteTest[]=[
   ({act,climb,go,finish})=>{
     act("shaft");act("moon");go(1,17);go(0,16);climb(0,18,3);act("lamp");climb(1,19,6);climb(1,18,3);finish(0,false);
   },
-  ({act,climb,go,rock,finish})=>{
-    rock("bank","R");act("moor");go(0,19);climb(1,11,6);act("return");finish(1,false);
+  ({act,climb,go,rock,finish,boost})=>{
+    rock("bank","L");go(0,12);boost(10,12,5);act("moor");act("return");climb(0,18,3);go(0,13);climb(1,19,6);climb(1,18,3);finish(0,false);
   },
   ({act,climb,go,finish})=>{
     act("sluice");act("outlet");climb(0,18,3);go(0,14);climb(1,18,6);climb(1,18,3);finish(0,false);

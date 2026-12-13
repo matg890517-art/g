@@ -22,11 +22,14 @@ export class RoutePlay {
   link(id:string){const flags=this.map.links[id];return !!flags&&flags.some(k=>this.isLit(k));}
   tile(x:number,y:number){return this.map.spans.some(s=>s.row===y&&x>=s.from&&x<=s.to&&this.allows(s.needs))?2:0;}
   act(who:Who,start:(target:Site)=>boolean){
-    const p=this.map.stations.find(p=>p.who===who&&(p.kind==="seal"||p.kind==="shot")&&at(this.world.s.chars[who],p.at));
+    const p=this.map.stations.find(p=>p.who===who&&(p.kind==="seal"||p.kind==="shot"||p.kind==="ride")&&at(this.world.s.chars[who],p.at));
     if(!p)return false;
     if(this.active.has(p.id)||!this.allows(p.needs))return true;
     if(p.kind==="seal")this.light(p);
-    else if(p.target&&start(p.target))this.target=p;
+    else if(p.kind==="ride"){
+      const c=this.world.s.chars[who],l=this.world.s.lifts.find(l=>l.id===p.lift);
+      if(l&&l.y===foot(c)&&l.x<center(c)&&l.x+l.w>center(c))this.light(p);
+    }else if(p.target&&start(p.target))this.target=p;
     return true;
   }
   shotHit(){if(this.target&&this.allows(this.target.needs))this.light(this.target);this.target=undefined;}

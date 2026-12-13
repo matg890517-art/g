@@ -1,7 +1,7 @@
 import { condition, onPanel, panelLabel } from "./expedition";
 import { TILE } from "../sim/types";
 import { Actors } from "./actor";
-import { loadPainted, painted, paintedCover, treasureArt, treasureReadyAt, hasPainted } from "./painted";
+import { paintedPlatform, loadPainted, painted, paintedCover, treasureArt, treasureReadyAt, hasPainted } from "./painted";
 import vaultBackdrop from "./art/sunstone-vault-chamber.webp";
 import firstBackdrop from "./art/temple-gate-backdrop.webp";
 import firstBlock from "./art/temple-gate-block.webp";
@@ -147,6 +147,28 @@ export class View {
     }else g.drawImage(this.gateBlock,x,y,TILE,TILE);
     if(!surface){g.fillStyle="#27231424";g.fillRect(x,y,TILE,TILE);}
   }
+  private paintedTerrain(room:TreasureRoom){
+    // Join contiguous collision cells into one painted piece. Collision stays on
+    // its original grid, while the room art no longer exposes a square grid.
+    for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;){
+      const kind=room.tileAt(x,y);
+      if(kind===0){x++;continue;}
+      if(kind===3){glass(this.g,x*TILE,y*TILE);x++;continue;}
+      const buried=(i:number)=>y>0&&room.tileAt(i,y-1)===1;
+      const supported=(i:number)=>y+1<room.rows&&room.tileAt(i,y+1)===1;
+      let end=x+1;
+      while(end<room.cols&&room.tileAt(end,y)===kind
+        &&(kind!==1||(buried(x)===buried(end)&&supported(x)===supported(end))))end++;
+      const first=x*TILE,width=(end-x)*TILE,top=y*TILE;
+      if(kind===2)paintedPlatform(this.g,"terrain-rootwalk",first,top,width,11);
+      else if(buried(x))paintedPlatform(this.g,"terrain-face",first,top,width,TILE);
+      else {
+        if(supported(x))paintedPlatform(this.g,"terrain-face",first,top+4,width,TILE-4);
+        paintedPlatform(this.g,supported(x)||y===room.rows-1?"terrain-bank":"terrain-cornice",first,top,width,TILE);
+      }
+      x=end;
+    }
+  }
   private text(s:string,x:number,y:number,size:number,color:string) {
     const g=this.g;g.font="800 "+size+"px system-ui";g.textAlign="center";
     g.lineWidth=2.6;g.strokeStyle="#17352d";g.strokeText(s,x,y);
@@ -186,7 +208,7 @@ export class View {
       for(const p of route.map.stations){
         const lit=route.isLit(p.id);
         const key=p.kind==="hold"?"HOLD":p.kind==="plate"?"MILO":p.kind==="stone"?"STONE":p.who===1?"E":"↓";
-        const sprite=p.kind==="hold"||p.kind==="plate"?"plate":p.kind==="stone"?"socket":p.kind==="shot"?"boost":"seal";
+        const sprite=p.kind==="ride"?"boost":p.kind==="hold"||p.kind==="plate"?"plate":p.kind==="stone"?"socket":p.kind==="shot"?"boost":"seal";
         const skinny=p.kind!=="seal";
         device(p.at,sprite,lit?p.title+" ✓":key+" · "+p.title,lit,skinny?32:24,skinny?8:24);
         if(p.target)device(p.target,"seal",lit?"HIT":"TARGET",lit,18,22);
@@ -262,7 +284,8 @@ export class View {
     else if(first)this.templeGateBackground();
     else if(room.id===12)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
     else paintedCover(g,room.id>=9?"temple-lower":room.id>=6?"temple-gallery":"temple-interior",this.w,this.h);
-    for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
+    if(room.expedition)this.paintedTerrain(room);
+    else for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
       const kind=room.tileAt(x,y);
       if(kind===1)this.templeGateBlock(x*TILE,y*TILE,room.tileAt(x,y-1)!==1);
       if(kind===3)glass(g,x*TILE,y*TILE);

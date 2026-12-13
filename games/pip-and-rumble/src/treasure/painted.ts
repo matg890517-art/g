@@ -12,6 +12,13 @@ export const hasPainted=(key:string)=>images.has(key);
 export function painted(g:CanvasRenderingContext2D,key:string,x:number,y:number,w:number,h:number){
   const img=images.get(key);if(img&&w>0&&h>0)g.drawImage(img,x,y,w,h);
 }
+// Crop a short stone ledge from the atlas instead of squeezing all the
+// carving into a narrow strip; collision still defines the destination size.
+export function paintedPlatform(g:CanvasRenderingContext2D,key:string,x:number,y:number,w:number,h:number){
+  const img=images.get(key);if(!img||w<=0||h<=0)return;
+  const crop=Math.min(img.width,img.height*(w/h)*1.18);
+  g.drawImage(img,(img.width-crop)/2,0,crop,img.height,x,y,w,h);
+}
 export function paintedAtHeight(g:CanvasRenderingContext2D,key:string,x:number,floor:number,h:number,align:"left"|"center"|"right"="center"){
   const img=images.get(key);if(!img)return;
   const w=h*img.width/img.height;

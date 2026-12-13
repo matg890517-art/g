@@ -3,7 +3,7 @@ import type { LevelDef, Who } from "../sim/types";
 export type Site = readonly [column:number, floor:number];
 export type Station = {
   id:string; title:string; at:Site; who:Who; needs?:string[];
-  kind:"seal"|"shot"|"plate"|"stone"|"hold"; target?:Site;
+  kind:"seal"|"shot"|"plate"|"stone"|"hold"|"ride"; target?:Site; lift?:string;
 };
 export type Rung = { at:number; from:number; to:number; needs:string[]; who?:Who };
 export type Crossing = { from:number; to:number; row:number; needs:string[] };
@@ -15,7 +15,7 @@ type Shutter = readonly [x:number,y:number,height:number,flag:string,backup?:str
 type Draft = {
   name:string; hint:string; spawn:readonly [Site,Site]; chest:Site; floors:Run[];
   stations:Station[]; ladders:Rung[]; spans?:Crossing[]; shutters?:Shutter[];
-  breaks?:LevelDef["breaks"]; boxes?:LevelDef["boxes"]; gems:Site[];
+  breaks?:LevelDef["breaks"]; boxes?:LevelDef["boxes"]; lifts?:LevelDef["lifts"]; gems:Site[];
   finish?:string[];
 };
 const seal=(id:string,title:string,who:Who,at:Site,...needs:string[]):Station=>({id,title,who,at,needs,kind:"seal"});
@@ -29,14 +29,20 @@ const bridge=(from:number,to:number,row:number,...needs:string[]):Crossing=>({fr
 // Intervals include both end columns. The handoffs and the physical paths are
 // authored together; the only geometry added by the compiler is a ladder dock.
 const drafts:Draft[]=[
-  {name:"Fern Stairwell",hint:"Toto opens the east ladder from the fern gallery. Milo climbs up, powers the west ladder, and both cross the crown to the chest.",
-    spawn:[[17,6],[2,9]],chest:[17,3],floors:[[1,19,6],[1,20,3],[0,20,9]],
-    stations:[seal("fern","FERN",0,[3,6]),plate("crown","CROWN",[16,6],"fern")],
-    ladders:[up(18,9,6,["fern"]),up(2,6,3,["crown"])],gems:[[7,9],[9,6],[13,3]]},
-  {name:"Reed Aqueduct",hint:"Milo kicks open the pump house and powers the reed ladder. Toto hits the upstream target to extend the aqueduct. Follow it to the left bank.",
-    spawn:[[16,6],[17,9]],chest:[1,3],floors:[[1,19,6],[0,7,3],[13,20,3],[0,20,9],[0,1,4,"%"]],
-    stations:[plate("reed","REED",[5,9]),shot("water","WATER",[4,6],[8,6],"reed")],
-    ladders:[up(3,9,6,["reed"]),up(18,6,3,["water"])],spans:[bridge(8,12,3,"water")],
+  {name:"Fern Stairwell",hint:"Toto can crawl past the roots to the coconut mark. Hit the root catch. Milo slides the stone into its socket and climbs the west steps to break the cracked slab. Cross the middle span after Toto opens it from the high east terrace.",
+    spawn:[[5,9],[1,9]],chest:[17,4],
+    floors:[[0,20,9],[6,9,7],[0,3,0],[0,2,1],[0,6,6],[7,8,6],[13,20,4],[20,20,5],[19,20,6],[20,20,7]],
+    stations:[shot("root","ROOT",[16,9],[13,9]),stone("fern","FERN",[5,9],"root"),seal("span","SPAN",0,[14,4],"fern")],
+    ladders:[up(2,9,6,["fern"]),up(18,9,4,["fern"],0),up(12,6,4,["span"])],
+    spans:[bridge(9,13,6,"span")],breaks:[{x:7,y:4,h:2}],boxes:[{x:3,y:7,big:true}],
+    gems:[[3,9],[7,5],[17,8]]},
+  {name:"Reed Aqueduct",hint:"Milo breaks into the west pump room and holds REED. Toto throws from the west aqueduct, then returns east and calls the lift while Milo stays on the plate. The ride releases Milo’s climb. Cross the high aqueduct and meet on the west bank.",
+    spawn:[[16,6],[17,9]],chest:[1,3],
+    floors:[[1,19,6],[0,7,3],[13,16,3],[0,20,9],[0,1,4,"%"],[20,20,1],[20,20,2]],
+    stations:[hold("reed","REED",1,[5,9]),shot("water","WATER",[4,6],[8,6],"reed"),
+      {id:"car",kind:"ride",title:"LIFT",who:0,at:[18,6],needs:["water","reed"],lift:"east-car"}],
+    ladders:[up(3,9,6,["car"]),up(5,6,3,["car"])],spans:[bridge(8,12,3,"car")],
+    lifts:[{id:"east-car",x:17,y:6,w:3,y2:3,guardedShaft:true}],
     breaks:[{x:9,y:7,h:2}],gems:[[6,9],[12,6],[15,3]]},
   {name:"Roots Above Stone",hint:"Toto goes under the roots and opens the rock lane. Milo pushes the stone into its socket. Take the left ladder and cross the high roots.",
     spawn:[[2,6],[2,9]],chest:[17,3],floors:[[0,14,6],[17,20,6],[1,20,3],[0,20,9],[5,8,4]],
@@ -53,11 +59,12 @@ const drafts:Draft[]=[
     stations:[seal("shaft","SHAFT",0,[5,6]),plate("moon","MOON",[16,9],"shaft"),seal("lamp","LAMP",0,[5,3],"moon")],
     ladders:[up(19,9,6,["shaft"]),up(18,6,3,["shaft"])],spans:[bridge(8,9,6,"shaft")],
     shutters:[[10,0,3,"moon"]],gems:[[8,9],[14,6],[13,3]]},
-  {name:"The Twin Banks",hint:"Push the stone east to deploy the upper crossing. Toto crosses it and drops the far ladder; Milo reaches that ladder from underneath, then both head back west.",
-    spawn:[[2,3],[2,9]],chest:[1,6],floors:[[0,7,3],[12,17,3],[0,20,6],[0,20,9]],
-    stations:[stone("bank","BANK",[14,9]),seal("moor","MOOR",0,[17,3],"bank"),plate("return","RETURN",[16,6],"moor")],
-    ladders:[up(11,9,6,["moor"]),up(14,6,3,["moor"])],spans:[bridge(8,11,3,"bank")],
-    boxes:[{x:8,y:7,big:true}],shutters:[[8,4,2,"return"]],gems:[[11,9],[4,3],[11,6]]},
+  {name:"The Twin Banks",hint:"Milo pushes the counterweight west into its cradle. Return to the middle and give Toto a head-step onto the high ledge. Toto throws across to the east catch, then visits the far terrace to open Milo’s climb and the return bridge. Meet at the chest back on the west bank.",
+    spawn:[[7,9],[6,9]],chest:[1,3],
+    floors:[[0,20,9],[11,14,5],[16,20,6],[0,7,3],[12,20,3],[0,2,4],[0,1,5],[20,20,7]],
+    stations:[stone("bank","BANK",[1,9]),shot("moor","MOOR",[13,5],[17,6],"bank"),seal("return","RETURN",0,[17,6],"moor")],
+    ladders:[up(19,9,6,["return"]),up(18,6,3,["return"])],spans:[bridge(8,11,3,"return")],
+    boxes:[{x:3,y:7,big:true}],gems:[[3,9],[14,5],[10,3]]},
   {name:"Copper Sluice",hint:"Toto passes under the stained arch and shoots the sluice switch. Milo operates the outlet below. The deck rises on the east; claim the chest on the west.",
     spawn:[[18,6],[2,9]],chest:[1,3],floors:[[0,20,6],[0,9,3],[14,20,3],[0,20,9],[12,15,4,"%"]],
     stations:[shot("sluice","SLUICE",[10,6],[6,6]),plate("outlet","OUTLET",[16,9],"sluice")],
@@ -133,9 +140,10 @@ function build(d:Draft,index:number):Route {
     level:{id:"JT"+(index+7).toString().padStart(2,"0"),name:d.name,hint:d.hint,tiles:tiles.map(r=>r.join("")),
       spawns:{small:spawn(d.spawn[0]),big:spawn(d.spawn[1])},
       exit:{x:d.chest[0],y:d.chest[1]-3,w:4,h:3},stars:d.gems.map(([x,y])=>({x,y:y-1})),
-      doors:shutters.map(([x,y,h],i)=>({id:"route-"+i,x,y,h})),boxes:d.boxes,breaks:d.breaks,solve:[]},
+      doors:shutters.map(([x,y,h],i)=>({id:"route-"+i,x,y,h})),boxes:d.boxes,breaks:d.breaks,lifts:d.lifts,solve:[]},
     stations:d.stations,ladders:d.ladders,spans:d.spans??[],
-    links:Object.fromEntries(shutters.map((s,i)=>["route-"+i,s[4]?[s[3],s[4]]:[s[3]]])),
+    links:Object.fromEntries([...shutters.map((s,i)=>["route-"+i,s[4]?[s[3],s[4]]:[s[3]]]),
+      ...d.stations.filter(p=>p.lift).map(p=>[p.lift!,[p.id]])]),
     finish:d.finish??d.stations.filter(s=>s.kind!=="hold").map(s=>s.id),
   };
 }

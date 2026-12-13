@@ -1,5 +1,11 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 3.3.1
+
+- Paint connected cave floors and temple platforms as continuous stone instead of rendering each collision tile as a visible square.
+- Replace Rooms 7, 8 and 12 with distinct layouts: a crawler-and-counterweight split, an elevator that needs the other player holding the pump plate, and a ledge that requires a partner boost.
+- Keep 24 selectable rooms and the six opening layouts unchanged.
+
 ## 3.3.0
 
 - Rebuilt Jungle Temple Rooms 7–24 around physical routes across the whole room. Keep Rooms 1–6 and their progress intact.
