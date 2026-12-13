@@ -8,9 +8,11 @@ import { OpeningCoconut } from "./opening-coconut";
 import { gallerySites } from "./opening-gallery";
 import { canopySites } from "./opening-canopy";
 import { vaultSites } from "./opening-vault";
+import { RoutePlay } from "./route-play";
+import type { Route, Site } from "./temple-routes";
 export type OpeningId=1|2|3|4|5|6;
+export type TraversalId=OpeningId|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24;
 
-type Site=readonly [number,number];
 type Pair=[CharInput,CharInput];
 const still:CharInput={L:false,R:false,J:false,K:false};
 const cx=(a:Body)=>a.x+a.w/2;
@@ -40,7 +42,8 @@ export class OpeningPlay {
   private readonly coconutToss=new OpeningCoconut();
   get coconut(){return this.coconutToss.pose;}
   private action="";
-  constructor(readonly id:OpeningId,readonly room:World){}
+  readonly route?:RoutePlay;
+  constructor(readonly id:TraversalId,readonly room:World,route?:Route){if(route)this.route=new RoutePlay(route,room);}
   get vineSites(){return this.id===1?{vine:entranceVine,steps:entranceSteps}:this.id===5?canopySites:undefined;}
   get stoneSites(){return this.id===2?sunlitSites:this.id===4?gallerySites:undefined;}
   get chamberSites(){return this.id===3?totemSites:this.id===6?vaultSites:undefined;}
@@ -50,14 +53,16 @@ export class OpeningPlay {
     const g=this.grip;
     return g?{holder:g.holder,phase:g.phase,frame:g.frame,duration:carryFrames[g.phase],face:g.face}:this.followthrough;
   }
-  get ready(){return this.vineSites?this.vine&&!!this.room.s.breaks[0]?.broken:this.stoneSites?this.bridge&&this.sunlight&&this.room.s.breaks.every(b=>b.broken):this.ladder;}
+  get ready(){if(this.route)return this.route.ready;return this.vineSites?this.vine&&!!this.room.s.breaks[0]?.broken:this.stoneSites?this.bridge&&this.sunlight&&this.room.s.breaks.every(b=>b.broken):this.ladder;}
   link(id:string){
+    if(this.route)return this.route.link(id);
     if(id==="sun-shutter")return this.sunlight;
     if(id==="dart-lane")return this.braced||this.quiet;
     if(id==="relay-lift")return this.rising;
     return false;
   }
   extraTile(x:number,y:number) {
+    if(this.route)return this.route.tile(x,y);
     if(this.vine&&this.vineSites?.steps.some(p=>p[0]===x&&p[1]===y))return 2;
     const b=this.stoneSites?.bridge;
     if(b&&this.bridge&&y===b.row&&x>=b.start&&x<b.end)return 2;
@@ -214,11 +219,12 @@ export class OpeningPlay {
   }
   private throwCoconut(target?:Site){
     const t=this.room.s.chars[0];
-    if(!this.grip)this.coconutToss.start(t,target?{x:(target[0]+.5)*TILE,y:target[1]*TILE-18}:undefined);
+    return !this.grip&&this.coconutToss.start(t,target?{x:(target[0]+.5)*TILE,y:target[1]*TILE-18}:undefined);
   }
   private totoAction(pair:Pair){
     const t=this.room.s.chars[0],vine=this.vineSites,stone=this.stoneSites,chamber=this.chamberSites;
     if(this.grip)return;
+    if(this.route?.act(0,target=>this.throwCoconut(target)))return;
     if(vine&&at(t,vine.vine)){this.vine=true;this.action="switch";return;}
     if(stone&&at(t,stone.launch,22)){this.throwCoconut(!this.sunlight?stone.target:undefined);return;}
     if(this.id===6&&at(t,vaultSites.launch,22)){
@@ -244,6 +250,7 @@ export class OpeningPlay {
       this.braced=!this.braced;this.action="switch";
     }
     if(pair[0].A)this.totoAction(pair);
+    if(pair[1].A&&!this.grip)this.route?.act(1,()=>false);
     const plan:Pair=[{...pair[0],K:false},{...pair[1]}];
     if(this.braced&&chamber)plan[1]={...still};
     if(this.grip){
@@ -269,6 +276,7 @@ export class OpeningPlay {
         for(let p=0;p<3&&m.y+m.h>route.top*TILE;p++)if(!this.room.stepY(m,-1))break;
       }
     }
+    if(!this.grip)this.route?.before(plan);
     return plan;
   }
   after(){
@@ -277,7 +285,8 @@ export class OpeningPlay {
     this.tickCarry();
     const event=this.coconutToss.step(t,this.room),stone=this.stoneSites;
     if(event==="switch"){
-      if(this.id===6&&this.braced){this.quiet=true;this.braced=false;this.action="switch";}
+      if(this.route)this.route.shotHit();
+      else if(this.id===6&&this.braced){this.quiet=true;this.braced=false;this.action="switch";}
       else if(stone){this.sunlight=true;this.action="switch";}
     }
     if(stone&&this.sunlight&&!this.bridge){
@@ -286,6 +295,7 @@ export class OpeningPlay {
         this.bridge=true;this.action="switch";
       }
     }
+    if(this.route?.after())this.action="switch";
     if(this.action)this.room.s.events.push(this.action);
   }
 }

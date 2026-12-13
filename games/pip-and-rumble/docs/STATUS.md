@@ -4,6 +4,11 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble. The player build has no studio, editor, or debug URL switches.
 
+## 3.3.0 — 13 Dec 2026
+- Rooms 7–24 now use whole-room co-op routes, including reversible hold plates, latching stone sockets, linked ladders, and bridges.
+- The opening six room layouts and save format are unchanged. A single keyboard layout now applies throughout Jungle Temple.
+- All 18 rebuilt room solutions replay with two idle timings; each player traverses at least ten tile columns, and the pair uses all three elevations.
+
 ## 3.1.0 — 13 Dec 2026
 - The player starts in the illustrated Jungle Temple rooms again. All 24 use real hero movement and persistent mechanisms, with no jump timing or hazard clocks. Older campaign saves remain separate.
 

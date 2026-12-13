@@ -1,5 +1,12 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 3.3.0
+
+- Rebuilt Jungle Temple Rooms 7–24 around physical routes across the whole room. Keep Rooms 1–6 and their progress intact.
+- Link high paths, sliding stones, breakable walls, coconut targets, and pressure-plate handoffs. Players can stop and plan; there are no countdowns.
+- Use the same two-player controls throughout all 24 rooms, including walking carry for Milo and stationary hold for Toto.
+- Replay every rebuilt room with pauses and check that the two heroes use the full room before reaching the shared chest.
+
 ## 3.2.1 · 2026-12-13
 - Rebuilt Jungle Temple Rooms 1–6 around shared-chest puzzles and untimed teamwork. Rooms 7–24 keep their earlier layouts.
 - Made passive head-steps work in both directions. Milo can walk and throw while carrying Toto; Toto braces in place and sets Milo down.

@@ -127,7 +127,7 @@ for(const wait of [0,140]){
   assert.ok(t.grounded&&m.grounded);
   assert.ok(!b.w.solidIn(t.x,t.y,t.w,t.h));
 }
-assert.ok(expeditions.slice(6).every(room=>room.opening===undefined));
+assert.ok(expeditions.slice(6).every(room=>room.route!==undefined));
 for(const wait of [0,140]){
   const {w,o,hold,idle,go}=bench(4);
   idle(20);
