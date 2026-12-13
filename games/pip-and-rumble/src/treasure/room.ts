@@ -5,6 +5,7 @@ import { BOOST, grip, templeBoost, totoTrack, type BoostSite } from "./boost";
 import type { MotionContext } from "./choreography";
 
 import { stackPair } from "./stack";
+import { TempleRelay, type Expedition } from "./expedition";
 
 export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
@@ -327,6 +328,9 @@ export function parseLaunchRoom(value:string|null):RoomId{
 export const roomWorld=(id:RoomId)=>id>=13?2:1;;
 
 export class TreasureRoom extends World {
+  readonly trial?:TempleRelay;
+  liftCalled=false;
+  private liftRider:Who|undefined;
   private seals:boolean[]=[];
   private ledgeReached=false;
   private boostHeld=false;
@@ -496,13 +500,22 @@ export class TreasureRoom extends World {
     }
     if(b.tick===0||b.tick>=BOOST.ticks)delete this.s.boost;
   }
-  constructor(readonly id:RoomId=1){
-    const room=rooms[id];
+  constructor(readonly id:RoomId=1, readonly expedition?:Expedition){
+    const room=expedition??rooms[id];
     if(!room)throw new RangeError("Room not available in this campaign.");
     super(room.level);
+    if(expedition){
+      this.trial=new TempleRelay(expedition);
+      if(expedition.lift)this.s.lifts[0].linked=true;
+    }
   }
-  protected override canCompleteExit(){return this.switched;}
-  get puzzle(){return rooms[this.id];}
+  get stoneParked(){
+    const rock=this.s.boxes[0];
+    return !!(this.expedition?.counter&&rock?.grounded&&(this.expedition.reverse?rock.x+rock.w>=this.W:rock.x<=0));
+  }
+  get liftDocked(){return !!this.expedition?.lift&&this.s.lifts[0].y===this.expedition.shelf*TILE;}
+  protected override canCompleteExit(){return this.switched&&(!this.expedition?.lift||this.liftDocked);}
+  get puzzle():Puzzle{return this.expedition??rooms[this.id];}
   protected override carriesRiderSideways(carrier:Body,rider:Body){
     // Partners support weight from below, but do not carry one another sideways.
     const [toto,milo]=this.s.chars;
@@ -511,6 +524,30 @@ export class TreasureRoom extends World {
 
   override step(pair:[CharInput,CharInput]){
     delete this.s.partnerContact;
+    if(this.trial){
+      this.trial.settle(this.s.chars,this.stoneParked);
+      let activated=false;
+      for(const hero of this.s.chars){
+        if(pair[hero.who].K){
+          const lift=this.expedition!.lift?this.liftUnder(hero):undefined;
+          if(lift&&this.switched&&!this.liftCalled){
+            // Boarding is a choice, not a precision input. The rider settles in
+            // the center of the platform and rides without needing another key.
+            hero.x=lift.x+(lift.w-hero.w)/2;
+            hero.vx=hero.rx=0;
+            this.liftRider=hero.who;this.liftCalled=true;activated=true;
+          }else activated=this.trial.act(hero)||activated;
+          this.trial.settle(this.s.chars,this.stoneParked);
+        }
+      }
+      super.step(pair.map((p,i)=>i===this.liftRider&&!this.liftDocked
+        ?{L:false,R:false,J:false,K:false}
+        :{...p,J:false,K:false}) as [CharInput,CharInput]);
+      this.trial.settle(this.s.chars,this.stoneParked);
+      if(activated)this.s.events.push("switch");
+      this.trackWallBraces(pair);
+      return;
+    }
     const wasPerched=stackPair(this.s.chars)?.top===0;
     super.step(pair);
     const toto=this.s.chars[0];
@@ -537,6 +574,7 @@ export class TreasureRoom extends World {
     return !!(socket&&b&&!b.gone&&b.grounded&&b.x+b.w>=socket.stop*TILE-1&&b.y+b.h===8*TILE);
   }
   get switched(){
+    if(this.trial)return this.trial.complete;
     if(this.id===5)return this.boxOnPlate(1);
     if(this.id===6)return !!this.s.breaks[0]?.broken;
     if(this.id===7)return this.boxOnPlate(0);
@@ -568,11 +606,17 @@ export class TreasureRoom extends World {
       :[this.sealActive(0),this.seated,won];
   }
   get hint(){
+    if(this.expedition)return this.expedition.note;
     if(this.id>=5)return this.puzzle.hints[this.goals[0]&&this.goals[1]?2:this.goals[0]?1:0];
     if(this.switched)return this.id===3?"Both seals are lit. Bring both explorers back to the treasure on the left.":this.puzzle.hints[2];
     return this.puzzle.hints[this.id===3?(this.goals[1]?2:this.goals[0]?1:0):(this.goals[0]?1:0)];
   }
   override linkActive(id:string){
+    if(this.trial){
+      if(id==="relay-lift")return this.liftCalled;
+      if(id==="reunion"&&this.expedition?.lift)return this.switched&&this.liftDocked;
+      return this.trial.gate(id);
+    }
     if(id==="exit-gate")return this.switched;
     if(id==="lift-route")return this.id===12?this.vaultLowerReady:this.switched;
     if(id==="vault-lift"&&this.id===12)return this.sealActive(0);

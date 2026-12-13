@@ -1,5 +1,8 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 3.1.0 · 2026-12-13
+- Replaced abstract dial trails with 24 walkable Jungle Temple rooms built around untimed co-op handoffs, shutters, counterweights, and player-called lifts.
+
 - 2.14.6 (2026-12-12): Render rooms at display pixel density and make the compact HUD controls readable.
 
 - 2.14.5 (2026-12-12): Removed the inset gameplay card and fit the full room inside the game viewport, with painted room art filling any spare space.

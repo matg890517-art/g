@@ -4,6 +4,9 @@
 
 Session 5 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=pip-and-rumble. The player build has no studio, editor, or debug URL switches.
 
+## 3.1.0 — 13 Dec 2026
+- The player starts in the illustrated Jungle Temple rooms again. All 24 use real hero movement and persistent mechanisms, with no jump timing or hazard clocks. Older campaign saves remain separate.
+
 ## 2.14.6 — 12 Dec 2026
 - Draw the full-width room directly at the available pixel density. Gameplay buttons have visible labels rather than transparent placeholders.
 
