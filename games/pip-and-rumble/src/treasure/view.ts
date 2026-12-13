@@ -205,7 +205,7 @@ export class View {
       }
       for(const [id,flags] of Object.entries(route.map.links))if(!route.link(id)){
         const d=room.s.doors.find(d=>d.id===id);
-        const flag=route.map.stations.find(p=>p.id===flags.at(-1))?.title;
+        const flag=route.map.stations.find(p=>p.id===flags[0])?.title;
         if(d)this.text(flag??"LOCKED",d.x+d.w/2,Math.max(12,d.y+12),8,"#ffe5b6");
       }
     }
