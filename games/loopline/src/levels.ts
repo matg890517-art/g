@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { makeCourse, ROAD_Y, sampledPath, widenCourse, type Course } from './paths.ts';
+import { makeCourse, ROAD_Y, sampledPath, widenCourse, wrap, type Course } from './paths.ts';
 
 import { levelData } from './level-data.ts';
 
@@ -155,8 +155,17 @@ export const levels: Level[] = levelData.map(([id,map,direction,capacity,slots,q
     return new Vector3(position.x * scale, position.y, position.z * scale);
   },true);
   const exitAt = vehicles.some(car => exitAfterLaps[car.role ?? 'normal'] !== undefined) ? loop.length * (family === 6 ? (direction === 'R' ? .399 : .106) : family === 8 ? .25 : .50) : undefined;
-  const course = widenCourse(makeCourse(loop, Math.min(queue.length,8), (variant === 'A' ? 4.1 : variant === 'C' ? 2.5 : 3.0),
-    exitAt, family === 6));
+  // Figure Eight's original feeder met the loop against the descending flyover.
+  // Shift only its merge to the flat outer side; preserve the physical exit and loop.
+  const entryShift = id === 9 ? loop.length * .548 : 0;
+  const mergeLoop = entryShift === 0 ? loop : {
+    length: loop.length,
+    sample(distance: number, point: Vector3, heading: Vector3) {
+      loop.sample(distance + entryShift, point, heading);
+    },
+  };
+  const course = widenCourse(makeCourse(mergeLoop, Math.min(queue.length,8), (variant === 'A' ? 4.1 : variant === 'C' ? 2.5 : 3.0),
+    exitAt === undefined || !entryShift ? exitAt : wrap(exitAt - entryShift, loop.length), family === 6));
   return {
     id,title,shape:shapeNames[family-1],speed,initial:slots.map(slot=>slot/capacity),
     queue: vehicles,

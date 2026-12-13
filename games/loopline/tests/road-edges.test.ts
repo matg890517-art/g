@@ -30,8 +30,8 @@ test('shoulders and rails leave the junction mouth open but stay across a real o
   }
 });
 
-test('Level 9 clips the raised rail where it crosses the entry, not over the central flyover', () => {
-  const { loop, entry } = levels[8].course;
+test('Level 32 clips the raised rail where it crosses the entry, not over the central flyover', () => {
+  const { loop, entry } = levels[31].course;
   const others = sampleRoute(entry, 160);
   const pos = new Vector3(), tangent = new Vector3();
   let clipped = 0, highRail = 0;
@@ -51,4 +51,20 @@ test('Level 9 clips the raised rail where it crosses the entry, not over the cen
   }
   assert.ok(clipped > 10, 'exercise the actual rail that previously crossed the entry');
   assert.ok(highRail > 10, 'retain the guardrail at the real flyover');
+});
+
+test('Figure Eight enters a flat stretch away from the flyover and keeps its old exit', () => {
+  const { loop, entry, exit } = levels[8].course;
+  const start = new Vector3(), end = new Vector3(), tangent = new Vector3(), approach = new Vector3();
+  loop.sample(0, start, tangent);
+  entry.sample(entry.length, end, approach);
+  assert.ok(end.distanceTo(start) < .01);
+  assert.ok(tangent.dot(approach) > .997, 'smooth tangent into the loop');
+  assert.ok(start.x > 7 && Math.abs(start.y - ROAD_Y) < .01, 'merge on the flat right bank');
+  const raised = sampleRoute(loop, 400).filter(p => p.y > ROAD_Y + .36);
+  for (const point of sampleRoute(entry, 160)) {
+    assert.ok(raised.every(p => Math.hypot(point.x - p.x, point.z - p.z) > 5.5));
+  }
+  exit!.path.sample(0, end, approach);
+  assert.ok(end.distanceTo(new Vector3(-8.55, ROAD_Y, .01)) < .08);
 });
