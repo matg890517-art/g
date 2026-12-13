@@ -8,6 +8,7 @@ export function loadPainted(){
     images.set(name.split("/").pop()!.slice(8,-5),img);
   })).then(()=>{});
 }
+export const hasPainted=(key:string)=>images.has(key);
 export function painted(g:CanvasRenderingContext2D,key:string,x:number,y:number,w:number,h:number){
   const img=images.get(key);if(img&&w>0&&h>0)g.drawImage(img,x,y,w,h);
 }

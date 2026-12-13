@@ -3,6 +3,10 @@ import { TILE, type CharState, type LevelDef, type Who } from "../sim/types";
 import { entranceLevel } from "./opening-entrance";
 import { sunlitLevel } from "./opening-sunlit";
 import { totemLevel } from "./opening-totem";
+import { galleryLevel } from "./opening-gallery";
+import { canopyLevel } from "./opening-canopy";
+import { vaultLevel } from "./opening-vault";
+import type { OpeningId } from "./opening";
 
 type Mode = "seal" | "toggle" | "hold";
 type PanelSpec = readonly [key:string, lane:0|1, col:number, mode?:Mode, needs?:string];
@@ -15,7 +19,7 @@ type Sketch = {
 export type RoomPanel = { key:string; owner:Who; x:number; floor:number; mode:Mode; needs:string };
 export type RoomGate = { id:string; needs:string; lane:0|1; x:number };
 export type Expedition = {
-  opening?:1|2|3;
+  opening?:OpeningId;
   level:LevelDef; note:string; panels:RoomPanel[]; gates:RoomGate[]; finish:string;
   top:Who; reverse:boolean; shelf:number; lift:boolean; counter:boolean; accent:string; palette:readonly [string,string,string]; intro:string;
   first:Who; goals:readonly [string,string,string]; hints:readonly [string,string,string];
@@ -56,8 +60,8 @@ const palette = ["#f2cc76","#b8e3a3","#9ddcd3","#ffbf8e","#d6c4fa","#f7d786"];
 const mirror=(x:number,reversed:boolean)=>reversed?20-x:x;
 const join=17;
 export const expeditions:readonly Expedition[]=rooms.map((s,index)=>{
-  const opening=[entranceLevel,sunlitLevel,totemLevel][index];
-  if(opening)return {opening:(index+1) as 1|2|3,level:opening,note:opening.hint,
+  const opening=[entranceLevel,sunlitLevel,totemLevel,galleryLevel,canopyLevel,vaultLevel][index];
+  if(opening)return {opening:(index+1) as OpeningId,level:opening,note:opening.hint,
     panels:[],gates:[],finish:"",top:0,reverse:false,shelf:5,lift:false,counter:false,
     accent:palette[index],palette:["#675a40","#887855","#57523d"],first:0,intro:opening.hint,
     goals:["Find your route","Help your partner","Claim together"],

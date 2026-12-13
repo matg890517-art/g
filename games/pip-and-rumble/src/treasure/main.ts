@@ -166,6 +166,7 @@ function scan(){
     pair[1].A=actionQueued.has(1);pair[0].A=actionQueued.has(0);
     pair[1].K=openingQueued.has("KeyF");
     pair[1].C=openingQueued.has("KeyS");
+    pair[0].C=openingQueued.has("ShiftRight");
     pair[1].H=openingQueued.has("KeyQ");
   }else for(const who of actionQueued)pair[who].K=true;
   openingQueued.clear();
@@ -214,7 +215,7 @@ window.addEventListener("keydown",e=>{
   if(e.code==="Escape"){if(state==="playing"||state==="paused"){e.preventDefault();if(!e.repeat)setPause(state==="playing");}return;}
   if(state!=="playing")return;
   if(e.code==="KeyE"||e.code==="ArrowDown"){e.preventDefault();if(!e.repeat)actionQueued.add(e.code==="KeyE"?1:0);return;}
-  if(room.opening&&["KeyF","KeyS","KeyQ"].includes(e.code)){
+  if(room.opening&&["KeyF","KeyS","KeyQ","ShiftRight"].includes(e.code)){
     e.preventDefault();if(!e.repeat)openingQueued.add(e.code);return;
   }
   if(gameplayKeys.has(e.code)||(room.opening&&["KeyW","ArrowUp"].includes(e.code))){e.preventDefault();held.add(e.code);}

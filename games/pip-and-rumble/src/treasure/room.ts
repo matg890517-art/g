@@ -451,7 +451,10 @@ export class TreasureRoom extends World {
   override stepX(a:Body,sx:number,strength:number){
     const [t,m]=this.s.chars,other=a===t?m:a===m?t:undefined;
     if(this.opening&&other){
-      if(this.opening.carried)return super.stepX(a,sx,strength);
+      if(this.opening.carried){
+        if(a===m&&!this.opening.canShiftCarry(sx))return false;
+        return super.stepX(a,sx,strength);
+      }
       if(rectHit(a.x+sx,a.y,a.w,a.h,other.x,other.y,other.w,other.h)
         &&!rectHit(a.x,a.y,a.w,a.h,other.x,other.y,other.w,other.h)){
         if(a!==m||!m.grounded||!t.grounded||Math.abs(m.y+m.h-t.y-t.h)>1||Math.abs(t.vx)>1||
@@ -674,7 +677,10 @@ export class TreasureRoom extends World {
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
     const mate=this.s.chars[c.who===1?0:1];
     const exitWait=this.switched&&c.inExit&&!mate.inExit?(mate.x+mate.w/2<c.x+c.w/2?-1:1) as 1|-1:undefined;
-    return {edge,exitWait,activeCarry:this.opening?.carried,wallBrace:this.wallBraces[c.who],totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.opening?.id===1?"door":this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
+    const nut=this.opening?.coconut;
+    const coconutToss=c.who===0&&nut&&(nut.phase==="windup"||(nut.phase==="flight"&&nut.progress<.30))
+      ?{face:nut.face,winding:nut.phase==="windup",progress:nut.progress}:undefined;
+    return {edge,exitWait,activeCarry:this.opening?.carried,stationaryHold:this.opening?.totoHolding,coconutToss,wallBrace:this.wallBraces[c.who],totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.opening&&this.s.breaks.length?"door":this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);

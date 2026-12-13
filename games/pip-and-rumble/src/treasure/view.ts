@@ -1,7 +1,7 @@
 import { condition, onPanel, panelLabel } from "./expedition";
 import { TILE } from "../sim/types";
 import { Actors } from "./actor";
-import { loadPainted, painted, paintedCover, treasureArt, treasureReadyAt } from "./painted";
+import { loadPainted, painted, paintedCover, treasureArt, treasureReadyAt, hasPainted } from "./painted";
 import vaultBackdrop from "./art/sunstone-vault-chamber.webp";
 import firstBackdrop from "./art/temple-gate-backdrop.webp";
 import firstBlock from "./art/temple-gate-block.webp";
@@ -10,9 +10,7 @@ import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import type { TreasureRoom } from "./room";
 import { stackPair } from "./stack";
-import { entranceVine } from "./opening-entrance";
-import { sunlitSites } from "./opening-sunlit";
-import { totemSites } from "./opening-totem";
+import { vaultSites } from "./opening-vault";
 
 // Preserve the simulation's logical coordinates; rasterize at the actual display density.
 export function backingSize(cssWidth:number,cssHeight:number,deviceScale:number){
@@ -162,28 +160,57 @@ export class View {
       painted(g,art,x-w/2,y-h,w,h);
       this.text(label,x,y-h-8,8,lit?"#d7f8aa":"#ffe5b6");
     };
-    if(o.id===1){
-      device(entranceVine,"seal",o.vine?"RAMP OPEN":"↓ · VINE",o.vine);
-      if(!o.vine)this.text("↓ · HEAD-STEP  /  ↑ · HOP",11.8*TILE,172,8,"#bfffe7");
-      if(!room.s.breaks[0]?.broken)this.text("F · BREAK",6.5*TILE,176,8,"#ffda94");
-    }else if(o.id===2){
-      device(sunlitSites.launch,"boost","↓ · TOSS HERE",o.sunlight,32,8);
-      device(sunlitSites.target,"seal",o.sunlight?"SWITCH ON":"TARGET",o.sunlight,22,25);
-      device(sunlitSites.socket,"socket",o.bridge?"BRIDGE SET":"STONE PLATE",o.bridge,48,9);
-    }else{
-      device(totemSites.totem,"stopper",o.quiet?"TOTEM OFF":"DART TOTEM",o.quiet,26,48);
-      device(totemSites.brace,"boost",o.braced?"SHIELD HELD":"E · BRACE",o.braced,29,8);
-      device(totemSites.latch,"seal",o.quiet?"SAFE":"↓ · LATCH OFF",o.quiet,23,22);
-      device(totemSites.plate,"plate",o.rising?"LIFT ON":"MILO’S PLATE",o.rising,30,8);
-      device(totemSites.release,"seal",o.ladder?"LADDER DOWN":"↓ · DROP LADDER",o.ladder,22,24);
+    const vine=o.vineSites,stone=o.stoneSites,chamber=o.chamberSites;
+    if(vine){
+      device(vine.vine,"seal",o.vine?"RAMP OPEN":"↓ · VINE",o.vine);
+      if(!o.vine)this.text("↓ · HEAD-STEP  /  ↑ · HOP",o.id===1?11.8*TILE:9.8*TILE,172,8,"#bfffe7");
+    }else if(stone){
+      device(stone.launch,"boost","↓ · COCONUT",o.sunlight,32,8);
+      device(stone.target,"seal",o.sunlight?"SWITCH ON":"TARGET",o.sunlight,22,25);
+      device(stone.socket,"socket",o.bridge?"BRIDGE SET":"STONE PLATE",o.bridge,48,9);
+    }else if(chamber){
+      device(chamber.totem,"stopper",o.quiet?"TOTEM OFF":"DART TOTEM",o.quiet,26,48);
+      device(chamber.brace,"boost",o.braced?"SHIELD HELD":"E · BRACE",o.braced,29,8);
+      device(chamber.latch,"seal",o.quiet?"SAFE":o.id===6?"COCONUT TARGET":"↓ · LATCH OFF",o.quiet,23,22);
+      if(o.id===6)device(vaultSites.launch,"boost","↓ · COCONUT",o.quiet,32,8);
+      device(chamber.plate,"plate",o.rising?"LIFT ON":"MILO’S PLATE",o.rising,30,8);
+      device(chamber.release,"seal",o.ladder?"LADDER DOWN":"↓ · DROP LADDER",o.ladder,22,24);
       if(o.ladder){
-        const {col,top,bottom}=totemSites.ladder;
+        const {col,top,bottom}=chamber.ladder;
         for(let y=top;y<bottom;y++)painted(g,"shutter",(col+.5)*TILE-8,y*TILE,16,TILE);
         this.text("W · CLIMB",(col+.5)*TILE,bottom*TILE-60,8,"#d7f8aa");
       }
     }
-    const c=o.coconutPoint();
-    if(c)painted(g,"block-light",c.x-5,c.y-5,10,10);
+    for(const crack of room.s.breaks)if(!crack.broken)this.text("F · BREAK",crack.x+crack.w/2,Math.max(16,crack.y-12),8,"#ffda94");
+    const c=o.coconut;
+    if(c){
+      g.save();g.translate(c.x,c.y);
+      if(c.flash>0){g.globalAlpha=c.flash*.83;painted(g,"spark",-14,-14,28,28);g.globalAlpha=1;}
+      g.rotate(c.angle);g.scale(c.scaleX,c.scaleY);
+      painted(g,"coconut",-8,-8,16,16);g.restore();
+    }
+  }
+  private drawMiloHold(room:TreasureRoom,reduced:boolean){
+    const g=this.g,o=room.opening,m=room.s.chars[1],motion=o?.carryMotion;
+    if(!motion||motion.holder!==1)return {milo:false,toto:false};
+    const {phase,frame,duration,face}=motion;
+    const bob=reduced||Math.abs(m.vx)<=9?0:Math.sin(frame*.39)*.9;
+    const moving=Math.abs(m.vx)>9;
+    const carryWalk=moving&&!reduced?Math.floor(room.s.frame/7)%4:-1;
+    const next=phase==="pickup"?(frame<duration*.64?"milo-pickup":"milo-hold-a")
+      :phase==="windup"?"milo-toss-wind"
+      :phase==="release"?(frame<duration*.56?"milo-toss-release":"milo-toss-recover")
+      :phase==="setdown"?(o?.carried?"milo-pickup":"milo-toss-recover")
+      :carryWalk===0?"milo-hold-a":carryWalk===2?"milo-hold-b":"milo-toss-wind";
+    if(!hasPainted(next))return {milo:false,toto:false};
+    g.save();g.translate(m.x+m.w/2,m.y+m.h+bob);g.scale(face,1);
+    if(!reduced&&phase==="windup")g.rotate(-.10*frame/duration);
+    if(!reduced&&phase==="release")g.rotate(.06*(1-frame/duration));
+    // Fixed foot anchor across the sheet; the airborne Toto uses his own sprite
+    // beginning on the same simulation tick as Milo's open-hand pose.
+    painted(g,next,-30,-78,100,80);
+    g.restore();
+    return {milo:true,toto:!!o?.carried&&phase!=="release"};
   }
   draw(room:TreasureRoom, active:0|1|null,t:number,scene:Scene,beat:number,reduced:boolean) {
     this.prepareFrame();
@@ -315,7 +342,9 @@ export class View {
     const pair=scene==="play"?stackPair(room.s.chars):undefined;
     const order=pair?[room.s.chars[pair.base],room.s.chars[pair.top]]:[...room.s.chars].reverse();
     const stackY=pair?this.actors.stackOffset(order[0],t,reduced,room.motionContext(order[0])):0;
+    const carrying=scene==="play"?this.drawMiloHold(room,reduced):{milo:false,toto:false};
     for(const c of order){
+      if(c.who===1?carrying.milo:carrying.toto)continue;
       const low=c.who===0&&room.inLowPassage(c.x,c.y,c.w,c.y+c.h);
       if(low){g.save();g.beginPath();g.rect(0,c.y+c.h-TILE,this.w,TILE);g.clip();}
       const context=room.motionContext(c);

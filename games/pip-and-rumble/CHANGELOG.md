@@ -1,5 +1,10 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 3.2.1 · 2026-12-13
+- Rebuilt Jungle Temple Rooms 1–6 around shared-chest puzzles and untimed teamwork. Rooms 7–24 keep their earlier layouts.
+- Made passive head-steps work in both directions. Milo can walk and throw while carrying Toto; Toto braces in place and sets Milo down.
+- Added authored pickup, carry, wind-up, release and recovery sprites, plus a readable spinning coconut with a visible switch impact.
+
 ## 3.1.0 · 2026-12-13
 - Replaced abstract dial trails with 24 walkable Jungle Temple rooms built around untimed co-op handoffs, shutters, counterweights, and player-called lifts.
 

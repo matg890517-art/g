@@ -1,13 +1,13 @@
 {
   "name": "pip-and-rumble",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node tools/postbuild.mjs && node tools/release-audit.mjs dist",
     "build:pages": "vite build --mode pages && node tools/release-audit.mjs dist-pages",
-    "test": "tsx test/run.ts && tsx test/treasure.ts && tsx test/jungle.ts && tsx test/expedition.ts && tsx test/opening.ts",
+    "test": "tsx test/run.ts && tsx test/treasure.ts && tsx test/jungle.ts && tsx test/expedition.ts && tsx test/opening.ts && tsx test/coconut.ts",
     "typecheck": "tsc -p .",
     "package": "node tools/package.mjs",
     "checks": "tsx tools/darehop-checks.ts",
