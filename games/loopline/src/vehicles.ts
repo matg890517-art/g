@@ -11,19 +11,9 @@ import { bodyLength } from './contact.ts';
 
 export type Vehicle = ReturnType<Awaited<ReturnType<typeof loadAssets>>['vehicle']>;
 
-const sceneryAssets = [
-  ['nature/tree_pineSmallA.glb', 2.75], ['suburban/tree-small.glb', 2.25], ['nature/rock_smallA.glb', .43],
-] as const;
-const buildingAssets = [
-  ['suburban', ['building-type-a', 'building-type-b', 'building-type-c', 'building-type-h']],
-  ['commercial', ['building-a', 'building-d', 'building-g']],
-  ['industrial', ['building-a', 'building-d', 'building-g']],
-] as const;
-
 export async function loadAssets(onProgress?: (loaded: number, total: number) => void) {
   const loader = new GLTFLoader();
-  const total = modelIds.length + 1 + sceneryAssets.length
-    + buildingAssets.reduce((count, [, names]) => count + names.length, 0);
+  const total = modelIds.length + 1;
   let loaded = 0;
   const loadModel = async (path: string) => {
     const { scene } = await loader.loadAsync(import.meta.env.BASE_URL + 'kenney/' + path);
@@ -60,23 +50,8 @@ export async function loadAssets(onProgress?: (loaded: number, total: number) =>
   const templates = new Map(models);
   const cone = await loadModel('roads/construction-cone.glb');
 
-  const loadProp = async ([path, height]: readonly [string, number]) => {
-    const scene = await loadModel(path);
-    const bounds = new Box3().setFromObject(scene);
-    const size = bounds.getSize(new Vector3());
-    const center = bounds.getCenter(new Vector3());
-    scene.position.set(-center.x, -bounds.min.y, -center.z);
-    const root = new Group();
-    root.add(scene);
-    root.scale.setScalar(Number(height) / size.y);
-    root.traverse(node => { if (node instanceof Mesh) node.castShadow = true; });
-    return root;
-  };
-  const scenery = await Promise.all(sceneryAssets.map(loadProp));
-  const buildings = await Promise.all(buildingAssets.map(([pack, names]) => Promise.all(names.map((name, index) =>
-    loadProp([`${pack}/${name}.glb`, (pack === 'suburban' ? 2.25 : 3.1) + index * .25])))));
   const shared = new Set<unknown>();
-  for (const root of [cone, ...scenery, ...buildings.flat(), ...models.map(([, value]) => value.normalized)]) {
+  for (const root of [cone, ...models.map(([, value]) => value.normalized)]) {
     root.traverse(node => {
       if (!(node instanceof Mesh)) return;
       shared.add(node.geometry);
@@ -88,7 +63,7 @@ export async function loadAssets(onProgress?: (loaded: number, total: number) =>
   }
   const paintMaterials = new Map<string, MeshStandardMaterial>();
   return {
-    cone, scenery, buildings, shared,
+    cone, shared,
     vehicle(model: Model) {
       const { normalized, radius } = templates.get(model)!;
       const root = new Group();

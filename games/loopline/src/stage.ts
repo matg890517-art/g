@@ -1,3 +1,4 @@
+import { cityClearance, CITY_ROAD_CLEARANCE, planUrbanCity, renderUrbanCity } from './urban-city.ts';
 import { createExitSign, findExitSignPosition } from './exit-sign.ts';
 import { exitColor } from './exit-colors.ts';
 import { sampleCar } from './contact.ts';
@@ -6,6 +7,7 @@ import * as T from 'three';
 import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.ts';
 import type { Model, Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
+import { createBridgeVehicleShadow } from './bridge-shadow.ts';
 
 export type ViewAction = 'left' | 'right' | 'out' | 'in' | 'reset';
 
@@ -18,6 +20,12 @@ const UP = new T.Vector3(0, 1, 0);
 const center = new T.Vector3(-2.77, 0, 1.4);
 const position = new T.Vector3();
 const tangent = new T.Vector3();
+
+// Keep the route geometry and heights untouched; these are finish layers only.
+const ASPHALT = 0x3d4650;
+const PAVEMENT = 0xb7b5ad;
+const GRANITE_CURB = 0xcccac1;
+const LANE_PAINT = 0xf6eee0;
 
 function ribbon(path: TrackPath, width: number, color: number, y: number, start = 0, end = path.length,
   offset = 0, segments = 120, thickness = 0, flare = 0) {
@@ -158,7 +166,7 @@ function plinth(width: number, depth: number, xCenter: number, zCenter: number) 
   shape.quadraticCurveTo(-x, -y, -x + r, -y);
   const mesh = new T.Mesh(
     new T.ExtrudeGeometry(shape, { depth: 0.48, bevelSize: 0.4, bevelThickness: 0.15, bevelSegments: 3, curveSegments: 10 }),
-    [new T.MeshStandardMaterial({ color: 0x98d42c }), new T.MeshStandardMaterial({ color: 0x25751d })],
+    [new T.MeshStandardMaterial({ color: 0xb9c8a8 }), new T.MeshStandardMaterial({ color: 0x617d69 })],
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(xCenter, -0.52, zCenter);
@@ -209,6 +217,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   scene.add(world);
   const effects: ReturnType<typeof createCrashEffect>[] = [];
   const vehicles = new Map<number, Vehicle>();
+  const bridgeShadow = createBridgeVehicleShadow();
+  const vehicleShadows = new WeakMap<Vehicle, ReturnType<typeof bridgeShadow.attach>>();
+  for (const resource of bridgeShadow.resources) assets.shared.add(resource);
   const headings = new Map<number, number>();
   const focus = center.clone();
   const viewBounds: T.Box3[] = [];
@@ -233,6 +244,8 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
   function releaseResources(root: T.Object3D) {
     const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
     root.traverse(node => {
+      // Instance transforms and colors are owned by the mesh, not its geometry.
+      if (node instanceof T.InstancedMesh) node.dispose();
       if (!(node instanceof T.Mesh)) return;
       resources.add(node.geometry);
       for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
@@ -286,23 +299,23 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
 
     let exitSignPosition: T.Vector3 | null = null;
     if (isStarter) {
-      const outer = flatCircle(RADIUS - .95, 0xabe64a, .13);
-      const inner = flatCircle(3.38, 0x96d73b, .145);
+      const outer = flatCircle(RADIUS - .95, 0xc2cf9b, .13);
+      const inner = flatCircle(3.38, 0xbccba0, .138);
       outer.scale.x = inner.scale.x = 1.14;
       world.add(outer, inner);
     }
-    world.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.166));
-    world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.167));
-    world.add(ribbon(circle, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.006));
-    world.add(ribbon(entry, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.004));
+    world.add(ribbon(circle, ROAD_WIDTH + .54, PAVEMENT, 0.166));
+    world.add(ribbon(entry, ROAD_WIDTH + .54, PAVEMENT, 0.167));
+    world.add(ribbon(circle, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.006));
+    world.add(ribbon(entry, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.004));
     // Fill the narrow wedges where the curved routes share pavement.
-    world.add(ribbon(entry, ROAD_WIDTH + .28, 0xf1d6ad, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
-    world.add(ribbon(entry, ROAD_WIDTH, 0x2e3545, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
+    world.add(ribbon(entry, ROAD_WIDTH + .52, PAVEMENT, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
+    world.add(ribbon(entry, ROAD_WIDTH, ASPHALT, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
     if (exit) {
-      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.168, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.003, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH + .3, 0xf1d6ad, .169, 0, 2.4, 0, 32, 0, .22));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x2e3545, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
+      world.add(ribbon(exit.path, ROAD_WIDTH + .54, PAVEMENT, 0.168, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.003, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH + .54, PAVEMENT, .169, 0, 2.4, 0, 32, 0, .22));
+      world.add(ribbon(exit.path, ROAD_WIDTH, ASPHALT, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
       const color = exitColor(traffic.level.id).hex;
       for (const edge of [-.74,.74]) {
         world.add(ribbon(exit.path, .09, color, ROAD_Y + .013, 1.5, exit.path.length, edge, 60));
@@ -355,48 +368,83 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
             world.add(pier);
           }
         }
-        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x748384, ROAD_Y - .045, start, end, 0, 90, .20));
+        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x79848d, ROAD_Y - .045, start, end, 0, 90, .20));
         for (const side of [-1, 1]) {
-          world.add(ribbon(circle, .10, 0xb8ccbe, ROAD_Y + .12, start, end, side * .97, 90));
+          world.add(ribbon(circle, .10, GRANITE_CURB, ROAD_Y + .12, start, end, side * .97, 90));
         }
       }
     }
-    const paintEdge = (path: TrackPath, offset: number) => {
-      const steps = Math.ceil(path.length / .14);
-      const otherRoads = [...pathSamples].filter(([other]) => other !== path).flatMap(([, points]) => points);
-      let start: number | undefined;
-      for (let i = 0; i <= steps + 1; i++) {
-        const at = Math.min(path.length, path.length * i / steps);
-        path.sample(at, position, tangent);
-        const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
-        position.x -= tangent.z * offset / horizontal;
-        position.z += tangent.x * offset / horizontal;
-        const joined = i > steps || otherRoads.some(point => Math.abs(point.y - position.y) < .28
-          && Math.hypot(point.x - position.x, point.z - position.z) < ROAD_WIDTH * .51);
-        if (joined) {
-          if (start !== undefined && at > start + .08) {
-            world.add(ribbon(path, .045, 0xe4ead8, ROAD_Y + .006, start, at, offset, Math.ceil((at - start) / .13)));
-          }
-          start = undefined;
-        } else {
-          start ??= at;
-        }
+    const otherSamples = (path: TrackPath) => [...pathSamples]
+      .filter(([other]) => other !== path).flatMap(([, points]) => points);
+    const nearPavement = (points: readonly T.Vector3[], x: number, y: number, z: number, padding: number) =>
+      points.some(point => Math.abs(point.y - y) < .28
+        && Math.hypot(point.x - x, point.z - z) < ROAD_WIDTH / 2 + padding);
+
+    // Paint compact zebra crossings on the city feeders, away from junctions,
+    // the launch line, and the colored exit arrows.
+    const crossings = new Map<TrackPath, number>();
+    const zebra = (path: TrackPath, at: number) => {
+      if (at < .75 || at > path.length - .75) return;
+      const others = otherSamples(path);
+      for (const d of [at - .34, at, at + .34]) {
+        path.sample(d, position, tangent);
+        if (position.y > ROAD_Y + .04 ||
+            nearPavement(others, position.x, position.y, position.z, .85)) return;
+      }
+      crossings.set(path, at);
+      for (const offset of [-.54, -.27, 0, .27, .54]) {
+        world.add(ribbon(path, .14, LANE_PAINT, ROAD_Y + .009, at - .34, at + .34, offset, 7));
       }
     };
-    for (const side of [-1, 1]) {
-      const offset = side * (ROAD_WIDTH / 2 - .12);
-      paintEdge(circle, offset);
-      paintEdge(entry, offset);
-      if (exit) paintEdge(exit.path, offset);
-    }
-    // The intermittent center marks are kept slim so vehicle spacing reads clearly.
-    for (let i = 0; i < 30; i++) {
-      const at = circle.length * (i + 0.5) / 30;
-      if (at > 0.7 && at < circle.length - 2.65) {
-        world.add(ribbon(circle, 0.052, 0xfff4d9, ROAD_Y + 0.004, at, at + 0.34, 0, 4));
+    zebra(entry, Math.min(2.75, STOP_LINE - 2.1));
+    if (exit && exit.path.length >= 5) zebra(exit.path, exit.path.length - 3.85);
+
+    for (const path of pathSamples.keys()) {
+      const others = otherSamples(path);
+      const crossing = crossings.get(path);
+      // The raised curbs roll away through merges and turnoffs; no divider across an open junction.
+      for (const side of [-1, 1]) {
+        for (const [distance, width, color, y, thickness, padding] of [
+          [ROAD_WIDTH / 2 + .045, .09, GRANITE_CURB, ROAD_Y + .022, .057, .39],
+          [ROAD_WIDTH / 2 - .13, .033, LANE_PAINT, ROAD_Y + .006, 0, .30],
+        ]) {
+          const offset = side * distance;
+          const steps = Math.ceil(path.length / .13);
+          let start: number | undefined;
+          for (let i = 0; i <= steps + 1; i++) {
+            const at = Math.min(path.length, path.length * i / steps);
+            path.sample(at, position, tangent);
+            const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
+            const x = position.x - tangent.z * offset / horizontal;
+            const z = position.z + tangent.x * offset / horizontal;
+            const gap = i > steps || nearPavement(others, x, position.y, z, padding)
+              || (thickness > 0 && (position.y > ROAD_Y + .12
+                || (crossing !== undefined && Math.abs(crossing - at) < .46)));
+            if (gap) {
+              if (start !== undefined && at - start > .18) {
+                world.add(ribbon(path, width, color, y, start, at, offset,
+                  Math.ceil((at - start) / .12), thickness));
+              }
+              start = undefined;
+            } else {
+              start ??= at;
+            }
+          }
+        }
       }
     }
-    const stop = ribbon(entry, ROAD_WIDTH - 0.34, 0xffdb92, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
+
+    // Longer, regularly spaced dashes follow the loop. Keep junction mouths clear.
+    const others = otherSamples(circle);
+    const dashCount = Math.round(circle.length / 1.55);
+    for (let i = 0; i < dashCount; i++) {
+      const at = circle.length * (i + .5) / dashCount;
+      circle.sample(at, position, tangent);
+      if (!nearPavement(others, position.x, position.y, position.z, .14)) {
+        world.add(ribbon(circle, .052, LANE_PAINT, ROAD_Y + .005, at, at + .47, 0, 4));
+      }
+    }
+    const stop = ribbon(entry, ROAD_WIDTH - 0.31, 0xffda7b, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
     world.add(stop);
     for (const distance of [STOP_LINE - 0.96, STOP_LINE - 0.50]) {
       entry.sample(distance, position, tangent);
@@ -405,36 +453,6 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       cone.position.set(position.x - tangent.z * 1.08, ROAD_Y, position.z + tangent.x * 1.08);
       cone.traverse(node => { if (node instanceof T.Mesh) node.castShadow = true; });
       world.add(cone);
-    }
-
-    // A few low plantings mark the island while leaving all traffic unobstructed.
-    if (isStarter) {
-      const shrubs = new T.DodecahedronGeometry(1, 0);
-      const shrubMaterials = [0x60b339, 0x85d440, 0x369037].map(color => new T.MeshStandardMaterial({ color, flatShading: true }));
-      const plants = [[-2.67, 0.25, 0.41], [-2.2, 0.44, 0.53], [-1.93, 0, 0.30], [2.65, -0.52, 0.47],
-        [2.83, -0.05, 0.34], [0.4, -2.88, 0.40], [-0.12, -2.92, 0.29], [-9.7, 5.37, 0.47], [-10.25, 5.42, 0.33]];
-      plants.forEach(([x, z, s], i) => {
-        const shrub = new T.Mesh(shrubs, shrubMaterials[i % shrubMaterials.length]);
-        shrub.position.set(x, 0.13 + s * 0.47, z);
-        shrub.scale.set(s, s * 0.73, s);
-        shrub.rotation.y = i * 0.83;
-        shrub.castShadow = true;
-        world.add(shrub);
-      });
-
-      const islandMark = new T.Group();
-      islandMark.position.y = 0.149;
-      for (const offset of [-0.41, 0.41]) {
-        const mark = new T.Mesh(
-          new T.TorusGeometry(0.63, 0.06, 6, 36),
-          new T.MeshStandardMaterial({ color: 0xd7e5ae }),
-        );
-        mark.rotation.x = -Math.PI / 2;
-        mark.scale.z = 0.05;
-        mark.position.x = offset;
-        islandMark.add(mark);
-      }
-      world.add(islandMark);
     }
 
     const terminals: T.Box3[] = [];
@@ -447,14 +465,15 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       terminal.position.set(position.x, 0, position.z);
       terminal.rotation.y = Math.atan2(tangent.x, tangent.z);
       // Continue the paved road into a neighborhood gateway while keeping the driveable path intact.
-      const apron = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH + .30, .055, 2.6),
-        new T.MeshStandardMaterial({ color: 0xf1d6ad }));
+      const apron = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH + .54, .055, 2.6),
+        new T.MeshStandardMaterial({ color: PAVEMENT }));
       apron.position.set(0, .142, direction * 1.29);
       const pavement = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH, .026, 2.55),
-        new T.MeshStandardMaterial({ color: 0x2e3545 }));
+        new T.MeshStandardMaterial({ color: ASPHALT }));
       pavement.position.set(0, ROAD_Y - .021, direction * 1.26);
       const stripe = new T.Mesh(new T.BoxGeometry(.12, .01, .76), new T.MeshStandardMaterial({ color }));
       stripe.position.set(0, ROAD_Y + .008, direction * 1.43);
+      apron.receiveShadow = pavement.receiveShadow = true;
       const lamps = neighborhoodProp('lamps');
       lamps.scale.x = ROAD_WIDTH / 2 + .27;
       lamps.position.set(0, .135, direction * 2.12);
@@ -465,126 +484,27 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       viewBounds.push(footprint);
     }
 
-    const sceneId = traffic.level.scene ?? 'A-001';
-    const seed = Number(sceneId.slice(2));
-    const district = sceneId.charCodeAt(0) - 65;
-    const type = traffic.level.shape;
-    const family = ['Capsule','Rounded Hexagon'].includes(type) ? 2 :
-      ['Wide Oval','Rounded Square','Rounded Diamond'].includes(type) ? 1 : 0;
-    const palettes = [0xf0d6a9,0xf1cbad,0xd3dfbf];
-    const paved = new T.MeshStandardMaterial({ color: palettes[district], roughness: .96 });
-    const pad = new T.BoxGeometry(1, .025, 1);
-    const candidates: T.Vector3[] = [];
-    for (let z = cz - depth / 2 + 2.0; z < cz + depth / 2 - 1.6; z += 1.58) {
-      for (let x = cx - width / 2 + 1.7; x < cx + width / 2 - 1.6; x += 1.63) {
-        candidates.push(new T.Vector3(x + .13 * Math.sin(seed + z), .135, z));
-      }
+    const sceneId=traffic.level.scene??'A-001';
+    const seed=Number(sceneId.slice(2))||1;
+    const district=Math.max(0,Math.min(2,sceneId.charCodeAt(0)-65));
+    const reservations=terminals.map(b=>({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,w:b.max.x-b.min.x,d:b.max.z-b.min.z}));
+    if(exitSignPosition) reservations.push({x:exitSignPosition.x,z:exitSignPosition.z,w:1.52,d:1.52});
+    const middle=new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
+    const plaza={x:middle.x,z:middle.z,w:1.95,d:1.72};
+    if(samples.every(p=>cityClearance(plaza,p)>CITY_ROAD_CLEARANCE+.1)){
+      reservations.push(plaza);
+      const plazaBase=new T.Mesh(new T.BoxGeometry(plaza.w,.045,plaza.d),new T.MeshStandardMaterial({color:0xe0cbb0}));
+      plazaBase.position.set(plaza.x,.145,plaza.z);
+      plazaBase.receiveShadow=true;
+      const fountain=parkFountain();
+      fountain.position.set(plaza.x,.177,plaza.z);
+      fountain.scale.set(.57,.62,.57);
+      world.add(plazaBase,fountain);
     }
-    // Scene IDs vary the composition without changing the playable routes.
-    const rank = (point: T.Vector3) => Math.sin(point.x * 47 + point.z * 29 + seed * 17);
-    const land = candidates.filter(point => samples.every(sample => Math.hypot(point.x-sample.x,point.z-sample.z)>1.75));
-    const occupied = [...terminals];
-    if (exitSignPosition) {
-      occupied.push(new T.Box3().setFromCenterAndSize(exitSignPosition, new T.Vector3(1.5, 0, 1.5)));
-    }
-    const clearance = (box: T.Box3, point: T.Vector3) => Math.hypot(
-      Math.max(0, box.min.x - point.x, point.x - box.max.x),
-      Math.max(0, box.min.z - point.z, point.z - box.max.z),
-    );
-    const fits = (box: T.Box3) => box.min.x > cx - width / 2 + .4 && box.max.x < cx + width / 2 - .4
-      && box.min.z > cz - depth / 2 + .4 && box.max.z < cz + depth / 2 - .4
-      && samples.every(sample => clearance(box, sample) > 1.55)
-      && occupied.every(other => box.max.x + .45 < other.min.x || box.min.x - .45 > other.max.x
-        || box.max.z + .45 < other.min.z || box.min.z - .45 > other.max.z);
-    let buildings = 0;
-    const districtModels = [...assets.buildings[family], ...assets.buildings[1], ...assets.buildings[0]];
-    const lots = land.filter(point => point.z < cz + depth * .36 && samples.every(sample =>
-      Math.hypot(point.x-sample.x,point.z-sample.z) > 2.65)).sort((a,b) => a.z * .05 + rank(a) - b.z * .05 - rank(b));
-    for (const lot of lots) {
-      const building = districtModels[(buildings + seed + district) % districtModels.length].clone(true);
-      building.position.copy(lot);
-      building.rotation.y = district === 1 ? Math.PI/2 : 0;
-      const block = new T.Box3().setFromObject(building);
-      const size = block.getSize(new T.Vector3());
-      const footprint = block.clone().expandByVector(new T.Vector3(.31, 0, .31));
-      if (!fits(footprint) || samples.some(sample =>
-        sample.z < footprint.max.z && sample.z > footprint.min.z - 3 &&
-        sample.x > footprint.min.x - .7 && sample.x < footprint.max.x + .7)) continue;
-      const square = new T.Mesh(pad,paved);
-      square.position.copy(lot);
-      square.position.y -= .012;
-      square.scale.set(size.x+.62,1,size.z+.58);
-      square.receiveShadow = true;
-      world.add(square, building);
-      occupied.push(footprint);
-      viewBounds.push(block);
-      if (++buildings >= 8 + district) break;
-    }
-    const trackCenter = new T.Box3().setFromPoints(pathSamples.get(circle)!).getCenter(new T.Vector3());
-    const theme = ({
-      Circle: [0xddd4b5, 1.5, 1.15, 32], 'Wide Oval': [0xb0c794, 2.1, .66, 32],
-      'Tall Oval': [0xc5d09d, .84, 1.8, 24], 'Rounded Square': [0xc3c3af, 1.5, 1.5, 4],
-      Capsule: [0xa9ada1, 2.0, .90, 4], 'Figure Eight': [0xadd09b, .84, .72, 24],
-      'Rounded Diamond': [0xd6c99e, 1.3, 1.3, 4], Keyhole: [0xd4c9ae, 1.65, 1.1, 12],
-      'Rounded Triangle': [0xbcd19d, 1.4, 1.15, 3], 'Rounded Hexagon': [0xb0c4af, 1.5, 1.12, 6],
-      Teardrop: [0x86b7bc, 1.7, 1.05, 32], 'Three-lobed Clover': [0xb3cc9d, 1.0, .84, 24],
-    } as Record<string, number[]>)[type];
-    if (theme) {
-      const [color, sx, sz, corners] = theme;
-      const radius = Math.max(sx, sz, 1.14);
-      const focal = land.filter(site => occupied.every(box => clearance(box, site) > radius + .4)
-        && samples.every(sample => Math.hypot(site.x-sample.x,site.z-sample.z)>radius+1.6))
-        .sort((a,b)=>a.distanceTo(trackCenter)-b.distanceTo(trackCenter))[0];
-      if (focal) {
-        const border = flatCircle(1,0xdfd8b6,.144);
-        const feature = new T.Mesh(new T.CircleGeometry(1,corners),new T.MeshStandardMaterial({color,roughness:.96}));
-        feature.rotation.x = -Math.PI/2;
-        feature.position.set(focal.x,.151,focal.z);
-        feature.scale.set(sx,sz,1);
-        border.position.set(focal.x,.145,focal.z);
-        border.scale.set(sx+.18,sz+.18,1);
-        if (corners >= 12 || type === 'Rounded Triangle') {
-          border.geometry.dispose();
-          border.material.dispose();
-          feature.geometry.dispose();
-          feature.material.dispose();
-          const fountain = parkFountain();
-          fountain.position.copy(focal);
-          world.add(fountain);
-          viewBounds.push(new T.Box3().setFromObject(fountain));
-        } else world.add(border, feature);
-        occupied.push(new T.Box3().setFromCenterAndSize(focal, new T.Vector3(2 * radius, 0, 2 * radius)));
-        if (family === 2) {
-          const stripe = new T.BoxGeometry(.06,.013,.47);
-          const paint = new T.MeshStandardMaterial({color:0xe9ebd9});
-          for (const side of [-1,0,1]) {
-            const marker = new T.Mesh(stripe,paint);
-            marker.position.set(focal.x+side*.40,.16,focal.z);
-            world.add(marker);
-          }
-        }
-      }
-    }
-    const lowProps = land.sort((a,b)=>rank(a)-rank(b));
-    let props = 0;
-    for (const spot of lowProps) {
-      const kind = (props + seed) % 5;
-      const prop = kind < 2 ? assets.scenery[kind].clone(true)
-        : neighborhoodProp(kind === 2 ? 'children' : kind === 3 ? 'tree' : 'garden');
-      prop.position.copy(spot);
-      prop.rotation.y = rank(spot) * Math.PI;
-      const block = new T.Box3().setFromObject(prop);
-      const tall = block.max.y - block.min.y > 1;
-      // Place trees behind or beside the course so they do not hide approaching cars.
-      if (tall && samples.some(sample => sample.z < spot.z && spot.z - sample.z < 3.8
-        && Math.abs(sample.x - spot.x) < 1.7)) { releaseResources(prop); continue; }
-      if (!fits(block)) { releaseResources(prop); continue; }
-      world.add(prop);
-      occupied.push(block);
-      viewBounds.push(block);
-      if (++props >= 30 + district * 4) break;
-    }
-    if (!buildings) { pad.dispose(); paved.dispose(); }
+    const lots=planUrbanCity({cx,cz,width,depth},samples,reservations,seed,pathSamples.get(circle));
+    const city=renderUrbanCity(lots,district);
+    world.add(city);
+    if(city.children.length)viewBounds.push(new T.Box3().setFromObject(city));
     measureFraming();
     updateView();
     resize();
@@ -707,9 +627,11 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         const visible = sampleCar(traffic.level.course, car, position, tangent);
         if (!visible) {
           if (vehicle) vehicle.root.visible = false;
+          vehicle && vehicleShadows.get(vehicle)?.hide();
           continue;
         }
         if (vehicle?.model !== car.model) {
+          if (vehicle) vehicleShadows.get(vehicle)?.remove();
           vehicle?.root.removeFromParent();
           vehicle = assets.vehicle(car.model);
           vehicles.set(car.id, vehicle);
@@ -723,6 +645,14 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         headings.set(car.id, heading);
         vehicle.root.position.copy(position);
         vehicle.root.rotation.set(-Math.asin(tangent.y), heading, 0, 'YXZ');
+        if (traffic.level.course.bridge) {
+          let shadow = vehicleShadows.get(vehicle);
+          if (!shadow) {
+            shadow = bridgeShadow.attach(world, vehicle.root, car.role);
+            vehicleShadows.set(vehicle, shadow);
+          }
+          shadow.update(position, tangent, heading, car.wreckedAt !== null);
+        }
         if (car.convertedAt !== null && traffic.time - car.convertedAt < .65) {
           const age = (traffic.time - car.convertedAt) / .65;
           pulse.visible = true;
