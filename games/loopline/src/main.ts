@@ -457,6 +457,8 @@ async function boot() {
   });
   helpPrevious.addEventListener('click', () => showHelpPage(helpPageIndex - 1));
   helpNext.addEventListener('click', () => showHelpPage(helpPageIndex + 1));
+  // Embedded game hosts may disallow form submissions, even for method=dialog.
+  button('lesson-close').addEventListener('click', () => lesson.close());
   lesson.addEventListener('close', () => {
     if (tutorialLevel !== undefined) {
       progress.tutorials.push(tutorialLevel);
@@ -478,6 +480,7 @@ async function boot() {
     garage.showModal();
     sync();
   });
+  button('garage-close').addEventListener('click', () => garage.close());
   garage.addEventListener('close', () => {
     sync();
     garageButton.focus({ preventScroll: true });
