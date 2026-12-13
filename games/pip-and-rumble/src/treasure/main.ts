@@ -1,11 +1,14 @@
 import "./game.css";
 import { platform } from "../shell/platform";
 import { DT } from "../sim/types";
-import { inputs, parseLaunchRoom, rooms, launchRoomIds, TreasureRoom, type RoomId } from "./room";
+import { inputs, TreasureRoom } from "./room";
+import { expeditions, expeditionId as parseLaunchRoom, expeditionIds as launchRoomIds } from "./expedition";
+type RoomId=number;
+const makeRoom=(id:RoomId)=>new TreasureRoom(1,expeditions[id-1]);
 import type { View, Scene } from "./view";
 import { mountTreasureStage } from "./phaser-stage";
 import { sceneSeconds } from "./choreography";
-import { mergeCampaignProgress } from "./progress";
+import { mergeExpeditionProgress } from "./expedition-progress";
 import { celebrationSeconds } from "./celebration";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -19,11 +22,11 @@ const overlay=get("overlay"), next=get<HTMLButtonElement>("next");
 const celebration=get<HTMLCanvasElement>("win-celebration");
 const roomButtons=[...document.querySelectorAll<HTMLButtonElement>("[data-room]")];
 const cleared=new Set<RoomId>(), relics=new Set<RoomId>();
-const progressKey="milo-toto.campaign.v1";
+const progressKey="milo-toto.physical-jungle.v1";
 let progressRevision=0;
 let progressQueue=Promise.resolve();
 function applyProgress(stored:unknown){
-  const save=mergeCampaignProgress(stored);
+  const save=mergeExpeditionProgress(stored);
   for(const id of save.cleared)cleared.add(id);
   for(const id of save.relics)relics.add(id);
   updateLevelCards();
@@ -32,7 +35,7 @@ function saveProgress(){
   progressQueue=progressQueue.catch(()=>{}).then(async()=>{
     const current={cleared:[...cleared],relics:[...relics]};
     const result=await platform.save(progressKey,current,progressRevision,0,stored=>{
-      const merged=mergeCampaignProgress(stored,current);applyProgress(merged);return merged;
+      const merged=mergeExpeditionProgress(stored,current);applyProgress(merged);return merged;
     });
     if(result)progressRevision=result.revision;
   });
@@ -47,37 +50,37 @@ function storedReduced(){
 const systemReduced=matchMedia("(prefers-reduced-motion: reduce)");
 let reduced=systemReduced.matches||storedReduced();
 const held=new Set<string>();
-let selected:RoomId=1, room=new TreasureRoom();
+let selected:RoomId=1, room=makeRoom(1);
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"|"caught"|"failed"="loading";
 let byHost=false, stepBudget=0, drawTime=0, flow=Promise.resolve();
-let actionQueued=false;
+const actionQueued=new Set<0|1>();
 let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
 const roomNumber=(id:RoomId)=>String(id).padStart(2,"0");
 const nextRoom=():RoomId|null=>launchRoomIds[launchRoomIds.findIndex(id=>id===selected)+1]??null;
 function selectRoom(id:RoomId){
-  selected=id;room=new TreasureRoom(id);
+  selected=id;room=makeRoom(id);
   view.reset();beat=0;stepBudget=0;drawTime=0;
   get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
   const titleNote=get("title-note");
   titleNote.textContent=id===1?"2 players · Shared keyboard":"Selected: "+roomNumber(id)+" · "+room.lv.name;
   titleNote.hidden=false;
   roomFrame.setAttribute("aria-label",room.lv.name);
-  roomFrame.dataset.chamber=id===1?"entry":id===12?"vault":id>=9?"lower":id>=6?"gallery":"interior";
+  roomFrame.dataset.chamber=id===24?"vault":id>=17?"lower":id>=7?"gallery":"interior";
   get("stage").setAttribute("aria-label",room.lv.name+": "+room.lv.hint);
   updateLevelCards();
   updateRelic();
 }
 function updateLevelCards(){
-  get<HTMLOutputElement>("level-relics").value=`${relics.size} / 12`;
-  get("level-progress").textContent=`${cleared.size} of 12 rooms cleared`;
+  get<HTMLOutputElement>("level-relics").value=`${relics.size} / ${launchRoomIds.length}`;
+  get("level-progress").textContent=`${cleared.size} of ${launchRoomIds.length} rooms cleared`;
   for(const b of roomButtons){
     const id=parseLaunchRoom(b.dataset.room??null);
     const status=relics.has(id)?" · Relic found":cleared.has(id)?" · Cleared":"";
     b.toggleAttribute("data-cleared",cleared.has(id));
     b.toggleAttribute("data-relic",relics.has(id));
-    b.setAttribute("aria-label",`${roomNumber(id)} · ${rooms[id].level.name}${status}`);
+    b.setAttribute("aria-label",`${roomNumber(id)} · ${expeditions[id-1].level.name}${status}`);
     if(id===selected)b.setAttribute("aria-current","step");
     else b.removeAttribute("aria-current");
   }
@@ -88,7 +91,7 @@ function updateRelic(){
   if(relic.value!==value){relic.value=value;relic.parentElement!.classList.toggle("found",count>0);}
 }
 function clearInput(){
-  held.clear();actionQueued=false;
+  held.clear();actionQueued.clear();
 }
 function showScreen(which:typeof state){
   state=which;
@@ -104,7 +107,7 @@ function showScreen(which:typeof state){
   if(which==="caught")beat=0;
   if(cinematic){
     beat=0;
-    get("story-kicker").textContent=which==="intro"?"CHAPTER "+roomNumber(selected):room.lv.name.toUpperCase();
+    get("story-kicker").textContent=which==="intro"?"ROOM "+roomNumber(selected):room.lv.name.toUpperCase();
     get("story-title").textContent=which==="intro"?room.puzzle.intro:"Treasure found!";
   }
   get<HTMLButtonElement>("reset").disabled=which==="loading"||which==="menu";
@@ -129,7 +132,7 @@ function showScreen(which:typeof state){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="Treasure found together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (selected===12?(cleared.size===launchRoomIds.length?"Jungle Temple complete!":`Sunstone Vault cleared. ${cleared.size} of ${launchRoomIds.length} rooms complete.`):nextRoom()?"Next up: "+rooms[nextRoom()!].level.name+".":"Jungle Temple complete!");
+      (selected===24?(cleared.size===launchRoomIds.length?"Jungle Temple complete!":`Sunstone Vault cleared. ${cleared.size} of ${launchRoomIds.length} rooms complete.`):nextRoom()?"Next up: "+expeditions[nextRoom()!-1].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
   }
 }
@@ -158,8 +161,8 @@ function scan(){
   const pair=inputs();
   Object.assign(pair[1],{L:held.has("KeyA"),R:held.has("KeyD"),J:held.has("KeyW")});
   Object.assign(pair[0],{L:held.has("ArrowLeft"),R:held.has("ArrowRight"),J:held.has("ArrowUp")});
-  if(actionQueued&&(room.puzzle.boost||room.puzzle.kick))pair[1].K=true;
-  actionQueued=false;
+  for(const who of actionQueued)pair[who].K=true;
+  actionQueued.clear();
   return pair;
 }
 function tick(delta:number){
@@ -194,7 +197,7 @@ function tick(delta:number){
   }
 }
 
-const gameplayKeys=new Set(["KeyA","KeyD","KeyW","ArrowLeft","ArrowRight","ArrowUp"]);
+const gameplayKeys=new Set(["KeyA","KeyD","ArrowLeft","ArrowRight"]);
 window.addEventListener("keydown",e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   if((state==="intro"||state==="outro")&&["Escape","Space"].includes(e.code)&&!e.repeat){
@@ -203,7 +206,7 @@ window.addEventListener("keydown",e=>{
   if(campaign.open||settings.open)return;
   if(e.code==="Escape"){if(state==="playing"||state==="paused"){e.preventDefault();if(!e.repeat)setPause(state==="playing");}return;}
   if(state!=="playing")return;
-  if((e.code==="KeyE"&&room.puzzle.boost)||(e.code==="KeyF"&&room.puzzle.kick)){e.preventDefault();if(!e.repeat)actionQueued=true;return;}
+  if(e.code==="KeyE"||e.code==="ArrowDown"){e.preventDefault();if(!e.repeat)actionQueued.add(e.code==="KeyE"?1:0);return;}
   if(gameplayKeys.has(e.code)){e.preventDefault();held.add(e.code);}
 });
 window.addEventListener("keyup",e=>held.delete(e.code));

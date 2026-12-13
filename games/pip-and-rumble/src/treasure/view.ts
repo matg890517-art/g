@@ -1,3 +1,4 @@
+import { condition, onPanel, panelLabel } from "./expedition";
 import { TILE } from "../sim/types";
 import { Actors } from "./actor";
 import { loadPainted, painted, paintedCover, treasureArt, treasureReadyAt } from "./painted";
@@ -160,8 +161,13 @@ export class View {
       const focus=scene==="intro"?room.s.chars[room.puzzle.first].x+18:exitCenter;
       g.translate(focus,214);g.scale(zoom,zoom);g.translate(-focus,-214);
     }
-    const first=room.id===1;
-    if(first)this.templeGateBackground();
+    const first=room.id===1&&!room.expedition;
+    if(room.expedition){
+      const stage=Number(room.lv.id.slice(2));
+      if(stage===24)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
+      else paintedCover(g,stage<=6?"temple-interior":stage<=16?"temple-gallery":"temple-lower",this.w,this.h);
+    }
+    else if(first)this.templeGateBackground();
     else if(room.id===12)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
     else paintedCover(g,room.id>=9?"temple-lower":room.id>=6?"temple-gallery":"temple-interior",this.w,this.h);
     for(let y=0;y<room.rows;y++)for(let x=0;x<room.cols;x++){
@@ -183,6 +189,46 @@ export class View {
       g.save();g.beginPath();g.rect(gate.x,gate.y,gate.w,closed);g.clip();
       painted(g,"shutter",gate.x,gate.y-gate.open,gate.w,gate.h);g.restore();
     }
+    if(room.expedition&&room.trial){
+      const model=room.expedition, trial=room.trial;
+      for(const gate of model.gates){
+        const body=room.s.doors.find(d=>d.id===gate.id)!;
+        const y=gate.lane===0?model.shelf*TILE:8*TILE;
+        const x=body.x+body.w/2;
+        const label=panelLabel(gate.needs);
+        this.text(gate.id==="reunion"&&model.lift&&!room.liftDocked?"LIFT":label,x,y-74,8,room.linkActive(gate.id)?"#b9ed99":"#ffdb99");
+      }
+      if(model.counter){
+        const x=model.reverse?this.w-38:38;
+        painted(g,"socket",x-30,8*TILE-10,60,10);
+        this.text("H · HEAVY SOCKET",x+(model.reverse?-25:25),8*TILE-68,9,room.stoneParked?"#c8f595":"#ffce83");
+      }
+      if(model.lift){
+        const lift=room.s.lifts[0],x=lift.x+lift.w/2,hero=room.s.chars[1-model.top];
+        const aboard=!!room.liftUnder(hero);
+        this.text(room.liftDocked?"LIFT DOCKED":room.liftCalled?"RISING":aboard&&trial.complete
+          ?(hero.who===0?"↓":"E")+" · RIDE LIFT":"TREASURE LIFT",x,lift.y-62,9,trial.complete?"#c8f595":"#ffce83");
+      }
+      for(const node of model.panels){
+        const x=(node.x+.5)*TILE, floor=node.floor*TILE, lit=trial.flags.has(node.key);
+        const active=onPanel(room.s.chars[node.owner],node);
+        const ready=condition(node.needs,trial.flags);
+        const heroColor=node.owner===0?"#bcffe3":"#ffce83";
+        const suffix=node.mode==="hold"?" plate":node.mode==="toggle"?" lever":" seal";
+        g.save();
+        g.globalAlpha=lit||active?1:.75;
+        painted(g,node.mode==="hold"?"plate":node.mode==="toggle"?"socket":"seal",x-14,
+          floor-(node.mode==="hold"?9:27),28,node.mode==="hold"?8:26);
+        g.restore();
+        this.text(node.key+suffix,x,floor-56,9,lit?"#c8f595":heroColor);
+        if(node.needs)this.text(panelLabel(node.needs),x,floor-45,8,ready?"#d3eeb9":"#ffcf9d");
+        if(active&&node.mode!=="hold"){
+          const msg=ready?(node.owner===0?"↓":"E")+(lit&&node.mode!=="toggle"?" · lit":" · use")
+            :"Needs "+panelLabel(node.needs);
+          this.text(msg,x,floor-68,9,ready?"#eaffc4":"#ffda98");
+        }
+      }
+    }
     const socket=room.puzzle.socket;
     if(socket){
       const x=socket.x*TILE,y=socket.y*TILE;
@@ -199,12 +245,12 @@ export class View {
       const x=star.x*TILE+16,y=star.y*TILE+17+(reduced?0:Math.sin(t*4)*2);
       painted(g,"relic",x-10,y-10,20,20);
     }
-    if(room.id===3)this.text("WEST POWER",4.5*TILE,7*TILE-7,9,room.relayEastReady?accent:"#c4cca6");
-    if(room.id===5){
+    if(!room.expedition&&room.id===3)this.text("WEST POWER",4.5*TILE,7*TILE-7,9,room.relayEastReady?accent:"#c4cca6");
+    if(!room.expedition&&room.id===5){
       this.text("HOLD",5.5*TILE,7*TILE-8,9,room.s.pressed[0]?accent:"#bbd7a6");
       this.text("SCOUT ROUTE",7.4*TILE,5*TILE-8,8,"#b8e2a4");
     }
-    if(room.id===12){
+    if(!room.expedition&&room.id===12){
       const dark="#748876";
       this.text("GOLD PLATE",20.0*TILE,80,9,room.vaultUpperReady||room.switched?accent:dark);
       this.text("WEST VAULT",1.5*TILE,24,10,room.switched?accent:dark);
