@@ -255,7 +255,56 @@ dialog::backdrop { background: #203c3360; }
 .splash:focus-visible { outline-offset: -6px; }
 .splash-brand { justify-content: center; }
 #loading-screen .splash-brand { animation: show-logo .4s ease-out; }
-#tap-start { position: absolute; top: calc(50% + min(16vw, 143px, 25vh) + 18px); font-size: .95rem; font-weight: 650; animation: show-start .3s .35s both; }
+#splash { isolation: isolate; cursor: pointer; overflow: hidden; }
+.start-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 52%;
+  pointer-events: none;
+}
+#splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #103e5580, transparent 29%, transparent 72%, #0e283c9c);
+}
+#splash .splash-brand {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+}
+#splash .splash-brand .brand-art {
+  width: min(77vw, 500px, 92vh);
+  filter: drop-shadow(0 4px 12px #11394f80);
+}
+#tap-start {
+  position: absolute;
+  bottom: max(clamp(20px, 6vh, 52px), calc(env(safe-area-inset-bottom) + 12px));
+  display: inline-grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 0 29px;
+  border: 3px solid #183b35;
+  border-radius: 999px;
+  background: linear-gradient(#fff2af, #ffc45c);
+  color: #312514;
+  box-shadow: 0 4px 0 #183b35, 0 8px 24px #102c4470, inset 0 0 0 2px #fff3ca;
+  font-size: clamp(1rem, 2.7vw, 1.24rem);
+  font-weight: 850;
+  animation: show-start .3s .20s both;
+}
+#splash:enabled:hover #tap-start { background: linear-gradient(#fff6c7, #ffd572); }
+@media (max-height: 480px) {
+  #splash .splash-brand .brand-art { width: min(54vw, 53vh, 310px); }
+  #tap-start { min-height: 42px; }
+}
 @keyframes show-logo { from { opacity: 0; transform: scale(.94); } }
 @keyframes show-start { from { opacity: 0; transform: translateY(8px); } }
 .overlay[data-screen="complete"] #action { white-space: pre-line; }

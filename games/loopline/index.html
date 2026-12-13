@@ -61,6 +61,10 @@
       <progress id="loading-progress" aria-label="Loading game" max="100" value="0"></progress>
     </div>
     <button class="splash" type="button" id="splash" aria-label="Tap to start" hidden>
+      <picture aria-hidden="true">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/art/start-cover-portrait.webp">
+        <img class="start-cover" src="/src/art/start-cover.webp" alt="" decoding="async">
+      </picture>
       <span class="identity splash-brand" id="splash-brand" aria-hidden="true">
         <img class="brand-art" src="/src/art/loopline-logo.webp" width="1024" height="439" alt="" fetchpriority="high">
       </span>
