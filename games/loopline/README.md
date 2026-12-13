@@ -39,8 +39,9 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | Short description | Time each release and merge the whole queue into a moving traffic loop. |
 | Description | A 3D traffic timing puzzle with 120 handcrafted levels. Merge cars into moving traffic and watch for green exit cars and police. |
 | Controls | Tap or click the board or Release car. Space and Enter also release. |
-| Category | Puzzle |
-| Tags | traffic, timing, cars, one tap |
+| Main category | Puzzle |
+| More categories | Car, Skill, Casual, One Button, Touch Friendly, 3D |
+| Tags | traffic, timing, cars, one tap, intersection, traffic control, avoid crashes, precision |
 | Orientation | Both |
 | Devices | Desktop, Mobile |
 | Language | en |

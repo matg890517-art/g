@@ -68,8 +68,8 @@ Values to type into the New game form. They started from the doc's proposal and 
 | Description | See below |
 | Controls | Tap two neighbouring pieces to swap them, or swipe a piece toward its neighbour. Mouse: click or drag. Line up 3 or more of the same candy to clear them. Tap a booster, then tap the board to use it. Two-finger tap (or the Z key) takes back your last move, once per level. Esc or P pauses. |
 | Main category | Puzzle |
-| More categories (up to 6) | Casual, Matching, Brain, Relaxing, Garden |
-| Tags (8, each up to 24 characters) | match-3, candy, garden, puzzle, swap, boosters, levels, relaxing |
+| More categories | Match 3, Casual, Relaxing, Touch Friendly, Food, Farm & Garden |
+| Tags | match 3, candy, sweets, matching, boosters, combos, garden, colorful |
 
 Description:
 

@@ -32,8 +32,8 @@ pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire,
 | Description | see below |
 | Controls | see below |
 | Main category | Puzzle |
-| Tags | bubble shooter, match 3, puffin, puzzle, aim, levels, cute, relaxing |
-| More categories | Casual, Arcade |
+| More categories | Bubble Shooter, Match 3, Casual, Animals, Kids, Touch Friendly |
+| Tags | bubble shooter, bubble pop, match 3, puffins, animal rescue, color matching, aiming, cute |
 
 **Description** (copy as is):
 

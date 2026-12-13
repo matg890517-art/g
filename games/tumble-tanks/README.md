@@ -45,8 +45,8 @@ pnpm sim           # balance table: every level × 3 seeds (add god=0 for real d
 | Description | `Tumble Tanks is a physics tank brawler on rolling hills. Your cannon points where your tank points, so every bump and slope is your aim, and W and S fine-tune it. Drive, shoot, dodge the land mines, and watch tanks tip, flip and bounce. Every enemy you destroy fills your XP bar; each level-up lets you pick 1 of 3 upgrades for this level, from 16 such as Twin Shot, Big Shell, Seeker, Skip Shell, Hot Shell and Second Wind. Fight through 30 levels in 3 worlds (Green Ridge, Dust Flats and Frost Peaks) with a boss every 5th level: Old Tusk, the Magma King and the Iron Warden. Earn stars and coins to unlock 3 more tanks: the heavy Bastion with its Force Shield, the Sapper that tosses mines, and the fast Skyhook that calls an airstrike. Repair your tank once for free in every level.` |
 | Controls | `Keyboard: ← → or A D to drive, W S or ↑ ↓ to raise and lower the cannon, Space to fire, B for your booster, 1 2 3 to pick an upgrade, P or Esc to pause, M for sound. Touch or mouse: arrow buttons bottom-left to drive, big red button to fire, ▲ ▼ buttons above it to raise and lower the cannon, green button for the booster, tap a card to pick it.` |
 | Main category | Action |
-| Tags | `tanks, physics, shooting, hills, upgrades, boss, driving, 2d` |
-| More categories | Arcade, Casual |
+| More categories | Shooting, Physics, Arcade, Skill, Adventure |
+| Tags | tanks, tank battle, hills, upgrades, boss fights, side scrolling, vehicles, destruction |
 
 **Card 2: How it plays**
 
@@ -65,9 +65,7 @@ pnpm sim           # balance table: every level × 3 seeds (add god=0 for real d
 
 **Cover:** upload `store/cover-square.jpg` (1024×1024, cropped from the kit's store cover). The form (checked 7 Dec 2026) takes PNG, JPEG or WebP, up to 2 MB, **square, 512 × 512 or more**. The 16:9 `cover.jpg` also sits at the zip root.
 
-The live form now offers 14 main categories (Action, Puzzle, Racing, Sports, Casual, Strategy, Arcade, 2 Player, Adventure, Shooting, Simulation, Board & Card, Word & Trivia, Clicker & Idle) and many more "More categories" chips (e.g. Physics, Shooting, Touch Friendly). The values above still fit; Physics and Shooting are good extra chips if wanted (up to 6).
-
-The same values are in `darehop.json` (used by `pnpm check`).
+The build checks use `darehop.json`. Use the table above for the store listing.
 
 ### Upload
 

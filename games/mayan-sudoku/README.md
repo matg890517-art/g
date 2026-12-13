@@ -13,6 +13,12 @@ The release loads DareHop SDK 1.0 from the host. The Pages build uses the reposi
 
 Mayan Sudoku · Puzzle · both orientations · desktop, mobile and tablet · English · Everyone · SDK 1.0. The square cover is in `assets/cover.webp`.
 
+| Field | Value |
+| --- | --- |
+| Main category | Puzzle |
+| More categories | Sudoku, Brain, Difficult, Easy, Relaxing, Touch Friendly |
+| Tags | sudoku, numbers, logic, daily puzzle, brain training, classic sudoku, grid, mayan |
+
 ## Versions
 
 - 2026-12-10 · 0.1.0 · Add the browser game and test portal build.

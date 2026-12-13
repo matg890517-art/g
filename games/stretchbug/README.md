@@ -164,9 +164,9 @@ Developer console → **Games → New game**. Required fields are Title, Short d
 | Short description (10–140) | `Slide the bug in a straight line until it stops. Fill every floor cell to win 100 garden puzzles.` |
 | Description (optional, up to 4,000) | Paste the Description block below. |
 | Controls (optional, up to 1,000) | `Swipe or drag on the board, or press arrow keys or WASD, to slide. Use the Pause, Undo, Restart, and Hint buttons. A direction that cannot move does nothing.` |
-| Main category | `Puzzle` |
-| More categories (optional, up to 6 chips) | `Brain`, `Casual`, `Relaxing`, `Garden`, `Animal` (5 chips; not Matching, which is for match-3 games) |
-| Tags (optional, up to 8) | `puzzle, slide, fill, maze, logic, bug, garden, brain teaser` |
+| Main category | Puzzle |
+| More categories | Brain, Maze, Casual, Animals, Touch Friendly, Relaxing |
+| Tags | sliding puzzle, pathfinding, fill the board, bug, maze puzzle, logic, garden, brain teaser |
 | Orientation | `Both` (the form default is Landscape; change it) |
 | Devices | Desktop, Mobile, Tablet |
 | Languages in the game | English |

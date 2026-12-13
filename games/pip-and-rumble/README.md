@@ -10,6 +10,14 @@ Jungle Temple is a 24-room local-co-op puzzle adventure. Both explorers have to 
 
 No jump sequences, countdowns, moving enemies, or simultaneous button presses are required. The heroes walk through the painted rooms, including physical shutters, movable counterweights, and lifts that only move when called. The chest never opens for only one hero. The world and three previous save formats are not overwritten by the new campaign.
 
+## DareHop listing
+
+| Field | Value |
+| --- | --- |
+| Main category | Puzzle |
+| More categories | 2 Player, Co-op, Adventure, Brain, Strategy, Escape |
+| Tags | two player, cooperative puzzle, teamwork, jungle temple, treasure hunt, logic, local multiplayer, puzzle adventure |
+
 ## Development
 
 From the repo root use `pnpm dev pip-and-rumble`. The player entry is `src/treasure/main.ts`; the room layouts and mechanism requirements are in `src/treasure/expedition.ts`. The older platformer levels and separate 3.0 dial puzzle stay in source for regression tests, not as player-facing modes.

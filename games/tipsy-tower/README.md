@@ -36,8 +36,8 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 | Description | Tipsy Tower is a 3D rolling-block puzzle. Your tower is two blocks tall: every move tips it over onto its side or back up on its end. Roll it across floating stone tiles and drop it, standing upright, into the glowing hole.<br><br>80 hand-checked levels in 4 worlds teach one idea at a time, then mix them: narrow paths, round buttons and square plates that open wooden bridges, thin ice that breaks under a standing tower, and a twin pad that splits the tower into two cubes you steer one by one until they join again.<br><br>Every level has a shortest route. Match it for 3 stars. Undo is always free, the first hint on each level is free, and after 5 tries you can skip a level and come back later. (677/4,000) |
 | Controls | Keyboard: arrow keys or WASD tip the tower. Space or Tab switches cubes after a split. Z undo, R restart, H hint, Esc pause.<br>Touch or mouse: swipe on the board, or use the on-screen arrows. Tap a cube to pick it. (212/1,000) |
 | Main category | Puzzle |
-| Tags | 3d, block, logic, rolling, brain, isometric, levels |
-| More categories | Casual |
+| More categories | 3D, Brain, Strategy, Difficult, Casual, Touch Friendly |
+| Tags | rolling block, block puzzle, spatial reasoning, logic, floating platforms, bridges, 3d puzzle, switches |
 | **Card 2: How it plays** |  |
 | Orientation | Both |
 | Devices | Desktop, Mobile, Tablet |

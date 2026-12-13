@@ -72,8 +72,8 @@ Developer console → **Games** → **New game**, then fill the form like this:
 | Description | `The classic number puzzle. Every move slides all tiles to one side; two equal tiles that touch merge into one and add to your score. Make a 2048 tile to win, then keep going for 4096 and beyond. Pick a 3×3 board for a hard game, 4×4 for the classic, or 5×5 and 6×6 for a relaxed one; each keeps its own best score. Race the clock in Rush, where big merges add time. Earn coins for extra undos and second chances, and unlock 17 achievements. Light and Dark looks, calm background music. Your game is saved after every move.` |
 | Controls | `Swipe on the board, or use the arrow keys, WASD or H J K L. R starts a new game, U or Z undoes a move, Esc goes back to the boards.` |
 | Main category | Puzzle |
-| More categories | Pick these chips: **Brain**, **Classic**, **Casual**, **Relaxing** (4 of the 6 allowed) |
-| Tags | `2048, numbers, merge, sliding tiles, brain, classic, logic, time attack` |
+| More categories | Merge, Brain, Casual, Strategy, Touch Friendly, Relaxing |
+| Tags | 2048, numbers, merge, tiles, math, logic, sliding, brain teaser |
 | Orientation | Both |
 | Devices | Desktop, Mobile, Tablet |
 | Languages in the game | English |

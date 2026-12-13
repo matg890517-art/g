@@ -65,9 +65,9 @@ Developer console → **Games → New game**. Every field below is required unle
 | Short description (≤140) | `Classic Ludo for 2–4 players: race your four tokens home against the computer or friends.` |
 | Description | `The classic board game for 2 to 4 players on one device. Play against the computer or pass the device between friends. Roll a 6 to leave your base, capture opponents, use safe squares and blocks, and be the first to bring all four tokens home. Fair dice, no ads, no extras.` |
 | Controls | `Tap the dice to roll (Space on a keyboard), then tap a glowing token to move it. Tap Pause for the menu.` |
-| Main category | `Strategy` (alternatives: Casual, 2 Player) |
-| More categories (optional, up to 6) | `Board & Card`, `2 Player`, `Classic`, `Casual` |
-| Tags (optional, up to 8) | `ludo, dice, board game, family, pass and play, 4 players, vs computer, pachisi` |
+| Main category | Strategy |
+| More categories | Board & Card, 2 Player, Casual, Kids, Touch Friendly, Relaxing |
+| Tags | ludo, dice, board game, multiplayer, family, classic, turn based, local multiplayer |
 | Orientation | `Both` |
 | Devices | Desktop, Mobile, Tablet |
 | Languages | English (`en`) |

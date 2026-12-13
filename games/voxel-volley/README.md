@@ -30,9 +30,9 @@ pnpm build:pages             # here: test-site build (dist-pages, SDK as ./__dar
 | Short description | `Turn-based tank duels in a voxel world you can blow apart. Aim, fire, and dig your enemy out!` |
 | Description | see below |
 | Controls | see below |
-| Main category | **Action** |
-| Tags | `tank, artillery, 3d, voxel, turn-based, shooting, destructible, boss` |
-| More categories | **Strategy**, **Arcade** |
+| Main category | Action |
+| More categories | Shooting, Strategy, Physics, 3D, Arcade, Skill |
+| Tags | tank duel, turn based, voxel, destructible terrain, strategy, aiming, boss battles |
 
 Description (paste as is):
 

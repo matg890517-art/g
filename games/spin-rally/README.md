@@ -37,8 +37,8 @@ Inside this folder: `pnpm test` (rules + every level played by autoplay), `pnpm 
 | Description | Spin Rally is table tennis you play with one finger. Move your bat, and it hits the ball by itself when the ball comes close — swipe up as it arrives to send it deep, swipe sideways to aim, and let it bounce once on your side first. Arcade: 50 levels in 10 worlds, from Garden Court and Harbour Pier to Snowy Lodge, Neon Arcade, Moon Base and the Grand Stadium. Win a point to earn a star, lose one and a star drops; collect the stars to clear a level, and win a new bat at the end of each world. Career: start at world rank 500 and play seasons of 6 rounds against countries from around the world; every win moves you up the ranking — can you reach number 1? Quick match: a full match against the computer player on Easy, Normal or Hard, to 7 or 11 points, one game or best of 3. Target challenge: land every return inside a moving ring that keeps getting smaller. Bug Squash: squash as many bugs as you can before the clock runs out. Earn Coins as you play, unlock 16 awards, and collect 30 bats. Real 3D table, ball and spin; plays in landscape and portrait; swing sensitivity in Settings. |
 | Controls | Move the bat with your finger or the mouse. The bat hits by itself when the ball is near: swipe up as the ball arrives (a faster swipe goes deeper), swipe sideways to aim. To serve, swipe up through the ball. Esc or P pauses. Settings → Swing sensitivity changes how hard a swipe hits. |
 | Main category | Sports |
-| Tags | table tennis, ping pong, 3d, sports, one finger, swipe, arcade, paddle |
-| More categories | Arcade, Casual |
+| More categories | Arcade, Skill, 3D, Touch Friendly, Casual |
+| Tags | table tennis, ping pong, racket, spin, smash, swipe, tournament, sports |
 
 **Card 2: How it plays**
 

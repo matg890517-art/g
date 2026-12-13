@@ -92,8 +92,8 @@ Field by field, as the form shows them (checked against the real form, Dec 6, 20
 | Description | See the text below. |
 | Controls | Hold anywhere (touch, left mouse button, Space, W or Up arrow) to fly up; release to dive. Esc or P pauses. |
 | Main category | Arcade |
-| Tags (comma separated, up to 8) | one-button, neon, space, wave, zigzag, endless, reflex, levels |
-| More categories (up to 6) | Skill, One Button, Flying, Space, Action, Retro (checked against the form's real chips, Dec 6, 2026; Arcade is already the main category) |
+| More categories | Flying, One Button, Skill, Difficult, Touch Friendly, Space |
+| Tags | zigzag, flying, spaceship, neon, one touch, obstacles, endless, reflexes |
 
 Description:
 

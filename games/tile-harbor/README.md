@@ -63,8 +63,9 @@ Manifest values for the developer console:
 - Title: `Tile Harbor`
 - Short description: `Drag cargo crates onto the dock, clear rows and columns, chain combos.`
 - Controls: `Drag pieces with the mouse or your finger.`
-- Category: `puzzle`
-- Tags: `blocks`, `puzzle`, `relaxing`
+- **Main category** — Puzzle
+- **More categories** — Brain, Casual, Strategy, Relaxing, Touch Friendly
+- **Tags** — block puzzle, tile placement, line clear, drag and drop, grid puzzle, combos, cargo, harbor
 - Orientation: `portrait`
 - Devices: `desktop`, `mobile`, `tablet`
 - Languages: `en`

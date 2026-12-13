@@ -54,7 +54,9 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
    - Short description: `Unscrew the bolts and drop every plank. 100 cartoon screw puzzles against the clock.`
    - Description: `Tap a screw to lift it and tap an open hole to put it back in. A plank held by two screws stays put, with one it swings, with none it falls. Clear the board before the timer runs out; Time and Move challenges alternate; finish fast or in few moves for 3 stars. Planks stack, so plan which screw to free first. Stuck? Undo, Unscrew, Hammer and +1 Hole boosters help; you start with 3 of each and can buy more with diamonds.`
    - Controls: `Tap or click a screw to lift it, then tap an open hole to place it. Tap the screw again to put it back. Esc or the pause button pauses.`
-   - Main category: `Puzzle` · More categories (up to 6): `Casual`, `Brain`, `Physics`, `Strategy` · Tags (up to 8): `screw, bolts, nuts, unscrew, wood, physics, brain, puzzle`
+   - **Main category** — Puzzle
+   - **More categories** — Physics, Brain, Strategy, Casual, Touch Friendly, Difficult
+   - **Tags** — nuts and bolts, screw puzzle, unscrew, wooden planks, physics puzzle, logic, bolts, timed puzzle
    - Orientation: `both` · Devices: `desktop`, `mobile`, `tablet`
    - Languages: `en`, `es`, `fr`, `de`, `pt` (the game also speaks `tr` and `ru`, which the form does not list yet)
    - Age rating: `everyone` · SDK version: `1.0`
