@@ -8,6 +8,7 @@ import { angleDelta, RADIUS, ROAD_WIDTH, ROAD_Y, type TrackPath } from './paths.
 import type { Model, Traffic } from './traffic.ts';
 import type { loadAssets, Vehicle } from './vehicles.ts';
 import { createBridgeVehicleShadow } from './bridge-shadow.ts';
+import { roadEdgeSpans } from './road-edges.ts';
 
 export type ViewAction = 'left' | 'right' | 'out' | 'in' | 'reset';
 
@@ -269,6 +270,7 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     const bounds = new T.Box3();
     const samples: T.Vector3[] = [];
     const pathSamples = new Map<TrackPath, T.Vector3[]>();
+    const edgeSamples = new Map<TrackPath, T.Vector3[]>();
     for (const path of [circle, entry, ...(exit ? [exit.path] : [])]) {
       const routeSamples: T.Vector3[] = [];
       pathSamples.set(path, routeSamples);
@@ -279,6 +281,11 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         samples.push(point);
         bounds.expandByPoint(position);
       }
+      const count = Math.ceil(path.length / .20);
+      edgeSamples.set(path, Array.from({ length: count + 1 }, (_, i) => {
+        path.sample(path.length * i / count, position, tangent);
+        return position.clone();
+      }));
     }
     const width = bounds.max.x - bounds.min.x + 13.0;
     const depth = bounds.max.z - bounds.min.z + 9.8;
@@ -297,6 +304,26 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
     Object.assign(sun.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: shadowSpan, bottom: -shadowSpan });
     sun.shadow.camera.updateProjectionMatrix();
 
+    const otherSamples = (path: TrackPath) => [...edgeSamples]
+      .filter(([other]) => other !== path).flatMap(([, points]) => points);
+    // A shallow ramp is still in a car's space; a real overpass is not.
+    const edgeClearance = bridge ? .88 : .28;
+    function finishEdge(path: TrackPath, others: readonly T.Vector3[], offset: number, width: number,
+      color: number, y: number, padding: number, thickness = 0,
+      start = 0, end = path.length, omit?: (at: number, height: number) => boolean) {
+      for (const span of roadEdgeSpans(path, others, { offset, padding, clearance: edgeClearance, start, end, omit })) {
+        world.add(ribbon(path, width, color, y, span.start, span.end, offset,
+          Math.max(2, Math.ceil((span.end - span.start) / .10)), thickness));
+      }
+    }
+    // Put shoulders beside the asphalt instead of laying a wide pale strip through a junction.
+    for (const path of pathSamples.keys()) {
+      const others = otherSamples(path);
+      for (const side of [-1, 1]) {
+        finishEdge(path, others, side * (ROAD_WIDTH / 2 + .105), .33, PAVEMENT, .166, .30);
+      }
+    }
+
     let exitSignPosition: T.Vector3 | null = null;
     if (isStarter) {
       const outer = flatCircle(RADIUS - .95, 0xc2cf9b, .13);
@@ -304,17 +331,12 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       outer.scale.x = inner.scale.x = 1.14;
       world.add(outer, inner);
     }
-    world.add(ribbon(circle, ROAD_WIDTH + .54, PAVEMENT, 0.166));
-    world.add(ribbon(entry, ROAD_WIDTH + .54, PAVEMENT, 0.167));
     world.add(ribbon(circle, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.006));
     world.add(ribbon(entry, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.004));
     // Fill the narrow wedges where the curved routes share pavement.
-    world.add(ribbon(entry, ROAD_WIDTH + .52, PAVEMENT, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
     world.add(ribbon(entry, ROAD_WIDTH, ASPHALT, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
     if (exit) {
-      world.add(ribbon(exit.path, ROAD_WIDTH + .54, PAVEMENT, 0.168, 0, exit.path.length));
       world.add(ribbon(exit.path, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.003, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH + .54, PAVEMENT, .169, 0, 2.4, 0, 32, 0, .22));
       world.add(ribbon(exit.path, ROAD_WIDTH, ASPHALT, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
       const color = exitColor(traffic.level.id).hex;
       for (const edge of [-.74,.74]) {
@@ -370,12 +392,10 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
         }
         world.add(ribbon(circle, ROAD_WIDTH + .23, 0x79848d, ROAD_Y - .045, start, end, 0, 90, .20));
         for (const side of [-1, 1]) {
-          world.add(ribbon(circle, .10, GRANITE_CURB, ROAD_Y + .12, start, end, side * .97, 90));
+          finishEdge(circle, otherSamples(circle), side * .97, .10, GRANITE_CURB, ROAD_Y + .12, .50, 0, start, end);
         }
       }
     }
-    const otherSamples = (path: TrackPath) => [...pathSamples]
-      .filter(([other]) => other !== path).flatMap(([, points]) => points);
     const nearPavement = (points: readonly T.Vector3[], x: number, y: number, z: number, padding: number) =>
       points.some(point => Math.abs(point.y - y) < .28
         && Math.hypot(point.x - x, point.z - z) < ROAD_WIDTH / 2 + padding);
@@ -408,28 +428,9 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
           [ROAD_WIDTH / 2 + .045, .09, GRANITE_CURB, ROAD_Y + .022, .057, .39],
           [ROAD_WIDTH / 2 - .13, .033, LANE_PAINT, ROAD_Y + .006, 0, .30],
         ]) {
-          const offset = side * distance;
-          const steps = Math.ceil(path.length / .13);
-          let start: number | undefined;
-          for (let i = 0; i <= steps + 1; i++) {
-            const at = Math.min(path.length, path.length * i / steps);
-            path.sample(at, position, tangent);
-            const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
-            const x = position.x - tangent.z * offset / horizontal;
-            const z = position.z + tangent.x * offset / horizontal;
-            const gap = i > steps || nearPavement(others, x, position.y, z, padding)
-              || (thickness > 0 && (position.y > ROAD_Y + .12
-                || (crossing !== undefined && Math.abs(crossing - at) < .46)));
-            if (gap) {
-              if (start !== undefined && at - start > .18) {
-                world.add(ribbon(path, width, color, y, start, at, offset,
-                  Math.ceil((at - start) / .12), thickness));
-              }
-              start = undefined;
-            } else {
-              start ??= at;
-            }
-          }
+          finishEdge(path, others, side * distance, width, color, y, padding, thickness, 0, path.length,
+            (at, height) => thickness > 0 && (height > ROAD_Y + .12
+              || (crossing !== undefined && Math.abs(crossing - at) < .46)));
         }
       }
     }
