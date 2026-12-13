@@ -21,6 +21,12 @@ const center = new T.Vector3(-2.77, 0, 1.4);
 const position = new T.Vector3();
 const tangent = new T.Vector3();
 
+// Keep the route geometry and heights untouched; these are finish layers only.
+const ASPHALT = 0x3d4650;
+const PAVEMENT = 0xb7b5ad;
+const GRANITE_CURB = 0xcccac1;
+const LANE_PAINT = 0xf6eee0;
+
 function ribbon(path: TrackPath, width: number, color: number, y: number, start = 0, end = path.length,
   offset = 0, segments = 120, thickness = 0, flare = 0) {
   const vertices: number[] = [];
@@ -298,18 +304,18 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       outer.scale.x = inner.scale.x = 1.14;
       world.add(outer, inner);
     }
-    world.add(ribbon(circle, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.166));
-    world.add(ribbon(entry, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.167));
-    world.add(ribbon(circle, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.006));
-    world.add(ribbon(entry, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.004));
+    world.add(ribbon(circle, ROAD_WIDTH + .54, PAVEMENT, 0.166));
+    world.add(ribbon(entry, ROAD_WIDTH + .54, PAVEMENT, 0.167));
+    world.add(ribbon(circle, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.006));
+    world.add(ribbon(entry, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.004));
     // Fill the narrow wedges where the curved routes share pavement.
-    world.add(ribbon(entry, ROAD_WIDTH + .28, 0xf1d6ad, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
-    world.add(ribbon(entry, ROAD_WIDTH, 0x2e3545, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
+    world.add(ribbon(entry, ROAD_WIDTH + .52, PAVEMENT, .169, entry.length - 2.3, entry.length, 0, 32, 0, .22));
+    world.add(ribbon(entry, ROAD_WIDTH, ASPHALT, ROAD_Y - .002, entry.length - 2.3, entry.length, 0, 32, 0, .25));
     if (exit) {
-      world.add(ribbon(exit.path, ROAD_WIDTH + 0.3, 0xf1d6ad, 0.168, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x2e3545, ROAD_Y - 0.003, 0, exit.path.length));
-      world.add(ribbon(exit.path, ROAD_WIDTH + .3, 0xf1d6ad, .169, 0, 2.4, 0, 32, 0, .22));
-      world.add(ribbon(exit.path, ROAD_WIDTH, 0x2e3545, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
+      world.add(ribbon(exit.path, ROAD_WIDTH + .54, PAVEMENT, 0.168, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH, ASPHALT, ROAD_Y - 0.003, 0, exit.path.length));
+      world.add(ribbon(exit.path, ROAD_WIDTH + .54, PAVEMENT, .169, 0, 2.4, 0, 32, 0, .22));
+      world.add(ribbon(exit.path, ROAD_WIDTH, ASPHALT, ROAD_Y - .002, 0, 2.4, 0, 32, 0, .25));
       const color = exitColor(traffic.level.id).hex;
       for (const edge of [-.74,.74]) {
         world.add(ribbon(exit.path, .09, color, ROAD_Y + .013, 1.5, exit.path.length, edge, 60));
@@ -362,48 +368,83 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
             world.add(pier);
           }
         }
-        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x748384, ROAD_Y - .045, start, end, 0, 90, .20));
+        world.add(ribbon(circle, ROAD_WIDTH + .23, 0x79848d, ROAD_Y - .045, start, end, 0, 90, .20));
         for (const side of [-1, 1]) {
-          world.add(ribbon(circle, .10, 0xb8ccbe, ROAD_Y + .12, start, end, side * .97, 90));
+          world.add(ribbon(circle, .10, GRANITE_CURB, ROAD_Y + .12, start, end, side * .97, 90));
         }
       }
     }
-    const paintEdge = (path: TrackPath, offset: number) => {
-      const steps = Math.ceil(path.length / .14);
-      const otherRoads = [...pathSamples].filter(([other]) => other !== path).flatMap(([, points]) => points);
-      let start: number | undefined;
-      for (let i = 0; i <= steps + 1; i++) {
-        const at = Math.min(path.length, path.length * i / steps);
-        path.sample(at, position, tangent);
-        const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
-        position.x -= tangent.z * offset / horizontal;
-        position.z += tangent.x * offset / horizontal;
-        const joined = i > steps || otherRoads.some(point => Math.abs(point.y - position.y) < .28
-          && Math.hypot(point.x - position.x, point.z - position.z) < ROAD_WIDTH * .51);
-        if (joined) {
-          if (start !== undefined && at > start + .08) {
-            world.add(ribbon(path, .045, 0xe4ead8, ROAD_Y + .006, start, at, offset, Math.ceil((at - start) / .13)));
-          }
-          start = undefined;
-        } else {
-          start ??= at;
-        }
+    const otherSamples = (path: TrackPath) => [...pathSamples]
+      .filter(([other]) => other !== path).flatMap(([, points]) => points);
+    const nearPavement = (points: readonly T.Vector3[], x: number, y: number, z: number, padding: number) =>
+      points.some(point => Math.abs(point.y - y) < .28
+        && Math.hypot(point.x - x, point.z - z) < ROAD_WIDTH / 2 + padding);
+
+    // Paint compact zebra crossings on the city feeders, away from junctions,
+    // the launch line, and the colored exit arrows.
+    const crossings = new Map<TrackPath, number>();
+    const zebra = (path: TrackPath, at: number) => {
+      if (at < .75 || at > path.length - .75) return;
+      const others = otherSamples(path);
+      for (const d of [at - .34, at, at + .34]) {
+        path.sample(d, position, tangent);
+        if (position.y > ROAD_Y + .04 ||
+            nearPavement(others, position.x, position.y, position.z, .85)) return;
+      }
+      crossings.set(path, at);
+      for (const offset of [-.54, -.27, 0, .27, .54]) {
+        world.add(ribbon(path, .14, LANE_PAINT, ROAD_Y + .009, at - .34, at + .34, offset, 7));
       }
     };
-    for (const side of [-1, 1]) {
-      const offset = side * (ROAD_WIDTH / 2 - .12);
-      paintEdge(circle, offset);
-      paintEdge(entry, offset);
-      if (exit) paintEdge(exit.path, offset);
-    }
-    // The intermittent center marks are kept slim so vehicle spacing reads clearly.
-    for (let i = 0; i < 30; i++) {
-      const at = circle.length * (i + 0.5) / 30;
-      if (at > 0.7 && at < circle.length - 2.65) {
-        world.add(ribbon(circle, 0.052, 0xfff4d9, ROAD_Y + 0.004, at, at + 0.34, 0, 4));
+    zebra(entry, Math.min(2.75, STOP_LINE - 2.1));
+    if (exit && exit.path.length >= 5) zebra(exit.path, exit.path.length - 3.85);
+
+    for (const path of pathSamples.keys()) {
+      const others = otherSamples(path);
+      const crossing = crossings.get(path);
+      // The raised curbs roll away through merges and turnoffs; no divider across an open junction.
+      for (const side of [-1, 1]) {
+        for (const [distance, width, color, y, thickness, padding] of [
+          [ROAD_WIDTH / 2 + .045, .09, GRANITE_CURB, ROAD_Y + .022, .057, .39],
+          [ROAD_WIDTH / 2 - .13, .033, LANE_PAINT, ROAD_Y + .006, 0, .30],
+        ]) {
+          const offset = side * distance;
+          const steps = Math.ceil(path.length / .13);
+          let start: number | undefined;
+          for (let i = 0; i <= steps + 1; i++) {
+            const at = Math.min(path.length, path.length * i / steps);
+            path.sample(at, position, tangent);
+            const horizontal = Math.hypot(tangent.x, tangent.z) || 1;
+            const x = position.x - tangent.z * offset / horizontal;
+            const z = position.z + tangent.x * offset / horizontal;
+            const gap = i > steps || nearPavement(others, x, position.y, z, padding)
+              || (thickness > 0 && (position.y > ROAD_Y + .12
+                || (crossing !== undefined && Math.abs(crossing - at) < .46)));
+            if (gap) {
+              if (start !== undefined && at - start > .18) {
+                world.add(ribbon(path, width, color, y, start, at, offset,
+                  Math.ceil((at - start) / .12), thickness));
+              }
+              start = undefined;
+            } else {
+              start ??= at;
+            }
+          }
+        }
       }
     }
-    const stop = ribbon(entry, ROAD_WIDTH - 0.34, 0xffdb92, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
+
+    // Longer, regularly spaced dashes follow the loop. Keep junction mouths clear.
+    const others = otherSamples(circle);
+    const dashCount = Math.round(circle.length / 1.55);
+    for (let i = 0; i < dashCount; i++) {
+      const at = circle.length * (i + .5) / dashCount;
+      circle.sample(at, position, tangent);
+      if (!nearPavement(others, position.x, position.y, position.z, .14)) {
+        world.add(ribbon(circle, .052, LANE_PAINT, ROAD_Y + .005, at, at + .47, 0, 4));
+      }
+    }
+    const stop = ribbon(entry, ROAD_WIDTH - 0.31, 0xffda7b, ROAD_Y + 0.008, STOP_LINE + 0.60, STOP_LINE + 0.73, 0, 3);
     world.add(stop);
     for (const distance of [STOP_LINE - 0.96, STOP_LINE - 0.50]) {
       entry.sample(distance, position, tangent);
@@ -424,14 +465,15 @@ export function createStage(container: HTMLElement, assets: Awaited<ReturnType<t
       terminal.position.set(position.x, 0, position.z);
       terminal.rotation.y = Math.atan2(tangent.x, tangent.z);
       // Continue the paved road into a neighborhood gateway while keeping the driveable path intact.
-      const apron = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH + .30, .055, 2.6),
-        new T.MeshStandardMaterial({ color: 0xf1d6ad }));
+      const apron = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH + .54, .055, 2.6),
+        new T.MeshStandardMaterial({ color: PAVEMENT }));
       apron.position.set(0, .142, direction * 1.29);
       const pavement = new T.Mesh(new T.BoxGeometry(ROAD_WIDTH, .026, 2.55),
-        new T.MeshStandardMaterial({ color: 0x2e3545 }));
+        new T.MeshStandardMaterial({ color: ASPHALT }));
       pavement.position.set(0, ROAD_Y - .021, direction * 1.26);
       const stripe = new T.Mesh(new T.BoxGeometry(.12, .01, .76), new T.MeshStandardMaterial({ color }));
       stripe.position.set(0, ROAD_Y + .008, direction * 1.43);
+      apron.receiveShadow = pavement.receiveShadow = true;
       const lamps = neighborhoodProp('lamps');
       lamps.scale.x = ROAD_WIDTH / 2 + .27;
       lamps.position.set(0, .135, direction * 2.12);

@@ -86,11 +86,22 @@ export function renderUrbanCity(lots: readonly CityLot[], district:number) {
   for(const lot of lots){
     const {x,z,w,d,style,kind,height}=lot;
     // Contiguous low stone parcels stop at the reserved asphalt ribbon.
-    box(ground,x,.117,z,w,.047,d,kind==='lane'?0xb2b7bd:0xdfd4c3);
+    box(ground,x,.117,z,w,.047,d,kind==='lane'?0xc9c4b9:0xdfd4c3);
     if(kind==='lane'){
-      box(ground,x,.145,z,w-.10,.012,d-.10,0xc2c2bd);
-      const longX=(lot.row+1)%5===0;
-      for(const n of [-.57,0,.57])box(ground,x+(longX?n:0),.154,z+(longX?0:n),longX?.31:.025,.007,longX?.025:.31,0xe7ded2);
+      // Local streets are quieter and narrower than the active track.
+      const across=(lot.row+1)%5===0, down=(lot.column+2)%5===0;
+      const minor=0x89969a;
+      if(across && down){
+        box(ground,x,.145,z,.94,.012,.94,minor);
+        for(const side of [-1,1]){
+          box(ground,x+side*(w+.94)/4,.145,z,(w-.94)/2,.012,.94,minor);
+          box(ground,x,.145,z+side*(d+.94)/4,.94,.012,(d-.94)/2,minor);
+        }
+      }else{
+        box(ground,x,.145,z,across?w:.94,.012,across?.94:d,minor);
+        for(const n of [-.49,.49]) box(ground,x+(across?n:0),.154,z+(across?0:n),
+          across?.28:.034,.007,across?.034:.28,0xe7ded2);
+      }
       continue;
     }
     if(kind==='square'){
