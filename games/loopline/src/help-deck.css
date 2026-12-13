@@ -126,9 +126,9 @@
   line-height: 1.15;
 }
 .deck-nav { display: grid; grid-template-columns: auto 1fr auto; gap: 4px; align-items: center; }
-.deck-nav button, #lesson-dialog[data-help-deck] form button { min-height: 38px; padding-inline: 9px; font-size: 13px; }
+.deck-nav button, #lesson-dialog[data-help-deck] .dialog-actions button { min-height: 38px; padding-inline: 9px; font-size: 13px; }
 .deck-nav output { color: #284a34; font-size: 13px; font-weight: 800; }
-#lesson-dialog[data-help-deck] form { margin-top: 5px; }
+#lesson-dialog[data-help-deck] .dialog-actions { margin-top: 5px; }
 @media (max-height: 580px) and (min-width: 620px) {
   #lesson-dialog[data-help-deck] { width: min(92vw, 41rem); }
   .deck-card {
