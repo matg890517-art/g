@@ -54,7 +54,7 @@ let selected:RoomId=1, room=makeRoom(1);
 let state:"loading"|"menu"|"intro"|"playing"|"paused"|"outro"|"won"|"caught"|"failed"="loading";
 let byHost=false, stepBudget=0, drawTime=0, flow=Promise.resolve();
 const actionQueued=new Set<0|1>();
-const openingQueued=new Set<string>();
+
 let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
@@ -92,7 +92,7 @@ function updateRelic(){
   if(relic.value!==value){relic.value=value;relic.parentElement!.classList.toggle("found",count>0);}
 }
 function clearInput(){
-  held.clear();actionQueued.clear();openingQueued.clear();
+  held.clear();actionQueued.clear();
 }
 function showScreen(which:typeof state){
   state=which;
@@ -163,13 +163,16 @@ function scan(){
   Object.assign(pair[1],{L:held.has("KeyA"),R:held.has("KeyD"),J:held.has("KeyW")});
   Object.assign(pair[0],{L:held.has("ArrowLeft"),R:held.has("ArrowRight"),J:held.has("ArrowUp")});
   if(room.opening){
-    pair[1].A=actionQueued.has(1);pair[0].A=actionQueued.has(0);
-    pair[1].K=openingQueued.has("KeyF");
-    pair[1].C=openingQueued.has("KeyS");
-    pair[0].C=openingQueued.has("ShiftRight");
-    pair[1].H=openingQueued.has("KeyQ");
+    if(actionQueued.has(1)){
+      if(pair[1].J){pair[1].H=true;pair[1].J=false;}
+      else pair[1].A=true;
+    }
+    if(actionQueued.has(0)){
+      if(pair[0].J){pair[0].C=true;pair[0].J=false;}
+      else pair[0].A=true;
+    }
   }else for(const who of actionQueued)pair[who].K=true;
-  openingQueued.clear();
+  
   actionQueued.clear();
   return pair;
 }
@@ -214,9 +217,8 @@ window.addEventListener("keydown",e=>{
   if(campaign.open||settings.open)return;
   if(e.code==="Escape"){if(state==="playing"||state==="paused"){e.preventDefault();if(!e.repeat)setPause(state==="playing");}return;}
   if(state!=="playing")return;
-  if(e.code==="KeyE"||e.code==="ArrowDown"){e.preventDefault();if(!e.repeat)actionQueued.add(e.code==="KeyE"?1:0);return;}
-  if(room.opening&&["KeyF","KeyS","KeyQ","ShiftRight"].includes(e.code)){
-    e.preventDefault();if(!e.repeat)openingQueued.add(e.code);return;
+  if(e.code==="KeyS"||e.code==="ArrowDown"){
+    e.preventDefault();if(!e.repeat)actionQueued.add(e.code==="KeyS"?1:0);return;
   }
   if(gameplayKeys.has(e.code)||(room.opening&&["KeyW","ArrowUp"].includes(e.code))){e.preventDefault();held.add(e.code);}
 });

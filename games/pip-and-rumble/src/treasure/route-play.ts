@@ -4,35 +4,62 @@ import type { Route, Site, Station } from "./temple-routes";
 const center=(c:CharState)=>c.x+c.w/2;
 const foot=(c:CharState)=>c.y+c.h;
 const column=(x:number)=>(x+.5)*TILE;
-const at=(c:CharState,p:Site)=>c.grounded&&foot(c)===p[1]*TILE&&Math.abs(center(c)-column(p[0]))<=19;
+const at=(c:CharState,p:Site,reach=19)=>c.grounded&&foot(c)===p[1]*TILE&&Math.abs(center(c)-column(p[0]))<=reach;
 const still:CharInput={L:false,R:false,J:false,K:false};
 
 export class RoutePlay {
   readonly active = new Set<string>();
-  private target?:Station;
+  // Relays remember delivered power so switching off a shutter cannot pull away a ladder already in use.
+  private readonly poweredOnce = new Set<string>();
+  private touching=new Set<string>();
   private climbing:[boolean,boolean]=[false,false];
   constructor(readonly map:Route,private world:World){}
   isLit(id:string):boolean{
     if(this.active.has(id))return true;
     const p=this.map.stations.find(p=>p.id===id&&p.kind==="hold");
-    return !!p&&at(this.world.s.chars[p.who],p.at)&&this.allows(p.needs);
+    return !!p&&at(this.world.s.chars[p.who],p.at)&&this.canUse(p.needs);
   }
-  allows(keys:readonly string[]=[]){return keys.every(k=>this.isLit(k));}
-  get ready(){return this.allows(this.map.finish)&&this.world.s.breaks.every(b=>b.broken);}
+  canUse(keys:readonly string[]=[]){return keys.every(k=>this.poweredOnce.has(k)||this.isLit(k));}
+  get ready(){return this.canUse(this.map.finish)&&this.world.s.breaks.every(b=>b.broken);}
   link(id:string){const flags=this.map.links[id];return !!flags&&flags.some(k=>this.isLit(k));}
-  tile(x:number,y:number){return this.map.spans.some(s=>s.row===y&&x>=s.from&&x<=s.to&&this.allows(s.needs))?2:0;}
+  tile(x:number,y:number){return this.map.spans.some(s=>s.row===y&&x>=s.from&&x<=s.to&&this.canUse(s.needs))?2:0;}
   act(who:Who,start:(target:Site)=>boolean){
-    const p=this.map.stations.find(p=>p.who===who&&(p.kind==="seal"||p.kind==="shot"||p.kind==="ride")&&at(this.world.s.chars[who],p.at));
+    const p=this.map.stations.find(p=>p.who===who&&(p.kind==="shot"||p.kind==="ride")&&at(this.world.s.chars[who],p.at));
     if(!p)return false;
-    if(this.active.has(p.id)||!this.allows(p.needs))return true;
-    if(p.kind==="seal")this.light(p);
-    else if(p.kind==="ride"){
+    if((p.kind==="ride"&&this.active.has(p.id))||!this.canUse(p.needs))return true;
+
+    if(p.kind==="ride"){
       const c=this.world.s.chars[who],l=this.world.s.lifts.find(l=>l.id===p.lift);
       if(l&&l.y===foot(c)&&l.x<center(c)&&l.x+l.w>center(c))this.light(p);
-    }else if(p.target&&start(p.target))this.target=p;
+    }else if(p.target)start(p.target);
     return true;
   }
-  shotHit(){if(this.target&&this.allows(this.target.needs))this.light(this.target);this.target=undefined;}
+  switchSite(p:Station):Site|undefined{return p.kind==="shot"?p.target:p.kind==="seal"?p.at:undefined;}
+  private toggle(p:Station){
+    if(!this.canUse(p.needs))return false;
+    if(this.active.has(p.id))this.active.delete(p.id);else {this.active.add(p.id);this.poweredOnce.add(p.id);}
+    this.changed=true;return true;
+  }
+  projectileAt(point:{x:number;y:number}){
+    return this.map.stations.some(p=>{
+      const site=this.switchSite(p);
+      return !!site&&Math.abs(point.x-column(site[0]))<=10
+        &&Math.abs(point.y-(site[1]*TILE-18))<=12&&this.toggle(p);
+    });
+  }
+  private touchSwitches(){
+    const next=new Set<string>();
+    for(const p of this.map.stations){
+      const site=this.switchSite(p);
+      if(!site)continue;
+      const touching=this.world.s.chars.some(c=>at(c,site,this.touching.has(p.id)?19:12));
+      if(touching){
+        // Do not consume contact on an unpowered switch. A partner may power it while you wait.
+        if(this.touching.has(p.id)||this.toggle(p))next.add(p.id);
+      }
+    }
+    this.touching=next;
+  }
   private light(p:Station){this.active.add(p.id);this.changed=true;}
   private changed=false;
   before(plan:[CharInput,CharInput]){
@@ -40,7 +67,7 @@ export class RoutePlay {
       const i=plan[c.who], previous=this.climbing[c.who];
       this.climbing[c.who]=false;
       if(i.L||i.R)continue;
-      const l=this.map.ladders.find(l=>this.allows(l.needs)&&(l.who===undefined||l.who===c.who)
+      const l=this.map.ladders.find(l=>this.canUse(l.needs)&&(l.who===undefined||l.who===c.who)
         &&Math.abs(center(c)-column(l.at))<=14&&foot(c)>l.to*TILE&&foot(c)<=l.from*TILE);
       if(!l||(!i.J&&!previous))continue;
       const partner=this.world.s.chars[1-c.who];
@@ -64,8 +91,9 @@ export class RoutePlay {
       // velocity and fractional remainder are discarded every rung tick.
       c.vy=c.ry=0;
     }
+    this.touchSwitches();
     for(const p of this.map.stations){
-      if(this.active.has(p.id)||!this.allows(p.needs))continue;
+      if(this.active.has(p.id)||!this.canUse(p.needs))continue;
       if(p.kind==="plate"&&at(this.world.s.chars[1],p.at))this.light(p);
       if(p.kind==="stone"){
         const [x,y]=p.at;

@@ -182,24 +182,39 @@ export class View {
       painted(g,art,x-w/2,y-h,w,h);
       this.text(label,x,y-h-8,8,lit?"#d7f8aa":"#ffe5b6");
     };
+    const toggle=(site:readonly [number,number],name:string,on:boolean,enabled=true)=>{
+      const x=(site[0]+.5)*TILE,y=site[1]*TILE-18;
+      g.save();
+      // Shape, color and a word distinguish states even when the room is zoomed out.
+      g.fillStyle=on?"#d5ff91":"#ffd27a";
+      g.strokeStyle="#17352d";g.lineWidth=2;
+      g.shadowColor=on?"#a7ff58":"#ffbf52";g.shadowBlur=enabled?10:0;
+      g.beginPath();g.roundRect(x-11,y-9,22,18,5);g.fill();g.stroke();
+      g.shadowBlur=0;g.strokeStyle="#17352d";g.lineWidth=2.5;
+      g.beginPath();
+      if(on){g.moveTo(x-5,y);g.lineTo(x-1,y+4);g.lineTo(x+6,y-5);}
+      else{g.moveTo(x-5,y);g.lineTo(x+5,y);}
+      g.stroke();g.restore();
+      this.text(name+" · "+(on?"ON":enabled?"OFF":"LOCKED"),x,y-13,8,on?"#e1ffac":"#ffe5b6");
+    };
     const vine=o.vineSites,stone=o.stoneSites,chamber=o.chamberSites;
     if(vine){
-      device(vine.vine,"seal",o.vine?"RAMP OPEN":"↓ · VINE",o.vine);
+      toggle(vine.vine,"VINE",o.vine);
       if(!o.vine)this.text("↓ · HEAD-STEP  /  ↑ · HOP",o.id===1?11.8*TILE:9.8*TILE,172,8,"#bfffe7");
     }else if(stone){
       device(stone.launch,"boost","↓ · COCONUT",o.sunlight,32,8);
-      device(stone.target,"seal",o.sunlight?"SWITCH ON":"TARGET",o.sunlight,22,25);
+      toggle(stone.target,"SWITCH",o.sunlight);
       device(stone.socket,"socket",o.bridge?"BRIDGE SET":"STONE PLATE",o.bridge,48,9);
     }else if(chamber){
       device(chamber.totem,"stopper",o.quiet?"TOTEM OFF":"DART TOTEM",o.quiet,26,48);
-      device(chamber.brace,"boost",o.braced?"SHIELD HELD":"E · BRACE",o.braced,29,8);
-      device(chamber.latch,"seal",o.quiet?"SAFE":o.id===6?"COCONUT TARGET":"↓ · LATCH OFF",o.quiet,23,22);
+      device(chamber.brace,"boost",o.braced?"SHIELD HELD":"S · BRACE",o.braced,29,8);
+      toggle(chamber.latch,"TOTEM LATCH",o.quiet,o.braced||o.quiet||o.rising);
       if(o.id===6)device(vaultSites.launch,"boost","↓ · COCONUT",o.quiet,32,8);
       device(chamber.plate,"plate",o.rising?"LIFT ON":"MILO’S PLATE",o.rising,30,8);
       device(chamber.release,"seal",o.ladder?"LADDER DOWN":"↓ · DROP LADDER",o.ladder,22,24);
       if(o.ladder){
         const {col,top,bottom}=chamber.ladder;
-        for(let y=top;y<bottom;y++)painted(g,"shutter",(col+.5)*TILE-8,y*TILE,16,TILE);
+        painted(g,"rope-ladder",(col+.5)*TILE-9,top*TILE,18,(bottom-top)*TILE);
         this.text("W · CLIMB",(col+.5)*TILE,bottom*TILE-60,8,"#d7f8aa");
       }
     }
@@ -207,21 +222,21 @@ export class View {
       const route=o.route;
       for(const p of route.map.stations){
         const lit=route.isLit(p.id);
-        const key=p.kind==="hold"?"HOLD":p.kind==="plate"?"MILO":p.kind==="stone"?"STONE":p.who===1?"E":"↓";
+        const key=p.kind==="hold"?"HOLD":p.kind==="plate"?"MILO":p.kind==="stone"?"STONE":p.who===1?"S":"↓";
         const sprite=p.kind==="ride"?"boost":p.kind==="hold"||p.kind==="plate"?"plate":p.kind==="stone"?"socket":p.kind==="shot"?"boost":"seal";
-        const skinny=p.kind!=="seal";
-        device(p.at,sprite,lit?p.title+" ✓":key+" · "+p.title,lit,skinny?32:24,skinny?8:24);
-        if(p.target)device(p.target,"seal",lit?"HIT":"TARGET",lit,18,22);
+        if(p.kind!=="seal")device(p.at,sprite,p.kind==="shot"?"↓ · THROW":lit?p.title+" ✓":key+" · "+p.title,lit,32,8);
+        const site=route.switchSite(p);
+        if(site)toggle(site,p.title,lit,route.canUse(p.needs));
       }
       for(const r of route.map.ladders){
-        const lit=route.allows(r.needs),x=(r.at+.5)*TILE;
+        const lit=route.canUse(r.needs),x=(r.at+.5)*TILE;
         g.save();g.globalAlpha=lit?1:.26;
-        for(let y=r.to;y<r.from;y++)painted(g,"shutter",x-6,y*TILE,12,TILE);
+        painted(g,"rope-ladder",x-9,r.to*TILE,18,(r.from-r.to)*TILE);
         g.restore();
         const flag=route.map.stations.find(p=>p.id===r.needs.at(-1))?.title;
         this.text(lit?(r.who===0?"↑":"W / ↑")+" · CLIMB":flag??"LOCKED",x,r.from*TILE-48,8,lit?"#d7f8aa":"#ffe5b6");
       }
-      for(const span of route.map.spans)if(!route.allows(span.needs)){
+      for(const span of route.map.spans)if(!route.canUse(span.needs)){
         const flag=route.map.stations.find(p=>p.id===span.needs.at(-1))?.title;
         this.text(flag??"BRIDGE",(span.from+span.to+1)*TILE/2,span.row*TILE-11,8,"#ffe5b6");
       }
@@ -231,7 +246,7 @@ export class View {
         if(d)this.text(flag??"LOCKED",d.x+d.w/2,Math.max(12,d.y+12),8,"#ffe5b6");
       }
     }
-    for(const crack of room.s.breaks)if(!crack.broken)this.text("F · BREAK",crack.x+crack.w/2,Math.max(16,crack.y-12),8,"#ffda94");
+    for(const crack of room.s.breaks)if(!crack.broken)this.text("S · BREAK",crack.x+crack.w/2,Math.max(16,crack.y-12),8,"#ffda94");
     const c=o.coconut;
     if(c){
       g.save();g.translate(c.x,c.y);
@@ -302,7 +317,7 @@ export class View {
       const closed=gate.h-gate.open;
       if(closed<=0)continue;
       g.save();g.beginPath();g.rect(gate.x,gate.y,gate.w,closed);g.clip();
-      painted(g,"shutter",gate.x,gate.y-gate.open,gate.w,gate.h);g.restore();
+      painted(g,"portcullis",gate.x,gate.y-gate.open,gate.w,gate.h);g.restore();
     }
     if(room.expedition&&room.trial){
       const model=room.expedition, trial=room.trial;
@@ -338,7 +353,7 @@ export class View {
         this.text(node.key+suffix,x,floor-56,9,lit?"#c8f595":heroColor);
         if(node.needs)this.text(panelLabel(node.needs),x,floor-45,8,ready?"#d3eeb9":"#ffcf9d");
         if(active&&node.mode!=="hold"){
-          const msg=ready?(node.owner===0?"↓":"E")+(lit&&node.mode!=="toggle"?" · lit":" · use")
+          const msg=ready?(node.owner===0?"↓":"S")+(lit&&node.mode!=="toggle"?" · lit":" · use")
             :"Needs "+panelLabel(node.needs);
           this.text(msg,x,floor-68,9,ready?"#eaffc4":"#ffda98");
         }

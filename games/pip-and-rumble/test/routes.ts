@@ -28,14 +28,15 @@ function bench(id:number,wait:number){
   };
   const act=(name:string)=>{
     const p=r.map.stations.find(p=>p.id===name)!;
+    if(p.kind==="seal"&&r.isLit(name))return;
     go(p.who,p.at[0]);assert.equal(floor(p.who),p.at[1],where("floor "+name));
-    if(p.kind==="seal"||p.kind==="shot"||p.kind==="ride")tick(p.who,{A:true});
+    if(!r.isLit(name)&&(p.kind==="shot"||p.kind==="ride"))tick(p.who,{A:true});
     idle((p.kind==="ride"?105:65)+wait);
     assert.ok(r.isLit(name),where("activate "+name));
   };
   const climb=(who:Who,x:number,row:number)=>{
     const plan=r.map.ladders.find(z=>z.at===x&&z.to===row);
-    if(plan)assert.ok(r.allows(plan.needs),where("unlocked ladder"));
+    if(plan)assert.ok(r.canUse(plan.needs),where("unlocked ladder"));
     go(who,x);
     for(let i=0;i<100&&floor(who)>row;i++)tick(who,{J:true});
     idle(20+wait);
@@ -48,9 +49,10 @@ function bench(id:number,wait:number){
   };
   const kick=(dir:"L"|"R")=>{
     for(let i=0;i<140;i++)tick(1,{[dir]:true});
-    idle(20);tick(1,{K:true});idle(40+wait);
+    idle(20);tick(1,{A:true});idle(40+wait);
     assert.ok(w.s.breaks.some(b=>b.broken),where("kick"));
   };
+  const hop=(who:Who,x:number,row:number)=>{ const goal=tile(x),dir=pos(who)<=goal?"R":"L"; for(let i=0;i<80&&(dir==="R"?pos(who)<goal:pos(who)>goal);i++)tick(who,{[dir]:true,J:true});idle(30+wait);assert.equal(floor(who),row,where("gap hop")); };
   const finish=(first:Who,rightward:boolean)=>{
     assert.ok(r.ready,where("ready before reunion"));
     const x=w.lv.exit.x, far=rightward?x+3:x+.62, near=rightward?x+.55:x+2.5;
@@ -71,7 +73,7 @@ function bench(id:number,wait:number){
     idle(25+wait);assert.equal(floor(0),row,where("boost landing"));
   };
   idle(20);
-  return {w,r,go,act,climb,rock,kick,finish,boost};
+  return {w,r,go,act,climb,rock,kick,finish,boost,hop};
 }
 const tests:RouteTest[]=[
   ({act,climb,go,kick,rock,finish})=>{
@@ -81,28 +83,33 @@ const tests:RouteTest[]=[
     kick("L");act("reed");act("water");act("car");go(0,3);climb(1,3,6);climb(1,5,3);finish(0,false);
   },
   ({act,climb,go,rock,finish})=>{
-    act("root");rock("stone","R");climb(0,2,3);go(0,14);climb(1,12,6);climb(1,11,3);finish(0,true);
+    act("split");act("root");rock("stone","R");go(0,18);climb(0,5,3);go(0,2);
+    climb(1,15,6);climb(1,5,3);finish(0,false);
   },
-  ({act,climb,go,finish})=>{
-    act("leaf");go(0,19);climb(1,2,6);act("deck");go(1,14);finish(0,true);
+  ({act,climb,go,rock,kick,finish})=>{
+    go(0,7);act("leaf");kick("L");rock("deck","L");act("canopy");go(0,19);
+    climb(1,8,6);finish(0,true);
   },
-  ({act,climb,go,finish})=>{
-    act("shaft");act("moon");go(1,17);go(0,16);climb(0,18,3);act("lamp");climb(1,19,6);climb(1,18,3);finish(0,false);
+  ({act,climb,go,kick,finish})=>{
+    act("shaft");kick("R");act("moon");act("lamp");climb(0,3,3);go(0,16);
+    climb(1,19,6);climb(1,15,3);finish(0,true);
   },
   ({act,climb,go,rock,finish,boost})=>{
     rock("bank","L");go(0,12);boost(10,12,5);act("moor");act("return");climb(0,18,3);go(0,13);climb(1,19,6);climb(1,18,3);finish(0,false);
   },
-  ({act,climb,go,finish})=>{
-    act("sluice");act("outlet");climb(0,18,3);go(0,14);climb(1,18,6);climb(1,18,3);finish(0,false);
+  ({act,climb,go,rock,finish,boost})=>{
+    rock("counter","L");go(0,11);boost(10,12,6);act("sluice");climb(0,18,3);act("lock");
+    go(0,14);go(0,3);climb(1,19,6);finish(0,false);
+  },
+  ({act,climb,go,rock,kick,finish})=>{
+    go(0,12);act("kite");kick("L");rock("tail","L");climb(0,5,3);act("return");go(0,15);
+    climb(1,2,6);climb(1,5,3);finish(0,true);
+  },
+  ({act,climb,go,rock,finish,hop})=>{
+    go(0,9);hop(0,12,6);act("cage");rock("weight","R");act("roof");climb(0,17,3);go(0,13);climb(1,13,6);climb(1,17,3);finish(0,false);
   },
   ({act,climb,go,kick,finish})=>{
-    kick("L");act("kite");act("tail");climb(0,2,3);act("return");climb(1,6,6);climb(1,3,3);finish(0,true);
-  },
-  ({act,climb,go,rock,finish})=>{
-    act("cage");rock("weight","R");act("roof");climb(0,17,3);go(0,13);climb(1,13,6);climb(1,17,3);finish(0,false);
-  },
-  ({act,climb,go,kick,finish})=>{
-    kick("L");act("ridge");go(0,19);climb(1,16,6);act("return");act("ivory");finish(1,false);
+    kick("L");act("ridge");go(0,19);act("ivory");climb(1,16,6);act("return");finish(1,false);
   },
   ({act,climb,go,rock,finish})=>{
     act("sun");rock("weight","L");act("beam");climb(0,18,3);go(0,14);climb(1,19,6);climb(1,18,3);finish(0,false);
@@ -110,17 +117,17 @@ const tests:RouteTest[]=[
   ({act,climb,go,finish})=>{
     act("rain");act("glass");act("spill");climb(0,2,3);go(0,13);climb(1,18,6);climb(1,8,3);finish(0,true);
   },
-  ({act,climb,go,finish})=>{
-    act("bloom");act("seed");go(0,19);climb(1,17,6);go(1,13);act("garden");finish(1,false);
+  ({act,climb,go,kick,finish})=>{
+    act("bloom");kick("R");act("seed");go(0,19);climb(1,17,6);go(1,13);act("garden");finish(1,false);
   },
   ({act,climb,go,rock,finish})=>{
     act("bay");rock("bend","R");climb(0,3,3);act("star");go(0,9);climb(1,2,6);climb(1,3,3);finish(0,true);
   },
-  ({act,climb,go,finish})=>{
-    act("one");act("moon");climb(0,2,3);act("two");go(0,15);climb(1,19,6);climb(1,2,3);finish(0,true);
+  ({act,climb,go,finish,hop})=>{
+    go(0,7);hop(0,9,6);act("one");act("moon");climb(0,2,3);act("two");go(0,15);climb(1,19,6);climb(1,2,3);finish(0,true);
   },
-  ({act,climb,go,rock,kick,finish})=>{
-    kick("L");act("drain");rock("stone","L");climb(0,3,3);act("join");go(0,14);climb(1,6,6);climb(1,3,3);finish(0,true);
+  ({act,climb,go,rock,kick,finish,hop})=>{
+    kick("L");go(0,13);hop(0,11,6);act("drain");rock("stone","L");climb(0,3,3);act("join");go(0,14);climb(1,6,6);climb(1,3,3);finish(0,true);
   },
   ({act,climb,go,finish})=>{
     go(0,2);act("bank");act("east");climb(1,19,6);act("join");finish(0,false);

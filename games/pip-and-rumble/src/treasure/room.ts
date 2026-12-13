@@ -138,7 +138,7 @@ const jungleTemple:Record<Exclude<RoomId,13|14|15|16>,Puzzle>={
     palette:["#846a4d","#8f7958","#674f38"],accent:"#ffcb83",kick:"door",
     goals:["Approach the crack","Kick the door open","Claim treasure"],
     hints:["Milo: get close to the cracked door and face it.",
-      "Press F. Toto can’t break the door.",
+      "Press S. Toto can’t break the door.",
       "The route is open. Bring both explorers to the treasure."],
   },
   7:{
@@ -153,7 +153,7 @@ const jungleTemple:Record<Exclude<RoomId,13|14|15|16>,Puzzle>={
     first:1,intro:"A long way for a little stone.",
     palette:["#725d48","#8a765b","#5c4f42"],accent:"#ffc76d",kick:"box",plateBox:[0],
     goals:["Launch the stone","Land it on the plate","Claim treasure"],
-    hints:["Milo: face the small stone and press F to send it over the gap.",
+    hints:["Milo: face the small stone and press S to send it over the gap.",
       "The stone needs to rest on the orange plate below. You can nudge it if it falls short.",
       "Both explorers: drop down, jump over the low step, and head to the treasure."],
   },
@@ -202,7 +202,7 @@ const jungleTemple:Record<Exclude<RoomId,13|14|15|16>,Puzzle>={
     palette:["#706b4e","#89805d","#58563e"],accent:"#ffd18a",kick:"guardian",
     goals:["Get behind the patrol","Knock it out","Claim treasure"],
     hints:["Milo: approach from behind while the lantern faces away. Stay out of its beam.",
-      "Press F from behind. A kick from the front won’t work.",
+      "Press S from behind. A kick from the front won’t work.",
       "The guardian is asleep. Guide both explorers to the treasure."],
   },
   11:{

@@ -53,7 +53,7 @@ export class OpeningCoconut {
     }
   }
 
-  step(toto:CharState,room:World):CoconutEvent|undefined {
+  step(toto:CharState,room:World,contact?:(point:Point)=>boolean):CoconutEvent|undefined {
     const p=this.pose;
     if(!p){if(this.cooldown>0)this.cooldown--;return;}
     if(p.phase==="windup"){
@@ -84,6 +84,7 @@ export class OpeningCoconut {
       for(let i=1;i<=n;i++){
         const point=arc(f,start+(end-start)*i/n);
         if(this.blocked(point,room))return this.hit(last,false);
+        if(contact?.(point))return this.hit(point,true);
         last=point;
       }
       const stretch=Math.sin(end*Math.PI)*.13;

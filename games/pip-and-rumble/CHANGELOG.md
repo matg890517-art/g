@@ -1,5 +1,12 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 3.4.0
+
+- Complete the painted-platform redesign across the other 15 Jungle Temple rooms; keep all 24 room IDs and saves.
+- Use S for Milo and Down for Toto. Remove the old E and F bindings.
+- Show switch states directly; touch or land a coconut to flip them. Keep pressure plates momentary and progression relays latched after receiving power.
+- Replace the stretched shutter with a purpose-built temple gate.
+
 ## 3.3.1
 
 - Paint connected cave floors and temple platforms as continuous stone instead of rendering each collision tile as a visible square.
