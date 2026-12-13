@@ -1,0 +1,77 @@
+import { TILE, type CharInput, type CharState, type Who } from "../sim/types";
+import type { World } from "../sim/world";
+import type { Route, Site, Station } from "./temple-routes";
+const center=(c:CharState)=>c.x+c.w/2;
+const foot=(c:CharState)=>c.y+c.h;
+const column=(x:number)=>(x+.5)*TILE;
+const at=(c:CharState,p:Site)=>c.grounded&&foot(c)===p[1]*TILE&&Math.abs(center(c)-column(p[0]))<=19;
+const still:CharInput={L:false,R:false,J:false,K:false};
+
+export class RoutePlay {
+  readonly active = new Set<string>();
+  private target?:Station;
+  private climbing:[boolean,boolean]=[false,false];
+  constructor(readonly map:Route,private world:World){}
+  isLit(id:string):boolean{
+    if(this.active.has(id))return true;
+    const p=this.map.stations.find(p=>p.id===id&&p.kind==="hold");
+    return !!p&&at(this.world.s.chars[p.who],p.at)&&this.allows(p.needs);
+  }
+  allows(keys:readonly string[]=[]){return keys.every(k=>this.isLit(k));}
+  get ready(){return this.allows(this.map.finish)&&this.world.s.breaks.every(b=>b.broken);}
+  link(id:string){const flags=this.map.links[id];return !!flags&&flags.some(k=>this.isLit(k));}
+  tile(x:number,y:number){return this.map.spans.some(s=>s.row===y&&x>=s.from&&x<=s.to&&this.allows(s.needs))?2:0;}
+  act(who:Who,start:(target:Site)=>boolean){
+    const p=this.map.stations.find(p=>p.who===who&&(p.kind==="seal"||p.kind==="shot")&&at(this.world.s.chars[who],p.at));
+    if(!p)return false;
+    if(this.active.has(p.id)||!this.allows(p.needs))return true;
+    if(p.kind==="seal")this.light(p);
+    else if(p.target&&start(p.target))this.target=p;
+    return true;
+  }
+  shotHit(){if(this.target&&this.allows(this.target.needs))this.light(this.target);this.target=undefined;}
+  private light(p:Station){this.active.add(p.id);this.changed=true;}
+  private changed=false;
+  before(plan:[CharInput,CharInput]){
+    for(const c of this.world.s.chars){
+      const i=plan[c.who], previous=this.climbing[c.who];
+      this.climbing[c.who]=false;
+      if(i.L||i.R)continue;
+      const l=this.map.ladders.find(l=>this.allows(l.needs)&&(l.who===undefined||l.who===c.who)
+        &&Math.abs(center(c)-column(l.at))<=14&&foot(c)>l.to*TILE&&foot(c)<=l.from*TILE);
+      if(!l||(!i.J&&!previous))continue;
+      const partner=this.world.s.chars[1-c.who];
+      // A hero waiting on a rung can let go of the key without falling.
+      // Never move a climbing hero through a partner standing at the dock.
+      const targetX=Math.round(column(l.at)-c.w/2);
+      const dx=Math.sign(targetX-c.x);
+      for(let k=0;k<2&&c.x!==targetX;k++)if(!this.world.stepX(c,dx,0))break;
+      if(i.J)for(let k=0;k<3&&foot(c)>l.to*TILE;k++){
+        if(Math.abs(center(c)-center(partner))<(c.w+partner.w)/2&&c.y-1<foot(partner)&&foot(c)>partner.y&&partner.y<c.y)break;
+        if(!this.world.stepY(c,-1))break;
+      }
+      c.vx=c.vy=c.rx=c.ry=c.coyote=c.jumpBuf=0;
+      plan[c.who]={...still};
+      this.climbing[c.who]=foot(c)>l.to*TILE;
+    }
+  }
+  after(){
+    for(const c of this.world.s.chars)if(this.climbing[c.who]){
+      // The simulation applies one gravity tick after the rung step. Its
+      // velocity and fractional remainder are discarded every rung tick.
+      c.vy=c.ry=0;
+    }
+    for(const p of this.map.stations){
+      if(this.active.has(p.id)||!this.allows(p.needs))continue;
+      if(p.kind==="plate"&&at(this.world.s.chars[1],p.at))this.light(p);
+      if(p.kind==="stone"){
+        const [x,y]=p.at;
+        const box=this.world.s.boxes.find(b=>b.big&&!b.gone&&b.grounded&&b.y+b.h===y*TILE
+          &&b.x<x*TILE+24&&b.x+b.w>x*TILE+8);
+        if(box)this.light(p);
+      }
+    }
+    const changed=this.changed;this.changed=false;
+    return changed;
+  }
+}

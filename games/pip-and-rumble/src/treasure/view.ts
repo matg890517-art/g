@@ -181,6 +181,34 @@ export class View {
         this.text("W · CLIMB",(col+.5)*TILE,bottom*TILE-60,8,"#d7f8aa");
       }
     }
+    if(o.route){
+      const route=o.route;
+      for(const p of route.map.stations){
+        const lit=route.isLit(p.id);
+        const key=p.kind==="hold"?"HOLD":p.kind==="plate"?"MILO":p.kind==="stone"?"STONE":p.who===1?"E":"↓";
+        const sprite=p.kind==="hold"||p.kind==="plate"?"plate":p.kind==="stone"?"socket":p.kind==="shot"?"boost":"seal";
+        const skinny=p.kind!=="seal";
+        device(p.at,sprite,lit?p.title+" ✓":key+" · "+p.title,lit,skinny?32:24,skinny?8:24);
+        if(p.target)device(p.target,"seal",lit?"HIT":"TARGET",lit,18,22);
+      }
+      for(const r of route.map.ladders){
+        const lit=route.allows(r.needs),x=(r.at+.5)*TILE;
+        g.save();g.globalAlpha=lit?1:.26;
+        for(let y=r.to;y<r.from;y++)painted(g,"shutter",x-6,y*TILE,12,TILE);
+        g.restore();
+        const flag=route.map.stations.find(p=>p.id===r.needs.at(-1))?.title;
+        this.text(lit?(r.who===0?"↑":"W / ↑")+" · CLIMB":flag??"LOCKED",x,r.from*TILE-48,8,lit?"#d7f8aa":"#ffe5b6");
+      }
+      for(const span of route.map.spans)if(!route.allows(span.needs)){
+        const flag=route.map.stations.find(p=>p.id===span.needs.at(-1))?.title;
+        this.text(flag??"BRIDGE",(span.from+span.to+1)*TILE/2,span.row*TILE-11,8,"#ffe5b6");
+      }
+      for(const [id,flags] of Object.entries(route.map.links))if(!route.link(id)){
+        const d=room.s.doors.find(d=>d.id===id);
+        const flag=route.map.stations.find(p=>p.id===flags.at(-1))?.title;
+        if(d)this.text(flag??"LOCKED",d.x+d.w/2,Math.max(12,d.y+12),8,"#ffe5b6");
+      }
+    }
     for(const crack of room.s.breaks)if(!crack.broken)this.text("F · BREAK",crack.x+crack.w/2,Math.max(16,crack.y-12),8,"#ffda94");
     const c=o.coconut;
     if(c){
