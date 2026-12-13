@@ -1,5 +1,5 @@
 import { TILE, type CharState, type CharInput, type Body, type Who } from "../sim/types";
-import { rectHit, overlap1, type World } from "../sim/world";
+import { rectHit, overlap1, T, type World } from "../sim/world";
 import { entranceSteps, entranceVine } from "./opening-entrance";
 import { sunlitSites } from "./opening-sunlit";
 import { totemSites } from "./opening-totem";
@@ -27,6 +27,7 @@ const mix=(a:number,b:number,t:number)=>Math.round(a+(b-a)*t);
 
 export class OpeningPlay {
   vine=false;
+  private vineRamp=false;
   sunlight=false;
   bridge=false;
   braced=false;
@@ -42,6 +43,7 @@ export class OpeningPlay {
   private readonly coconutToss=new OpeningCoconut();
   get coconut(){return this.coconutToss.pose;}
   private action="";
+  private touchingSwitch=false;
   readonly route?:RoutePlay;
   constructor(readonly id:TraversalId,readonly room:World,route?:Route){if(route)this.route=new RoutePlay(route,room);}
   get vineSites(){return this.id===1?{vine:entranceVine,steps:entranceSteps}:this.id===5?canopySites:undefined;}
@@ -53,7 +55,7 @@ export class OpeningPlay {
     const g=this.grip;
     return g?{holder:g.holder,phase:g.phase,frame:g.frame,duration:carryFrames[g.phase],face:g.face}:this.followthrough;
   }
-  get ready(){if(this.route)return this.route.ready;return this.vineSites?this.vine&&!!this.room.s.breaks[0]?.broken:this.stoneSites?this.bridge&&this.sunlight&&this.room.s.breaks.every(b=>b.broken):this.ladder;}
+  get ready(){if(this.route)return this.route.ready;return this.vineSites?this.vineRamp&&!!this.room.s.breaks[0]?.broken:this.stoneSites?this.bridge&&this.room.s.breaks.every(b=>b.broken):this.ladder;}
   link(id:string){
     if(this.route)return this.route.link(id);
     if(id==="sun-shutter")return this.sunlight;
@@ -63,7 +65,7 @@ export class OpeningPlay {
   }
   extraTile(x:number,y:number) {
     if(this.route)return this.route.tile(x,y);
-    if(this.vine&&this.vineSites?.steps.some(p=>p[0]===x&&p[1]===y))return 2;
+    if(this.vineRamp&&this.vineSites?.steps.some(p=>p[0]===x&&p[1]===y))return 2;
     const b=this.stoneSites?.bridge;
     if(b&&this.bridge&&y===b.row&&x>=b.start&&x<b.end)return 2;
     return 0;
@@ -221,17 +223,47 @@ export class OpeningPlay {
     const t=this.room.s.chars[0];
     return !this.grip&&this.coconutToss.start(t,target?{x:(target[0]+.5)*TILE,y:target[1]*TILE-18}:undefined);
   }
+  private get roomSwitch():Site|undefined {
+    return this.vineSites?.vine??this.stoneSites?.target??this.chamberSites?.latch;
+  }
+  private toggleRoomSwitch(){
+    if(this.vineSites){this.vine=!this.vine;this.vineRamp||=this.vine;}
+    else if(this.stoneSites)this.sunlight=!this.sunlight;
+    else if(this.chamberSites&&(this.braced||this.quiet||this.rising)){
+      this.quiet=!this.quiet;this.braced=false;
+    }else return false;
+    this.action="switch";return true;
+  }
+  private coconutContact(point:{x:number;y:number}){
+    if(this.route)return this.route.projectileAt(point);
+    const s=this.roomSwitch;
+    return !!s&&Math.abs(point.x-(s[0]+.5)*TILE)<=10
+      &&Math.abs(point.y-(s[1]*TILE-18))<=12&&this.toggleRoomSwitch();
+  }
+  private miloSpecial(pair:Pair){
+    const [t,m]=this.room.s.chars,chamber=this.chamberSites;
+    if(this.grip){this.carryAction(1);return;}
+    if(chamber&&!this.quiet&&at(m,chamber.brace)){
+      this.braced=!this.braced;this.action="switch";return;
+    }
+    if(this.route?.act(1,()=>false))return;
+    const reach=T.kickReach,hx=m.face>0?m.x+m.w:m.x-reach;
+    const kickable=[...this.room.s.breaks.filter(b=>!b.broken),
+      ...this.room.s.boxes.filter(b=>!b.gone&&!b.big)]
+      .some(b=>rectHit(hx,m.y+14,reach,m.h-14,b.x,b.y,b.w,b.h));
+    if(!kickable&&Math.abs(cx(t)-cx(m))<=54){
+      this.startGrip(1);
+      if(this.carried)return;
+    }
+    pair[1].K=true;
+  }
   private totoAction(pair:Pair){
-    const t=this.room.s.chars[0],vine=this.vineSites,stone=this.stoneSites,chamber=this.chamberSites;
+    const t=this.room.s.chars[0],stone=this.stoneSites,chamber=this.chamberSites;
     if(this.grip)return;
     if(this.route?.act(0,target=>this.throwCoconut(target)))return;
-    if(vine&&at(t,vine.vine)){this.vine=true;this.action="switch";return;}
-    if(stone&&at(t,stone.launch,22)){this.throwCoconut(!this.sunlight?stone.target:undefined);return;}
+    if(stone&&at(t,stone.launch,22)){this.throwCoconut(stone.target);return;}
     if(this.id===6&&at(t,vaultSites.launch,22)){
-      this.throwCoconut(this.braced&&!this.quiet?vaultSites.latch:undefined);return;
-    }
-    if(this.id===3&&at(t,totemSites.latch)&&(this.braced||this.quiet)){
-      this.quiet=true;this.braced=false;this.action="switch";return;
+      this.throwCoconut(vaultSites.latch);return;
     }
     if(chamber&&this.rising&&at(t,chamber.release)){
       this.ladder=true;this.action="switch";return;
@@ -246,11 +278,8 @@ export class OpeningPlay {
     if(pair[1].C)this.carryAction(1);
     if(pair[0].C&&!pair[1].C)this.carryAction(0);
     if(pair[1].H&&this.mount(1,pair))this.action="boost_attach";
-    if(pair[1].A&&chamber&&!this.quiet&&at(m,chamber.brace)&&!this.grip){
-      this.braced=!this.braced;this.action="switch";
-    }
+    if(pair[1].A)this.miloSpecial(pair);
     if(pair[0].A)this.totoAction(pair);
-    if(pair[1].A&&!this.grip)this.route?.act(1,()=>false);
     const plan:Pair=[{...pair[0],K:false},{...pair[1]}];
     if(this.braced&&chamber)plan[1]={...still};
     if(this.grip){
@@ -283,12 +312,13 @@ export class OpeningPlay {
     const [t]=this.room.s.chars;
     if(this.thrown&&(t.grounded||--this.thrown<=0))this.thrown=0;
     this.tickCarry();
-    const event=this.coconutToss.step(t,this.room),stone=this.stoneSites;
-    if(event==="switch"){
-      if(this.route)this.route.shotHit();
-      else if(this.id===6&&this.braced){this.quiet=true;this.braced=false;this.action="switch";}
-      else if(stone){this.sunlight=true;this.action="switch";}
+    const stone=this.stoneSites, site=this.roomSwitch;
+    if(site){
+      const touching=this.room.s.chars.some(c=>at(c,site,this.touchingSwitch?19:12));
+      if(!touching)this.touchingSwitch=false;
+      else if(!this.touchingSwitch)this.touchingSwitch=this.toggleRoomSwitch();
     }
+    this.coconutToss.step(t,this.room,p=>this.coconutContact(p));
     if(stone&&this.sunlight&&!this.bridge){
       const b=this.room.s.boxes[0],[x,floor]=stone.socket;
       if(b&&!b.gone&&b.grounded&&b.y+b.h===floor*TILE&&b.x<x*TILE+24&&b.x+b.w>x*TILE+8){

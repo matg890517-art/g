@@ -10,5 +10,5 @@ export const entranceLevel:LevelDef = {
   breaks:[{x:6,y:6,h:2}],
   stars:[{x:15,y:4},{x:18,y:4},{x:18,y:1}],
   exit:{x:18,y:3,w:3,h:2},solve:[],
-  hint:"Milo breaks the cracked block with F. Stand under the upper ledge and let Toto use ↓ to step onto his head, then ↑ to jump. Pull the vine with ↓ to give Milo a route to the chest.",
+  hint:"Milo breaks the cracked block with S. Stand under the upper ledge and let Toto use ↓ to step onto his head, then ↑ to jump. Touch the vine to give Milo a route to the chest.",
 };

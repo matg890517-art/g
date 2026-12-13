@@ -2,8 +2,8 @@
 
 Jungle Temple is a 24-room local-co-op puzzle adventure. Both explorers have to help open the route and arrive at the same treasure chest. All rooms are in Jungle Temple. Players can choose any room from **Levels**.
 
-- **Milo:** A / D to walk, W to jump or climb, E to use a marked mechanism, F to break a cracked block, Q to stand on Toto, and S to pick up/throw Toto. Milo can walk while carrying Toto.
-- **Toto:** ← / → to walk, ↑ to jump or climb, ↓ to use a mechanism, step onto Milo, or throw a coconut. Right Shift holds or sets Milo down without moving.
+- **Milo:** A / D to walk, W to jump or climb, S to kick, use equipment or pick up/throw Toto. Hold W and tap S for a head-step. Milo can walk while carrying Toto.
+- **Toto:** ← / → to walk, ↑ to jump or climb, ↓ to use a mechanism, step onto Milo, or throw a coconut. Hold ↑ and tap ↓ to hold or set Milo down without moving. Walk into a switch or hit it with a coconut to flip it; hold plates stay momentary.
 - Follow matching names on plates, bridges and shutters. A **HOLD** plate works only while its explorer stays on it; a **STONE** socket latches when a heavy rock reaches it.
 - Gems are optional. Esc pauses and shows a room-specific hint.
 
