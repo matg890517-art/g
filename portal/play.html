@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Play — DareHop games test site</title>
+  <title>Play — FairPlay games test site</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -38,7 +38,7 @@
     <iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
   </div>
 
-  <!-- Purchase dialog (DareHop draws its own; the game never names a price) -->
+  <!-- Purchase dialog (FairPlay draws its own; the game never names a price) -->
   <dialog id="buy" class="dlg">
     <form method="dialog">
       <h3>Buy Coins</h3>
@@ -56,7 +56,7 @@
   <dialog id="settings" class="dlg wide">
     <form method="dialog" id="settingsForm">
       <div class="row"><h3 class="grow">Test settings</h3><button class="btn" value="close">Close</button></div>
-      <p class="dim">Fake DareHop for testing: nothing leaves this browser and no money is used.</p>
+      <p class="dim">FairPlay test settings. No real money is used.</p>
 
       <h4>Player</h4>
       <div class="row">
@@ -65,7 +65,7 @@
         <span class="dim" id="sStorage"></span>
       </div>
 
-      <h4>Credits (whole DareHop)</h4>
+      <h4>Credits (across FairPlay)</h4>
       <div class="row">
         <label>Balance <input id="sCredits" type="number" min="0" step="1" /></label>
         <span id="creditPacks"></span>
@@ -78,7 +78,7 @@
       </div>
 
       <h4>Coin packages (Coins tab)</h4>
-      <p class="dim">Same rules as DareHop's Coins tab: up to 6; id 1–32 lowercase letters, digits, - or _; title up to 40 characters. Starts from the game's COIN_PACKS.md. The game reads them fresh each time it asks.</p>
+      <p class="dim">Same rules as FairPlay's Coins tab: up to 6; id 1–32 lowercase letters, digits, - or _; title up to 40 characters. Starts from the game's COIN_PACKS.md. The game reads them fresh each time it asks.</p>
       <table class="packs">
         <thead><tr><th>id</th><th>title</th><th>credits</th><th>coins</th><th>≈ US$</th><th></th></tr></thead>
         <tbody id="packRows"></tbody>
@@ -94,7 +94,7 @@
       <h4>Reset</h4>
       <div class="row">
         <button class="btn" type="button" id="resetGame">Delete this game's test saves and Coins</button>
-        <span class="dim">Changes to Signed in take effect after Reload (saves stay where they started, like DareHop).</span>
+        <span class="dim">Changes to Signed in take effect after Reload (saves stay where they started, like FairPlay).</span>
       </div>
 
       <h4>SDK calls</h4>
@@ -229,7 +229,7 @@
     fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
       game = data.games.find((x) => x.slug === slug);
       if (!game) { $('title').textContent = `Unknown game "${slug ?? ''}"`; return; }
-      document.title = `${game.title} ${game.version} — test site`;
+      document.title = `${game.title} ${game.version} — FairPlay test site`;
       $('title').textContent = game.title;
       $('ver').textContent = game.version;
       $('switches').innerHTML = (game.switches || []).map((s) => SWITCH_UI[s]?.() ?? '').join(' ');
@@ -274,7 +274,7 @@
       setInterval(showTraffic, 3000); // files the game loads later
     });
 
-    // Reload the whole page: a new launch (sign-in state and save location are fixed per launch, like DareHop).
+    // Reload the whole page: a new launch (sign-in state and save location are fixed per launch, like FairPlay).
     $('reload').addEventListener('click', () => location.reload());
   </script>
 </body>
