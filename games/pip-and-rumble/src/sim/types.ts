@@ -106,4 +106,4 @@ export interface WorldState {
   events: string[]; // sound/fx cues for this frame (cleared every step)
 }
 
-export interface CharInput { L: boolean; R: boolean; J: boolean; K: boolean }
+export interface CharInput { L: boolean; R: boolean; J: boolean; K: boolean; A?: boolean; C?: boolean; H?: boolean }

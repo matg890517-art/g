@@ -10,6 +10,9 @@ import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import type { TreasureRoom } from "./room";
 import { stackPair } from "./stack";
+import { entranceVine } from "./opening-entrance";
+import { sunlitSites } from "./opening-sunlit";
+import { totemSites } from "./opening-totem";
 
 // Preserve the simulation's logical coordinates; rasterize at the actual display density.
 export function backingSize(cssWidth:number,cssHeight:number,deviceScale:number){
@@ -151,6 +154,37 @@ export class View {
     g.lineWidth=2.6;g.strokeStyle="#17352d";g.strokeText(s,x,y);
     g.fillStyle=color;g.fillText(s,x,y);
   }
+  private openingProps(room:TreasureRoom){
+    const g=this.g,o=room.opening;
+    if(!o)return;
+    const device=(site:readonly [number,number],art:string,label:string,lit=false,w=28,h=28)=>{
+      const x=(site[0]+.5)*TILE,y=site[1]*TILE;
+      painted(g,art,x-w/2,y-h,w,h);
+      this.text(label,x,y-h-8,8,lit?"#d7f8aa":"#ffe5b6");
+    };
+    if(o.id===1){
+      device(entranceVine,"seal",o.vine?"RAMP OPEN":"↓ · VINE",o.vine);
+      if(!o.vine)this.text("↓ · HEAD-STEP  /  ↑ · HOP",11.8*TILE,172,8,"#bfffe7");
+      if(!room.s.breaks[0]?.broken)this.text("F · BREAK",6.5*TILE,176,8,"#ffda94");
+    }else if(o.id===2){
+      device(sunlitSites.launch,"boost","↓ · TOSS HERE",o.sunlight,32,8);
+      device(sunlitSites.target,"seal",o.sunlight?"SWITCH ON":"TARGET",o.sunlight,22,25);
+      device(sunlitSites.socket,"socket",o.bridge?"BRIDGE SET":"STONE PLATE",o.bridge,48,9);
+    }else{
+      device(totemSites.totem,"stopper",o.quiet?"TOTEM OFF":"DART TOTEM",o.quiet,26,48);
+      device(totemSites.brace,"boost",o.braced?"SHIELD HELD":"E · BRACE",o.braced,29,8);
+      device(totemSites.latch,"seal",o.quiet?"SAFE":"↓ · LATCH OFF",o.quiet,23,22);
+      device(totemSites.plate,"plate",o.rising?"LIFT ON":"MILO’S PLATE",o.rising,30,8);
+      device(totemSites.release,"seal",o.ladder?"LADDER DOWN":"↓ · DROP LADDER",o.ladder,22,24);
+      if(o.ladder){
+        const {col,top,bottom}=totemSites.ladder;
+        for(let y=top;y<bottom;y++)painted(g,"shutter",(col+.5)*TILE-8,y*TILE,16,TILE);
+        this.text("W · CLIMB",(col+.5)*TILE,bottom*TILE-60,8,"#d7f8aa");
+      }
+    }
+    const c=o.coconutPoint();
+    if(c)painted(g,"block-light",c.x-5,c.y-5,10,10);
+  }
   draw(room:TreasureRoom, active:0|1|null,t:number,scene:Scene,beat:number,reduced:boolean) {
     this.prepareFrame();
     const g=this.g;g.save();
@@ -162,7 +196,10 @@ export class View {
       g.translate(focus,214);g.scale(zoom,zoom);g.translate(-focus,-214);
     }
     const first=room.id===1&&!room.expedition;
-    if(room.expedition){
+    if(room.opening?.id===1)this.templeGateBackground();
+    else if(room.opening?.id===2)paintedCover(g,"temple-gallery",this.w,this.h);
+    else if(room.opening?.id===3)paintedCover(g,"temple-lower",this.w,this.h);
+    else if(room.expedition){
       const stage=Number(room.lv.id.slice(2));
       if(stage===24)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
       else paintedCover(g,stage<=6?"temple-interior":stage<=16?"temple-gallery":"temple-lower",this.w,this.h);
@@ -229,6 +266,7 @@ export class View {
         }
       }
     }
+    this.openingProps(room);
     const socket=room.puzzle.socket;
     if(socket){
       const x=socket.x*TILE,y=socket.y*TILE;

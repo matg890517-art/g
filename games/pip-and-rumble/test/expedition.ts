@@ -115,6 +115,7 @@ assert.deepEqual(mergeExpeditionProgress({cleared:[1,2,25],relics:[24,"1"]}),{cl
 let idx=0;
 for(const map of expeditions){
   idx++;
+  if(map.opening)continue; // Authored opening routes are replayed in opening.ts.
   const actions=solve(map);
   assert.ok(actions, map.level.name+" has a logical solution");
   assert.equal(solve(map,0),null,map.level.name+" cannot be powered without Toto");
