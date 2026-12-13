@@ -6,7 +6,7 @@ import type { ClipId } from "./motion-clips";
 
 export type Pose = "idle"|"contact"|"passing"|"reverse"|"recover"|"action"|"action-step"|"leap"|"apex"|"drop"|"land"|"cheer"|"stack-brace"|"stack-carry"|"stack-balance"|"stack-catch"|"stack-steady"|"stack-reach";
 export type Sample = { pose:Pose; x:number; y:number; lean:number; sx:number; sy:number; clip?:ClipId; facing?:1|-1; totoPushStep?:number; opacity?:number };
-export type MotionContext={wallBrace?:{dir:1|-1;ticks:number};celebrate?:{pose:Pose; hop:number;rig:boolean};exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
+export type MotionContext={activeCarry?:boolean;stationaryHold?:boolean;coconutToss?:{face:1|-1;winding:boolean;progress:number};wallBrace?:{dir:1|-1;ticks:number};celebrate?:{pose:Pose; hop:number;rig:boolean};exitWait?:1|-1; duoExit?:{dx:number;face:1|-1};edge?:boolean; loaded?:boolean; onPartner?:boolean; stack?:StackContact; stackY?:number; partnerContact?:WorldState["partnerContact"]; boost?:BoostState; kick?:"door"|"box"|"guardian"; caught?:boolean; lift?:boolean; pushSmall?:boolean; plate?:"light"|"heavy"; totoPlate?:{index:number; towardMilo:1|-1}};
 
 export const poses: readonly Pose[]=["idle","contact","passing","reverse","recover","action","action-step","leap","apex","drop","land","cheer"];
 export const sceneSeconds={intro:2.65,outro:2.10} as const;
@@ -118,6 +118,21 @@ export class Choreography {
       }
       return {...neutral,clip,pose:n<8||n>=BOOST.land?"idle":n<BOOST.attach?"contact":n<BOOST.reach?"apex":"leap",
         lean:reduced?0:n>=BOOST.reach&&n<BOOST.land?.14:0,facing:b.face};
+    }
+    if(context.coconutToss&&!big){
+      const c=context.coconutToss;
+      const f=c.progress;
+      return {...neutral,clip:"partner_support",facing:c.face,
+        pose:c.winding?(f<.45?"stack-brace":"stack-carry"):(f<.22?"action":"contact"),
+        lean:reduced?0:c.winding?-.09*f:.11*(1-f),sy:c.winding?1-.09*f:1};
+    }
+    if(context.stationaryHold){
+      return {...neutral,clip:"partner_support",pose:big?"stack-catch":"stack-brace",
+        sy:big?1:.95};
+    }
+    if(context.activeCarry){
+      const walk=big&&Math.abs(c.vx)>8;
+      return {...neutral,clip:"partner_support",pose:"stack-carry",y:walk&&!reduced?Math.sin(m.distance/11)*1.5:0};
     }
     if(big&&c.kickT&&context.kick){
       const f=kickElapsed(c.kickT),shape=kickKeyframe(f);

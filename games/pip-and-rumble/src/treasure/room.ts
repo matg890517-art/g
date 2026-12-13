@@ -6,6 +6,7 @@ import type { MotionContext } from "./choreography";
 
 import { stackPair } from "./stack";
 import { TempleRelay, type Expedition } from "./expedition";
+import { OpeningPlay } from "./opening";
 
 export const inputs = (): [CharInput, CharInput] => [
   { L:false, R:false, J:false, K:false }, { L:false, R:false, J:false, K:false },
@@ -329,6 +330,7 @@ export const roomWorld=(id:RoomId)=>id>=13?2:1;;
 
 export class TreasureRoom extends World {
   readonly trial?:TempleRelay;
+  readonly opening?:OpeningPlay;
   liftCalled=false;
   private liftRider:Who|undefined;
   private seals:boolean[]=[];
@@ -448,6 +450,20 @@ export class TreasureRoom extends World {
 
   override stepX(a:Body,sx:number,strength:number){
     const [t,m]=this.s.chars,other=a===t?m:a===m?t:undefined;
+    if(this.opening&&other){
+      if(this.opening.carried){
+        if(a===m&&!this.opening.canShiftCarry(sx))return false;
+        return super.stepX(a,sx,strength);
+      }
+      if(rectHit(a.x+sx,a.y,a.w,a.h,other.x,other.y,other.w,other.h)
+        &&!rectHit(a.x,a.y,a.w,a.h,other.x,other.y,other.w,other.h)){
+        if(a!==m||!m.grounded||!t.grounded||Math.abs(m.y+m.h-t.y-t.h)>1||Math.abs(t.vx)>1||
+          this.s.frame%2===0||this.solidIn(m.x+sx,m.y,m.w,m.h))return false;
+        if(!super.stepX(t,sx,0))return false;
+        if(super.stepX(m,sx,strength)){this.s.partnerContact={mover:1,dir:sx as 1|-1,moved:true};return true;}
+        t.x-=sx;return false;
+      }
+    }
     if(other&&rectHit(a.x+sx,a.y,a.w,a.h,other.x,other.y,other.w,other.h)){
       // If scripted movement left a minor overlap, allow motion away from it.
       const toward=(other.x+other.w/2)-(a.x+a.w/2);
@@ -457,6 +473,7 @@ export class TreasureRoom extends World {
   }
 
   protected override stepCharacters(pair:[CharInput,CharInput]){
+    if(this.opening){super.stepCharacters(pair);return;}
     const site=this.puzzle.boost;
     if(!site){
       const m=this.s.chars[1],start=!!this.puzzle.kick&&pair[1].K&&(m.grounded||this.blockedBelow(m))&&!m.inExit&&!m.kickCd;
@@ -504,7 +521,10 @@ export class TreasureRoom extends World {
     const room=expedition??rooms[id];
     if(!room)throw new RangeError("Room not available in this campaign.");
     super(room.level);
-    if(expedition){
+    if(expedition?.opening){
+      this.opening=new OpeningPlay(expedition.opening,this);
+      if(this.s.lifts[0])this.s.lifts[0].linked=true;
+    }else if(expedition){
       this.trial=new TempleRelay(expedition);
       if(expedition.lift)this.s.lifts[0].linked=true;
     }
@@ -515,6 +535,9 @@ export class TreasureRoom extends World {
   }
   get liftDocked(){return !!this.expedition?.lift&&this.s.lifts[0].y===this.expedition.shelf*TILE;}
   protected override canCompleteExit(){return this.switched&&(!this.expedition?.lift||this.liftDocked);}
+  override tileAt(x:number,y:number){
+    return this.opening?.extraTile(x,y)||super.tileAt(x,y);
+  }
   get puzzle():Puzzle{return this.expedition??rooms[this.id];}
   protected override carriesRiderSideways(carrier:Body,rider:Body){
     // Partners support weight from below, but do not carry one another sideways.
@@ -524,6 +547,14 @@ export class TreasureRoom extends World {
 
   override step(pair:[CharInput,CharInput]){
     delete this.s.partnerContact;
+    if(this.opening){
+      const plan=this.opening.before(pair);
+      super.step(plan);
+      this.opening.after();
+      for(const hero of this.s.chars)if(hero.grounded&&!this.blockedBelow(hero))hero.grounded=false;
+      this.trackWallBraces(pair);
+      return;
+    }
     if(this.trial){
       this.trial.settle(this.s.chars,this.stoneParked);
       let activated=false;
@@ -574,6 +605,7 @@ export class TreasureRoom extends World {
     return !!(socket&&b&&!b.gone&&b.grounded&&b.x+b.w>=socket.stop*TILE-1&&b.y+b.h===8*TILE);
   }
   get switched(){
+    if(this.opening)return this.opening.ready;
     if(this.trial)return this.trial.complete;
     if(this.id===5)return this.boxOnPlate(1);
     if(this.id===6)return !!this.s.breaks[0]?.broken;
@@ -612,6 +644,7 @@ export class TreasureRoom extends World {
     return this.puzzle.hints[this.id===3?(this.goals[1]?2:this.goals[0]?1:0):(this.goals[0]?1:0)];
   }
   override linkActive(id:string){
+    if(this.opening)return this.opening.link(id);
     if(this.trial){
       if(id==="relay-lift")return this.liftCalled;
       if(id==="reunion"&&this.expedition?.lift)return this.switched&&this.liftDocked;
@@ -644,7 +677,10 @@ export class TreasureRoom extends World {
       &&c.x+c.w>b.x*TILE+4&&c.x<(b.x+1)*TILE-4);
     const mate=this.s.chars[c.who===1?0:1];
     const exitWait=this.switched&&c.inExit&&!mate.inExit?(mate.x+mate.w/2<c.x+c.w/2?-1:1) as 1|-1:undefined;
-    return {edge,exitWait,wallBrace:this.wallBraces[c.who],totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
+    const nut=this.opening?.coconut;
+    const coconutToss=c.who===0&&nut&&(nut.phase==="windup"||(nut.phase==="flight"&&nut.progress<.30))
+      ?{face:nut.face,winding:nut.phase==="windup",progress:nut.progress}:undefined;
+    return {edge,exitWait,activeCarry:this.opening?.carried,stationaryHold:this.opening?.totoHolding,coconutToss,wallBrace:this.wallBraces[c.who],totoPlate:c.who===0?this.totoPlate():undefined,boost:this.boost,caught:this.s.caught?.who===c.who,lift:!!this.liftUnder(c),kick:this.opening&&this.s.breaks.length?"door":this.id===12&&feet<=4*TILE+1?"door":this.puzzle.kick,pushSmall:!!pushed&&!pushed.big,partnerContact:this.s.partnerContact,plate:plate<0?undefined:this.lv.buttons![plate].heavy?"heavy":"light",stack:pair,loaded:pair?.base===c.who,onPartner:pair?.top===c.who};
   }
   inLowPassage(x:number,y:number,w:number,feet:number){
     const row=Math.round(feet/TILE);
