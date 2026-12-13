@@ -121,7 +121,7 @@ export class Choreography {
     }
     if(context.activeCarry){
       const walk=big&&Math.abs(c.vx)>8;
-      return {...neutral,clip:"active_carry",pose:"stack-carry",y:walk&&!reduced?Math.sin(m.distance/11)*1.5:0};
+      return {...neutral,clip:"partner_support",pose:"stack-carry",y:walk&&!reduced?Math.sin(m.distance/11)*1.5:0};
     }
     if(big&&c.kickT&&context.kick){
       const f=kickElapsed(c.kickT),shape=kickKeyframe(f);
