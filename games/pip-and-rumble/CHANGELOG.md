@@ -1,5 +1,10 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 3.5.0 · Chapter prototype
+
+- Make Jungle Edge playable as six puzzles: mutual head-stepping and carry/throw, the coconut-and-boulder relay, dart shielding with a snake lure, the counterweight lift and vine swing, a timed gate, and the mossy archway finale.
+- Show the revised four-chapter plan without pretending planned rooms are the finished redesign. Original rooms remain available from a separate panel.
+
 ## 3.4.0
 
 - Complete the painted-platform redesign across the other 15 Jungle Temple rooms; keep all 24 room IDs and saves.

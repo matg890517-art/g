@@ -9,6 +9,7 @@ import type { View, Scene } from "./view";
 import { mountTreasureStage } from "./phaser-stage";
 import { sceneSeconds } from "./choreography";
 import { mergeExpeditionProgress } from "./expedition-progress";
+import { chapterNames, plannedRoomNames, rebuiltRooms, chapterOf } from "./chapter-plan";
 import { celebrationSeconds } from "./celebration";
 
 const get = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -59,11 +60,40 @@ let beat=0;
 const story=get("story"), skip=get<HTMLButtonElement>("skip-story");
 
 const roomNumber=(id:RoomId)=>String(id).padStart(2,"0");
-const nextRoom=():RoomId|null=>launchRoomIds[launchRoomIds.findIndex(id=>id===selected)+1]??null;
+let planChapter=0, fromLegacy=false;
+const nextRoom=():RoomId|null=>{
+  const n=launchRoomIds[launchRoomIds.findIndex(id=>id===selected)+1]??null;
+  return n!==null&&(fromLegacy||n<=rebuiltRooms)?n:null;
+};
+function showChapter(index:number){
+  planChapter=index;
+  get("chapter-number").textContent="Chapter "+(index+1);
+  get("world-title").textContent=chapterNames[index];
+  get("level-caption").textContent=index===0?"Six playable Jungle Edge rooms.":"Planned rooms · not yet playable in this redesign.";
+  const tabs=get("chapter-tabs");tabs.replaceChildren();
+  const grid=get("chapter-plan");grid.replaceChildren();
+  for(const [i,_] of chapterNames.entries()){
+    const b=document.createElement("button");b.type="button";b.textContent=String(i+1);
+    b.setAttribute("aria-label",chapterNames[i]);b.setAttribute("aria-pressed",String(i===index));
+    b.addEventListener("click",()=>{showChapter(i);get("chapter-tabs").querySelectorAll("button")[i]?.focus();});
+    tabs.append(b);
+  }
+  for(let id=index*6+1;id<=index*6+6;id++){
+    const b=document.createElement("button");b.type="button";b.className="level-tile";
+    const n=document.createElement("span"),label=document.createElement("span"),mark=document.createElement("span");
+    n.className="level-number";n.textContent=roomNumber(id);
+    label.className="level-name";label.textContent=plannedRoomNames[id-1];
+    mark.className="plan-state";mark.textContent=id>rebuiltRooms?"Planned":cleared.has(id)?"Cleared":"Play";
+    b.disabled=id>rebuiltRooms||state==="loading";
+    if(selected===id)b.setAttribute("aria-current","step");
+    b.addEventListener("click",()=>{if(byHost)return;fromLegacy=false;campaign.close();start(id);});
+    b.append(n,label,mark);grid.append(b);
+  }
+}
 function selectRoom(id:RoomId){
   selected=id;room=makeRoom(id);
   view.reset();beat=0;stepBudget=0;drawTime=0;
-  get("chapter").textContent="W1–"+roomNumber(id)+" · "+room.lv.name;
+  get("chapter").textContent="C"+(chapterOf(id)+1)+"–"+roomNumber(id)+" · "+room.lv.name;
   const titleNote=get("title-note");
   titleNote.textContent=id===1?"2 players · Shared keyboard":"Selected: "+roomNumber(id)+" · "+room.lv.name;
   titleNote.hidden=false;
@@ -133,7 +163,7 @@ function showScreen(which:typeof state){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="Treasure found together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (selected===24?(cleared.size===launchRoomIds.length?"Jungle Temple complete!":`Sunstone Vault cleared. ${cleared.size} of ${launchRoomIds.length} rooms complete.`):nextRoom()?"Next up: "+expeditions[nextRoom()!-1].level.name+".":"Jungle Temple complete!");
+      (!fromLegacy&&selected===rebuiltRooms?"Jungle Edge complete!":selected===24?(cleared.size===launchRoomIds.length?"Jungle Temple complete!":`Sunstone Vault cleared. ${cleared.size} of ${launchRoomIds.length} rooms complete.`):nextRoom()?"Next up: "+expeditions[nextRoom()!-1].level.name+".":"Jungle Temple complete!");
     play.textContent="Play again";
   }
 }
@@ -229,6 +259,7 @@ play.addEventListener("click",()=>{if(state==="paused")setPause(false);else star
 function openMap(){
   if(state==="playing")setPause(true);
   updateLevelCards();
+  showChapter(campaign.open?planChapter:chapterOf(selected));
   if(!campaign.open)campaign.showModal();
 }
 titlePlay.addEventListener("click",()=>{titlePlay.blur();start();});
@@ -253,6 +284,7 @@ next.addEventListener("click",()=>{const id=nextRoom();if(state==="won"&&id!==nu
 for(const button of roomButtons)button.addEventListener("click",()=>{
   if(state==="loading"||byHost)return;
   const id=parseLaunchRoom(button.dataset.room??null);
+  fromLegacy=id>rebuiltRooms;
   campaign.close();
   start(id);
 });

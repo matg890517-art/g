@@ -10,7 +10,11 @@ import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
 import { crackedDoor, plate, stone } from "./objects";
 import type { TreasureRoom } from "./room";
 import { stackPair } from "./stack";
-import { vaultSites } from "./opening-vault";
+import { totemSites } from "./opening-totem";
+import { overgrown } from "./opening-bridge";
+import { gatehouse } from "./opening-gatehouse";
+import { courtyard } from "./opening-entrance";
+import { archway } from "./opening-archway";
 
 // Preserve the simulation's logical coordinates; rasterize at the actual display density.
 export function backingSize(cssWidth:number,cssHeight:number,deviceScale:number){
@@ -197,26 +201,60 @@ export class View {
       g.stroke();g.restore();
       this.text(name+" · "+(on?"ON":enabled?"OFF":"LOCKED"),x,y-13,8,on?"#e1ffac":"#ffe5b6");
     };
-    const vine=o.vineSites,stone=o.stoneSites,chamber=o.chamberSites;
-    if(vine){
-      toggle(vine.vine,"VINE",o.vine);
-      if(!o.vine)this.text("↓ · HEAD-STEP  /  ↑ · HOP",o.id===1?11.8*TILE:9.8*TILE,172,8,"#bfffe7");
+    const stone=o.stoneSites;
+    if(o.id===1){
+      const phase=o.courtyardPhase;
+      if(phase===1)this.text("MILO · S HEAD-STEP",5.4*TILE,208,9,"#e4ffb9");
+      if(phase===2)this.text("TOTO · ↓ HEAD-STEP, THEN ↑",7*TILE,146,9,"#e4ffb9");
+      toggle(courtyard.upperSwitch,"LAUNCH GATE",o.courtyardSwitch,phase>=2);
+      if(phase>=3){
+        device(courtyard.throwMark,"boost","S · PICK UP / THROW",false,35,7);
+        device(courtyard.landing,"plate",o.courtyardBridge?"BRIDGE OPEN":"THROW LANDING",o.courtyardBridge,33,7);
+      }
+    }else if(o.isTotem){
+      device([0,8],"stopper",o.totemSafe?"DARTS OFF":"DART TOTEM",o.totemSafe,24,47);
+      device(totemSites.brace,"boost",o.braced?"SHIELD UP":"S · SHIELD",o.braced,35,8);
+      toggle(totemSites.safe,"SAFETY",o.totemSafe,o.braced);
+      if(o.totemSafe)device(totemSites.launch,"boost","S · PICK UP / THROW",false,32,7);
+      device(totemSites.vine,"boost",o.totemVine?"↓ · LURE SNAKE":"THROW TO VINE",o.totemVine,32,8);
+      device(totemSites.bait,"plate",o.totemLadder?"PLATE HELD":"SNAKE PLATE",o.totemLadder,32,7);
+      if(o.totemLadder)painted(g,"rope-ladder",(totemSites.ladder+.5)*TILE-8,6*TILE,16,2*TILE);
+      g.save();g.translate(o.snakeX,6*TILE);g.scale(o.snakeDirection,1);
+      painted(g,"jungle-snake",-17,-14,34,14);g.restore();
+      g.save();g.strokeStyle="#ffcb76";g.lineWidth=2;
+      for(const x of o.totemDarts){g.beginPath();g.moveTo(x-9,totemSites.emitter[1]);g.lineTo(x+6,totemSites.emitter[1]);g.stroke();}
+      g.restore();
+    }else if(o.isOvergrown){
+      device(overgrown.plate,"plate","MILO · COUNTERWEIGHT",o.overgrownPlate,36,8);
+      device(overgrown.dock,"boost","↓ · SWING",o.overgrownLift,28,7);
+      const t=room.s.chars[0], [ax,ay]=overgrown.anchor;
+      g.save();g.strokeStyle="#37462c";g.lineWidth=5;g.lineCap="round";
+      g.beginPath();g.moveTo(ax,ay);
+      if(o.overgrownSwing)g.lineTo(t.x+t.w/2,t.y+4);else g.quadraticCurveTo(ax-34,ay+30,346,101);
+      g.stroke();g.restore();
+      if(o.overgrownLadder){
+        painted(g,"rope-ladder",(overgrown.ladder+.5)*TILE-9,4*TILE,18,4*TILE);
+        this.text("W · CLIMB",(overgrown.ladder+.5)*TILE,8*TILE-40,8,"#e4ffb9");
+      }
+    }else if(o.isGatehouse){
+      const lit=o.gatehouseTicks>0||o.gatehouseLatched;
+      device(gatehouse.launch,"boost","↓ · THROW",false,32,8);
+      toggle(gatehouse.target,"GATE",lit);
+      device(gatehouse.release,"plate",o.gatehouseLatched?"GATE HELD":"MILO · HOLD OPEN",o.gatehouseLatched,32,8);
+      if(o.gatehouseTicks>0&&!o.gatehouseLatched){
+        const x=12.5*TILE,y=4*TILE-12;
+        g.fillStyle="#183c31";g.fillRect(x-18,y,36,5);
+        g.fillStyle="#f7d279";g.fillRect(x-17,y+1,34*o.gatehouseTicks/gatehouse.ticks,3);
+      }
     }else if(stone){
       device(stone.launch,"boost","↓ · COCONUT",o.sunlight,32,8);
       toggle(stone.target,"SWITCH",o.sunlight);
       device(stone.socket,"socket",o.bridge?"BRIDGE SET":"STONE PLATE",o.bridge,48,9);
-    }else if(chamber){
-      device(chamber.totem,"stopper",o.quiet?"TOTEM OFF":"DART TOTEM",o.quiet,26,48);
-      device(chamber.brace,"boost",o.braced?"SHIELD HELD":"S · BRACE",o.braced,29,8);
-      toggle(chamber.latch,"TOTEM LATCH",o.quiet,o.braced||o.quiet||o.rising);
-      if(o.id===6)device(vaultSites.launch,"boost","↓ · COCONUT",o.quiet,32,8);
-      device(chamber.plate,"plate",o.rising?"LIFT ON":"MILO’S PLATE",o.rising,30,8);
-      device(chamber.release,"seal",o.ladder?"LADDER DOWN":"↓ · DROP LADDER",o.ladder,22,24);
-      if(o.ladder){
-        const {col,top,bottom}=chamber.ladder;
-        painted(g,"rope-ladder",(col+.5)*TILE-9,top*TILE,18,(bottom-top)*TILE);
-        this.text("W · CLIMB",(col+.5)*TILE,bottom*TILE-60,8,"#d7f8aa");
-      }
+    }else if(o.isArchway){
+      device(archway.stone,"socket",o.archStone?"BOULDER SET":"BOULDER PLATE",o.archStone,42,9);
+      if(o.archStone&&!o.archHead)this.text("MILO · S HEAD-STEP",3.5*TILE,183,9,"#e4ffb9");
+      device(archway.launch,"boost","S · PICK UP / THROW",o.archHead,32,7);
+      device(archway.landing,"plate",o.archBridge?"ARCH OPEN":"THROW LANDING",o.archBridge,32,7);
     }
     if(o.route){
       const route=o.route;

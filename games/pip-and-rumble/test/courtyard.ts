@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { expeditions } from "../src/treasure/expedition";
+import { TreasureRoom,inputs } from "../src/treasure/room";
+import type {CharInput,Who} from "../src/sim/types";
+const w=new TreasureRoom(1,expeditions[0]),o=w.opening!;
+const [t,m]=w.s.chars, center=(who:Who)=>w.s.chars[who].x+w.s.chars[who].w/2;
+const pos=()=>[center(0),t.y+t.h,center(1),m.y+m.h,o.courtyardPhase,w.s.status];
+const tick=(who:Who=0,k:Partial<CharInput>={},n=1)=>{for(let i=0;i<n;i++){const p=inputs();Object.assign(p[who],k);w.step(p);}};
+const idle=(n=15)=>tick(0,{},n);
+const log=(s:string)=>console.log(s,pos());
+function go(who:Who,x:number,max=210){
+  const dir=center(who)<x?"R":"L";
+  for(let i=0;i<max&&(dir==="R"?center(who)<x:center(who)>x);i++)tick(who,{[dir]:true});
+  idle();assert.ok(Math.abs(center(who)-x)<11||w.s.status==="won",JSON.stringify({who,x,pos:pos()}));
+}
+idle();
+go(1,103);
+tick(1,{A:true});idle(23);assert.ok(w.s.breaks[0].broken);log("crate");
+go(1,171);go(0,149);
+tick(1,{J:true,R:true},58);idle();assert.equal(m.y+m.h,256,"Milo cannot jump the bank alone");log("solo");
+go(1,168);tick(1,{A:true});log("milo head-step");
+assert.equal(m.y+m.h,t.y);
+tick(1,{J:true,R:true},25);idle();log("milo landed");
+assert.equal(m.y+m.h,192);
+go(1,222);assert.equal(o.courtyardPhase,2);
+tick(0,{J:true,R:true},29);idle();log("toto climbs");
+assert.equal(t.y+t.h,192);
+go(0,199);tick(0,{A:true});assert.equal(t.y+t.h,m.y);log("toto head step");
+tick(0,{J:true,R:true},32);idle();log("toto jumps");
+assert.equal(t.y+t.h,96);
+go(0,304);assert.equal(o.courtyardSwitch,true);idle(50);log("upper switch");
+go(0,365);go(1,398);go(0,426);
+tick(1,{A:true});idle(9);assert.ok(o.carried);log("carry");
+tick(1,{R:true},7);idle(7);log("at edge");
+tick(1,{A:true});idle(65);log("throw landing");
+assert.equal(o.courtyardBridge,true);
+go(0,641);assert.equal(w.s.status,"play");
+go(1,608);assert.equal(w.s.status,"won");log("won");
