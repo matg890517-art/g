@@ -1,10 +1,10 @@
 # Milo & Toto: Lost Treasure
 
-Jungle Edge is six shared-keyboard cooperative puzzles. Both players must reach the treasure. Chapters 2–4 are shown on the chapter map as planned, not playable. See [Jungle Edge](docs/JUNGLE-EDGE.md) and the [chapter map](docs/CHAPTER-MAP.md).
+Milo & Toto has 24 shared-keyboard co-op puzzles across four jungle chapters. Both players must reach the treasure. See the [chapter map](docs/CHAPTER-MAP.md) and [playtest notes](docs/PLAYTEST-24.md).
 
 - **Milo:** A / D to move, W to jump or climb, S to kick, use equipment, head-step at marked spots, or pick up and throw Toto.
 - **Toto:** ← / → to move, ↑ to jump or climb, ↓ to interact, head-step, or throw a coconut.
-- Gems are optional; Esc pauses and shows a room-specific hint.
+- Gems are optional outside Three-Gem Vault; Esc pauses and shows a room-specific hint.
 
 ## Development
 

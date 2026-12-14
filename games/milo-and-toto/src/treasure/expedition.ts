@@ -1,3 +1,4 @@
+import { campaignRooms, type Campaign } from "./campaign-data";
 import { TILE, type CharState, type LevelDef, type Who } from "../sim/types";
 
 import { entranceLevel } from "./opening-entrance";
@@ -12,21 +13,21 @@ type Mode = "seal" | "toggle" | "hold";
 export type RoomPanel = { key:string; owner:Who; x:number; floor:number; mode:Mode; needs:string };
 export type RoomGate = { id:string; needs:string; lane:0|1; x:number };
 export type Expedition = {
-  opening?:TraversalId;
+  opening?:TraversalId; campaign?:Campaign;
   level:LevelDef; note:string; panels:RoomPanel[]; gates:RoomGate[]; finish:string;
   top:Who; reverse:boolean; shelf:number; lift:boolean; counter:boolean; accent:string; palette:readonly [string,string,string]; intro:string;
   first:Who; goals:readonly [string,string,string]; hints:readonly [string,string,string];
 };
 
 const originals=[entranceLevel,sunlitLevel,totemLevel,overgrownLevel,gatehouseLevel,archwayLevel];
-const levels=originals;
+const levels=[...originals,...campaignRooms.map(r=>r.lv)];
 export const expeditionIds=levels.map((_,i)=>i+1);
 export const expeditionId=(value:string|null)=>expeditionIds.find(id=>String(id)===value)??1;
 const palette=["#f2cc76","#b8e3a3","#9ddcd3","#ffbf8e","#d6c4fa","#f7d786"];
 export const expeditions:readonly Expedition[]=levels.map((level,index)=>({
-  opening:(index+1) as TraversalId,
+  opening:(index+1) as TraversalId, campaign:campaignRooms[index-originals.length],
   level,note:level.hint,panels:[],gates:[],finish:"",top:0,reverse:false,shelf:5,lift:false,counter:false,
-  accent:palette[index<6?index:Math.floor(index/4)],palette:["#675a40","#887855","#57523d"],first:0,intro:level.hint,
+  accent:palette[index%palette.length],palette:["#675a40","#887855","#57523d"],first:0,intro:level.hint,
   goals:["Find your route","Help your partner","Claim together"],hints:[level.hint,level.hint,level.hint],
 }));
 

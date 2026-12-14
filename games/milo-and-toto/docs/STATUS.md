@@ -1,6 +1,6 @@
 # Milo & Toto status
 
-**3.5.1:** The six Jungle Edge rooms are the playable campaign. The retired rooms and standalone prototype are no longer included. The rest of the chapter map is planned.
+**4.0.0:** The campaign branch includes all 24 rooms. The retired rooms and standalone prototype remain removed.
 
 - Active entry point: `src/treasure/main.ts`.
 - [Jungle Edge specification](JUNGLE-EDGE.md) · [Chapter map](CHAPTER-MAP.md).

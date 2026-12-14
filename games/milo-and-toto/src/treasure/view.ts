@@ -164,7 +164,11 @@ export class View {
       while(end<room.cols&&room.tileAt(end,y)===kind
         &&(kind!==1||(buried(x)===buried(end)&&supported(x)===supported(end))))end++;
       const first=x*TILE,width=(end-x)*TILE,top=y*TILE;
-      if(kind===2)paintedPlatform(this.g,room.opening?.id===1&&y===courtyard.bankRow?"terrain-cornice":"terrain-rootwalk",first,top,width,11);
+      if(kind===2){
+        const opening=room.opening;
+        const deck=opening?.special?(opening.id<=12?"canopy-deck":"ruins-deck"):opening?.id===1&&y===courtyard.bankRow?"terrain-cornice":"terrain-rootwalk";
+        paintedPlatform(this.g,deck,first,top,width,opening?.special?15:11);
+      }
       else if(buried(x))paintedPlatform(this.g,"terrain-face",first,top,width,TILE);
       else {
         if(supported(x))paintedPlatform(this.g,"terrain-face",first,top+4,width,TILE-4);
@@ -204,8 +208,8 @@ export class View {
     const stone=o.stoneSites;
     if(o.id===1){
       const phase=o.courtyardPhase;
-      if(phase===1)this.text("S / ↓ · HEAD-STEP",5.4*TILE,208,9,"#e4ffb9");
-      if(phase===2)device(courtyard.throwMark,"boost","S · PICK UP / THROW",false,35,7);
+      if(phase===1){painted(g,"guide-headstep",133,142,55,44);this.text("S / ↓ · HEAD-STEP",5.4*TILE,208,9,"#e4ffb9");}
+      if(phase===2){painted(g,"guide-throw",369,123,57,40);device(courtyard.throwMark,"boost","S · PICK UP / THROW",false,35,7);}
       if(o.courtyardBridgeTicks>0&&o.courtyardBridgeTicks<18){
         const width=2*TILE*o.courtyardBridgeTicks/18;
         paintedPlatform(g,"terrain-cornice",(courtyard.gapTo+1)*TILE-width,courtyard.bankRow*TILE,width,11);
@@ -265,6 +269,62 @@ export class View {
       device(archway.landing,"plate",o.archBridge?"BRIDGE OPEN":"THROW LANDING",o.archBridge,32,7);
       toggle(archway.gong,"↓ · GONG IN FLIGHT",o.archGong,o.archStone);
     }
+    if(o.special){
+      const trial=o.special, map=trial.map;
+      const center=(x:number)=>(x+.5)*TILE;
+      for(const n of map.nodes){
+        const ready=trial.hasAll(n.needs), lit=trial.has(n.id);
+        const action=n.kind==="vine"||n.kind==="throw"?"MILO · S · ":n.kind==="lever"||n.kind==="shot"||n.kind==="zip"?n.who?"S · ":"↓ · ":"";
+        const object=n.kind==="stone"||n.kind==="fall"?"socket":n.kind==="hold"?"plate":n.kind==="lever"?"seal":"boost";
+        const thin=object!=="seal";
+        device(n.at,object,lit?n.label+" ✓":ready?action+n.label:n.label+" · LOCKED",lit,32,thin?8:20);
+        if(n.kind==="shot"&&n.target){
+          const x=center(n.target[0]),y=n.target[1]*TILE-18;
+          g.save();g.shadowColor=lit?"#eaff82":"#efb256";g.shadowBlur=lit?11:3;
+          painted(g,"coconut-gong",x-10,y-9,20,22);g.restore();
+        }
+        if(n.kind==="vine"||n.kind==="zip"){
+          const x=center(n.at[0]),y=n.at[1]*TILE-9;
+          const ex=n.target?center(n.target[0]):x,ey=n.target?n.target[1]*TILE-25:y;
+          g.save();g.strokeStyle="#527541";g.lineWidth=3;g.lineCap="round";g.beginPath();
+          g.moveTo(x,n.kind==="zip"?y-40:Math.max(0,y-128));
+          g.quadraticCurveTo((x+ex)/2,y-24,ex,ey);g.stroke();g.restore();
+        }
+        const timer=trial.timer(n.id);
+        if(timer>0&&n.ticks){
+          const x=center(n.at[0]),y=n.at[1]*TILE-30;
+          g.fillStyle="#314b3d";g.fillRect(x-15,y,30,4);g.fillStyle="#f3c577";g.fillRect(x-14,y+1,28*timer/n.ticks,2);
+        }
+      }
+      for(const [x,lo,hi,needs] of map.ladders){
+        const on=trial.hasAll(needs);
+        g.save();g.globalAlpha=on?1:.22;painted(g,"rope-ladder",center(x)-8,hi*TILE,16,(lo-hi)*TILE);g.restore();
+      }
+      for(const l of room.s.lifts)if(l.id.startsWith("swing-log")){
+        g.save();g.strokeStyle="#746445";g.lineWidth=2;
+        for(const x of [l.x+6,l.x+l.w-6]){g.beginPath();g.moveTo(x,12);g.lineTo(x,l.y);g.stroke();}
+        g.restore();
+      }
+      for(const [i,s] of trial.snakes.entries()){
+        const d=map.snakes[i];g.save();g.translate(s.x,d.row*TILE);g.scale(s.direction,1);painted(g,"jungle-snake",-14,-13,28,13);g.restore();
+      }
+      for(const d of map.darts)painted(g,"stopper",center(d.from)-10,d.row*TILE-44,20,44);
+      g.save();g.strokeStyle="#ffe1a0";g.lineWidth=2;
+      for(const d of trial.darts){g.beginPath();g.moveTo(d.x-d.direction*9,d.y);g.lineTo(d.x+d.direction*6,d.y);g.stroke();}
+      g.restore();
+      for(const [i,r] of trial.rollers.entries())if(r.active||trial.has(map.rollers[i].node))painted(g,"block-heavy",r.x-15,map.rollers[i].row*TILE-26,30,26);
+      if(map.pool){
+        const [lo,hi,row]=map.pool,x=lo*TILE,y=row*TILE-20;
+        g.fillStyle="#4db0b688";g.fillRect(x,y,(hi-lo+1)*TILE,20);
+        g.fillStyle="#8bdfd9";g.fillRect(x,y,(hi-lo+1)*TILE,2);
+        this.text("TOTO NEEDS A RIDE",(lo+hi+1)*TILE/2,y-5,8,"#caffef");
+      }
+      if(map.shield&&!trial.shield)this.text("S · SHIELD",80,6*TILE-26,8,"#ffe19b");
+      if(trial.shield){
+        const m=room.s.chars[1];
+        g.save();g.strokeStyle="#f3ce78";g.lineWidth=2;g.beginPath();g.ellipse(m.x+m.w/2,m.y+m.h*.58,m.w/2+6,m.h*.45,0,0,Math.PI*2);g.stroke();g.restore();
+      }
+    }
     for(const crack of room.s.breaks)if(!crack.broken)this.text("S · BREAK",crack.x+crack.w/2,Math.max(16,crack.y-12),8,"#ffda94");
     const c=o.coconut;
     if(c){
@@ -310,6 +370,7 @@ export class View {
     if(room.opening?.id===1)this.templeGateBackground();
     else if(room.opening?.id===2)paintedCover(g,"temple-gallery",this.w,this.h);
     else if(room.opening?.id===3)paintedCover(g,"temple-lower",this.w,this.h);
+    else if(room.opening?.special)paintedCover(g,room.opening.id<=12?"chapter-canopy":room.opening.id<=18?"chapter-ruins":"chapter-sanctum",this.w,this.h);
     else if(room.expedition){
       const stage=Number(room.lv.id.slice(2));
       if(stage===24)g.drawImage(this.vaultBackdrop,0,0,this.w,this.h);
@@ -393,7 +454,7 @@ export class View {
     }
     for(const [i,star] of room.lv.stars.entries())if(!room.s.stars[i]){
       const x=star.x*TILE+16,y=star.y*TILE+17+(reduced?0:Math.sin(t*4)*2);
-      const openingGem=room.opening&&room.opening.id<=6?["gem-red","gem-blue","gem-pink"][i]:undefined;
+      const openingGem=room.opening?["gem-red","gem-blue","gem-pink"][i]:undefined;
       painted(g,openingGem??"relic",x-10,y-10,20,20);
     }
     if(!room.expedition&&room.id===3)this.text("WEST POWER",4.5*TILE,7*TILE-7,9,room.relayEastReady?accent:"#c4cca6");
@@ -410,7 +471,10 @@ export class View {
     for(const b of room.s.breaks)crackedDoor(g,b,reduced,room.opening?.id===1?"courtyard-crate":room.opening?.id===4?"terrain-bank":undefined);
     for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
     for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate);
-    for(const l of room.s.lifts)liftPlatform(g,l,reduced?1:.5+.5*Math.sin(t*5));
+    for(const l of room.s.lifts){
+      if(l.id.startsWith("swing-log")||room.opening?.id===12)paintedPlatform(g,"canopy-deck",l.x,l.y,l.w,14);
+      else liftPlatform(g,l,reduced?1:.5+.5*Math.sin(t*5));
+    }
     for(const [i,k] of room.s.guards.entries()){
       const seen=room.s.caught?.guard===i;
       lanternBeam(g,room,i,seen);

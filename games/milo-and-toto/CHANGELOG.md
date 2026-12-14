@@ -1,5 +1,11 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 4.0.0 · Four-chapter campaign
+
+- Add 18 original puzzles in Treetop Canopy, Outer Temple Ruins, and Lost Treasure Sanctum, and retain the six Jungle Edge puzzles.
+- Add vine travel, projectile-controlled snake plates, swinging logs, shield relays, water crossings, rolling stones, fragile spans, and a three-gem vault.
+- Keep Jungle Edge progress and archive old retired-room records separately from the new rooms.
+
 ## 3.5.1
 
 - Rename the project and release packages to Milo & Toto; preserve old play links and existing saves.
