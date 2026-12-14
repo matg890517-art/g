@@ -25,6 +25,7 @@ const P = {
   green: ["#5fc63c", "#b6f07a", "#2f8a1e"],
   moss: ["#8cc63f", "#b9e25c", "#5e8f22"],
   dark: ["#26352b", "#3c5444", "#141d17"],
+  nut: ["#8a5a2e", "#b88350", "#5a3818"],
 };
 const OW = 2;                                    // outline width in on-screen px, the same on every part
 
@@ -82,12 +83,19 @@ add("sw-lever-base", 48, 24, grad("stone", P.stone) + grad("brass", P.brass) + g
   <rect x="7" y="14" width="34" height="2.2" rx="1.1" fill="${P.stone[1]}" opacity="0.75"/>
   <path d="M11 12 A13 10.5 0 0 1 37 12 Z" fill="url(#brass)" ${ol}/>
   <path d="M15.5 11 A8.5 6 0 0 1 32.5 11 Z" fill="${P.hole}"/>
-  ${moss(33, 41, 11.5, 3, 3)}`, [0.5, 11 / 24], "level 1 lever (the pivot is the anchor)");
+  ${moss(33, 41, 11.5, 3, 3)}`, [0.5, 11 / 24], "level 1 switches (the pivot is the anchor)");
 add("sw-lever-arm", 20, 50, grad("brass", P.brass) + grad("ball", P.red), `
   <rect x="7.5" y="12" width="5" height="34" rx="2.5" fill="url(#brass)" ${ol}/>
   <circle cx="10" cy="10" r="8" fill="url(#ball)" ${ol}/>
   <circle cx="7.2" cy="7.2" r="2.6" fill="#fff" opacity="0.7"/>
-  <circle cx="10" cy="45" r="4" fill="url(#brass)" ${ol}/>`, [0.5, 45 / 50], "swings left (laser on) and right (laser off)");
+  <circle cx="10" cy="45" r="4" fill="url(#brass)" ${ol}/>`, [0.5, 45 / 50], "swings over on every flip (left off, right on); hangs upside down under a bracket");
+
+// ---- Toto's coconut: a round brown nut with hairy streaks and the three "eyes" (it spins in flight) ----
+add("coconut", 22, 22, `<radialGradient id="nut" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="${P.nut[1]}"/><stop offset="0.6" stop-color="${P.nut[0]}"/><stop offset="1" stop-color="${P.nut[2]}"/></radialGradient>`, `
+  <circle cx="11" cy="11" r="9.6" fill="url(#nut)" ${ol}/>
+  <path d="M5 8 Q8 6 10 7 M12 15 Q15 16 17 14 M6 14 Q7 16 9 16.5 M14 5.5 Q16 6.5 17 8.5" stroke="${P.nut[2]}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+  <circle cx="10" cy="10" r="1.3" fill="${P.hole}"/><circle cx="13" cy="10.4" r="1.3" fill="${P.hole}"/><circle cx="11.5" cy="12.8" r="1.3" fill="${P.hole}"/>
+  <ellipse cx="7.5" cy="6.5" rx="2.6" ry="1.5" fill="#fff" opacity="0.45" transform="rotate(-30 7.5 6.5)"/>`, [0.5, 0.5], "Toto's thrown coconut (flips switches)");
 
 // ---- key gate: dark doorway, a locked stone panel that slides up, and the stone frame in front ----
 const GW = 117, GH = 130, OX = 16, OY = 16, OWD = 85, OHT = 110;   // frame size and the doorway inside it

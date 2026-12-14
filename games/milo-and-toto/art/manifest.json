@@ -82,7 +82,7 @@
         0.4583333333333333
       ],
       "nineSlice": null,
-      "usedIn": "level 1 lever (the pivot is the anchor)"
+      "usedIn": "level 1 switches (the pivot is the anchor)"
     },
     {
       "name": "sw-lever-arm",
@@ -98,7 +98,23 @@
         0.9
       ],
       "nineSlice": null,
-      "usedIn": "swings left (laser on) and right (laser off)"
+      "usedIn": "swings over on every flip (left off, right on); hangs upside down under a bracket"
+    },
+    {
+      "name": "coconut",
+      "svg": "svg/coconut.svg",
+      "png": "../src/art/coconut.png",
+      "size": [
+        22,
+        22
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "Toto's thrown coconut (flips switches)"
     },
     {
       "name": "gate-back",

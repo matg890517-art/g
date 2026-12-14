@@ -20,7 +20,7 @@ if (root === "dist") assert.match(html, /<script src="\/__darehop\/sdk\.js"><\/s
 else assert.doesNotMatch(html, /__darehop\/sdk/, "the test-site build must not load the DareHop SDK");
 assert.match(html, /id="stage"/);
 const js = files.filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(root, f), "utf8")).join("");
-assert.ok(js.includes("The Laser Gate"), "level 1 data missing");
+assert.ok(js.includes("The Temple Gate"), "level 1 data missing");
 const pngs = files.filter((f) => f.endsWith(".png") && f !== "cover.png");
 assert.ok(pngs.length >= 10, `expected the 10 sprites, found ${pngs.length}`);
 console.log(`Player audit passed for ${root}: ${files.length} files, ${pngs.length} sprites.`);

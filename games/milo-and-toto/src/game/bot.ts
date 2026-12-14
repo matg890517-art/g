@@ -8,6 +8,8 @@ export type Cmd =
   | { jump: true }                                  // jump straight up and land again
   | { climb: "up" | "down" }                        // use the ladder you stand at
   | { hold: 1 | -1; until: (s: State) => boolean }  // keep walking (e.g. pushing the stone) until something is true
+  | { act: true }                                   // press the action key once and wait until the action is over
+  | { face: 1 | -1 }                                // turn round (one short step)
   | { wait: number }
   | { until: (s: State) => boolean };
 
@@ -55,6 +57,17 @@ export function runner(who: 0 | 1, script: Cmd[]): Runner {
           if (++t > 60 * 20) throw new Error(`hero ${who}: hold never finished (cmd ${i})`);
           break;
         }
+        if ("act" in c) {
+          if (t === 0) inp.act = true;
+          if (++t > 2 && h.busy === 0 && !h.lift) { finish(); continue; }
+          if (t > 60 * 5) throw new Error(`hero ${who}: action never finished`);
+          break;
+        }
+        if ("face" in c) {
+          if (h.face === c.face) { finish(); continue; }
+          if (c.face > 0) inp.right = true; else inp.left = true;
+          break;
+        }
         if ("wait" in c) { if (++t > c.wait) { finish(); continue; } break; }
         if ("until" in c) { if (c.until(w.s)) { finish(); continue; } if (++t > 60 * 60) throw new Error(`hero ${who}: waited too long (cmd ${i})`); break; }
       }
@@ -76,27 +89,36 @@ export function play(level: LevelDef, scripts: [Cmd[], Cmd[]], maxFrames = 60 * 
   return { status: w.s.status, frame: w.s.frame, stars: w.starCount, world: w };
 }
 
-const laserOff = (s: State) => !s.laserOn;
-const planksOut = (s: State) => s.planksT >= 1;
+const slabOut = (i: number) => (s: State) => s.slabT[i] >= 1;
+const gateUp = (i: number) => (s: State) => s.gateT[i] >= 1;
+const broken = (i: number) => (s: State) => s.broken[i] >= 0;
 const stoneAt = (x: number) => (s: State) => s.stone.x + s.stone.w / 2 >= x;
+const totoAt = (x: number, y: number) => (s: State) => { const t = s.heroes[1]; return t.grounded && Math.abs(t.x + t.w / 2 - x) < 6 && t.y + t.h === y; };
+const thrown = (s: State) => { const t = s.heroes[1]; return !s.carry && t.grounded && t.y + t.h === 440; };
+const miloUp = (s: State) => { const m = s.heroes[0]; return !m.lift && m.grounded && m.y + m.h === 492; };
 
 /** The recorded solve of level 1 (used by the tests and by ?autoplay). */
 export const SOLVE1: [Cmd[], Cmd[]] = [
-  [ // Milo: push the stone onto the red button, climb down, wait at the laser, then the portal
+  [ // Milo: cube onto the button, jump over it onto the slab (star), smash the wall, carry and launch Toto, get pulled up, gate, treasure
     { hold: 1, until: stoneAt(381) },
-    { go: 66 }, { climb: "down" },
-    { go: 920 }, { until: laserOff },
-    { go: 1368 },
+    { until: slabOut(0) }, { hop: 1, frames: 24 },
+    { go: 500 }, { jump: true },
+    { go: 846 }, { act: true },                       // hammer
+    { go: 960 }, { until: totoAt(960, 565) }, { act: true },   // pick Toto up
+    { go: 986 }, { act: true },                       // launch him onto the gate ledge
+    { until: miloUp },                                // Toto pulls Milo up onto the slab
+    { until: gateUp(0) }, { go: 1520 }, { climb: "down" },
+    { go: 1330 },
   ],
-  [ // Toto: star by the crates, key, star over the left plank, the high road, door, lever, portal
-    { go: 643 }, { jump: true },
+  [ // Toto: star, crawl under the low wall, up the ladder, ride Milo, switch, coconut, pull Milo up, gate, treasure
     { go: 791 }, { climb: "up" },
-    { go: 590 }, { until: planksOut },
-    { hop: -1, frames: 8 }, { go: 500 }, { jump: true },
-    { go: 995 },
-    { hop: 1, frames: 16 }, { go: 1085 },
-    { hop: 1, frames: 16 }, { go: 1215 },
+    { until: broken(1) }, { go: 960 },
+    { until: (s) => s.carry }, { until: thrown },
+    { go: 1307 }, { jump: true },                     // touch the switch on the bracket: the right slab slides out
+    { go: 1168 }, { face: 1 }, { act: true },         // coconut at the high switch: the gate goes up
+    { until: slabOut(1) }, { go: 1050 },              // down onto the slab
+    { act: true },                                    // give Milo a hand up
     { go: 1520 }, { climb: "down" },
-    { go: 1279 }, { go: 1368 },
+    { go: 1372 },
   ],
 ];

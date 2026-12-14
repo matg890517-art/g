@@ -1,4 +1,4 @@
-// Milo & Toto 1.0.0: screens, keyboard, the game loop and DareHop hookup.
+// Milo & Toto: screens, keyboard, the game loop and DareHop hookup.
 import "@fontsource/fredoka/600.css";
 import "@fontsource/fredoka/700.css";
 import "./style.css";
@@ -6,7 +6,7 @@ import { platform } from "./shell/platform";
 import { readSwitches } from "./shell/switches";
 import { LEVELS } from "./game/level";
 import { World, DT, noInput, type Input } from "./game/sim";
-import { View, loadArt } from "./game/view";
+import { View, loadArt, ENDING_TIME } from "./game/view";
 import { runner, SOLVE1, type Runner } from "./game/bot";
 import { sfx, setMuted, isMuted, hold, unlock } from "./game/sound";
 import starUrl from "./art/star.png";
@@ -38,7 +38,7 @@ async function store() {
 }
 
 // ---------- game state ----------
-type Mode = "title" | "play" | "paused" | "zapped" | "won";
+type Mode = "title" | "play" | "paused" | "won";
 let mode: Mode = "title";
 let levelIndex = 0;
 let world = new World(LEVELS[0]);
@@ -50,8 +50,8 @@ const switches = { autoplay: false, speed: 1, level: null as number | null };
 const keys = new Set<string>();
 const inputFor = (who: 0 | 1): Input => {
   const i = noInput();
-  if (who === 0) { i.left = keys.has("KeyA"); i.right = keys.has("KeyD"); i.up = keys.has("KeyW"); i.down = keys.has("KeyS"); }
-  else { i.left = keys.has("ArrowLeft"); i.right = keys.has("ArrowRight"); i.up = keys.has("ArrowUp"); i.down = keys.has("ArrowDown"); }
+  if (who === 0) { i.left = keys.has("KeyA"); i.right = keys.has("KeyD"); i.up = keys.has("KeyW"); i.down = keys.has("KeyS"); i.act = keys.has("KeyE") || keys.has("Space"); }
+  else { i.left = keys.has("ArrowLeft"); i.right = keys.has("ArrowRight"); i.up = keys.has("ArrowUp"); i.down = keys.has("ArrowDown"); i.act = keys.has("Enter") || keys.has("NumpadEnter") || keys.has("Slash"); }
   return i;
 };
 
@@ -112,20 +112,15 @@ function showBest() {
 async function won() {
   setMode("won");
   const stars = world.starCount;
-  const id = world.level.id;
+  const id = world.level.id, at = world;
   save.best[id] = Math.max(save.best[id] ?? 0, stars);
-  showCard({ title: "Level complete!", text: stars === 3 ? "All three stars! More levels are on the way." : "Can you find all three stars? More levels are on the way.", main: "Play again", stars, restart: false, duo: true });
+  setTimeout(() => { if (mode === "won" && world === at) cardFor(stars); }, (reduceMotion ? 0.8 : ENDING_TIME) * 1000 / switches.speed);   // first the treasure chest opens
   platform.event("level_complete", { level: id, stars });
   await platform.roundEnd(100 + 25 * stars);
   await store();
 }
-
-function zapped() {
-  setMode("zapped");
-  setTimeout(() => {
-    if (mode !== "zapped") return;
-    showCard({ title: "Zapped!", text: "The laser got you. Switch it off first: the lever is on the far side.", main: "Try again", restart: false });
-  }, 600);
+function cardFor(stars: number) {
+  showCard({ title: "Level complete!", text: stars === 3 ? "All three stars! More levels are on the way." : "Can you find all three stars? More levels are on the way.", main: "Play again", stars, restart: false, duo: true });
 }
 
 // ---------- loop ----------
@@ -141,7 +136,6 @@ function frame(now: number) {
       world.step(inp);
       for (const e of world.events) sfx[e]?.();
       if (world.s.status === "won") void won();
-      else if (world.s.status === "zapped") zapped();
     }
   } else acc = 0;
   view.draw(world, mode === "paused" ? 0 : dt, reduceMotion);
@@ -149,12 +143,12 @@ function frame(now: number) {
 }
 
 // ---------- input ----------
-const GAME_KEYS = new Set(["KeyA", "KeyD", "KeyW", "KeyS", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"]);
+const GAME_KEYS = new Set(["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter", "NumpadEnter", "Slash"]);
 addEventListener("keydown", (e) => {
   unlock();
   if (GAME_KEYS.has(e.code) && mode === "play") e.preventDefault();
   if (e.code === "Escape") { e.preventDefault(); if (mode === "play") pause(); else if (mode === "paused") resume(); return; }
-  if (e.code === "KeyR" && (mode === "play" || mode === "zapped")) { restart(); return; }
+  if (e.code === "KeyR" && mode === "play") { restart(); return; }
   keys.add(e.code);
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
@@ -205,7 +199,7 @@ async function boot() {
   (window as unknown as Record<string, unknown>).__milo = {
     goto: (n: number) => { void platform.roundStart(); startLevel(n - 1); },
     win: () => { if (mode === "play") { world.s.stars = world.s.stars.map(() => true); world.s.status = "won"; void won(); } },
-    lose: () => { if (mode === "play") { world.s.status = "zapped"; zapped(); } },
+    lose: () => "no way to lose in this game: press R to start the level again",
     unlockAll: () => "only one level so far",
     setCoins: () => "no coins in this game",
     resetSave: async () => { save = { schema: 1, best: {} }; await platform.remove(SAVE_KEY); revision = 0; showBest(); },

@@ -1,6 +1,7 @@
 // Draws a World on the 1600 × 900 canvas: the painted background, then everything that moves or changes.
-// All pictures are the owner's sprites (src/art). Animation frames come from the owner's animation sheet.
-import type { World, Hero } from "./sim";
+// The pictures are the owner's sprites and animation sheets (src/art), plus the parts drawn in code by
+// tools/make-svg-art.ts (button, switches, gate, coconut).
+import { SMASH_TIME, PICKUP_TIME, THROW_RELEASE, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
 const files = import.meta.glob("../art/*.png", { eager: true, import: "default" }) as Record<string, string>;
@@ -25,37 +26,58 @@ interface Fx { frames: string[]; x: number; y: number; scale: number; t: number;
 interface Spark { x: number; y: number; vx: number; vy: number; t: number; c: string }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const DUST = ["dust-1", "dust-2", "dust-3", "dust-4", "dust-5"];
-const SHINE = ["keyshine-1", "keyshine-2", "keyshine-3", "keyshine-4", "keyshine-5"];
+// Sizes follow one block of 40 px: Milo is 2 blocks tall, Toto about 1.3, Toto crawling 1 block.
+export const BLOCK = 40;
+const MILO_K = (2 * BLOCK) / 222, TOTO_K = (1.3 * BLOCK) / 216;   // sheet pixels → world pixels, one scale per hero
+// where Milo's body centre is in each frame that has more than Milo in it (sheet pixels from the left)
+const ANCHOR: Record<string, number> = {
+  "milo-push-1": 83, "milo-push-2": 83,
+  "milo-smash-1": 125, "milo-smash-2": 135, "milo-smash-3": 175, "milo-smash-4": 140,
+  "milo-smash-5": 160, "milo-smash-6": 150, "milo-smash-7": 140, "milo-smash-8": 130,
+  "carry-pick-1": 85, "carry-pick-2": 85, "carry-pick-3": 95, "carry-1": 95, "duo-cheer": 100,
+  "carry-throw-1": 85, "carry-throw-2": 80, "milo-throw": 75,
+};
+// the owner's ending: both heroes open the treasure chest (8 frames). In every frame the chest sits at the same
+// place: END.cx / END.bottom are its centre and bottom, END.w its width, in sheet pixels.
+const END = { frames: 8, step: 0.34, cx: 0, bottom: 0, w: 1 };
+export const ENDING_TIME = END.frames * END.step + 0.5;   // the card waits for it
+const SCALE: Record<string, number> = {
+  "milo-smash-1": (2 * BLOCK) / 383, "milo-smash-2": (2 * BLOCK) / 383, "milo-smash-3": (2 * BLOCK) / 383, "milo-smash-4": (2 * BLOCK) / 383,
+  "milo-smash-5": (2 * BLOCK) / 383, "milo-smash-6": (2 * BLOCK) / 383, "milo-smash-7": (2 * BLOCK) / 383, "milo-smash-8": (2 * BLOCK) / 383,
+  "toto-fly-1": 0.38, "toto-fly-2": 0.38, "toto-fly-3": 0.38,
+  "toto-crawl-1": BLOCK / 150, "toto-crawl-2": BLOCK / 150, "toto-crawl-3": BLOCK / 150,   // on all fours: one block
+};
 
 export class View {
   private ctx: CanvasRenderingContext2D;
   private sparks: Spark[] = [];
   private fx: Fx[] = [];
   private gotStar: boolean[] = [];
-  private keyGone = false;
-  private doorWas = false;
-  private gateWas = 0;
-  private capSink = 0;
-  private leverA = -0.56;
-  private leverV = 0;
-  private pressedAt = -1;   // time the button went down (for its glow animation)
-  private slabsWere = 0;
+  private gateWas: number[] = [];
+  private slabWas: number[] = [];
+  private brokeWas: number[] = [];
+  private capSink: number[] = [];
+  private pressedAt: number[] = [];  // time each button went down (for its glow)
+  private leverA: number[] = [];
+  private leverV: number[] = [];
   private landWas = [0, 0];
   private pushDust = 0;
-  private keyGrab = { who: -1, at: -1 };
+  private coco: { x: number; y: number } | null = null;
+  private cocoSpin = 0;
+  private endT = 0;
   time = 0;
   constructor(private canvas: HTMLCanvasElement, private art: Art) {
     this.ctx = canvas.getContext("2d")!;
   }
 
   reset() {
-    this.sparks = []; this.fx = []; this.gotStar = []; this.keyGone = false; this.doorWas = false;
-    this.pressedAt = -1; this.slabsWere = 0; this.gateWas = 0; this.capSink = 0; this.leverA = -0.56; this.leverV = 0; this.landWas = [0, 0]; this.pushDust = 0;
-    this.keyGrab = { who: -1, at: -1 };
+    this.sparks = []; this.fx = []; this.gotStar = []; this.gateWas = []; this.slabWas = []; this.brokeWas = [];
+    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0;
   }
 
-  /** Draws `name` scaled so that `base` sheet pixels become `size` world pixels (keeps frames of one animation the same size). */
+  /** Draws `name` scaled by `scale`, centred on x, with y its centre or its bottom. */
   private sprite(name: string, x: number, y: number, scale: number, anchor: "centre" | "bottom" = "centre", alpha = 1) {
     const im = this.art[name], w = im.width * scale, h = im.height * scale, c = this.ctx;
     if (alpha < 1) { c.save(); c.globalAlpha = alpha; }
@@ -84,112 +106,135 @@ export class View {
     c.clearRect(0, 0, W, H);
     c.drawImage(a.bg, 0, 0, W, H);
 
-    // ---- stone slabs sliding out of their housings ----
-    const p = easeOut(s.planksT);
-    if (s.planksT === 1 && this.slabsWere < 1) l.planks.forEach((pl, i) => this.puff(pl.x + pl.w / 2 - l.housings[i].side * pl.w * 0.3, pl.y + 14, 64));
-    this.slabsWere = s.planksT;
-    l.planks.forEach((pl, i) => {
-      if (s.planksT <= 0) return;
-      const hs = l.housings[i], edge = hs.side > 0 ? hs.rect.x + hs.rect.w : hs.rect.x;
-      const sw = pl.w + 8, sh = sw * 117 / 268;
-      const hiddenX = hs.side > 0 ? edge - sw : edge;           // slab tucked inside the housing
-      const outX = pl.x - 4;
-      const x = hiddenX + (outX - hiddenX) * p;
-      const shake = !reduceMotion && s.planksT < 1 ? Math.sin(t * 60) * 0.8 : 0;
-      c.save();
-      c.beginPath();
-      if (hs.side > 0) c.rect(edge, 0, W, H); else c.rect(0, 0, edge, H);   // it comes out of the block, not through it
-      c.clip();
-      c.drawImage(a.slab, x, pl.y - 3 + shake, sw, sh);
-      c.restore();
-    });
-    for (const hs of l.housings) c.drawImage(a.housing, hs.rect.x - 2, hs.rect.y - 2, hs.rect.w + 4, (hs.rect.w + 4) * 202 / 222);
+    // ---- plain stone walls (the owner's brick tile) ----
+    for (const r of l.walls) this.tiles(r);
 
-    // ---- button (drawn in code, tools/make-svg-art.ts): the cap sinks into its socket and turns green ----
-    { const b = l.button, cx = b.x + b.w / 2, sy = b.y + b.h + 1 - 12;   // socket centre: 12 px above the floor
-      const target = s.pressed ? 7 : 0;
-      this.capSink += (target - this.capSink) * Math.min(1, dt * 22);
-      if (s.pressed && this.pressedAt < 0) this.pressedAt = t;
-      if (!s.pressed) this.pressedAt = -1;
-      if (s.pressed) {                                           // green light round the base while held
-        const e = t - this.pressedAt, glow = Math.min(1, e / 0.25) * (reduceMotion ? 0.8 : 0.7 + 0.3 * Math.sin(t * 5));
+    // ---- stone slabs sliding out of their housings ----
+    l.slabs.forEach((sl, i) => {
+      const T = s.slabT[i], pl = sl.rect, hs = sl.housing;
+      if (T === 1 && (this.slabWas[i] ?? 0) < 1) this.puff(pl.x + pl.w / 2 - sl.side * pl.w * 0.3, pl.y + 14, 64);
+      this.slabWas[i] = T;
+      if (T > 0) {
+        const edge = sl.side > 0 ? hs.x + hs.w : hs.x;
+        const sw = pl.w + 8, sh = sw * 117 / 268;
+        const hiddenX = sl.side > 0 ? edge - sw : edge;           // slab tucked inside the housing
+        const x = hiddenX + (pl.x - 4 - hiddenX) * easeOut(T);
+        const shake = !reduceMotion && T < 1 ? Math.sin(t * 60) * 0.8 : 0;
+        c.save(); c.beginPath();
+        if (sl.side > 0) c.rect(edge, 0, W, H); else c.rect(0, 0, edge, H);   // it comes out of the block, not through it
+        c.clip();
+        c.drawImage(a.slab, x, pl.y - 3 + shake, sw, sh);
+        c.restore();
+      }
+      c.drawImage(a.housing, hs.x - 2, hs.y - 2, hs.w + 4, (hs.w + 4) * 202 / 222);
+    });
+
+    // ---- cracked walls: two cracked blocks; Milo's hammer crumbles them ----
+    l.cracked.forEach((r, i) => {
+      const b = s.broken[i];
+      if (b >= 0 && (this.brokeWas[i] ?? -1) < 0) {
+        this.puff(r.x + r.w / 2, r.y + r.h + 2, 110); this.puff(r.x + r.w / 2, r.y + r.h * 0.5, 90);
+        this.burst(r.x + r.w / 2, r.y + r.h / 2, "#c89a5c", 20);
+      }
+      this.brokeWas[i] = b;
+      if (b > 0.5) return;
+      const frame = b < 0 ? "wall-crack-1" : b < 0.07 ? "wall-crack-2" : b < 0.2 ? "wall-crack-3" : "wall-crack-4";
+      const alpha = b < 0.2 ? 1 : 1 - (b - 0.2) / 0.3;
+      const rows = Math.round(r.h / r.w), bh = r.h / rows, k = r.w / 314;   // one picture per block
+      for (let j = 0; j < rows; j++) {
+        c.save(); c.globalAlpha = alpha;
+        c.drawImage(a[frame], r.x - 14 * k, r.y + j * bh - 16 * k + (b > 0 ? j * 3 * Math.min(1, b * 6) : 0), 340 * k, 350 * k * (bh / (317 * k)));
+        c.restore();
+      }
+    });
+
+    // ---- buttons (drawn in code, tools/make-svg-art.ts): the cap sinks into its socket and turns green ----
+    l.buttons.forEach((b, i) => {
+      const cx = b.x + b.w / 2, sy = b.y + b.h + 1 - 12;   // socket centre: 12 px above the floor
+      const on = s.pressed[i];
+      this.capSink[i] = (this.capSink[i] ?? 0) + ((on ? 7 : 0) - (this.capSink[i] ?? 0)) * Math.min(1, dt * 22);
+      if (on && (this.pressedAt[i] ?? -1) < 0) this.pressedAt[i] = t;
+      if (!on) this.pressedAt[i] = -1;
+      if (on) {                                                 // green light round the base while held
+        const e = t - this.pressedAt[i], glow = Math.min(1, e / 0.25) * (reduceMotion ? 0.8 : 0.7 + 0.3 * Math.sin(t * 5));
         const g = c.createRadialGradient(cx, sy + 8, 4, cx, sy + 8, 46);
         g.addColorStop(0, `rgba(140,255,110,${0.55 * glow})`); g.addColorStop(1, "rgba(140,255,110,0)");
         c.fillStyle = g; c.fillRect(cx - 50, sy - 30, 100, 50);
-        if (e < 0.35 && !reduceMotion) {                           // one ring going out as it clicks down
+        if (e < 0.35 && !reduceMotion) {                         // one ring going out as it clicks down
           c.save(); c.strokeStyle = `rgba(200,255,150,${1 - e / 0.35})`; c.lineWidth = 3;
           c.beginPath(); c.ellipse(cx, sy, 20 + e * 90, 6 + e * 26, 0, 0, Math.PI * 2); c.stroke(); c.restore();
         }
       }
       this.part("sw-button-base", cx - 28, sy - 9);
-      this.part(this.capSink > 4 ? "sw-button-cap-on" : "sw-button-cap", cx - 17, sy + 1 + this.capSink - 16);
-      this.part("sw-button-lip", cx - 28, sy - 9); }
+      this.part(this.capSink[i] > 4 ? "sw-button-cap-on" : "sw-button-cap", cx - 17, sy + 1 + this.capSink[i] - 16);
+      this.part("sw-button-lip", cx - 28, sy - 9);
+    });
 
-    // ---- gate (drawn in code): the key unlocks it and it slides up into its frame ----
-    { const d = l.door;
-      if (s.doorOpen && !this.doorWas) {
-        this.fx.push({ frames: ["key-burst"], x: d.x + d.w / 2, y: d.y + 56, scale: 80 / 239, t: 0, dur: 0.7, anchor: "centre", fade: true });
-        this.burst(d.x + d.w / 2, d.y + 56, "#ffd75a", 22);
-      }
-      if (s.doorT >= 1 && this.gateWas < 1) this.puff(d.x + d.w / 2, d.y + 18, 90);      // thud as it tucks into the lintel
-      if (s.doorT > 0 && this.gateWas === 0) { this.puff(d.x + 18, d.y + d.h + 2, 60); this.puff(d.x + d.w - 18, d.y + d.h + 2, 60); }
-      this.doorWas = s.doorOpen; this.gateWas = s.doorT;
-      const e = s.doorT < 0.5 ? 2 * s.doorT * s.doorT : 1 - (-2 * s.doorT + 2) ** 2 / 2;   // ease in and out
-      const shake = !reduceMotion && s.doorT > 0 && s.doorT < 1 ? Math.sin(t * 55) * 0.9 : 0;
+    // ---- gates (drawn in code): slide up into their frame while their control is on ----
+    l.gates.forEach((g, i) => {
+      const d = g.rect, T = s.gateT[i], was = this.gateWas[i] ?? 0;
+      if (T > 0 && was === 0) { this.puff(d.x + 18, d.y + d.h + 2, 60); this.puff(d.x + d.w - 18, d.y + d.h + 2, 60); }
+      if (T >= 1 && was < 1) this.puff(d.x + d.w / 2, d.y + 18, 90);      // thud as it tucks into the lintel
+      if (T === 0 && was > 0) this.puff(d.x + d.w / 2, d.y + d.h + 2, 110); // and as it lands again
+      this.gateWas[i] = T;
+      const shake = !reduceMotion && T > 0 && T < 1 ? Math.sin(t * 55) * 0.9 : 0;
       this.part("gate-back", d.x, d.y, 0);
-      if (s.doorT < 1) {
+      if (T < 1) {
         c.save(); c.beginPath(); c.rect(d.x, d.y, d.w, d.h); c.clip();
-        this.part("gate-panel", d.x + shake, d.y - e * (d.h - 2), 0);
+        this.part("gate-panel", d.x + shake, d.y - easeInOut(T) * (d.h - 2), 0);
         c.restore();
       }
-      this.part("gate-frame", d.x - 16, d.y - 16); }
+      this.part("gate-frame", d.x - 16, d.y - 16);
+    });
 
-    // ---- lever (drawn in code): the arm swings left (laser on) or right (laser off) with a little bounce ----
-    { const lv = l.lever, px = lv.x + lv.w / 2, py = lv.y + lv.h + 1 - 10;   // pivot
-      const target = s.laserOn ? -0.56 : 0.56;
-      if (reduceMotion) { this.leverA = target; this.leverV = 0; }
-      else { this.leverV += ((target - this.leverA) * 520 - this.leverV * 26) * dt; this.leverA += this.leverV * dt; }
-      c.save(); c.translate(px, py); c.rotate(this.leverA);
-      this.part("sw-lever-arm", -10, -45);
-      c.restore();
-      this.part("sw-lever-base", px - 24, py - 11); }
-
-    // ---- laser beam ----
-    if (s.laserOn) {
-      const b = l.beam, y = b.y + b.h / 2, pulse = reduceMotion ? 0.8 : 0.65 + 0.35 * Math.sin(t * 18);
+    // ---- switches (drawn in code): the arm swings over with a little bounce on every flip ----
+    l.switches.forEach((sw, i) => {
+      const r = sw.rect, target = s.switchOn[i] ? 0.56 : -0.56;
+      if (this.leverA[i] === undefined) { this.leverA[i] = target; this.leverV[i] = 0; }
+      if (reduceMotion) { this.leverA[i] = target; this.leverV[i] = 0; }
+      else { this.leverV[i] += ((target - this.leverA[i]) * 520 - this.leverV[i] * 26) * dt; this.leverA[i] += this.leverV[i] * dt; }
+      if (sw.mount) c.drawImage(a.bracket, sw.mount.x - 2, sw.mount.y - (sw.hang ? 2 : 4), sw.mount.w + 4, sw.mount.h + 6);
+      const floor = sw.hang ? r.y : r.y + r.h;
       c.save();
-      c.lineCap = "round";
-      c.strokeStyle = `rgba(255,60,60,${0.35 * pulse})`; c.lineWidth = 12; line(c, b.x - 8, y, b.x + b.w, y);
-      c.strokeStyle = `rgba(255,90,80,${pulse})`; c.lineWidth = 5; line(c, b.x - 8, y, b.x + b.w, y);
-      c.strokeStyle = "rgba(255,235,230,0.95)"; c.lineWidth = 1.6; line(c, b.x - 8, y, b.x + b.w, y);
+      c.translate(r.x + r.w / 2, floor);
+      if (sw.hang) c.scale(1, -1);                          // hanging under its bracket
+      c.save(); c.translate(0, -10); c.rotate(this.leverA[i]); this.part("sw-lever-arm", -10, -45); c.restore();
+      this.part("sw-lever-base", -24, -21);
       c.restore();
-    }
+    });
 
-    // ---- key (shines now and then) and stars ----
-    if (!s.keyHeld) {
-      const cyc = reduceMotion ? 0 : (t % 2.2) / 0.55;            // a 0.55 s shine every 2.2 s
-      const frame = cyc < 1 ? SHINE[Math.min(4, Math.floor(cyc * 5))] : SHINE[0];
-      this.sprite(frame, l.key.x, l.key.y + bob, 42 / 138);
-    } else if (!this.keyGone) {
-      this.keyGone = true; this.burst(l.key.x, l.key.y, "#ffd75a");
-      const d = (h: Hero) => Math.hypot(h.x + h.w / 2 - l.key.x, h.y + h.h / 2 - l.key.y);
-      this.keyGrab = { who: d(s.heroes[0]) < d(s.heroes[1]) ? 0 : 1, at: t };
-      this.fx.push({ frames: SHINE.slice(1), x: l.key.x, y: l.key.y, scale: 42 / 138, t: 0, dur: 0.45, anchor: "centre", fade: true });
-    }
+    // ---- stars ----
     l.stars.forEach((sp, i) => {
       if (!s.stars[i]) { const sw = 36 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * 162 / 170); }
       else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(sp.x, sp.y, "#fff3a0", 18); }
     });
 
+    // ---- the treasure chest; when both heroes reach it, the owner's ending plays in their place ----
+    const won = s.status === "won", ending = won && !!a["end-1"];
+    if (ending) this.ending(w, dt, reduceMotion);
+    else if (a.chest) { const ch = l.chest; c.drawImage(a.chest, ch.x - 4, ch.y + ch.h - (ch.w + 8) * a.chest.height / a.chest.width + 2, ch.w + 8, (ch.w + 8) * a.chest.height / a.chest.width); }
+
     // ---- stone and heroes: while Milo pushes, the stone goes in front of his hands ----
     const milo = s.heroes[0];
     if (!milo.pushing) this.stone(w, dt);
     for (const h of s.heroes) {
+      if (ending) break;
       if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
       this.landWas[h.who] = h.landT;
-      this.hero(h, s.status === "won", reduceMotion);
+      if (h.who === 1 && s.carry) continue;                 // on Milo's shoulders: part of Milo's picture
+      this.hero(h, w, won);
     }
     if (milo.pushing) this.stone(w, dt);
+
+    // ---- Toto's coconut ----
+    if (s.coco) {
+      this.cocoSpin += dt * 14;
+      c.save(); c.translate(s.coco.x, s.coco.y); c.rotate(this.cocoSpin); this.part("coconut", -11, -11); c.restore();
+      this.coco = { x: s.coco.x, y: s.coco.y };
+    } else if (this.coco) {
+      this.burst(this.coco.x, this.coco.y, "#7a4a22", 10); this.burst(this.coco.x, this.coco.y, "#fff6e0", 6);
+      this.coco = null;
+    }
 
     // ---- effects ----
     for (const f of this.fx) {
@@ -208,6 +253,26 @@ export class View {
     this.hud(w);
   }
 
+  /** Both heroes at the chest: key, unlock, lid up, gold, cheer. The frame's chest is lined up with the level's chest. */
+  private ending(w: World, dt: number, reduceMotion: boolean) {
+    const was = this.endT, ch = w.level.chest;
+    this.endT += dt;
+    const i = reduceMotion ? END.frames : Math.min(END.frames, 1 + Math.floor(this.endT / END.step));
+    const k = (ch.w + 8) / END.w, im = this.art[`end-${i}`];
+    this.ctx.drawImage(im, ch.x + ch.w / 2 - END.cx * k, ch.y + ch.h + 2 - END.bottom * k, im.width * k, im.height * k);
+    const at = (n: number) => was < n * END.step && this.endT >= n * END.step;
+    if (at(2)) this.burst(ch.x + ch.w / 2 - 10, ch.y + ch.h * 0.55, "#ffe27a", 10);     // the key turns
+    if (at(3)) { this.burst(ch.x + ch.w / 2, ch.y + 6, "#ffd75a", 24); this.puff(ch.x + ch.w / 2, ch.y + ch.h + 3, 90); }   // the lid flies up
+    if (at(5)) this.burst(ch.x + ch.w / 2, ch.y - 10, "#fff3a0", 20);
+  }
+
+  /** A wall filled with the owner's brick tile, in near-square tiles. */
+  private tiles(r: { x: number; y: number; w: number; h: number }) {
+    const cols = Math.max(1, Math.round(r.w / BLOCK)), rows = Math.max(1, Math.round(r.h / BLOCK));
+    const tw = r.w / cols, th = r.h / rows;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) this.ctx.drawImage(this.art["wall-brick"], r.x + i * tw - 1, r.y + j * th - 1, tw + 2, th + 2);
+  }
+
   private stone(w: World, dt: number) {
     const st = w.s.stone, milo = w.s.heroes[0], c = this.ctx;
     c.drawImage(this.art.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
@@ -216,12 +281,23 @@ export class View {
   }
 
   /** Picks the hero's animation frame from what the game says he is doing. */
-  private frame(h: Hero, won: boolean): string {
-    const p = h.who === 0 ? "milo" : "toto", t = this.time;
-    if (won) return `${p}-cheer`;
+  private frame(h: Hero, w: World, won: boolean): string {
+    const p = h.who === 0 ? "milo" : "toto", t = this.time, s = w.s;
+    if (won) return h.who === 0 && s.carry ? "duo-cheer" : `${p}-cheer`;
     if (h.climb >= 0) return `${p}-climb-${1 + (Math.floor(h.walkT * 4) % 16)}`;   // back view, hand over hand: one frame per 10 px climbed
+    if (h.who === 0) {
+      if (h.act === "smash") return `milo-smash-${1 + Math.min(7, Math.floor((h.actT / SMASH_TIME) * 8))}`;
+      if (h.act === "pickup") return `carry-pick-${1 + Math.min(2, Math.floor((h.actT / PICKUP_TIME) * 3))}`;
+      if (h.act === "throw") return h.actT < THROW_RELEASE ? (h.actT < THROW_RELEASE / 2 ? "carry-throw-1" : "carry-throw-2") : "milo-throw";
+      if (h.act === "lift") return "milo-jump";
+      if (s.carry) return "carry-1";
+    } else {
+      if (h.act === "hand") return "toto-reach";
+      if (h.act === "coco" && h.actT < 0.25) return "toto-cheer";
+      if (h.fly) return `toto-fly-${1 + (Math.floor(t * 10) % 3)}`;
+      if (h.crawl) return h.vx !== 0 ? `toto-crawl-${1 + (Math.floor(h.walkT * 2.5) % 3)}` : "toto-crawl-1";
+    }
     if (!h.grounded) return `${p}-jump`;
-    if (h.who === 1 && this.keyGrab.who === 1 && t - this.keyGrab.at < 0.55) return "toto-key";
     if (h.landT > 0) return `${p}-land`;
     if (h.pushing) return `milo-push-${1 + (Math.floor(t * 4) % 2)}`;
     if (h.vx !== 0) return `${p}-${h.who === 0 ? "walk" : "run"}-${1 + (Math.floor(h.walkT * 2) % 4)}`;
@@ -229,14 +305,15 @@ export class View {
     return `${p}-idle-${k < 2.5 ? 1 : k < 2.65 ? 3 : k < 2.95 ? 2 : 4}`;
   }
 
-  private hero(h: Hero, won: boolean, reduceMotion: boolean) {
-    const c = this.ctx, name = this.frame(h, won), img = this.art[name];
-    const k = h.who === 0 ? 82 / 222 : 58 / 216;          // one scale for every frame of a hero
-    // the push frames show a block in front of Milo's hands: line that edge up with the stone
-    const anchorX = name.startsWith("milo-push") ? 83 : img.width / 2;
+  private hero(h: Hero, w: World, won: boolean) {
+    const c = this.ctx, name = this.frame(h, w, won), img = this.art[name];
+    const k = SCALE[name] ?? (h.who === 0 ? MILO_K : TOTO_K);
+    const anchorX = ANCHOR[name] ?? img.width / 2;
     const back = h.climb >= 0;                            // the climb frames show the hero's back: never mirrored
+    const sway = h.who === 0 && w.s.carry && h.vx !== 0 && h.grounded ? Math.abs(Math.sin(h.walkT * Math.PI)) * 3 : 0;   // carrying: a heavy step
+    const fly = name.startsWith("toto-fly");
     c.save();
-    c.translate(h.x + h.w / 2, h.y + h.h + 2);
+    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : h.y + h.h + 2 - sway);
     c.scale(k * (back ? 1 : h.face), k);
     c.drawImage(img, -anchorX, -img.height);
     c.restore();
@@ -246,14 +323,12 @@ export class View {
     const c = this.ctx, a = this.art;
     c.save();
     c.fillStyle = "rgba(30,48,40,0.55)";
-    roundRect(c, 18, 16, 196 + (w.s.keyHeld ? 62 : 0), 56, 18); c.fill();
+    roundRect(c, 18, 16, 196, 56, 18); c.fill();
     w.s.stars.forEach((got, i) => { c.globalAlpha = got ? 1 : 0.28; c.drawImage(a.star, 32 + i * 56, 22, 44, 42); });
-    if (w.s.keyHeld) { c.globalAlpha = 1; c.drawImage(a.key, 202, 30, 50, 29); }
     c.restore();
   }
 }
 
-function line(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
