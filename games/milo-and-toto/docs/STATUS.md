@@ -1,7 +1,5 @@
 # Milo & Toto status
 
-**4.0.0:** The campaign branch includes all 24 rooms. The retired rooms and standalone prototype remain removed.
-
-- Active entry point: `src/treasure/main.ts`.
-- [Jungle Edge specification](JUNGLE-EDGE.md) · [Chapter map](CHAPTER-MAP.md).
-- Existing progress and the old FairPlay links are preserved; the new public slug is `milo-and-toto`.
+- 2026-12-13 · **5.0.0:** rebuilt as ZOOM-BE-style rule-based co-op rooms on branch `milo-and-toto/zoombe-puzzles`. Chapter 1 (5 rooms) playable; chapters 2–4 show "Coming next". Rules and choices: [CHOICES.md](../CHOICES.md); rooms: [ROOMS.md](ROOMS.md).
+- Open questions for the owner: does chapter 1 feel right (difficulty, one idea per room)? Should chapters 2–4 use watchmen (already in the engine) and which new objects?
+- Entry point: `src/treasure/main.ts`. Rooms: `tools/author.ts` → `pnpm levels` → `src/levels/levels.json`.

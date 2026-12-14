@@ -3,8 +3,9 @@
 //
 // Model: tiles, doors, breakable walls and lifts are SOLIDS (they never get pushed). Characters and
 // boxes are ACTORS: they move one pixel at a time and stop at solids. Boxes block characters and get
-// pushed by them (Pip: small boxes, Rumble: small and big). Characters pass through each other
-// sideways but can stand on each other's heads. Anything standing on an actor or lift rides along.
+// pushed by them (Toto: small boxes, Milo: small and big). Characters pass through each other
+// sideways; Toto can stand on Milo's head (never the other way). Anything standing on an actor or
+// lift rides along.
 
 import {
   TILE, DT, type LevelDef, type WorldState, type CharState, type BoxState, type CharInput,
@@ -95,7 +96,7 @@ export class World {
     });
   }
 
-  /** Weight standing on the plate in tile (x, y): Rumble and big crates 3, Pip and crates 1. */
+  /** Weight standing on the plate in tile (x, y): Milo and big stones 3, Toto and small stones 1. */
   private weightOn(tx: number, ty: number): number {
     const s = this.s;
     const x0 = tx * TILE + 4, x1 = tx * TILE + TILE - 4;
@@ -198,7 +199,7 @@ export class World {
     }
     if (!i.J && c.vy < 0 && !c.cut) { c.vy *= 0.5; c.cut = true; }
 
-    // kick (Rumble)
+    // kick (Milo)
     if (c.kickCd > 0) c.kickCd--;
     if (c.who === 1 && i.K && c.kickCd === 0 && c.kickT === 0) { c.kickT = T.kickFrames; c.kickCd = T.kickCooldown; this.s.events.push("kick"); }
     if (c.kickT > 0) {
@@ -333,9 +334,11 @@ export class World {
       const t0 = Math.floor(a.x / TILE), t1 = Math.floor((a.x + a.w - 1) / TILE);
       for (let tx = t0; tx <= t1; tx++) if (this.tileAt(tx, ty) === 2) return true;
     }
-    // tops of boxes (for everyone) and of characters (for characters and boxes)
+    // tops of boxes (for everyone) and of characters: boxes can rest on either hero, but only Milo
+    // (the big one) carries a hero on his head. Toto is too small to hold Milo up.
     for (const b of this.s.boxes) if (b !== a && !b.gone && b.y === by && overlap1(a.x, a.x + a.w, b.x, b.x + b.w)) return true;
-    for (const c of this.s.chars) if (c !== a && c.y === by && overlap1(a.x, a.x + a.w, c.x, c.x + c.w)) return true;
+    const hero = (a as CharState).who;
+    for (const c of this.s.chars) if (c !== a && c.y === by && overlap1(a.x, a.x + a.w, c.x, c.x + c.w) && (hero === undefined || c.who === 1)) return true;
     return false;
   }
 
@@ -354,7 +357,9 @@ export class World {
 
   private ridersOf(a: Body): Body[] {
     const out: Body[] = [];
-    for (const c of this.s.chars) if (c !== a && c.y + c.h === a.y && overlap1(c.x, c.x + c.w, a.x, a.x + a.w)) out.push(c);
+    // a hero rides a box or Milo, never Toto (see blockedBelow)
+    const base = (a as CharState).who;
+    if (base !== 0) for (const c of this.s.chars) if (c !== a && c.y + c.h === a.y && overlap1(c.x, c.x + c.w, a.x, a.x + a.w)) out.push(c);
     for (const b of this.s.boxes) if (b !== a && !b.gone && b.y + b.h === a.y && overlap1(b.x, b.x + b.w, a.x, a.x + a.w)) out.push(b);
     return out;
   }
