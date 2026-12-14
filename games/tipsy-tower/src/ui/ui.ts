@@ -137,8 +137,8 @@ export class UI {
           <h2 id="coins-title">Shop</h2>
           <p id="coins-msg"></p>
           <div id="packs"></div>
-          <button class="btn red ad-hint hidden" data-a="ad-hint">${ICONS.hint}<span>Watch an ad: free hint</span></button>
-          <p class="ad-note hidden" id="ad-note"></p>
+          <button class="btn red watch-hint hidden" data-a="watch-hint">${ICONS.hint}<span>Watch an ad: free hint</span></button>
+          <p class="reward-note hidden" id="reward-note"></p>
         </div>
         <div class="row foot"><button class="btn" data-a="close-coins">${ICONS.close}<span>Close</span></button></div>
       </div></div>
@@ -160,7 +160,7 @@ export class UI {
       const map: Record<string, () => void> = {
         play: this.on.play, levels: this.on.openLevels, home: this.on.backToTitle, pause: this.on.pause, resume: this.on.resume,
         undo: this.on.undo, restart: this.on.restart, "restart-p": this.on.restart, hint: this.on.hint, swap: this.on.swap, skip: this.on.skip,
-        sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins, "ad-hint": this.on.adHint,
+        sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins, "watch-hint": this.on.adHint,
         shop: this.on.shop, settings: () => this.on.settings(true), "close-settings": () => this.on.settings(false),
         "page-prev": () => this.setPage(this.page - 1), "page-next": () => this.setPage(this.page + 1),
       };
@@ -236,7 +236,7 @@ export class UI {
   }
   /** The ad button: "off" hidden, "ready" to press, "wait" while DareHop plays it, or a short note why no hint came. */
   setAdHint(state: "off" | "ready" | "wait" | { note: string }) {
-    const b = this.q('[data-a="ad-hint"]') as HTMLButtonElement, note = this.q("#ad-note");
+    const b = this.q('[data-a="watch-hint"]') as HTMLButtonElement, note = this.q("#reward-note");
     b.classList.toggle("hidden", state === "off");
     b.disabled = state === "wait";
     const text = typeof state === "object" ? state.note : "";

@@ -4,6 +4,10 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.2.1 — 14 Dec 2026 (ad button visible with ad blockers)
+- Found on the local DareHop in the owner's Chrome: an ad blocker hid `.ad-hint` and `#ad-note` inside the game frame (renamed `watch-hint` / `reward-note` showed). Renamed; `test/ads.test.ts` fails on any `ad-` class or id.
+- With a blocker that also blocks the ad itself, the button shows and the player gets "No ad right now"; the game goes on.
+
 ## 1.2.0 — 13 Dec 2026 (DareHop ads; first game on SDK 1.2)
 - Break ad: Next on the win popup asks `DareHop.ads.break("level_end")` before the next level (`game.ts` `breakAd`). DareHop decides whether one plays and pauses/mutes the game through its pause event (reason "ad"), which the shell already handles.
 - Rewarded ad: "Watch an ad: free hint" in the Need more Coins popup, shown only when `DareHop.ads.enabled` (`adHint`). Watched to the end → the next solver move, free; it doesn't count as a used hint (the Coin price stays). Closed early or no ad → a short note, no hint.

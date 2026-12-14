@@ -3,6 +3,7 @@
  * The calls must never throw, and must answer "no ad" on older SDK files and in the local fallback.
  */
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { LocalSdk, memoryStore } from "../src/darehop/local-sdk";
 import { Platform } from "../src/darehop/platform";
 import type { DareHopAdStatus } from "../src/darehop/sdk-types";
@@ -66,5 +67,12 @@ describe("ads", () => {
     await p.adBreak("level_end");
     expect(seen).toEqual([false, true, false]);
     expect(p.state.paused).toBe(false);
+  });
+
+  it("no class or id starting with ad-: ad blockers hide those, and with them the Watch an ad button (1.2.1)", () => {
+    for (const f of ["src/ui/ui.ts", "src/ui/style.css", "index.html"]) {
+      const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+      expect(src.match(/(?:class|id)="[^"]*ad[-_][^"]*"|[.#]ad[-_][\w-]+\s*[{,:]|data-a="ad[-_]/g), f).toBeNull();
+    }
   });
 });
