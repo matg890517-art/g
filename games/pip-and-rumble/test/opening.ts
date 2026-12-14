@@ -31,8 +31,8 @@ for(const wait of [0,140]){
   idle(10);hold(1,100,{R:true});idle(15);assert.equal(w.s.doors[0].open,0);
   go(0,262);hold(0,1,{A:true});
   assert.ok(o.coconut);assert.equal(o.sunlight,false);
-  idle(82+wait);assert.ok(o.sunlight&&w.s.doors[0].open===w.s.doors[0].h);
-  hold(1,90,{R:true});idle(28+wait);assert.ok(o.bridge);
+  idle(82+wait);assert.ok(o.sunShot&&!o.sunlight);go(0,399);idle(35+wait);assert.ok(o.sunlight&&w.s.doors[0].open===w.s.doors[0].h);
+  go(0,301);hold(1,100,{R:true});idle(36+wait);assert.ok(o.bridge,JSON.stringify([w.s.boxes[0],o.sunlight]));
   go(1,638);
   go(0,303);hold(0,40,{R:true,J:true});idle(20);
   go(0,599);

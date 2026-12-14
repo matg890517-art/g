@@ -164,7 +164,7 @@ export class View {
       while(end<room.cols&&room.tileAt(end,y)===kind
         &&(kind!==1||(buried(x)===buried(end)&&supported(x)===supported(end))))end++;
       const first=x*TILE,width=(end-x)*TILE,top=y*TILE;
-      if(kind===2)paintedPlatform(this.g,"terrain-rootwalk",first,top,width,11);
+      if(kind===2)paintedPlatform(this.g,room.opening?.id===1&&y===courtyard.bankRow?"terrain-cornice":"terrain-rootwalk",first,top,width,11);
       else if(buried(x))paintedPlatform(this.g,"terrain-face",first,top,width,TILE);
       else {
         if(supported(x))paintedPlatform(this.g,"terrain-face",first,top+4,width,TILE-4);
@@ -204,57 +204,66 @@ export class View {
     const stone=o.stoneSites;
     if(o.id===1){
       const phase=o.courtyardPhase;
-      if(phase===1)this.text("MILO · S HEAD-STEP",5.4*TILE,208,9,"#e4ffb9");
-      if(phase===2)this.text("TOTO · ↓ HEAD-STEP, THEN ↑",7*TILE,146,9,"#e4ffb9");
-      toggle(courtyard.upperSwitch,"LAUNCH GATE",o.courtyardSwitch,phase>=2);
-      if(phase>=3){
-        device(courtyard.throwMark,"boost","S · PICK UP / THROW",false,35,7);
-        device(courtyard.landing,"plate",o.courtyardBridge?"BRIDGE OPEN":"THROW LANDING",o.courtyardBridge,33,7);
+      if(phase===1)this.text("S / ↓ · HEAD-STEP",5.4*TILE,208,9,"#e4ffb9");
+      if(phase===2)device(courtyard.throwMark,"boost","S · PICK UP / THROW",false,35,7);
+      if(o.courtyardBridgeTicks>0&&o.courtyardBridgeTicks<18){
+        const width=2*TILE*o.courtyardBridgeTicks/18;
+        paintedPlatform(g,"terrain-cornice",(courtyard.gapTo+1)*TILE-width,courtyard.bankRow*TILE,width,11);
       }
+      toggle(courtyard.lever,o.courtyardSwitch?"SWITCH":"↓ · SWITCH",o.courtyardSwitch,phase>=3);
     }else if(o.isTotem){
       device([0,8],"stopper",o.totemSafe?"DARTS OFF":"DART TOTEM",o.totemSafe,24,47);
       device(totemSites.brace,"boost",o.braced?"SHIELD UP":"S · SHIELD",o.braced,35,8);
-      toggle(totemSites.safe,"SAFETY",o.totemSafe,o.braced);
-      if(o.totemSafe)device(totemSites.launch,"boost","S · PICK UP / THROW",false,32,7);
-      device(totemSites.vine,"boost",o.totemVine?"↓ · LURE SNAKE":"THROW TO VINE",o.totemVine,32,8);
-      device(totemSites.bait,"plate",o.totemLadder?"PLATE HELD":"SNAKE PLATE",o.totemLadder,32,7);
-      if(o.totemLadder)painted(g,"rope-ladder",(totemSites.ladder+.5)*TILE-8,6*TILE,16,2*TILE);
-      g.save();g.translate(o.snakeX,6*TILE);g.scale(o.snakeDirection,1);
+      device(totemSites.launch,"boost","S · THROW TO VINE",o.totemVine,32,7);
+      const t=room.s.chars[0];
+      g.save();g.strokeStyle="#4d5e35";g.lineWidth=4;g.beginPath();g.moveTo(275,32);
+      if(o.totemSwing)g.lineTo(t.x+t.w/2,t.y+3);else g.lineTo(265,182);
+      g.stroke();g.restore();
+      device(totemSites.toss,"boost","↓ · LURE SNAKE",o.totemVine,32,8);
+      device(totemSites.bait,"plate",o.totemSafe?"PLATE HELD":"SNAKE PLATE",o.totemSafe,32,7);
+      device(totemSites.lever,"seal",o.totemChest?"GATE OPEN":"S · HEAVY LEVER",o.totemChest,18,20);
+      g.save();g.translate(o.snakeX,8*TILE);g.scale(o.snakeDirection,1);
       painted(g,"jungle-snake",-17,-14,34,14);g.restore();
       g.save();g.strokeStyle="#ffcb76";g.lineWidth=2;
       for(const x of o.totemDarts){g.beginPath();g.moveTo(x-9,totemSites.emitter[1]);g.lineTo(x+6,totemSites.emitter[1]);g.stroke();}
       g.restore();
     }else if(o.isOvergrown){
-      device(overgrown.plate,"plate","MILO · COUNTERWEIGHT",o.overgrownPlate,36,8);
-      device(overgrown.dock,"boost","↓ · SWING",o.overgrownLift,28,7);
-      const t=room.s.chars[0], [ax,ay]=overgrown.anchor;
-      g.save();g.strokeStyle="#37462c";g.lineWidth=5;g.lineCap="round";
-      g.beginPath();g.moveTo(ax,ay);
-      if(o.overgrownSwing)g.lineTo(t.x+t.w/2,t.y+4);else g.quadraticCurveTo(ax-34,ay+30,346,101);
-      g.stroke();g.restore();
+      device(overgrown.ladderDrop,"boost",o.overgrownLadder?"LADDER DOWN":"↓ · DROP LADDER",o.overgrownLadder,35,8);
+      g.save();g.strokeStyle="#635436";g.lineWidth=3;
+      for(const lift of room.s.lifts){
+        const x=lift.x+lift.w/2;g.beginPath();g.moveTo(x,25);g.lineTo(x,lift.y+1);g.stroke();
+        this.text(lift.id==="counter-left"?"MILO · COUNTERWEIGHT":"TOTO · LIFT",x,lift.y-17,8,"#fff1ba");
+      }
+      g.restore();
       if(o.overgrownLadder){
-        painted(g,"rope-ladder",(overgrown.ladder+.5)*TILE-9,4*TILE,18,4*TILE);
-        this.text("W · CLIMB",(overgrown.ladder+.5)*TILE,8*TILE-40,8,"#e4ffb9");
+        painted(g,"rope-ladder",(overgrown.ladder+.5)*TILE-9,4*TILE,18,3*TILE);
+        this.text("W · CLIMB",(overgrown.ladder+.5)*TILE,7*TILE-14,8,"#e4ffb9");
       }
     }else if(o.isGatehouse){
-      const lit=o.gatehouseTicks>0||o.gatehouseLatched;
-      device(gatehouse.launch,"boost","↓ · THROW",false,32,8);
-      toggle(gatehouse.target,"GATE",lit);
-      device(gatehouse.release,"plate",o.gatehouseLatched?"GATE HELD":"MILO · HOLD OPEN",o.gatehouseLatched,32,8);
-      if(o.gatehouseTicks>0&&!o.gatehouseLatched){
-        const x=12.5*TILE,y=4*TILE-12;
-        g.fillStyle="#183c31";g.fillRect(x-18,y,36,5);
-        g.fillStyle="#f7d279";g.fillRect(x-17,y+1,34*o.gatehouseTicks/gatehouse.ticks,3);
+      for(const [i,gong] of gatehouse.gongs.entries()){
+        const ticks=o.gatehouseTicks[i],lit=ticks>0;
+        device(gong.launch,"boost","↓ · GONG "+(i+1),false,28,8);
+        const gx=(gong.target[0]+.5)*TILE,gy=gong.target[1]*TILE-18;
+        g.save();g.shadowColor=lit?"#ecff86":"#ffcf67";g.shadowBlur=lit?13:4;
+        painted(g,"coconut-gong",gx-11,gy-12,22,24);g.restore();
+        this.text("GONG "+(i+1)+(lit?" · ON":""),gx,gy-15,8,lit?"#e1ffac":"#ffe5b6");
+        if(lit){
+          const x=(i===0?8.5:14.5)*TILE,y=4*TILE+13;
+          g.fillStyle="#183c31";g.fillRect(x-18,y,36,5);
+          g.fillStyle="#f7d279";g.fillRect(x-17,y+1,34*ticks/gatehouse.ticks,3);
+        }
       }
     }else if(stone){
       device(stone.launch,"boost","↓ · COCONUT",o.sunlight,32,8);
-      toggle(stone.target,"SWITCH",o.sunlight);
+      toggle(stone.target,"COCONUT TRIGGER",o.sunShot);
+      toggle(stone.lever,"IRON GATE",o.sunlight,o.sunShot);
       device(stone.socket,"socket",o.bridge?"BRIDGE SET":"STONE PLATE",o.bridge,48,9);
     }else if(o.isArchway){
       device(archway.stone,"socket",o.archStone?"BOULDER SET":"BOULDER PLATE",o.archStone,42,9);
-      if(o.archStone&&!o.archHead)this.text("MILO · S HEAD-STEP",3.5*TILE,183,9,"#e4ffb9");
+      if(!o.archHead)this.text(!o.archTotoStep?"TOTO · ↓ HEAD-STEP":"MILO · S HEAD-STEP",4.5*TILE,166,9,"#e4ffb9");
       device(archway.launch,"boost","S · PICK UP / THROW",o.archHead,32,7);
-      device(archway.landing,"plate",o.archBridge?"ARCH OPEN":"THROW LANDING",o.archBridge,32,7);
+      device(archway.landing,"plate",o.archBridge?"BRIDGE OPEN":"THROW LANDING",o.archBridge,32,7);
+      toggle(archway.gong,"↓ · GONG IN FLIGHT",o.archGong,o.archStone);
     }
     if(o.route){
       const route=o.route;
@@ -412,7 +421,8 @@ export class View {
     }
     for(const [i,star] of room.lv.stars.entries())if(!room.s.stars[i]){
       const x=star.x*TILE+16,y=star.y*TILE+17+(reduced?0:Math.sin(t*4)*2);
-      painted(g,"relic",x-10,y-10,20,20);
+      const openingGem=room.opening&&room.opening.id<=6?["gem-red","gem-blue","gem-pink"][i]:undefined;
+      painted(g,openingGem??"relic",x-10,y-10,20,20);
     }
     if(!room.expedition&&room.id===3)this.text("WEST POWER",4.5*TILE,7*TILE-7,9,room.relayEastReady?accent:"#c4cca6");
     if(!room.expedition&&room.id===5){
@@ -425,7 +435,7 @@ export class View {
       this.text("WEST VAULT",1.5*TILE,24,10,room.switched?accent:dark);
       this.text("GROUND ROUTE",2.0*TILE,178,9,accent);
     }
-    for(const b of room.s.breaks)crackedDoor(g,b,reduced);
+    for(const b of room.s.breaks)crackedDoor(g,b,reduced,room.opening?.id===1?"courtyard-crate":room.opening?.id===4?"terrain-bank":undefined);
     for(const [i,b] of (room.lv.buttons??[]).entries())plate(g,b,room.s.pressed[i],b.heavy?"#ffd162":room.puzzle.accent);
     for(const crate of room.s.boxes)if(!crate.gone)stone(g,crate);
     for(const l of room.s.lifts)liftPlatform(g,l,reduced?1:.5+.5*Math.sin(t*5));

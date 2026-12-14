@@ -2,7 +2,7 @@
 
 ## 3.5.0 · Chapter prototype
 
-- Make Jungle Edge playable as six puzzles: mutual head-stepping and carry/throw, the coconut-and-boulder relay, dart shielding with a snake lure, the counterweight lift and vine swing, a timed gate, and the mossy archway finale.
+- Make Jungle Edge playable as six puzzles: mutual head-stepping and carry/throw, the coconut-and-boulder relay, dart shielding and a snake lure, linked counterweight platforms, two five-second gates, and the final airborne coconut shot.
 - Show the revised four-chapter plan without pretending planned rooms are the finished redesign. Original rooms remain available from a separate panel.
 
 ## 3.4.0

@@ -27,8 +27,9 @@ const special=(w:TreasureRoom,who:Who)=>{const p=inputs();p[who].A=true;w.step(p
 {
   const w=game(2),o=w.opening!;
   sit(w,0,8,6);special(w,0);idle(w,82);
-  assert.equal(o.sunlight,true);assert.equal(w.s.doors[0].open,w.s.doors[0].h);
-  special(w,0);idle(w,82);
+  assert.equal(o.sunShot,true);assert.equal(w.s.doors[0].open,0);
+  sit(w,0,12,6);idle(w,40);assert.equal(o.sunlight,true);assert.equal(w.s.doors[0].open,w.s.doors[0].h);
+  sit(w,0,11,6);idle(w,5);sit(w,0,12,6);idle(w,82);
   assert.equal(o.sunlight,false);assert.equal(w.s.doors[0].open,0);
 }
 console.log("Switches: touch on/off, no repeat, coconut impact and miss, reversible gate, and momentary plate");

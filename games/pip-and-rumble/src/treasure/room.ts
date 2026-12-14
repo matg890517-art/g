@@ -523,7 +523,7 @@ export class TreasureRoom extends World {
     super(room.level);
     if(expedition?.opening){
       this.opening=new OpeningPlay(expedition.opening,this,expedition.route);
-      if(this.s.lifts[0])this.s.lifts[0].linked=true;
+      for(const lift of this.s.lifts)lift.linked=true;
     }else if(expedition){
       this.trial=new TempleRelay(expedition);
       if(expedition.lift)this.s.lifts[0].linked=true;

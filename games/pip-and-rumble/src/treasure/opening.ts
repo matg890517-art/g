@@ -28,39 +28,45 @@ const mix=(a:number,b:number,t:number)=>Math.round(a+(b-a)*t);
 export class OpeningPlay {
   archStone=false;
   archHead=false;
+  archTotoStep=false;
+  archGong=false;
   archBridge=false;
   private archThrow=false;
   get isArchway(){return this.id===6;}
   totemDarts:number[]=[];
   totemSafe=false;
   totemVine=false;
-  totemLadder=false;
+  totemChest=false;
+  totemSwing=0;
+  private totemSwingStart:XY=[0,0];
   snakeX:number=totemSites.biteMin;
   snakeDirection=1;
   private snakeBait=0;
   private totemShot=false;
   private totemThrow=false;
-  private totemClimbing=false;
   get isTotem(){return this.id===3;}
-  gatehouseTicks=0;
-  overgrownLift=false;
+  gatehouseTicks=[0,0];
+  private gatehousePassed=[false,false];
   overgrownLadder=false;
-  overgrownSwing=0;
-  private overgrownCrossed=false;
   get isOvergrown(){return this.id===4;}
-  get overgrownPlate(){return this.isOvergrown&&at(this.room.s.chars[1],overgrown.plate);}
+  get overgrownPlate(){
+    const [left]=this.room.s.lifts,m=this.room.s.chars[1];
+    return this.isOvergrown&&!!left&&m.grounded&&m.y+m.h===left.y&&cx(m)>=left.x&&cx(m)<=left.x+left.w;
+  }
   private overgrownClimbing=false;
-  gatehouseLatched=false;
   get isGatehouse(){return this.id===5;}
   courtyardSwitch=false;
+  private courtyardLanding=false;
   courtyardBridge=false;
+  courtyardBridgeTicks=0;
   private courtyardThrow=false;
   private miloMounted=false;
   private miloBank=false;
   private totoMounted=false;
-  get courtyardPhase(){return !this.room.s.breaks[0]?.broken?0:!this.miloBank?1:!this.courtyardSwitch?2:!this.courtyardBridge?3:4;}
+  get courtyardPhase(){return !this.miloBank?1:!this.courtyardLanding?2:!this.courtyardBridge?3:4;}
 
   sunlight=false;
+  sunShot=false;
   bridge=false;
   braced=false;
   thrown=0;
@@ -83,21 +89,23 @@ export class OpeningPlay {
     const g=this.grip;
     return g?{holder:g.holder,phase:g.phase,frame:g.frame,duration:carryFrames[g.phase],face:g.face}:this.followthrough;
   }
-  get ready(){if(this.id===1)return this.courtyardBridge&&!!this.room.s.breaks[0]?.broken;if(this.route)return this.route.ready;if(this.isGatehouse)return this.gatehouseLatched;if(this.isOvergrown)return this.overgrownLadder;if(this.isTotem)return this.totemLadder;if(this.isArchway)return this.archBridge;return this.bridge&&this.room.s.breaks.every(b=>b.broken);}
+  get ready(){if(this.id===1)return this.courtyardBridge&&!!this.room.s.breaks[0]?.broken;if(this.route)return this.route.ready;if(this.isGatehouse)return this.gatehousePassed.every(Boolean);if(this.isOvergrown)return this.overgrownLadder&&this.room.s.breaks.every(b=>b.broken);if(this.isTotem)return this.totemChest;if(this.isArchway)return this.archBridge&&this.archGong;return this.bridge&&this.room.s.breaks.every(b=>b.broken);}
   link(id:string){
     if(this.route)return this.route.link(id);
-    if(id==="mossy-arch")return this.archBridge;
-    if(id==="totem-lane")return this.braced||this.totemSafe;
-    if(id==="overgrown-lift")return this.overgrownLift||this.overgrownPlate;
-    if(id==="timed-shutter")return this.gatehouseTicks>0||this.gatehouseLatched;
-    if(id==="courtyard-launch")return this.courtyardSwitch;
+    if(id==="mossy-stone")return this.archStone;
+    if(id==="mossy-arch")return this.archBridge&&this.archGong;
+    if(id==="totem-lane")return this.totemSafe;
+    if(id==="totem-treasure")return this.totemChest;
+    if(id==="counter-left"||id==="counter-right")return this.overgrownPlate;
+    if(id.startsWith("timed-shutter-"))return this.gatehouseTicks[Number(id.at(-1))]>0;
     if(id==="sun-shutter")return this.sunlight;
     return false;
   }
   extraTile(x:number,y:number) {
     if(this.route)return this.route.tile(x,y);
+    if(this.isArchway&&this.archStone&&y===7&&x===9)return 2;
     if(this.isArchway&&this.archBridge&&y===6&&x>=archway.gapFrom&&x<=archway.gapTo)return 2;
-    if(this.id===1&&this.courtyardBridge&&y===courtyard.bankRow&&x>=courtyard.gapFrom&&x<=courtyard.gapTo)return 2;
+    if(this.id===1&&this.courtyardBridgeTicks>=18&&y===courtyard.bankRow&&x>=courtyard.gapFrom&&x<=courtyard.gapTo)return 2;
     const b=this.stoneSites?.bridge;
     if(b&&this.bridge&&y===b.row&&x>=b.start&&x<b.end)return 2;
     return 0;
@@ -116,10 +124,11 @@ export class OpeningPlay {
     for(let row=rider.y-1;row>=y;row--)if(!this.positionSafe(rider,rider.x,row))return false;
     for(let col=Math.min(rider.x,x);col<=Math.max(rider.x,x);col++)if(!this.positionSafe(rider,col,y))return false;
     rider.x=x;rider.y=y;stop(rider);rider.grounded=true;
-    if(this.isArchway&&who===1&&this.archStone&&base.y+base.h===8*TILE)this.archHead=true;
+    if(this.isArchway&&who===0&&base.y+base.h===8*TILE)this.archTotoStep=true;
+    if(this.isArchway&&who===1&&base.y+base.h===6*TILE&&this.archTotoStep)this.archHead=true;
     if(this.id===1){
       if(who===1&&rider.x<6*TILE&&base.y+base.h===8*TILE)this.miloMounted=true;
-      if(who===0&&rider.x<8*TILE&&base.y+base.h===6*TILE)this.totoMounted=true;
+      if(who===0&&rider.x<6*TILE&&base.y+base.h===8*TILE)this.totoMounted=true;
     }
     return true;
   }
@@ -252,39 +261,47 @@ export class OpeningPlay {
       }
       this.grip=undefined;this.throwingFace=g.face;this.thrown=42;
       this.archThrow=this.isArchway&&this.archStone&&this.archHead&&g.face===1&&holder.y+holder.h===6*TILE&&cx(holder)>=12*TILE&&cx(holder)<14*TILE;
-      this.totemThrow=this.isTotem&&this.totemSafe&&g.face===1&&holder.y+holder.h===8*TILE&&cx(holder)>=11*TILE&&cx(holder)<14*TILE;
-      this.courtyardThrow=this.id===1&&this.courtyardSwitch&&holder.y+holder.h===courtyard.bankRow*TILE&&g.face===1&&cx(holder)>=12*TILE&&cx(holder)<14*TILE;
+      this.totemThrow=this.isTotem&&g.face===1&&holder.y+holder.h===8*TILE&&cx(holder)>=4*TILE&&cx(holder)<9*TILE;
+      this.courtyardThrow=this.id===1&&this.miloBank&&holder.y+holder.h===courtyard.bankRow*TILE&&g.face===1&&cx(holder)>=12*TILE&&cx(holder)<14*TILE;
       payload.vx=g.face*190;payload.vy=-425;payload.cut=true;payload.grounded=false;
       this.followthrough={holder:1,phase:"release",frame:0,duration:carryFrames.release,face:g.face};
       this.action="boost_release";
     }
   }
-  private throwCoconut(target?:Site){
+  private throwCoconut(target?:Site,airAim=false){
     const t=this.room.s.chars[0];
-    return !this.grip&&this.coconutToss.start(t,target?{x:(target[0]+.5)*TILE,y:target[1]*TILE-18}:undefined);
+    return !this.grip&&this.coconutToss.start(t,target?{x:(target[0]+.5)*TILE,y:target[1]*TILE-18}:undefined,airAim);
   }
   private get roomSwitch():Site|undefined {
-    return this.stoneSites?.target;
+    return this.stoneSites?.lever;
   }
   private toggleRoomSwitch(){
-    if(this.stoneSites)this.sunlight=!this.sunlight;
+    if(this.stoneSites&&this.sunShot)this.sunlight=!this.sunlight;
     else return false;
     this.action="switch";return true;
   }
   private coconutContact(point:{x:number;y:number}){
     if(this.route)return this.route.projectileAt(point);
+    if(this.isArchway&&this.archStone){
+      const [x,y]=archway.gong;
+      if(Math.abs(point.x-(x+.5)*TILE)<=10&&Math.abs(point.y-(y*TILE-18))<=12){
+        this.archGong=true;this.action="switch";return true;
+      }
+    }
     if(this.isTotem&&this.totemVine&&this.totemShot){
       const [x,y]=totemSites.bait;
       if(Math.abs(point.x-(x+.5)*TILE)<=10&&Math.abs(point.y-(y*TILE-18))<=12){
         this.snakeBait=174;this.totemShot=false;return true;
       }
     }
-    if(this.isGatehouse){
-      const [x,y]=gatehouse.target;
-      if(Math.abs(point.x-(x+.5)*TILE)<=10&&Math.abs(point.y-(y*TILE-18))<=12){
-        this.gatehouseTicks=gatehouse.ticks;this.action="switch";return true;
-      }
-      return false;
+    if(this.isGatehouse)return gatehouse.gongs.some(({target:[x,y]},i)=>{
+      if(Math.abs(point.x-(x+.5)*TILE)>10||Math.abs(point.y-(y*TILE-18))>12)return false;
+      this.gatehouseTicks[i]=gatehouse.ticks;this.action="switch";return true;
+    });
+    if(this.stoneSites){
+      const [x,y]=this.stoneSites.target;
+      if(Math.abs(point.x-(x+.5)*TILE)>10||Math.abs(point.y-(y*TILE-18))>12)return false;
+      this.sunShot=true;this.action="switch";return true;
     }
     const s=this.roomSwitch;
     return !!s&&Math.abs(point.x-(s[0]+.5)*TILE)<=10
@@ -294,10 +311,19 @@ export class OpeningPlay {
     const [t,m]=this.room.s.chars;
     if(this.grip){this.carryAction(1);return;}
     if(this.isTotem&&!this.totemSafe&&at(m,totemSites.brace)){
-      this.braced=!this.braced;this.action="switch";return;
+      if(!this.braced){this.braced=true;this.action="switch";return;}
+      this.braced=false;
+      if(cx(t)>cx(m)&&Math.abs(cx(t)-cx(m))<=54){
+        this.startGrip(1);
+        if(this.carried)return;
+      }
+      this.action="switch";return;
+    }
+    if(this.isTotem&&this.totemSafe&&at(m,totemSites.lever)){
+      this.totemChest=true;this.action="switch";return;
     }
     if(this.route?.act(1,()=>false))return;
-    if(((this.id===1&&this.courtyardPhase===1&&cx(m)>=4.5*TILE)||(this.isArchway&&this.archStone&&!this.archHead))&&this.mount(1,pair)){this.action="boost_attach";return;}
+    if(((this.id===1&&m.y+m.h===8*TILE&&cx(m)>=4.5*TILE&&cx(m)<6*TILE)||(this.isArchway&&this.archTotoStep&&!this.archHead&&m.y+m.h===6*TILE))&&this.mount(1,pair)){this.action="boost_attach";return;}
     const reach=T.kickReach,hx=m.face>0?m.x+m.w:m.x-reach;
     const kickable=[...this.room.s.breaks.filter(b=>!b.broken),
       ...this.room.s.boxes.filter(b=>!b.gone&&!b.big)]
@@ -308,30 +334,22 @@ export class OpeningPlay {
     }
     pair[1].K=true;
   }
-  private swingAcross(t:CharState){
-    const t01=this.overgrownSwing/overgrown.swingTicks,theta=(t01-.5)*1.92;
-    const [a,b]=overgrown.anchor;
-    const x=Math.round(a+Math.sin(theta)*overgrown.radius-t.w/2);
-    const y=Math.round(b+Math.cos(theta)*overgrown.radius-25);
-    // Move through the open canopy using swept collision rather than warping to the far ledge.
-    stop(t);
-    if(t01<.5){while(t.y!==y&&this.room.stepY(t,Math.sign(y-t.y))){}}
-    while(t.x!==x&&this.room.stepX(t,Math.sign(x-t.x),0)){}
-    if(t01>=.5){while(t.y!==y&&this.room.stepY(t,Math.sign(y-t.y))){}}
-    if(++this.overgrownSwing>overgrown.swingTicks){
-      this.overgrownSwing=0;this.overgrownCrossed=true;t.vx=65;t.vy=40;
-      this.action="boost_release";
-    }
-  }
   private totoAction(pair:Pair){
     const t=this.room.s.chars[0],stone=this.stoneSites;
-    if(this.grip||this.overgrownSwing)return;
-    if(this.isOvergrown&&this.overgrownLift&&at(t,overgrown.dock,17)){
-      this.overgrownSwing=1;this.action="boost_attach";return;
+    if(this.grip)return;
+    if(this.id===1&&this.courtyardLanding&&at(t,courtyard.lever,24)){
+      this.courtyardSwitch=true;this.courtyardBridge=true;this.action="switch";return;
+    }
+    if(this.isArchway&&this.thrown&&this.archThrow){this.throwCoconut(archway.gong,true);return;}
+    if(this.isOvergrown&&!this.overgrownLadder&&at(t,overgrown.ladderDrop,19)){
+      this.overgrownLadder=true;this.action="switch";return;
     }
     if(this.route?.act(0,target=>this.throwCoconut(target)))return;
-    if(this.isTotem&&this.totemVine&&at(t,totemSites.vine,23)){this.totemShot=this.throwCoconut(totemSites.bait)||this.totemShot;return;}
-    if(this.isGatehouse&&at(t,gatehouse.launch,22)){this.throwCoconut(gatehouse.target);return;}
+    if(this.isTotem&&this.totemVine&&at(t,totemSites.toss,23)){this.totemShot=this.throwCoconut(totemSites.bait)||this.totemShot;return;}
+    if(this.isGatehouse){
+      const gong=gatehouse.gongs.find(g=>at(t,g.launch,22));
+      if(gong){this.throwCoconut(gong.target);return;}
+    }
     if(stone&&at(t,stone.launch,22)){this.throwCoconut(stone.target);return;}
     if(this.mount(0,pair)){this.coconutToss.cancelWindup();this.action="boost_attach";}
     else this.throwCoconut();
@@ -354,18 +372,19 @@ export class OpeningPlay {
       if(g.holder===0){stop(holder);plan[1]={...still};}
       else {plan[1].J=false;plan[1].K=false;}
     }else if(this.thrown)plan[0]={...plan[0],L:this.throwingFace<0,R:this.throwingFace>0,J:false};
-    if(this.isTotem){
-      const ladderX=(totemSites.ladder+.5)*TILE;
-      if(this.totemLadder&&!pair[1].L&&!pair[1].R&&Math.abs(cx(m)-ladderX)<=18
-        &&m.y+m.h>6*TILE&&(pair[1].J||this.totemClimbing)){
-        stop(m);plan[1]={...still};this.totemClimbing=true;
-        if(pair[1].J)for(let i=0;i<3&&m.y+m.h>6*TILE;i++)this.room.stepY(m,-1);
-      }else this.totemClimbing=false;
+    if(this.isTotem&&this.totemSwing){
+      const u=Math.min(1,this.totemSwing/25);
+      const [sx,sy]=this.totemSwingStart;
+      const tx=Math.round(sx+(344-sx)*u-t.w/2),ty=Math.round(sy+(152-sy)*u-Math.sin(Math.PI*u)*32);
+      stop(t);
+      while(t.y!==ty&&this.room.stepY(t,Math.sign(ty-t.y))){}
+      while(t.x!==tx&&this.room.stepX(t,Math.sign(tx-t.x),0)){}
+      if(++this.totemSwing>25){this.totemSwing=0;t.vx=55;}
+      plan[0]={...still};
     }
     if(this.isOvergrown){
-      if(this.overgrownSwing){
-        this.swingAcross(t);plan[0]={...still};
-      }
+      const [,right]=this.room.s.lifts;
+      if(this.overgrownLadder&&!this.overgrownPlate)right.y1=7*TILE;
       const ladderX=(overgrown.ladder+.5)*TILE;
       if(this.overgrownLadder&&!pair[1].L&&!pair[1].R&&Math.abs(cx(m)-ladderX)<=18
         &&m.y+m.h>4*TILE&&(pair[1].J||this.overgrownClimbing)){
@@ -379,15 +398,11 @@ export class OpeningPlay {
     return plan;
   }
   private tickTotem(t:CharState,m:CharState){
-    if(this.totemClimbing){m.vy=0;m.ry=0;}
-    if(this.totemThrow&&t.grounded){
-      if(t.y+t.h===6*TILE&&cx(t)>=14*TILE){this.totemVine=true;this.action="switch";}
-      this.totemThrow=false;
+    if(this.totemThrow&&this.thrown&&cx(t)>=8*TILE&&t.y+t.h<218){
+      this.totemVine=true;this.totemSwing=1;this.totemSwingStart=[cx(t),t.y];
+      this.totemThrow=false;this.thrown=0;
     }
-    if(!this.thrown)this.totemThrow=false;
-    if(!this.totemSafe&&this.braced&&at(t,totemSites.safe)){
-      this.totemSafe=true;this.braced=false;this.action="switch";
-    }
+    if(t.grounded||!this.thrown)this.totemThrow=false;
     if(this.totemSafe)this.totemDarts=[];
     else {
       const [start,y]=totemSites.emitter;
@@ -395,20 +410,20 @@ export class OpeningPlay {
       this.totemDarts=this.totemDarts.flatMap(px=>{
         const x=px+7;
         if(x>=9.5*TILE||this.room.solidIn(x,y-2,6,4)
-          ||this.braced&&rectHit(px,y-3,14,6,m.x,m.y,m.w,m.h))return [];
+          ||rectHit(px,y-3,14,6,m.x,m.y,m.w,m.h))return [];
         if(rectHit(px,y-2,12,4,t.x,t.y,t.w,t.h)){
           this.room.s.status="caught";return [];
         }
         return [x];
       });
     }
-    if(this.totemLadder)return;
+    if(this.totemSafe)return;
     const bait=(totemSites.bait[0]+.5)*TILE;
     if(this.snakeBait>0){
       this.snakeBait--;
       this.snakeDirection=Math.sign(bait-this.snakeX)||this.snakeDirection;
       this.snakeX+=this.snakeDirection*Math.min(2.1,Math.abs(bait-this.snakeX));
-      if(this.snakeX===bait){this.totemLadder=true;this.action="switch";}
+      if(this.snakeX===bait){this.totemSafe=true;this.braced=false;this.action="switch";}
     }else {
       this.snakeX+=1.35*this.snakeDirection;
       if(this.snakeX>=totemSites.biteMax||this.snakeX<=totemSites.biteMin)this.snakeDirection*=-1;
@@ -417,21 +432,18 @@ export class OpeningPlay {
   after(){
     const [t,m]=this.room.s.chars;
     if(this.id===1){
-      if(this.miloMounted&&m.grounded&&m.y+m.h===6*TILE&&cx(m)>=6*TILE&&cx(m)<11*TILE)this.miloBank=true;
-      if(!this.courtyardSwitch&&this.miloBank&&this.totoMounted&&at(t,courtyard.upperSwitch)){
-        this.courtyardSwitch=true;this.action="switch";
-      }
+      if(this.courtyardBridge&&this.courtyardBridgeTicks<18)this.courtyardBridgeTicks++;
+      if((this.miloMounted&&m.grounded&&m.y+m.h===6*TILE&&cx(m)>=6*TILE)
+        ||(this.totoMounted&&t.grounded&&t.y+t.h===6*TILE&&cx(t)>=6*TILE))this.miloBank=true;
       if(this.courtyardThrow&&t.grounded){
-        if(t.y+t.h===courtyard.bankRow*TILE&&cx(t)>=courtyard.landing[0]*TILE){
-          this.courtyardBridge=true;this.action="switch";
-        }
+        if(t.y+t.h===6*TILE&&cx(t)>=courtyard.landing[0]*TILE){this.courtyardLanding=true;this.action="switch";}
         this.courtyardThrow=false;
       }
       if(!this.thrown)this.courtyardThrow=false;
     }
     if(this.isArchway){
       const b=this.room.s.boxes[0],x=(archway.stone[0]+.5)*TILE;
-      if(!this.archStone&&b?.grounded&&Math.abs(cx(b)-x)<=16){this.archStone=true;this.action="switch";}
+      if(!this.archStone&&this.archHead&&b?.grounded&&b.y+b.h===8*TILE&&Math.abs(cx(b)-x)<=29){this.archStone=true;this.action="switch";}
       if(this.archThrow&&t.grounded){
         if(t.y+t.h===6*TILE&&cx(t)>=archway.landing[0]*TILE){this.archBridge=true;this.action="switch";}
         this.archThrow=false;
@@ -439,16 +451,10 @@ export class OpeningPlay {
       if(!this.thrown)this.archThrow=false;
     }
     if(this.isTotem)this.tickTotem(t,m);
-    if(this.isOvergrown){
-      if(this.room.s.lifts[0]?.y===4*TILE)this.overgrownLift=true;
-      if(this.overgrownCrossed&&!this.overgrownLadder&&at(t,overgrown.landing,27)){
-        this.overgrownLadder=true;this.action="switch";
-      }
-      if(this.overgrownClimbing){m.vy=0;m.ry=0;}
-    }
-    if(this.isGatehouse){
-      if(this.gatehouseTicks>0)this.gatehouseTicks--;
-      if(!this.gatehouseLatched&&at(m,gatehouse.release)){this.gatehouseLatched=true;this.action="switch";}
+    if(this.isOvergrown&&this.overgrownClimbing){m.vy=0;m.ry=0;}
+    if(this.isGatehouse)for(const [i,d] of this.room.s.doors.entries()){
+      if(this.gatehouseTicks[i]>0)this.gatehouseTicks[i]--;
+      if(m.x>=d.x+d.w)this.gatehousePassed[i]=true;
     }
     if(this.thrown&&(t.grounded||--this.thrown<=0))this.thrown=0;
     this.tickCarry();
@@ -459,6 +465,13 @@ export class OpeningPlay {
       else if(!this.touchingSwitch)this.touchingSwitch=this.toggleRoomSwitch();
     }
     this.coconutToss.step(t,this.room,p=>this.coconutContact(p));
+    if(stone){
+      const cube=this.room.s.boxes[0],gem=this.room.lv.stars[1];
+      if(cube&&!cube.gone&&cube.vy>0&&gem&&!this.room.s.stars[1]
+        &&rectHit(cube.x,cube.y,cube.w,cube.h,gem.x*TILE+6,gem.y*TILE+6,20,20)){
+        this.room.s.stars[1]=true;this.room.s.events.push("star");
+      }
+    }
     if(stone&&this.sunlight&&!this.bridge){
       const b=this.room.s.boxes[0],[x,floor]=stone.socket;
       if(b&&!b.gone&&b.grounded&&b.y+b.h===floor*TILE&&b.x<x*TILE+24&&b.x+b.w>x*TILE+8){
