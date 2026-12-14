@@ -1,5 +1,13 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 5.1.0 · All four chapters (2026-12-13)
+
+- 20 rooms in four chapters of five: Jungle Edge (basics), Treetop Canopy (weight and machines), Outer Temple Ruins (watchmen), Lost Treasure Sanctum (snakes). 15 new rooms; the five 5.0.0 rooms move to 1-3, 1-5, 2-1, 2-3 and 2-4.
+- New: trapdoors (two slabs slide apart and drop whatever stands on them), snakes (chase anyone they see on their own floor; Toto can hop over one, Milo can't; they weigh down plates, scare watchmen stiff, fall through trapdoors and are knocked out by a stone), and stones that knock out a watchman or snake when they hit fast.
+- A small stone that is pushed almost over a one-tile hole drops in.
+- "SNAKE BITE" try-again screen with its own tip.
+- Tests: rules for trapdoors and snakes, and a wrong idea for every room (20).
+
 ## 5.0.0 · Rule-based co-op rooms (2026-12-13)
 
 - Rebuild the game as one-screen co-op puzzles with fixed rules: Milo is big and heavy (pushes big stones, holds heavy plates, kicks), Toto is small (jumps higher, fits tunnels, climbs on Milo's head).

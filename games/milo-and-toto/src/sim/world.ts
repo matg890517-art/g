@@ -9,7 +9,7 @@
 
 import {
   TILE, DT, type LevelDef, type WorldState, type CharState, type BoxState, type CharInput,
-  type Who, type Body, type LiftState,
+  type Who, type Body, type LiftState, type DoorState, type SnakeState,
 } from "./types";
 
 // ---- tuning (our own numbers, tuned by playtest) ----
@@ -23,6 +23,10 @@ export const T = {
   doorSpeed: 160, liftSpeed: 72, liftWait: 50,
   guard: { w: 24, h: 54, speed: 46, wait: 70, eyeUp: 44, coneLen: 224, coneHalf: 60, nearHalf: 18, run: 84 },
   starSize: 22,
+  // the snake strikes `strike` px above its body: Toto can jump over it, Milo cannot
+  snake: { w: 30, h: 18, speed: 92, sight: 384, above: 44, strike: 40 },
+  /** A stone this fast knocks out a watchman or a snake it hits. */
+  hitSpeed: 300,
 };
 
 export class World {
@@ -75,6 +79,8 @@ export class World {
     for (const b of s.boxes) if (!b.gone) this.updateBox(b);
     this.updateBreaks();
     this.updateGuards();
+    this.updateSnakes();
+    if (s.status !== "play") return;
     if (s.status === "play") this.updateStarsExitFalls();
     if (s.status === "play") this.updateSight();
   }
@@ -104,6 +110,7 @@ export class World {
     let weight = 0;
     for (const c of s.chars) if (c.y + c.h === floor && overlap1(c.x, c.x + c.w, x0, x1)) weight += c.who === 1 ? 3 : 1;
     for (const bx of s.boxes) if (!bx.gone && bx.y + bx.h === floor && overlap1(bx.x, bx.x + bx.w, x0, x1)) weight += bx.big ? 3 : 1;
+    for (const n of s.snakes) if (n.y + n.h === floor && overlap1(n.x, n.x + n.w, x0, x1)) weight += 1;
     return weight;
   }
 
@@ -122,15 +129,14 @@ export class World {
     const defs = this.lv.doors ?? [];
     for (let di = 0; di < this.s.doors.length; di++) {
       const d = this.s.doors[di];
-      const want = this.linkActive(d.id) !== !!defs[di]?.inv ? d.h : 0;
+      const want = this.linkActive(d.id) !== !!defs[di]?.inv ? (d.hatch ? d.w : d.h) : 0;
       const step = Math.round(T.doorSpeed * DT * 1000) / 1000;
       if (d.open < want) {
         d.open = Math.min(want, d.open + step);
       } else if (d.open > want) {
         // closing grows the door downwards; it waits if anything is in the way
         const next = Math.max(want, d.open - step);
-        const r = { x: d.x, y: d.y, w: d.w, h: Math.ceil(d.h - next) };
-        if (!this.anyActorIn(r.x, r.y, r.w, r.h)) d.open = next;
+        if (!doorRects(d, next).some((r) => this.anyActorIn(r.x, r.y, r.w, r.h))) d.open = next;
       }
     }
   }
@@ -259,11 +265,33 @@ export class World {
         nx -= sx;
       }
     }
+    // a small stone that is almost over a one-tile hole drops in (pushing moves 1–2 px a step and
+    // would otherwise skip the one position where it falls)
+    if (!b.big && b.grounded && b.vx === 0) {
+      const ax = Math.round(b.x / TILE) * TILE;
+      if (ax !== b.x && Math.abs(ax - b.x) <= 3) {
+        const save = b.x;
+        b.x = ax;
+        const blocked = this.blockedBelow(b) || this.solidIn(b.x, b.y, b.w, b.h)
+          || this.s.chars.some((c) => rectHit(b.x, b.y, b.w, b.h, c.x, c.y, c.w, c.h))
+          || this.s.boxes.some((o) => o !== b && !o.gone && rectHit(b.x, b.y, b.w, b.h, o.x, o.y, o.w, o.h));
+        if (blocked) b.x = save;
+      }
+    }
     b.vy = Math.min(T.maxFall, b.vy + T.gravity * DT);
     const wasAir = !b.grounded;
     this.moveVertical(b);
     if (wasAir && b.grounded) this.s.events.push("box-land");
     if (b.y > this.H + 64) b.gone = true;
+    // a fast stone (kicked, or falling) knocks out a watchman or a snake it runs into
+    if (Math.abs(b.vx) >= T.hitSpeed || b.vy >= T.hitSpeed || (wasAir && b.grounded)) {
+      for (const g of this.s.guards) {
+        if (g.mode === "ko") continue;
+        const r = guardRect(g);
+        if (rectHit(b.x, b.y, b.w, b.h + 2, r.x, r.y, r.w, r.h)) { g.mode = "ko"; g.t = 0; this.s.events.push("ko", "stone-hit"); }
+      }
+      for (const n of this.s.snakes) if (n.mode !== "ko" && rectHit(b.x, b.y, b.w, b.h + 2, n.x, n.y, n.w, n.h)) { n.mode = "ko"; n.t = 0; this.s.events.push("snake-ko", "stone-hit"); }
+    }
   }
 
   private moveVertical(a: Body) {
@@ -347,7 +375,7 @@ export class World {
     const t0 = Math.floor(x / TILE), t1 = Math.floor((x + w - 1) / TILE);
     const r0 = Math.floor(y / TILE), r1 = Math.floor((y + h - 1) / TILE);
     for (let ty = r0; ty <= r1; ty++) for (let tx = t0; tx <= t1; tx++) { const v = this.tileAt(tx, ty); if (v === 1 || (v === 3 && !sight)) return true; }
-    for (const d of this.s.doors) { const dh = Math.ceil(d.h - d.open); if (dh > 0 && rectHit(x, y, w, h, d.x, d.y, d.w, dh)) return true; }
+    for (const d of this.s.doors) for (const r of doorRects(d, d.open)) if (rectHit(x, y, w, h, r.x, r.y, r.w, r.h)) return true;
     for (const b of this.s.breaks) if (!b.broken && rectHit(x, y, w, h, b.x, b.y, b.w, b.h)) return true;
     for (const L of this.s.lifts) if (rectHit(x, y, w, h, L.x, L.y, L.w, L.h)) return true;
     return false;
@@ -374,6 +402,7 @@ export class World {
   private anyActorIn(x: number, y: number, w: number, h: number): boolean {
     for (const c of this.s.chars) if (rectHit(x, y, w, h, c.x, c.y, c.w, c.h)) return true;
     for (const b of this.s.boxes) if (!b.gone && rectHit(x, y, w, h, b.x, b.y, b.w, b.h)) return true;
+    for (const n of this.s.snakes) if (rectHit(x, y, w, h, n.x, n.y, n.w, n.h)) return true;
     return false;
   }
 
@@ -406,6 +435,50 @@ export class World {
       g.x += n;
       const end = g.face > 0 ? g.x2 : g.x1;
       if ((g.face > 0 && g.x >= end) || (g.face < 0 && g.x <= end)) { g.x = end; g.rx = 0; g.mode = "wait"; g.t = 0; }
+    }
+  }
+
+  // ---------- snakes ----------
+  /** Can snake `n` see hero `c`? Same floor (feet level within a little hop), close enough, nothing solid between. */
+  snakeSees(n: SnakeState, c: CharState): boolean {
+    const feet = n.y + n.h, cf = c.y + c.h;
+    if (cf < feet - T.snake.above || cf > feet + 4) return false;
+    const nx = n.x + n.w / 2, cx = c.x + c.w / 2;
+    if (Math.abs(cx - nx) > T.snake.sight) return false;
+    // it looks from the top of its head, at the hero's head or feet
+    return !this.lineBlocked(nx, n.y, cx, c.y + 4) || !this.lineBlocked(nx, n.y, cx, cf - 8);
+  }
+
+  private updateSnakes() {
+    const s = this.s;
+    for (let si = 0; si < s.snakes.length; si++) {
+      const n = s.snakes[si];
+      if (n.y > this.H + 64) continue;
+      n.vy = Math.min(T.maxFall, n.vy + T.gravity * DT);
+      this.moveVertical(n);
+      if (n.mode === "ko") { n.t++; continue; }
+      // chase the nearest hero it can see
+      let target: CharState | null = null;
+      for (const c of s.chars) if (this.snakeSees(n, c) && (!target || Math.abs(c.x - n.x) < Math.abs(target.x - n.x))) target = c;
+      if (target && n.grounded) {
+        const dir = Math.sign(target.x + target.w / 2 - (n.x + n.w / 2));
+        if (dir !== 0) n.face = dir as 1 | -1;
+        if (n.mode !== "chase") { n.mode = "chase"; s.events.push("hiss"); }
+        n.rx += dir * T.snake.speed * DT;
+        let k = Math.trunc(n.rx);
+        n.rx -= k;
+        const sx = Math.sign(k);
+        while (k !== 0) { if (!this.stepX(n, sx, 0)) { n.rx = 0; break; } k -= sx; }
+      } else if (!target) { n.mode = "rest"; n.rx = 0; }
+      for (const g of s.guards) {
+        if (g.mode === "ko") continue;
+        const r = guardRect(g);
+        if (rectHit(n.x, n.y, n.w, n.h, r.x, r.y, r.w, r.h)) { g.mode = "ko"; g.t = 0; s.events.push("ko", "scare"); }
+      }
+      for (const c of s.chars) if (rectHit(n.x + 3, n.y - T.snake.strike, n.w - 6, n.h + T.snake.strike, c.x, c.y, c.w, c.h)) {
+        s.status = "caught"; s.caught = { guard: -1, who: c.who, snake: si }; s.events.push("bite", "caught");
+        return;
+      }
     }
   }
 
@@ -531,6 +604,13 @@ export function overlap1(a0: number, a1: number, b0: number, b1: number) { retur
 export function rectHit(ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number) {
   return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
+/** The solid parts of a gate (one, shrinking upwards) or a hatch (two leaves sliding apart) at opening `open`. */
+export function doorRects(d: DoorState, open: number): { x: number; y: number; w: number; h: number }[] {
+  if (!d.hatch) { const h = Math.ceil(d.h - open); return h > 0 ? [{ x: d.x, y: d.y, w: d.w, h }] : []; }
+  const leaf = Math.ceil((d.w - open) / 2);
+  return leaf > 0 ? [{ x: d.x, y: d.y, w: leaf, h: d.h }, { x: d.x + d.w - leaf, y: d.y, w: leaf, h: d.h }] : [];
+}
+
 export function guardRect(g: { x: number; feet: number }) {
   return { x: g.x - T.guard.w / 2, y: g.feet - T.guard.h, w: T.guard.w, h: T.guard.h };
 }
@@ -553,7 +633,9 @@ export function initialState(lv: LevelDef): WorldState {
       const sz = b.big ? 2 * TILE : TILE;
       return { x: b.x * TILE, y: b.y * TILE, w: sz, h: sz, rx: 0, ry: 0, vx: 0, vy: 0, grounded: false, big: !!b.big, gone: false };
     }),
-    doors: (lv.doors ?? []).map((d) => ({ id: d.id, x: d.x * TILE + 6, y: d.y * TILE, w: TILE - 12, h: d.h * TILE, open: d.inv ? d.h * TILE : 0 })),
+    doors: (lv.doors ?? []).map((d) => d.w
+      ? { id: d.id, x: d.x * TILE, y: d.y * TILE, w: d.w * TILE, h: 12, open: d.inv ? d.w * TILE : 0, hatch: true }
+      : { id: d.id, x: d.x * TILE + 6, y: d.y * TILE, w: TILE - 12, h: d.h * TILE, open: d.inv ? d.h * TILE : 0 }),
     breaks: (lv.breaks ?? []).map((b) => ({ x: b.x * TILE + 4, y: b.y * TILE, w: TILE - 8, h: b.h * TILE, broken: false, t: 0 })),
     lifts: (lv.lifts ?? []).map((L) => ({
       id: L.id, x: L.x * TILE, y: L.y * TILE, w: L.w * TILE, h: liftH, y1: L.y * TILE, y2: L.y2 * TILE, ry: 0, dir: 1, wait: L.stopFrames ?? T.liftWait, stopFrames: L.stopFrames, guardedShaft: L.guardedShaft,
@@ -568,6 +650,10 @@ export function initialState(lv: LevelDef): WorldState {
         ...(g.bell !== undefined ? { bell: g.bell * TILE + TILE / 2 } : {}),
       };
     }),
+    snakes: (lv.snakes ?? []).map((n) => ({
+      x: n.x * TILE + (TILE - T.snake.w) / 2, y: (n.y + 1) * TILE - T.snake.h, w: T.snake.w, h: T.snake.h, rx: 0, ry: 0, vx: 0, vy: 0,
+      grounded: false, face: n.face ?? -1, mode: "rest" as const, t: 0,
+    })),
     pressed: (lv.buttons ?? []).map(() => false),
     switched: (lv.switches ?? []).map((sw) => !!sw.on),
     onSwitch: (lv.switches ?? []).map(() => false),

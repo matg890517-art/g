@@ -1,6 +1,6 @@
 // The campaign: four chapters of five rooms (ZOOM-BE style: one screen per room, three gems each).
-// Rooms are data (levels.json, written by tools/make-levels.ts). Chapters without rooms yet show
-// as "coming next" in Level Select.
+// Rooms are data (levels.json, written by tools/make-levels.ts from tools/rooms/). A chapter without
+// rooms would show as "coming next" in Level Select.
 import levelsJson from "./levels.json";
 import type { LevelDef } from "../sim/types";
 
@@ -10,9 +10,9 @@ export interface Chapter { name: string; chamber: "gate" | "canopy" | "ruins" | 
 export const ROOMS_PER_CHAPTER = 5;
 export const chapters: Chapter[] = [
   { name: "Jungle Edge", chamber: "gate", rooms: ["1-1", "1-2", "1-3", "1-4", "1-5"] },
-  { name: "Treetop Canopy", chamber: "canopy", rooms: [] },
-  { name: "Outer Temple Ruins", chamber: "ruins", rooms: [] },
-  { name: "Lost Treasure Sanctum", chamber: "sanctum", rooms: [] },
+  { name: "Treetop Canopy", chamber: "canopy", rooms: ["2-1", "2-2", "2-3", "2-4", "2-5"] },
+  { name: "Outer Temple Ruins", chamber: "ruins", rooms: ["3-1", "3-2", "3-3", "3-4", "3-5"] },
+  { name: "Lost Treasure Sanctum", chamber: "sanctum", rooms: ["4-1", "4-2", "4-3", "4-4", "4-5"] },
 ];
 
 /** Every playable room, in play order. */

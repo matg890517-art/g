@@ -11,7 +11,9 @@ export type Key = "L" | "R" | "J" | "K"; // left, right, jump, action (kick; Rum
 /** One recorded input change: on `frame`, character `who` pressed (1) or released (0) `key`. */
 export type SolveEvent = [frame: number, who: Who, key: Key, down: 0 | 1];
 
-export interface DoorDef { id: string; x: number; y: number; h: number; inv?: boolean } // tiles; slides up when opened (inv: open until its link is on)
+export interface DoorDef { id: string; x: number; y: number; h: number; inv?: boolean; w?: number }
+// gate: tiles; slides up when opened (inv: open until its link is on).
+// w: a floor hatch instead, w tiles wide on the top of row y; its two leaves slide apart and whatever stands on it drops.
 export interface BreakDef { x: number; y: number; h: number } // breakable wall, Rumble kicks it down
 export interface BoxDef { x: number; y: number; big?: boolean } // tile of the top-left corner
 export interface ButtonDef { x: number; y: number; heavy?: boolean; links: string[] } // y = row the button sits in
@@ -22,6 +24,10 @@ export interface GuardDef { x: number; y: number; x2?: number; face?: 1 | -1; wa
 // guard: feet on the floor under row y; walks between tile columns x and x2 (or stands and turns every `turn` s).
 // bell: tile column of an alarm bell on his floor. When he sees a toy he runs to ring it instead of catching it at once;
 // the toys lose only if he gets there (kick him from behind or shut a gate in his way).
+/** Snake: lies still until a hero is on its floor in plain sight (glass does not hide you), then chases him.
+ *  Touching a hero loses the room; touching a watchman makes him faint. A fast stone knocks it out; it falls
+ *  through open hatches; it is light enough (1) to hold a plate. Kicks do nothing to it. */
+export interface SnakeDef { x: number; y: number; face?: 1 | -1 }
 export interface StarDef { x: number; y: number }
 export interface ExitDef { x: number; y: number; w: number; h: number }
 
@@ -40,6 +46,7 @@ export interface LevelDef {
   switches?: SwitchDef[];
   lifts?: LiftDef[];
   guards?: GuardDef[];
+  snakes?: SnakeDef[];
   /** Poster hints drawn into the level (key pictures), tile positions. */
   posters?: { x: number; y: number; who: Who }[];
   /** First hint (free): a nudge, never the whole answer. */
@@ -73,7 +80,7 @@ export interface CharState extends Body {
 }
 
 export interface BoxState extends Body { big: boolean; gone: boolean }
-export interface DoorState { id: string; x: number; y: number; w: number; h: number; open: number } // open = px raised
+export interface DoorState { id: string; x: number; y: number; w: number; h: number; open: number; hatch?: boolean } // open = px raised (hatch: px slid apart)
 export interface BreakState { x: number; y: number; w: number; h: number; broken: boolean; t: number }
 export interface LiftState { id: string; x: number; y: number; w: number; h: number; y1: number; y2: number; ry: number; dir: number; wait: number; stopFrames?: number; guardedShaft?: boolean; linked: boolean }
 export interface GuardState {
@@ -81,6 +88,8 @@ export interface GuardState {
   mode: "walk" | "wait" | "run" | "ko"; t: number; wait: number; turn: number; rx: number;
   bell?: number; saw?: Who; // alarm watchmen: bell x (px); the toy he saw
 }
+
+export interface SnakeState extends Body { face: 1 | -1; mode: "rest" | "chase" | "ko"; t: number }
 
 export type Status = "play" | "caught" | "fell" | "won";
 
@@ -104,11 +113,12 @@ export interface WorldState {
   breaks: BreakState[];
   lifts: LiftState[];
   guards: GuardState[];
+  snakes: SnakeState[];
   pressed: boolean[]; // per button
   switched: boolean[]; // per switch: on
   onSwitch: boolean[]; // per switch: something stood on it last step
   stars: boolean[]; // collected
-  caught: { guard: number; who: Who; alarm?: boolean } | null;
+  caught: { guard: number; who: Who; alarm?: boolean; snake?: number } | null;
   events: string[]; // sound/fx cues for this frame (cleared every step)
 }
 
