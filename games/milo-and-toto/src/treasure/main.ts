@@ -160,9 +160,11 @@ function showScreen(which:typeof state){
     play.textContent="Resume";play.disabled=byHost;
   }else if(which==="failed"){
     const spotted=room.s.status==="caught";
-    get("kicker").textContent=spotted?(room.s.caught?.alarm?"THE ALARM RANG":"SPOTTED"):"TOO FAR DOWN";
+    const bitten=room.s.caught?.snake!==undefined;
+    get("kicker").textContent=spotted?(bitten?"SNAKE BITE":room.s.caught?.alarm?"THE ALARM RANG":"SPOTTED"):"TOO FAR DOWN";
     get("popup-title").textContent="Try again";
-    text.textContent=spotted?"Stay out of the lantern light, or come at the watchman from behind.":"Both explorers have to reach the treasure.";
+    text.textContent=bitten?"A snake chases anyone on its floor. Toto can hop over one; Milo can't."
+      :spotted?"Stay out of the lantern light, or come at the watchman from behind.":"Both explorers have to reach the treasure.";
     play.textContent="Try again";
   }else if(which==="won"){
     const n=room.starCount();

@@ -5,7 +5,8 @@ import { Actors } from "./actor";
 import { paintedPlatform, loadPainted, painted, paintedCover, treasureArt, treasureReadyAt } from "./painted";
 import gateBackdrop from "./art/temple-gate-backdrop.webp";
 import { clamp, smooth, sceneSeconds } from "./choreography";
-import { glass, lanternBeam, liftPlatform, sentinel } from "./sentinel";
+import { glass, lanternBeam, liftPlatform, sentinel, serpent } from "./sentinel";
+import { doorRects } from "../sim/world";
 import { plate, stone } from "./objects";
 import type { Room } from "./room";
 import { stackPair } from "./stack";
@@ -89,6 +90,9 @@ export class View {
     if(ev.includes("ko")){
       const k=s.guards.find(g=>g.mode==="ko"&&g.t<=1);
       if(k){this.plume(k.x,k.feet-14,1.5);this.cues.push({x:k.x,y:k.feet-28,time:21,color:"#ffe4a5"});}
+    }
+    if(ev.includes("snake-ko"))for(const n of s.snakes)if(n.mode==="ko"&&n.t<=1){
+      this.plume(n.x+n.w/2,n.y+n.h,1.1);this.cues.push({x:n.x+n.w/2,y:n.y,time:21,color:"#ffe4a5"});
     }
     const fire=(x:number,y:number,links:string[])=>{
       for(const id of links){
@@ -235,6 +239,19 @@ export class View {
     // gates
     for(const d of s.doors){
       const closed=d.h-d.open, color=this.colors.get(d.id)??"#ffe4a5";
+      if(d.hatch){
+        // a trapdoor: two stone slabs that slide apart into the floor
+        if(d.open>0){g.save();g.globalAlpha=.55;g.fillStyle="#120c07";g.fillRect(d.x,d.y,d.w,d.h);g.restore();}
+        const half=d.w/2;
+        doorRects(d,d.open).forEach((r,side)=>{
+          g.save();g.beginPath();g.rect(r.x,r.y-2,r.w,r.h+4);g.clip();
+          painted(g,"ruins-deck",side===0?r.x+r.w-half:r.x,r.y-1,half,r.h+3);g.restore();
+          g.strokeStyle=color;g.globalAlpha=room.linkActive(d.id)?.9:.5;g.lineWidth=2;
+          g.beginPath();g.moveTo(r.x+2,r.y+1);g.lineTo(r.x+r.w-2,r.y+1);g.stroke();g.globalAlpha=1;
+        });
+        this.lamp(d.x+d.w/2,d.y+d.h+9,color,room.linkActive(d.id),6,!!lv.doors?.find(x=>x.id===d.id)?.inv);
+        continue;
+      }
       if(closed>0){
         g.save();g.beginPath();g.rect(d.x-2,d.y,d.w+4,closed);g.clip();
         painted(g,"portcullis",d.x-2,d.y-d.open,d.w+4,d.h);g.restore();
@@ -278,6 +295,8 @@ export class View {
       lanternBeam(g,room,i,seen);
       sentinel(g,k,s.frame,seen,reduced);
     }
+    // snakes
+    for(const [i,n] of s.snakes.entries())if(n.y<this.h+40)serpent(g,n,s.frame,s.caught?.snake===i,reduced);
     // heroes: the one carried is drawn last
     const pair=scene==="play"?stackPair(s.chars):undefined;
     const order=pair?[s.chars[pair.base],s.chars[pair.top]]:[...s.chars].reverse();

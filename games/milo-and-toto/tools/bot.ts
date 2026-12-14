@@ -44,7 +44,7 @@ export function runBot(level: LevelDef, scripts: [Cmd[], Cmd[]], maxFrames = 60 
   while (w.s.status === "play" && w.s.frame < maxFrames) {
     if (trace && w.s.frame >= trace[0] && w.s.frame <= trace[1] && w.s.frame % (trace[2] ?? 10) === 0) {
       const f = (c: typeof w.s.chars[0]) => `${c.who ? "M" : "T"}(${c.x},${c.y} v${c.vx.toFixed(0)},${c.vy.toFixed(0)}${c.grounded ? " g" : ""})`;
-      console.log(`f${w.s.frame} ${f(w.s.chars[0])} ${f(w.s.chars[1])} doors ${w.s.doors.map((d) => d.open.toFixed(0))} lifts ${w.s.lifts.map((l) => l.y)} pressed ${w.s.pressed} boxes ${w.s.boxes.map((b) => b.x + "," + b.y)} guards ${w.s.guards.map((g) => g.x + g.mode[0] + g.face)} sw ${w.s.switched} cmd P#${runs[0].i} R#${runs[1].i}`);
+      console.log(`f${w.s.frame} ${f(w.s.chars[0])} ${f(w.s.chars[1])} doors ${w.s.doors.map((d) => d.open.toFixed(0))} lifts ${w.s.lifts.map((l) => l.y)} pressed ${w.s.pressed} boxes ${w.s.boxes.map((b) => b.x + "," + b.y)} guards ${w.s.guards.map((g) => g.x + g.mode[0] + g.face)} snakes ${w.s.snakes.map((n) => n.x + "," + n.y + n.mode[0])} sw ${w.s.switched} cmd P#${runs[0].i} R#${runs[1].i}`);
     }
     const inp: [CharInput, CharInput] = [emptyInput(), emptyInput()];
     for (const who of [0, 1] as Who[]) {

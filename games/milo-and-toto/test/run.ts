@@ -105,6 +105,43 @@ console.log("Rules:");
   run(back, 60, (f) => [I(), I({ R: f < 30, K: f > 40 && f < 43 })]);
   check("Milo knocks a watchman out from behind", back.s.guards[0].mode === "ko" && back.s.status === "play");
 }
+{ // trapdoors (chapter 1 on)
+  const rows = open(); for (const y of [15, 16]) { rows[y][9] = "."; rows[y][10] = "."; }
+  const pit = rows.map((r) => r.join(""));
+  const lv = room({ doors: [{ id: "h", x: 9, y: 15, h: 1, w: 2 }], buttons: [{ x: 3, y: 14, links: ["h"] }], spawns: { small: [20, 14], big: [9, 14] } }, pit);
+  const shut = new World(lv); shut.s.chars[1].x = 9 * TILE + 12; run(shut, 60, () => [I(), I()]);
+  check("a shut trapdoor holds Milo", shut.s.status === "play" && shut.s.chars[1].grounded);
+  const drop = new World({ ...lv, spawns: { small: [3, 14], big: [9, 14] } }); drop.s.chars[1].x = 9 * TILE + 12; run(drop, 90, () => [I(), I()]);
+  check("an open trapdoor drops whoever stands on it", drop.s.status === "fell");
+  const stone = new World({ ...lv, boxes: [{ x: 9, y: 13, big: true }], spawns: { small: [3, 14], big: [20, 14] } }); run(stone, 90, () => [I(), I()]);
+  check("a stone falls through an open trapdoor", stone.s.boxes[0].y > 16 * TILE);
+}
+{ // snakes (chapter 4)
+  const bite = new World(room({ snakes: [{ x: 16, y: 14, face: -1 }], spawns: { small: [2, 14], big: [8, 14] } })); run(bite, 240, () => [I(), I()]);
+  check("a snake chases a hero on its floor and bites", bite.s.status === "caught" && bite.s.caught?.snake === 0);
+  const rows = open(); for (let x = 1; x <= 12; x++) rows[11][x] = "#";
+  const high = new World(room({ snakes: [{ x: 8, y: 14, face: -1 }], spawns: { small: [3, 10], big: [6, 10] } }, rows.map((r) => r.join("")))); run(high, 120, () => [I(), I()]);
+  check("a snake can't see anyone up on a ledge", high.s.status === "play" && high.s.snakes[0].mode === "rest");
+  const hop = (who: 0 | 1) => {
+    const w = new World(room({ snakes: [{ x: 14, y: 14, face: -1 }], spawns: who ? { small: [26, 14], big: [6, 14] } : { small: [6, 14], big: [2, 14] } }));
+    // Milo stays far off; the jumper runs right and jumps when the snake is close
+    run(w, 150, () => { const c = w.s.chars[who], n = w.s.snakes[0]; const go = I({ R: true, J: n.x - (c.x + c.w) < 34 }); return who ? [I(), go] : [go, I()]; });
+    return w;
+  };
+  const t = hop(0), m = hop(1);
+  check("Toto jumps over a snake", t.s.status === "play" && t.s.chars[0].x > t.s.snakes[0].x + 30);
+  check("Milo can't jump over a snake", m.s.status === "caught" && m.s.caught?.snake === 0);
+  const kick = new World(room({ snakes: [{ x: 14, y: 14, face: -1 }], boxes: [{ x: 9, y: 14 }], spawns: { small: [2, 14], big: [6, 14] } }));
+  run(kick, 120, () => [I(), I({ R: kick.s.chars[1].x + kick.s.chars[1].w < kick.s.boxes[0].x })]);
+  run(kick, 40, (f) => [I(), I({ K: f < 2 })]);
+  check("a kicked stone knocks a snake out", kick.s.snakes[0].mode === "ko" && kick.s.status === "play");
+  const scare = new World(room({ guards: [{ x: 10, y: 14, face: 1 }], snakes: [{ x: 15, y: 14, face: -1 }], spawns: { small: [4, 14], big: [1, 14] } })); run(scare, 150, () => [I(), I()]);
+  check("a snake touching a watchman knocks him out", scare.s.guards[0].mode === "ko");
+  const rowsP = open(); for (const y of [15, 16]) for (let x = 9; x <= 12; x++) rowsP[y][x] = ".";
+  const fall = new World(room({ doors: [{ id: "h", x: 9, y: 15, h: 1, w: 4 }], buttons: [{ x: 5, y: 14, heavy: true, links: ["h"] }], snakes: [{ x: 15, y: 14, face: -1 }], spawns: { small: [3, 14], big: [5, 14] } }, rowsP.map((r) => r.join(""))));
+  run(fall, 300, () => [I(), I()]);
+  check("a snake falls through an open trapdoor", fall.s.snakes[0].y > 17 * TILE && fall.s.status === "play");
+}
 
 // ---------- wrong ideas must not win ----------
 // Each room has one idea to find. These scripts play the tempting wrong idea; the room must stop it.
@@ -113,26 +150,45 @@ const byId = (id: string) => levels.find((l) => l.id === id)!;
 function mustNotWin(id: string, what: string, scripts: [Cmd[], Cmd[]], frames = 60 * 60) {
   let status = "stuck";
   try { status = runBot(byId(id), scripts, frames).status; } catch { status = "stuck"; }
-  check(`${id}: ${what}`, status !== "won", status);
+  check(`${id}: ${what} (${status})`, status !== "won", status);
 }
-const doorOpen = (i: number) => (w: World) => w.s.doors[i].open >= w.s.doors[i].h;
-mustNotWin("1-1", "Toto alone can't get over the wall", [[{ go: 10 }, { jump: 1 }, { jump: 1 }, { go: 15 }, { go: 25 }], [{ wait: 600 }, { go: 26 }]]);
-mustNotWin("1-2", "Milo on the second heavy plate himself leaves him behind", [
+const doorOpen = (i: number) => (w: World) => w.s.doors[i].open >= (w.s.doors[i].hatch ? w.s.doors[i].w : w.s.doors[i].h);
+mustNotWin("1-3", "Toto alone can't get over the wall", [[{ go: 10 }, { jump: 1 }, { jump: 1 }, { go: 15 }, { go: 25 }], [{ wait: 600 }, { go: 26 }]]);
+mustNotWin("2-1", "Milo on the second heavy plate himself leaves him behind", [
   [{ after: "a" }, { until: doorOpen(0) }, { go: 12 }, { jumpTo: 14 }, { go: 16 }, { go: 18 }, { jumpTo: 20 }, { go: 21 }, { signal: "l" }, { after: "in" }, { until: doorOpen(1) }, { go: 27 }],
   [{ go: 6 }, { signal: "a" }, { after: "l" }, { until: doorOpen(0) }, { goPx: 21 * TILE }, { until: (w) => w.s.boxes[0].x > 19 * TILE || w.s.boxes[0].y > 12 * TILE }, { go: 18 }, { signal: "in" }, { wait: 300 }, { go: 26 }],
 ]);
-mustNotWin("1-3", "Toto waiting in the left room traps the team", [
+mustNotWin("2-3", "Toto waiting in the left room traps the team", [
   [{ go: 2 }, { signal: "f" }, { after: "r" }, { go: 2 }, { jump: 0 }, { go: 12 }, { wait: 200 }, { go: 22 }],
   [{ after: "f" }, { until: doorOpen(1) }, { go: 22 }, { signal: "r" }, { wait: 600 }],
 ]);
-mustNotWin("1-4", "Toto can't take the stone through the tunnel himself", [
+mustNotWin("1-5", "Toto can't take the stone through the tunnel himself", [
   [{ after: "k" }, { jumpTo: 4 }, { jumpTo: 1 }, { goPx: 4 * TILE + 26 }, { go: 6 }, { goPx: 6 * TILE + 26 }, { go: 2 }, { go: 1 }, { wait: 60 }, { go: 6 }, { go: 24 }],
   [{ goPx: 5 * TILE + 4 }, { face: -1 }, { kick: true }, { signal: "k" }, { go: 9 }, { wait: 900 }, { go: 25 }],
 ]);
-mustNotWin("1-5", "Toto riding up first can't bring the lift back", [
+mustNotWin("2-4", "Toto riding up first can't bring the lift back", [
   [{ go: 13 }, { signal: "on" }, { until: (w) => w.s.lifts[0].y === w.s.lifts[0].y2 }, { go: 17 }, { wait: 300 }, { go: 27 }],
   [{ go: 1 }, { after: "on" }, { wait: 400 }, { go: 13 }, { wait: 400 }],
 ]);
+mustNotWin("1-1", "Milo can't use Toto's tunnel", [[{ go: 26 }], [{ go: 26 }]]);
+mustNotWin("1-2", "letting Milo out isn't enough: the treasure gate needs holding from inside", [
+  [{ go: 8 }, { signal: "a" }, { after: "m" }, { go: 26 }], [{ after: "a" }, { until: doorOpen(0) }, { go: 11 }, { signal: "m" }, { go: 26 }]]);
+mustNotWin("1-4", "Toto going down first leaves Milo upstairs", [
+  [{ go: 14 }, { signal: "on" }, { until: (w) => w.s.chars[0].y > 10 * TILE }, { go: 6 }, { wait: 200 }, { go: 25 }],
+  [{ go: 20 }, { after: "on" }, { wait: 200 }, { go: 13 }, { go: 25 }]]);
+mustNotWin("2-2", "Milo holding the treasure plate himself is left behind", [[{ go: 25 }], [{ go: 10 }, { wait: 600 }, { go: 26 }]]);
+mustNotWin("2-5", "pushing the big stone first", [[{ wait: 900 }, { go: 25 }], [{ go: 21 }, { wait: 60 }, { go: 1 }, { go: 25 }]]);
+mustNotWin("3-1", "walking straight at the watchman", [[{ wait: 900 }], [{ go: 20 }]]);
+mustNotWin("3-2", "opening the gate while he faces it", [[{ go: 5 }, { jump: 0 }, { go: 8 }, { wait: 900 }], [{ until: doorOpen(0) }, { go: 20 }]]);
+mustNotWin("3-3", "being seen with the bell gate open", [[{ wait: 900 }], [{ go: 20 }]]);
+mustNotWin("3-4", "walking down in front of him", [[{ wait: 900 }], [{ go: 20 }]]);
+mustNotWin("3-5", "pushing the stone past the trapdoor, then dropping in yourself", [
+  [{ after: "past" }, { go: 6 }, { wait: 900 }], [{ goPx: 10 * TILE + 20 + 64, tol: 2 }, { signal: "past" }, { go: 15 }]]);
+mustNotWin("4-1", "walking past the snake", [[{ wait: 900 }], [{ go: 26 }]]);
+mustNotWin("4-2", "nobody shows themselves to the snake", [[{ wait: 900 }], [{ go: 25 }]]);
+mustNotWin("4-3", "dropping down in front of the watchman", [[{ wait: 900 }], [{ goPx: 7 * TILE + 32 }, { go: 4 }]]);
+mustNotWin("4-4", "kicking the snake itself", [[{ wait: 900 }], [{ go: 19 }, { face: 1 }, { kick: true }, { go: 26 }]]);
+mustNotWin("4-5", "going down before the watchman is out", [[{ wait: 900 }], [{ goPx: 17 * TILE }, { go: 20 }]]);
 
 // ---------- saves ----------
 console.log("Saves:");

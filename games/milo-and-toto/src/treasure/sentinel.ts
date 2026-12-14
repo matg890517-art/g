@@ -1,4 +1,4 @@
-import { TILE, type GuardState, type LiftState } from "../sim/types";
+import { TILE, type GuardState, type LiftState, type SnakeState } from "../sim/types";
 import type { World } from "../sim/world";
 import { smooth } from "./choreography";
 import { painted } from "./painted";
@@ -37,6 +37,25 @@ export function sentinel(g:CanvasRenderingContext2D,s:GuardState,frame:number,se
   }
   if(seen){
     g.fillStyle="#ff8762";g.font="900 16px system-ui";g.textAlign="center";g.fillText("!",s.x,s.feet-61);
+  }
+}
+/** A snake lies flat; it sways while it chases, rears up when it bites and goes limp when a stone hits it. */
+export function serpent(g:CanvasRenderingContext2D,n:SnakeState,frame:number,biting:boolean,reduced:boolean){
+  const cx=n.x+n.w/2,feet=n.y+n.h,ko=n.mode==="ko";
+  g.save();g.translate(cx,feet);g.scale(n.face,1);
+  if(ko){
+    g.globalAlpha=.72;g.scale(1,.7);painted(g,"jungle-snake",-28,-18,56,18);
+  }else{
+    const sway=n.mode==="chase"&&!reduced?Math.sin(frame*.4)*.05:0;
+    if(biting)g.rotate(-.22);
+    g.scale(1+sway,1-sway);painted(g,"jungle-snake",-28,-18,56,18);
+  }
+  g.restore();
+  if(ko&&!reduced&&n.t>18){
+    g.font="800 10px system-ui";g.fillStyle="#f6e4ad";g.textAlign="center";g.fillText("✶ ✶",cx,feet-24-Math.sin(frame*.16)*2);
+  }
+  if(biting){
+    g.fillStyle="#ff8762";g.font="900 16px system-ui";g.textAlign="center";g.fillText("!",cx,feet-30);
   }
 }
 export function liftPlatform(g:CanvasRenderingContext2D,l:LiftState,_phase:number){
