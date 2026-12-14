@@ -5,7 +5,7 @@ header{display:flex;align-items:end;justify-content:space-between;gap:8px;paddin
 h1{font-size:clamp(1.5rem,4.3vw,2.55rem);margin:0;line-height:1;letter-spacing:-.058em;color:#ffdc81}
 h1 em{font-style:normal;color:#d3e7a6}.eyebrow{font-size:.61rem;letter-spacing:.21em;font-weight:850;color:#c4e0a5}
 .header-tools,.header-tools span{display:flex;align-items:center;gap:8px}.chapter{font-size:clamp(.66rem,1.6vw,.84rem);color:#deedcc;font-weight:700}
-canvas{display:block;width:100%;height:auto;aspect-ratio:21/10}
+canvas{display:block;width:100%;height:auto;aspect-ratio:30/17}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:#11241bd0;text-align:center;padding:4px;overflow:auto}
 [hidden]{display:none!important}
 .card{width:min(91%,375px);border:1px solid #b19451;border-radius:12px;background:#1b3528;padding:clamp(4px,1.5vw,14px);box-shadow:0 4px 20px #102719b8}
@@ -145,17 +145,19 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{
 }
 
 /* The game owns the viewport. The painted room fills any spare space;
-   the 21:10 logical stage is fit inside it, never cropped or stretched. */
+   the 30:17 logical stage is fit inside it, never cropped or stretched. */
 #game{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100dvh;background:#10241d}
 #game .frame{position:relative;display:grid;place-items:center;container-type:size;
   min-width:0;min-height:0;overflow:hidden;isolation:isolate;
   background:linear-gradient(#132b247a,#0c1e18dc),var(--stage-art) center/cover no-repeat #19352b;
   --stage-art:url("./art/temple-gate-backdrop.webp")}
-#game .frame[data-chamber="interior"]{--stage-art:url("./art/painted-temple-interior.webp")}
-#game .frame[data-chamber="gallery"]{--stage-art:url("./art/painted-temple-gallery.webp")}
-#game .frame[data-chamber="lower"]{--stage-art:url("./art/painted-temple-lower.webp")}
-#game .frame[data-chamber="vault"]{--stage-art:url("./art/sunstone-vault-chamber.webp")}
-#stage{width:min(100%,210cqh);height:auto;aspect-ratio:21/10}
+#game .frame[data-chamber="gate"]{--stage-art:url("./art/temple-gate-backdrop.webp")}
+#game .frame[data-chamber="canopy"]{--stage-art:url("./art/painted-chapter-canopy.webp")}
+#game .frame[data-chamber="ruins"]{--stage-art:url("./art/painted-chapter-ruins.webp")}
+#game .frame[data-chamber="sanctum"]{--stage-art:url("./art/painted-chapter-sanctum.webp")}
+#stage{width:min(100%,176.4cqh);height:auto;aspect-ratio:30/17}
+#popup-text .hint{display:block}
+#popup-text .hint+.hint{margin-top:.45em;color:#ffe3a6}
 #game .story{inset:auto 0 0;min-height:80px}
 #game .overlay{padding:8px}
 

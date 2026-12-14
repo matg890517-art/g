@@ -1,13 +1,61 @@
 # Milo & Toto: Lost Treasure
 
-Milo & Toto has 24 shared-keyboard co-op puzzles across four jungle chapters. Both players must reach the treasure. See the [chapter map](docs/CHAPTER-MAP.md) and [playtest notes](docs/PLAYTEST-24.md).
+A two-player puzzle game on one keyboard. Milo is big and strong; Toto is small and quick. Each room is one screen, and you solve it only by using both of them: Toto climbs onto Milo's head, Milo holds the heavy plates, Toto slips through low tunnels, Milo kicks stones and cracked walls. Both have to reach the treasure chest. Each room has 3 gems.
 
-- **Milo:** A / D to move, W to jump or climb, S to kick, use equipment, head-step at marked spots, or pick up and throw Toto.
-- **Toto:** ← / → to move, ↑ to jump or climb, ↓ to interact, head-step, or throw a coconut.
-- Gems are optional outside Three-Gem Vault; Esc pauses and shows a room-specific hint.
+Version 5.0.0 rebuilds the game around these rules. Chapter 1, **Jungle Edge**, has 5 rooms; chapters 2–4 show as "Coming next". Room design notes are in [docs/ROOMS.md](docs/ROOMS.md); decisions are in [CHOICES.md](CHOICES.md).
+
+## Controls
+
+| | Milo (big) | Toto (small) |
+|---|---|---|
+| Walk | A / D | ← / → |
+| Jump | W | ↑ |
+| Kick | S | — |
+
+Esc pauses and shows a hint (it gets more detailed after a couple of tries), R restarts the room.
 
 ## Development
 
-From the repository root, use `pnpm dev milo-and-toto`. The player entry is `src/treasure/main.ts`. Run `pnpm --filter milo-and-toto test` for cooperative replays, `pnpm --filter milo-and-toto build:pages` for the standalone build, or `pnpm --filter milo-and-toto release` for a versioned package.
+From the repository root: `pnpm dev milo-and-toto`. Inside the game folder:
 
-[FairPlay test site](https://matg890517-art.github.io/g/play.html?g=milo-and-toto). Existing play links are supported as aliases and existing progress remains in the same save slot.
+- `pnpm test` plays every room's recorded solve at normal and 8× speed, checks the rules (jump heights, weights, kicks, tunnels, levers, lifts), plays each room's tempting wrong idea to make sure it does **not** win, and checks the save merge.
+- `pnpm levels` rebuilds `src/levels/levels.json` from `tools/author.ts` (the room layouts and the scripted solves) and checks every solve. `pnpm levels 1-3` rebuilds one room.
+- `pnpm typecheck`, `pnpm build` (DareHop), `pnpm build:pages` (test site).
+
+## Testing levels and rounds
+
+URL switches work locally and on the test site; they are ignored for real players on DareHop.
+
+| Switch | Hash form | What it does |
+|---|---|---|
+| `?unlock` | `#unlock` | Every room open in Level Select (the save is not changed) |
+| `?level=N` | `#level-N` | Start in room N (1 = 1-1 … 5 = 1-5) |
+| `?autoplay` | `#autoplay` | The room plays its recorded solve |
+| `?speed=N` | `#speed-N` | Run N times faster (1–8) |
+| `?bg=flat` | `#flat` | Plain background |
+
+`?seed` is not used: nothing in the game is random.
+
+Console helper `window.__milo`: `unlockAll()`, `goto(n)` (number or id such as `"1-4"`), `win()`, `lose()`, `resetSave()`. `setCoins()` does nothing: the game has no coins (see [COIN_PACKS.md](COIN_PACKS.md)).
+
+## DareHop New game form
+
+| Field | Value |
+|---|---|
+| Title | Milo & Toto: Lost Treasure |
+| Short description | Big Milo and small Toto team up in brain-teasing co-op temple rooms: plates, levers, gates and lifts. |
+| Description | A two-player puzzle game for one keyboard. Milo is big: he pushes heavy stones, holds the big plates and kicks. Toto is small: he jumps higher, fits through low tunnels and climbs on Milo's head. Every room is one screen with one idea to find, and only the two of them together can reach the treasure. Find the 3 gems in each room. Chapter 1, Jungle Edge, has 5 rooms; more chapters are coming. |
+| Controls | Milo: A / D walk, W jump, S kick. Toto: ← / → walk, ↑ jump. Esc pauses and shows a hint, R restarts the room. |
+| Main category | Puzzle |
+| Tags | co-op, two-player, puzzle, logic, platformer, jungle, treasure |
+| More categories | Two-player |
+| Orientation | Both |
+| Devices | Desktop (it needs a keyboard) |
+| Languages | en |
+| Age rating | Everyone |
+| SDK version | 1.0 |
+| Cover | `art/cover.png` (also shipped as `cover.png` in the zip) |
+
+## Upload
+
+`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.0.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload; it is done from the developer console as described in `docs/DAREHOP.md`.

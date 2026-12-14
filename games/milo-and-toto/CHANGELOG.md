@@ -1,5 +1,13 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 5.0.0 · Rule-based co-op rooms (2026-12-13)
+
+- Rebuild the game as one-screen co-op puzzles with fixed rules: Milo is big and heavy (pushes big stones, holds heavy plates, kicks), Toto is small (jumps higher, fits tunnels, climbs on Milo's head).
+- New chapter 1, Jungle Edge: five rooms, one idea each, three gems each, no solution text. Esc shows a hint that grows after a couple of tries. Chapters 2–4 show "Coming next".
+- Coloured lamps link each gate or lift to its plates and levers. Levers stay flipped; plates work only while pressed.
+- Remove carry/throw, coconuts and the 24 old rooms. New save key, so old room progress starts fresh.
+- Tests play every solve, check the rules and check that each room's tempting wrong idea does not win.
+
 ## 4.0.0 · Four-chapter campaign
 
 - Add 18 original puzzles in Treetop Canopy, Outer Temple Ruins, and Lost Treasure Sanctum, and retain the six Jungle Edge puzzles.

@@ -42,9 +42,15 @@ export interface LevelDef {
   guards?: GuardDef[];
   /** Poster hints drawn into the level (key pictures), tile positions. */
   posters?: { x: number; y: number; who: Who }[];
-  /** First hint (free). */
+  /** First hint (free): a nudge, never the whole answer. */
   hint: string;
-  /** Bonus level: opens only when every star of the other levels is collected. */
+  /** Later hints, each a bigger step towards the answer (shown after failed tries). */
+  hints?: string[];
+  /** One line on the room's title card. */
+  intro?: string;
+  /** Who the intro camera starts on. */
+  first?: Who;
+  /** Bonus level: opens only when enough gems of the other levels are collected. */
   bonus?: boolean;
   /** Recorded solve: replays to a win. */
   solve: SolveEvent[];

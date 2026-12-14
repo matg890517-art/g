@@ -1,5 +1,14 @@
 /// <reference types="vite/client" />
-const urls=import.meta.glob<string>("./art/painted-*.webp",{eager:true,query:"?url",import:"default"});
+// Art kept in the source for later chapters but not drawn by any room yet stays out of the build.
+const urls=import.meta.glob<string>(["./art/painted-*.webp",
+  "!./art/painted-boost.webp", "!./art/painted-coconut.webp", "!./art/painted-courtyard-crate.webp",
+  "!./art/painted-guide-headstep.webp", "!./art/painted-guide-throw.webp", "!./art/painted-jungle-snake.webp",
+  "!./art/painted-ledge.webp", "!./art/painted-milo-hold-a.webp", "!./art/painted-milo-hold-b.webp",
+  "!./art/painted-milo-pickup.webp", "!./art/painted-milo-toss-recover.webp", "!./art/painted-milo-toss-release.webp",
+  "!./art/painted-milo-toss-wind.webp", "!./art/painted-relic.webp", "!./art/painted-rope-ladder.webp",
+  "!./art/painted-ruins-deck.webp", "!./art/painted-shutter.webp", "!./art/painted-temple-gallery.webp",
+  "!./art/painted-temple-interior.webp", "!./art/painted-temple-lower.webp", "!./art/painted-terrain-rootwalk.webp"],
+  {eager:true,query:"?url",import:"default"});
 const images=new Map<string,HTMLImageElement>();
 let ready:Promise<void>|undefined;
 export function loadPainted(){

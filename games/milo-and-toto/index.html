@@ -33,10 +33,10 @@
   </section>
   <main id="game" hidden>
     <header class="game-hud">
-      <div class="hud-heading"><span class="eyebrow">MILO &amp; TOTO · JUNGLE TEMPLE</span><h1 class="chapter" id="chapter">01 · Temple Trail</h1></div>
+      <div class="hud-heading"><span class="eyebrow">MILO &amp; TOTO · JUNGLE TEMPLE</span><h1 class="chapter" id="chapter">1-1 · Over the Wall</h1></div>
       <div class="header-tools">
-        <div class="hud-relic" title="Relic found in this room"><span aria-hidden="true">Relic</span><output id="hud-relic" aria-label="Relic found">0 / 1</output></div>
-        <button id="reset" type="button" class="hud-tool" aria-label="Restart room" title="Restart room">
+        <div class="hud-relic" title="Gems found in this room"><span aria-hidden="true">Gems</span><output id="hud-relic" aria-label="Gems found">0 / 3</output></div>
+        <button id="reset" type="button" class="hud-tool" aria-label="Restart room" title="Restart room (R)">
           Restart
         </button>
         <button id="game-levels" class="hud-tool" type="button" aria-haspopup="dialog" aria-label="Level select" title="Level select">
@@ -45,8 +45,8 @@
         <button id="pause" class="hud-tool" type="button" aria-label="Pause" title="Pause (Esc)">Pause</button>
       </div>
     </header>
-    <section class="frame" id="room-frame" aria-label="Temple Trail">
-      <canvas id="stage" width="672" height="320" aria-label="Milo and Toto, the stone socket, switch, and treasure chest"></canvas>
+    <section class="frame" id="room-frame" aria-label="Over the Wall">
+      <canvas id="stage" width="960" height="544" aria-label="Milo and Toto in a temple room with plates, gates and the treasure chest"></canvas>
       <div id="story" class="story" hidden>
         <div><p id="story-kicker"></p><h2 id="story-title"></h2></div>
         <button id="skip-story" type="button">Skip animation</button>
@@ -54,7 +54,7 @@
       <div id="overlay" class="overlay">
         <div class="card">
           <p id="kicker">JUNGLE TEMPLE · TWO HEROES</p>
-          <h2 id="popup-title">Temple Trail</h2>
+          <h2 id="popup-title">Over the Wall</h2>
           <canvas id="win-celebration" class="win-celebration" width="148" height="80" aria-hidden="true" hidden></canvas>
           <p id="popup-text">Loading the jungle…</p>
           <div class="card-actions"><button id="play" type="button" disabled>Play</button><button id="pause-settings" type="button" aria-haspopup="dialog" hidden>Settings</button><button id="return-title" type="button">Main menu</button><button id="next" type="button" hidden>Next room</button></div>
@@ -69,22 +69,24 @@
           <img class="ui-icon" src="./src/treasure/art/ui-back.webp" alt="" decoding="async"><span>Back</span>
         </button></form>
         <p id="map-title" class="level-kicker">Level Select</p>
-        <div class="level-relics" aria-label="Relics found"><img class="ui-icon" src="./src/treasure/art/ui-relic.webp" alt="" decoding="async"> <output id="level-relics">0 / 24</output></div>
+        <div class="level-relics" aria-label="Gems found"><img class="ui-icon" src="./src/treasure/art/ui-relic.webp" alt="" decoding="async"> <output id="level-relics">0 / 15</output></div>
       </div>
       <section class="temple-levels" aria-labelledby="world-title">
         <div class="world-sign"><b id="chapter-number">Chapter 1</b><h2 id="world-title">Jungle Edge</h2></div>
         <nav class="chapter-tabs" id="chapter-tabs" aria-label="Chapters"></nav>
         <div id="chapter-plan" class="level-grid" aria-label="Chapter levels"></div>
-        <p class="level-caption" id="level-caption">24 co-op rooms across four chapters.</p>
-        <p id="level-progress" class="level-progress">0 of 24 rooms cleared</p>
+        <p class="level-caption" id="level-caption">Five rooms · three gems in each.</p>
+        <p id="level-progress" class="level-progress">0 of 5 rooms cleared</p>
       </section>
     </div>
   </dialog>
   <dialog id="settings-dialog" class="launch-dialog options-dialog" aria-labelledby="settings-title">
     <div class="dialog-title"><h2 id="settings-title">Settings</h2><form method="dialog"><button aria-label="Close settings" autofocus><span aria-hidden="true">×</span></button></form></div>
     <label><input id="reduce-motion" type="checkbox"> Reduce intro and victory animation</label>
-    <p>Two players can play on a shared keyboard. Milo walks with A and D. Toto walks with ← and →. Opening rooms teach easy jumps and untimed teamwork.</p>
-    <p>Milo: W jumps or climbs. S kicks, carries or uses nearby equipment. Hold W and tap S for a head-step. Toto: ↑ jumps or climbs. ↓ uses nearby equipment, head-steps onto Milo or throws a coconut. Hold ↑ and tap ↓ to hold or set down Milo. Walk onto a switch or hit it with a coconut to flip it. Hold plates only work while occupied. Esc pauses.</p>
+    <p>Two players share one keyboard. Both explorers have to reach the treasure chest.</p>
+    <p><b>Milo</b> (big, strong): A and D walk, W jumps, S kicks. Milo pushes every stone, kicks cracked walls apart, sends small stones sliding and is heavy enough for the big plates.</p>
+    <p><b>Toto</b> (small, light): ← and → walk, ↑ jumps. Toto jumps higher, fits through low tunnels and can stand on Milo's head.</p>
+    <p>A plate works only while something stands on it. A lever stays where you leave it. Each gate or lift has a coloured lamp; the plates and levers with the same colour work it. Esc pauses and shows a hint, R restarts the room.</p>
   </dialog>
   <script type="module" src="./src/treasure/main.ts"></script>
 </body>

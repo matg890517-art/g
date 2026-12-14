@@ -11,9 +11,11 @@ export interface TreasureStage {
  * Compose the painted layers into a CanvasTexture; there is no WebGL upload
  * and no second animation loop. HTML remains responsible for accessible UI.
  */
+/** The room is 30 × 17 tiles of 32 px: a 960 × 544 logical stage. */
+export const STAGE={width:960,height:544} as const;
 export function mountTreasureStage(canvas:HTMLCanvasElement,hooks:TreasureStage):Promise<View>{
   return new Promise((resolve,reject)=>{
-    const width=672,height=320;
+    const {width,height}=STAGE;
     // Keep the simulation fixed, but size both render surfaces to the displayed pixels.
     const maxPixels=4_200_000;
     class JungleTempleScene extends Phaser.Scene {

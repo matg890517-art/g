@@ -26,11 +26,11 @@ assert.match(html, /id="pause-settings"/);
 assert.doesNotMatch(html,/data-room=|Original campaign rooms/);
 assert.match(html,/id="chapter-plan"/);
 const js=files.filter(f=>f.endsWith(".js")).map(f=>readFileSync(join(root,f),"utf8")).join("");
-for(const name of ["Jungle Courtyard","Mossy Archway","Treetop Canopy","Lost Treasure Sanctum","Canopy Walkway","Mossy Pool","The Lost Treasure"])
-  assert.ok(js.includes(name),`Missing new chapter data: ${name}`);
-assert.doesNotMatch(js,/Fern Stairwell|Reed Aqueduct|The Twin Banks|Original campaign rooms/);
+for(const name of ["Jungle Edge","Treetop Canopy","Outer Temple Ruins","Lost Treasure Sanctum","Over the Wall","Heavy Feet","Flip Side","Kick It In","Counterweight"])
+  assert.ok(js.includes(name),`Missing campaign data: ${name}`);
+assert.doesNotMatch(js,/Fern Stairwell|Reed Aqueduct|The Twin Banks|Jungle Courtyard|Mossy Archway|Canopy Walkway|Original campaign rooms/);
 for(const f of files.filter(f=>/\.(?:js|html|css)$/.test(f))){
   const text=readFileSync(join(root,f),"utf8");
   assert.doesNotMatch(text,/motion-review|open-review|Animation review|MILO &amp; TOTO · STUDIO|data-runtime|Crystal Steps|Crystal Caves|Twin Gates|Glass Watch|\?anim=|\?level=|\?edit\b|data-theme=["']2/, `Development entry in ${f}`);
 }
-console.log(`Player audit passed for ${root}: ${files.length} files, 24 playable rooms, no studio routes or bundled debug SDK.`);
+console.log(`Player audit passed for ${root}: ${files.length} files, chapter 1 rooms present, no studio routes or bundled debug SDK.`);
