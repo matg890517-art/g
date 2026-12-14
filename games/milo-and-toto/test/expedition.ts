@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { expeditions, expeditionIds, expeditionId } from "../src/treasure/expedition";
+import { chapterNames, plannedRoomNames, rebuiltRooms } from "../src/treasure/chapter-plan";
+import { mergeExpeditionProgress } from "../src/treasure/expedition-progress";
+assert.deepEqual(expeditionIds,[1,2,3,4,5,6]);
+assert.equal(expeditions.length,rebuiltRooms);
+assert.equal(expeditionId("24"),1);
+assert.equal(chapterNames.length,4);
+assert.equal(plannedRoomNames.length,24);
+assert.deepEqual(expeditions.map(r=>r.level.name),plannedRoomNames.slice(0,6));
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+assert.match(html,/id="chapter-plan"/);
+assert.doesNotMatch(html,/Original campaign rooms|data-room=/);
+assert.deepEqual(mergeExpeditionProgress({cleared:[1,2,25],relics:[24,"1"]}),{cleared:[1,2,24],relics:[24]});
+console.log("Only Jungle Edge is playable; four-chapter map and original save data preserved.");

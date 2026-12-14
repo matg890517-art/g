@@ -30,7 +30,8 @@
   }
 
   function create({ frame, game, ui }) {
-    const slug = game.slug;
+    // A repository rename must not look like a save reset.
+    const slug = game.slug === 'milo-and-toto' ? 'pip-and-rumble' : game.slug;
     // Account: one fake DareHop player for every game in this browser.
     const account = () => ls.get('account', { signedIn: true, name: 'Test Player', credits: 1000 });
     const saveAccount = (a) => { ls.set('account', a); ui.refresh(); };

@@ -1,0 +1,34 @@
+{
+  "name": "milo-and-toto",
+  "version": "3.5.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node tools/postbuild.mjs && node tools/release-audit.mjs dist",
+    "build:pages": "vite build --mode pages && node tools/release-audit.mjs dist-pages",
+    "test": "tsx test/treasure.ts && tsx test/expedition.ts && tsx test/opening.ts && tsx test/coconut.ts && tsx test/switches.ts && tsx test/courtyard.ts && tsx test/jungle-edge.ts",
+    "typecheck": "tsc -p .",
+    "package": "node tools/package.mjs",
+    "checks": "tsx tools/darehop-checks.ts",
+    "release": "pnpm test && pnpm typecheck && pnpm build && pnpm package && pnpm checks"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "fflate": "^0.8.3"
+  },
+  "darehop": {
+    "title": "Milo & Toto: Lost Treasure",
+    "short": "Play six co-op puzzles in Jungle Edge, the first chapter of Milo & Toto: Lost Treasure. Two heroes, one treasure.",
+    "category": "Puzzle",
+    "orientation": "both",
+    "cover": "art/cover.png"
+  }
+}
