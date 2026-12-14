@@ -62,4 +62,6 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `lose()`, `resetSave()`, `st
 
 ## Upload
 
+The red button, lever and gate are drawn in code: `pnpm art` runs `tools/make-svg-art.ts`. It writes `art/svg/`, `art/manifest.json` and `art/contact-sheet.png` for review, and the 3x PNGs in `src/art/` that the game uses. Change the script, not its output.
+
 `pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-2.1.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.

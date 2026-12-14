@@ -35,6 +35,10 @@ export class View {
   private gotStar: boolean[] = [];
   private keyGone = false;
   private doorWas = false;
+  private gateWas = 0;
+  private capSink = 0;
+  private leverA = -0.56;
+  private leverV = 0;
   private pressedAt = -1;   // time the button went down (for its glow animation)
   private slabsWere = 0;
   private landWas = [0, 0];
@@ -47,7 +51,7 @@ export class View {
 
   reset() {
     this.sparks = []; this.fx = []; this.gotStar = []; this.keyGone = false; this.doorWas = false;
-    this.pressedAt = -1; this.slabsWere = 0; this.landWas = [0, 0]; this.pushDust = 0;
+    this.pressedAt = -1; this.slabsWere = 0; this.gateWas = 0; this.capSink = 0; this.leverA = -0.56; this.leverV = 0; this.landWas = [0, 0]; this.pushDust = 0;
     this.keyGrab = { who: -1, at: -1 };
   }
 
@@ -57,6 +61,12 @@ export class View {
     if (alpha < 1) { c.save(); c.globalAlpha = alpha; }
     c.drawImage(im, x - w / 2, anchor === "centre" ? y - h / 2 : y - h, w, h);
     if (alpha < 1) c.restore();
+  }
+
+  /** Draws a code-drawn part (rendered at 3x) with its top-left at x, y in world pixels; pad is its clear border. */
+  private part(name: string, x: number, y: number, pad = 2) {
+    const im = this.art[name];
+    this.ctx.drawImage(im, x - pad, y - pad, im.width / 3, im.height / 3);
   }
 
   private burst(x: number, y: number, c: string, n = 14) {
@@ -95,29 +105,54 @@ export class View {
     });
     for (const hs of l.housings) c.drawImage(a.housing, hs.rect.x - 2, hs.rect.y - 2, hs.rect.w + 4, (hs.rect.w + 4) * 202 / 222);
 
-    // ---- button: glow rings when pressed, then green while held ----
-    { const b = l.button, cx = b.x + b.w / 2, bottom = b.y + b.h + 1, k = 46 / 198;
+    // ---- button (drawn in code, tools/make-svg-art.ts): the cap sinks into its socket and turns green ----
+    { const b = l.button, cx = b.x + b.w / 2, sy = b.y + b.h + 1 - 12;   // socket centre: 12 px above the floor
+      const target = s.pressed ? 7 : 0;
+      this.capSink += (target - this.capSink) * Math.min(1, dt * 22);
       if (s.pressed && this.pressedAt < 0) this.pressedAt = t;
       if (!s.pressed) this.pressedAt = -1;
-      let frame = "button-1";
-      if (s.pressed) { const e = t - this.pressedAt; frame = e < 0.1 ? "button-2" : e < 0.22 ? "button-3" : "button-4"; }
-      const im = a[frame], bw = im.width * k, bh = im.height * k;
-      const base = a["button-1"].height * k;
-      // frames with rings are bigger: keep the button itself in the same place
-      c.drawImage(im, cx - bw / 2, bottom - base / 2 - bh / 2 - (frame === "button-1" ? 0 : 1), bw, bh); }
+      if (s.pressed) {                                           // green light round the base while held
+        const e = t - this.pressedAt, glow = Math.min(1, e / 0.25) * (reduceMotion ? 0.8 : 0.7 + 0.3 * Math.sin(t * 5));
+        const g = c.createRadialGradient(cx, sy + 8, 4, cx, sy + 8, 46);
+        g.addColorStop(0, `rgba(140,255,110,${0.55 * glow})`); g.addColorStop(1, "rgba(140,255,110,0)");
+        c.fillStyle = g; c.fillRect(cx - 50, sy - 30, 100, 50);
+        if (e < 0.35 && !reduceMotion) {                           // one ring going out as it clicks down
+          c.save(); c.strokeStyle = `rgba(200,255,150,${1 - e / 0.35})`; c.lineWidth = 3;
+          c.beginPath(); c.ellipse(cx, sy, 20 + e * 90, 6 + e * 26, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+        }
+      }
+      this.part("sw-button-base", cx - 28, sy - 9);
+      this.part(this.capSink > 4 ? "sw-button-cap-on" : "sw-button-cap", cx - 17, sy + 1 + this.capSink - 16);
+      this.part("sw-button-lip", cx - 28, sy - 9); }
 
-    // ---- door: locked, then the open arch ----
-    if (s.doorOpen && !this.doorWas) {
-      this.fx.push({ frames: ["key-burst"], x: 1381, y: 395, scale: 80 / 239, t: 0, dur: 0.7, anchor: "centre", fade: true });
-      this.burst(1381, 395, "#ffd75a", 22); this.puff(1381, 441, 110);
-    }
-    this.doorWas = s.doorOpen;
-    this.sprite(s.doorOpen ? "door-open" : "door", 1381, 443, 110 / 267, "bottom");
+    // ---- gate (drawn in code): the key unlocks it and it slides up into its frame ----
+    { const d = l.door;
+      if (s.doorOpen && !this.doorWas) {
+        this.fx.push({ frames: ["key-burst"], x: d.x + d.w / 2, y: d.y + 56, scale: 80 / 239, t: 0, dur: 0.7, anchor: "centre", fade: true });
+        this.burst(d.x + d.w / 2, d.y + 56, "#ffd75a", 22);
+      }
+      if (s.doorT >= 1 && this.gateWas < 1) this.puff(d.x + d.w / 2, d.y + 18, 90);      // thud as it tucks into the lintel
+      if (s.doorT > 0 && this.gateWas === 0) { this.puff(d.x + 18, d.y + d.h + 2, 60); this.puff(d.x + d.w - 18, d.y + d.h + 2, 60); }
+      this.doorWas = s.doorOpen; this.gateWas = s.doorT;
+      const e = s.doorT < 0.5 ? 2 * s.doorT * s.doorT : 1 - (-2 * s.doorT + 2) ** 2 / 2;   // ease in and out
+      const shake = !reduceMotion && s.doorT > 0 && s.doorT < 1 ? Math.sin(t * 55) * 0.9 : 0;
+      this.part("gate-back", d.x, d.y, 0);
+      if (s.doorT < 1) {
+        c.save(); c.beginPath(); c.rect(d.x, d.y, d.w, d.h); c.clip();
+        this.part("gate-panel", d.x + shake, d.y - e * (d.h - 2), 0);
+        c.restore();
+      }
+      this.part("gate-frame", d.x - 16, d.y - 16); }
 
-    // ---- lever ----
-    { const lv = l.lever, k = 38 / 201;
-      const im = s.laserOn ? a["lever-up"] : a["lever-down"];
-      c.drawImage(im, lv.x - 2, lv.y + lv.h + 1 - im.height * k, im.width * k, im.height * k); }
+    // ---- lever (drawn in code): the arm swings left (laser on) or right (laser off) with a little bounce ----
+    { const lv = l.lever, px = lv.x + lv.w / 2, py = lv.y + lv.h + 1 - 10;   // pivot
+      const target = s.laserOn ? -0.56 : 0.56;
+      if (reduceMotion) { this.leverA = target; this.leverV = 0; }
+      else { this.leverV += ((target - this.leverA) * 520 - this.leverV * 26) * dt; this.leverA += this.leverV * dt; }
+      c.save(); c.translate(px, py); c.rotate(this.leverA);
+      this.part("sw-lever-arm", -10, -45);
+      c.restore();
+      this.part("sw-lever-base", px - 24, py - 11); }
 
     // ---- laser beam ----
     if (s.laserOn) {

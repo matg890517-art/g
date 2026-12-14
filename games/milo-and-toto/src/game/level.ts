@@ -16,7 +16,7 @@ export interface LevelDef {
   housings: { rect: Rect; side: 1 | -1 }[]; // the carved blocks the slabs slide out of (side: which way the slab comes out)
   button: Rect;     // pressed by anything standing on it
   stone: Rect;      // heavy: only Milo can push it
-  door: Rect;       // locked: solid until a hero touches it with the key
+  door: Rect;       // the gate: a hero with the key unlocks it, then it slides up (solid until it is high enough)
   key: Spot;
   stars: Spot[];
   beam: Rect;       // the laser: touching it while it is on zaps you

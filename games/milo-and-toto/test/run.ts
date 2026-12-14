@@ -60,6 +60,17 @@ const laserOff = (s: State) => !s.laserOn;
     check("touching the lever again switches the laser back on", backOn);
     check("and a third touch switches it off again", offAgain);
   }
+  {
+    // the gate slides up: still in the way just after the key unlocks it, open after GATE_OPEN seconds
+    const w6 = new World(LEVEL1);
+    w6.s.doorOpen = true;
+    w6.step([noInput(), noInput()]);
+    const solidAtFirst = w6.solids(false, false).includes(LEVEL1.door);
+    let passAt = -1;
+    for (let i = 2; i <= 90 && passAt < 0; i++) { w6.step([noInput(), noInput()]); if (!w6.solids(false, false).includes(LEVEL1.door)) passAt = i; }
+    check("the gate is still in the way just after it unlocks", solidAtFirst);
+    check(`heroes fit under the gate once it has slid up (${(passAt / 60).toFixed(2)} s)`, passAt >= 25 && passAt <= 40);
+  }
   const w3 = new World(LEVEL1);
   w3.step([noInput(), noInput()]);
   check("the planks are away while nothing is on the button", w3.s.planksT === 0);

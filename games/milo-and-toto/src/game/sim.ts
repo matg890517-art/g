@@ -30,6 +30,8 @@ export type Status = "play" | "won" | "zapped";
 export type GameEvent = "jump" | "land" | "star" | "key" | "door" | "lever" | "zap" | "win" | "button-down" | "button-up" | "slabs-out" | "slabs-in";
 /** Seconds the slabs take to slide all the way out, and back in. */
 export const SLIDE_OUT = 0.9, SLIDE_IN = 0.6;
+/** Seconds the gate takes to slide all the way up once the key unlocks it; heroes fit under it from GATE_PASS on. */
+export const GATE_OPEN = 0.8, GATE_PASS = 0.55;
 
 export interface State {
   frame: number;
@@ -38,7 +40,8 @@ export interface State {
   planksT: number;    // 0 inside the housings … 1 all the way out (only then solid)
   pressed: boolean;
   keyHeld: boolean;
-  doorOpen: boolean;
+  doorOpen: boolean;   // unlocked by the key
+  doorT: number;       // 0 shut … 1 all the way up; solid until GATE_PASS
   laserOn: boolean;
   onLever: boolean[];  // which heroes were touching the lever last frame (a new touch flips it)
   stars: boolean[];
@@ -62,7 +65,7 @@ export class World {
       frame: 0,
       heroes: [hero(0, l.spawn.milo), hero(1, l.spawn.toto)],
       stone: { ...l.stone, vy: 0 },
-      planksT: 0, pressed: false, keyHeld: false, doorOpen: false, laserOn: true, onLever: [false, false],
+      planksT: 0, pressed: false, keyHeld: false, doorOpen: false, doorT: 0, laserOn: true, onLever: [false, false],
       stars: l.stars.map(() => false),
       status: "play",
     };
@@ -74,7 +77,7 @@ export class World {
     const out: Rect[] = [...l.ground, ...l.blocks, ...l.housings.map((h) => h.rect)];
     if (!climbing) out.push(...l.ledges);
     if (s.planksT >= 1) out.push(...l.planks);
-    if (!s.doorOpen) out.push(l.door);
+    if (s.doorT < GATE_PASS) out.push(l.door);
     if (!forStone) out.push(s.stone);
     return out;
   }
@@ -169,6 +172,7 @@ export class World {
     const pressed = bodies.some((r) => near(r.y + r.h, b.y + b.h, 2) && Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x) >= 8);
     if (pressed !== s.pressed) this.events.push(pressed ? "button-down" : "button-up");
     s.pressed = pressed;
+    if (s.doorOpen) s.doorT = Math.min(1, s.doorT + DT / GATE_OPEN);
     const before = s.planksT;
     s.planksT = pressed ? Math.min(1, s.planksT + DT / SLIDE_OUT) : Math.max(0, s.planksT - DT / SLIDE_IN);
     if (before < 1 && s.planksT === 1) this.events.push("slabs-out");
