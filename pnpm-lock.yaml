@@ -157,7 +157,7 @@ importers:
         specifier: ^7.3.8
         version: 7.3.8(@types/node@26.6.11)(lightningcss@1.33.0)(tsx@4.23.15)
 
-  games/pip-and-rumble:
+  games/milo-and-toto:
     dependencies:
       '@fontsource/fredoka':
         specifier: ^5.3.1
