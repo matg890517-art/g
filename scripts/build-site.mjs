@@ -100,20 +100,6 @@ for (const slug of readdirSync(join(ROOT, 'games')).sort()) {
 }
 
 cpSync(join(ROOT, 'portal'), SITE, { recursive: true });
-// Compatibility for old direct/shared play links; this is a redirect, not a second game.
-if (games.some(g => g.slug === 'milo-and-toto')) {
-  const oldMilo = join(SITE, 'games', 'pip-and-rumble');
-  mkdirSync(oldMilo, { recursive: true });
-  writeFileSync(join(oldMilo, 'index.html'), `<!doctype html><meta charset="utf-8"><title>Milo &amp; Toto has moved</title>
-<a href="../milo-and-toto/index.html">Play Milo &amp; Toto</a>
-<script>
-  const target = new URL('../milo-and-toto/index.html', location.href);
-  target.search = location.search;
-  target.hash = location.hash;
-  location.replace(target.href);
-</script>`);
-}
-
 const total = measure(SITE);
 writeFileSync(join(SITE, 'games.json'), JSON.stringify({ builtAt: new Date().toISOString(), siteBytes: total.bytes, games }, null, 2));
 
