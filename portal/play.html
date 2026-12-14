@@ -107,8 +107,7 @@
   <script src="host.js"></script>
   <script>
     const qs = new URLSearchParams(location.search);
-    const requestedSlug = qs.get('g');
-    const slug = requestedSlug === 'pip-and-rumble' ? 'milo-and-toto' : requestedSlug;
+    const slug = qs.get('g');
     const frame = document.getElementById('frame');
     const stage = document.getElementById('stage');
     const $ = (id) => document.getElementById(id);
