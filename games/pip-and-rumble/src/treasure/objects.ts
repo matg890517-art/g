@@ -14,11 +14,11 @@ export function plate(g:CanvasRenderingContext2D,b:ButtonDef,pressed:boolean,_co
   painted(g,"plate",x+1,y-(pressed?5:8),30,pressed?5:8);
   g.restore();
 }
-export function crackedDoor(g:CanvasRenderingContext2D,b:BreakState,reduced:boolean){
+export function crackedDoor(g:CanvasRenderingContext2D,b:BreakState,reduced:boolean,art="stopper"){
   // Stack painted wood sections rather than stretching a single drawing to the full obstacle height.
   const sections=Math.max(1,Math.round(b.h/(b.w*.87))), height=b.h/sections;
   const draw=(x:number,y:number)=>{
-    for(let i=0;i<sections;i++)painted(g,"stopper",x,y+i*height,b.w,height+1);
+    for(let i=0;i<sections;i++)painted(g,art,x,y+i*height,b.w,height+1);
   };
   if(!b.broken){draw(b.x,b.y);return;}
   if(reduced||b.t>=24)return;

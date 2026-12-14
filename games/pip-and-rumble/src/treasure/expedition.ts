@@ -3,9 +3,9 @@ import { TILE, type CharState, type LevelDef, type Who } from "../sim/types";
 import { entranceLevel } from "./opening-entrance";
 import { sunlitLevel } from "./opening-sunlit";
 import { totemLevel } from "./opening-totem";
-import { galleryLevel } from "./opening-gallery";
-import { canopyLevel } from "./opening-canopy";
-import { vaultLevel } from "./opening-vault";
+import { overgrownLevel } from "./opening-bridge";
+import { gatehouseLevel } from "./opening-gatehouse";
+import { archwayLevel } from "./opening-archway";
 import type { TraversalId } from "./opening";
 import { templeRoutes, type Route } from "./temple-routes";
 
@@ -19,7 +19,7 @@ export type Expedition = {
   first:Who; goals:readonly [string,string,string]; hints:readonly [string,string,string];
 };
 
-const originals=[entranceLevel,sunlitLevel,totemLevel,galleryLevel,canopyLevel,vaultLevel];
+const originals=[entranceLevel,sunlitLevel,totemLevel,overgrownLevel,gatehouseLevel,archwayLevel];
 const levels=[...originals,...templeRoutes.map(r=>r.level)];
 export const expeditionIds=levels.map((_,i)=>i+1);
 export const expeditionId=(value:string|null)=>expeditionIds.find(id=>String(id)===value)??1;

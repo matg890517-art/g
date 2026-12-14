@@ -4,11 +4,13 @@ import type { LevelDef } from "../sim/types";
 export const sunlitSites: {
   launch: [tileX: number, floorRow: number];
   target: [tileX: number, floorRow: number];
+  lever: readonly [number,number];
   socket: [tileX: number, floorRow: number];
   bridge: { start: number; end: number; row: number };
 } = {
   launch: [8, 6],
-  target: [12, 6],
+  target: [10, 6],
+  lever: [12, 6],
   socket: [11, 6],
   bridge: { start: 13, end: 18, row: 6 },
 };
@@ -38,7 +40,7 @@ export const sunlitLevel: LevelDef = {
   boxes: [{ x: 8, y: 0, big: true }],
   exit: { x: 18, y: 4, w: 3, h: 2 },
   // The launch marker and the bridge reward exploration without gating the win.
-  stars: [{ x: 5, y: 1 }, { x: 8, y: 5 }, { x: 18, y: 5 }],
-  hint: "Toto: crawl to the marked throwing spot and toss a coconut at the switch. Milo: push the boulder off the terrace onto the plate. Cross the bridge together.",
+  stars: [{ x: 5, y: 5 }, { x: 11, y: 4 }, { x: 18, y: 5 }],
+  hint: "Toto crawls through the low arch, tosses a coconut at the trigger plate, and then touches the floor lever. Milo pushes the carved cube off the upper balcony onto the stone plate. Cross the bridge together.",
   solve: [],
 };

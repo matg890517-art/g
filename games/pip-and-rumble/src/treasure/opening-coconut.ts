@@ -34,9 +34,11 @@ export class OpeningCoconut {
   private target?:Point;
   private began?:Point;
   private flight?:Flight;
+  private airAim=false;
 
-  start(toto:CharState,target?:Point):boolean {
-    if(this.pose||this.cooldown||!toto.grounded)return false;
+  start(toto:CharState,target?:Point,airAim=false):boolean {
+    if(this.pose||this.cooldown||(!toto.grounded&&!airAim))return false;
+    this.airAim=airAim;
     this.tick=0;
     this.target=target;
     this.began={x:midpoint(toto),y:feet(toto)};
@@ -65,8 +67,8 @@ export class OpeningCoconut {
       if(this.tick<WINDUP)return;
       // Keep the marker forgiving, but don't aim at the old switch if Toto has
       // already jumped away or changed floors during the wind-up.
-      const aimed=this.target && this.began && Math.abs(this.began.x-midpoint(toto))<=24
-        &&Math.abs(this.began.y-feet(toto))<=2?this.target:undefined;
+      const aimed=this.target&&(this.airAim||this.began&&Math.abs(this.began.x-midpoint(toto))<=24
+        &&Math.abs(this.began.y-feet(toto))<=2)?this.target:undefined;
       p.targeted=!!aimed;
       const from={x:midpoint(toto)+p.face*4,y:toto.y+12};
       const to=aimed??{x:from.x+p.face*112,y:feet(toto)+radius};

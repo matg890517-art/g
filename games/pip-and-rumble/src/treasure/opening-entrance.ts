@@ -1,14 +1,28 @@
 import type { LevelDef } from "../sim/types";
 
-export const entranceVine = [16, 5] as const;
-export const entranceSteps = [[8, 7], [9, 7], [10, 6], [11, 6], [12, 5], [13, 5]] as const;
+export const courtyard = {
+  lever:[17,6],
+  throwMark:[12,6],
+  landing:[16,6],
+  gapFrom:14,gapTo:15,bankRow:6,
+} as const;
 export const entranceLevel:LevelDef = {
-  id:"JT01",name:"Jungle Entrance",
-  tiles:Array.from({length:10},(_,y)=>Array.from({length:21},(_,x)=>
-    y>=8||(x>=14&&y>=5)||(x>=17&&x<=18&&y===2)?"#":".").join("")),
-  spawns:{big:[2,7],small:[4,7]},
-  breaks:[{x:6,y:6,h:2}],
-  stars:[{x:15,y:4},{x:18,y:4},{x:18,y:1}],
-  exit:{x:18,y:3,w:3,h:2},solve:[],
-  hint:"Milo breaks the cracked block with S. Stand under the upper ledge and let Toto use ↓ to step onto his head, then ↑ to jump. Touch the vine to give Milo a route to the chest.",
+  id:"JT01",name:"Jungle Courtyard",
+  tiles:[
+    ".....................",
+    ".....................",
+    ".....................",
+    "..................#..",
+    ".....................",
+    "...=.................",
+    "......########..#####",
+    "......########..#####",
+    "#####################",
+    "#####################",
+  ],
+  spawns:{big:[2,7],small:[1,7]},
+  breaks:[{x:18,y:5,h:1}],
+  stars:[{x:3,y:4},{x:15,y:3},{x:19,y:5}],
+  exit:{x:19,y:4,w:2,h:2},solve:[],
+  hint:"Head-step onto the terrace. Milo uses S to pick up and throw Toto over the gap. Toto uses ↓ at the far floor lever to extend the bridge. Then Milo crosses and smashes the crate in front of the treasure.",
 };

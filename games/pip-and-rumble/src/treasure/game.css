@@ -189,3 +189,12 @@ button:focus-visible{outline:3px solid #fff1a9;outline-offset:2px}button:active{
 .level-medal{display:block;width:15px;height:15px;background:url("./art/ui-relic.webp") center/contain no-repeat;opacity:.34}
 .level-tile[data-relic] .level-medal{opacity:1}
 .level-tile[data-cleared]:not([data-relic]) .level-medal{background-image:url("./art/ui-check.webp");opacity:.95}
+
+.chapter-tabs{display:flex;justify-content:center;gap:8px;margin:.9rem auto .55rem}
+.chapter-tabs button{min-width:38px;min-height:34px;border:1px solid #91ad7d;border-radius:9px;background:#214938;color:#fff1c4;font-weight:900}
+.chapter-tabs button[aria-pressed="true"]{background:#b37e48;border-color:#e8d488;color:#fff7cf}
+#chapter-plan{grid-template-columns:repeat(3,minmax(0,1fr))}
+#chapter-plan .plan-state{font-weight:800;font-size:.68rem;color:#ffedac}
+#chapter-plan .level-tile:disabled{opacity:.8;filter:saturate(.56);cursor:default}
+.legacy-levels{margin:.75rem auto 0;color:#d7e7b2;font-size:.78rem}
+.legacy-levels summary{cursor:pointer;margin:.35rem auto .6rem;width:max-content}
