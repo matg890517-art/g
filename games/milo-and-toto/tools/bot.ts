@@ -4,7 +4,7 @@
 // Commands (one queue per character; both queues run at the same time):
 //   {go: col}                walk until the character's centre is over tile column `col` (or {goPx})
 //   {jump: dir, hold?}       jump straight up (0) or left/right (-1/1); keeps the direction until landing
-//   {jumpTo: col, hold?}     jump and steer to column `col`, land
+//   {jumpTo: col, hold?, late?} jump and steer to column `col` (after `late` frames of rising), land
 //   {face: 1|-1}             tap a direction for one frame (turn around)
 //   {kick: true}             Milo kicks
 //   {chase: i}               Milo runs after watchman i and kicks him from behind as soon as he can
@@ -20,7 +20,7 @@ export type Cmd =
   | { go: number; tol?: number }
   | { goPx: number; tol?: number }
   | { jump: -1 | 0 | 1; hold?: number }
-  | { jumpTo: number; hold?: number; tol?: number }
+  | { jumpTo: number; hold?: number; tol?: number; late?: number }
   | { face: 1 | -1 }
   | { kick: true }
   | { chase: number }
@@ -99,7 +99,7 @@ function drive(w: World, who: Who, r: Run, signals: Set<string>, out: CharInput)
     const tol = cmd.tol ?? 3;
     if (r.t <= hold) out.J = true;
     const d = target - cx;
-    if (Math.abs(d) > tol) { if (d > 0) out.R = true; else out.L = true; }
+    if (Math.abs(d) > tol && r.t > (cmd.late ?? 0)) { if (d > 0) out.R = true; else out.L = true; }
     if (!c.grounded && r.t > 1) r.air = true; // (a freshly spawned character is not grounded yet)
     if (r.air && c.grounded) return "done";
     if (r.t > 20 && !r.air) return "done";
