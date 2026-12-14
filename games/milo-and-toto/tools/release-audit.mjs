@@ -15,7 +15,9 @@ const allowed = /^(?:index\.html|cover\.png|assets\/[\w.-]+\.(?:js|css|png|woff2
 for (const f of files) assert.match(f, allowed, `Unexpected player file: ${f}`);
 assert.ok(files.includes("index.html") && files.some((f) => f.endsWith(".js")), "index.html and a script are needed");
 const html = readFileSync(join(root, "index.html"), "utf8");
-assert.match(html, /<script src="\/__darehop\/sdk\.js"><\/script>/, "index.html must load /__darehop/sdk.js");
+// the DareHop build loads the host SDK; the test-site build (dist-pages) runs without it
+if (root === "dist") assert.match(html, /<script src="\/__darehop\/sdk\.js"><\/script>/, "index.html must load /__darehop/sdk.js");
+else assert.doesNotMatch(html, /__darehop\/sdk/, "the test-site build must not load the DareHop SDK");
 assert.match(html, /id="stage"/);
 const js = files.filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(root, f), "utf8")).join("");
 assert.ok(js.includes("The Laser Gate"), "level 1 data missing");
