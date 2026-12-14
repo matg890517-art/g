@@ -2,12 +2,12 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes the heavy stone. Toto the monkey is small and quick: he jumps much higher. Both must reach the green portal. Each level has 3 stars.
 
-Version 1.0.0 has level 1, **The Laser Gate**:
-- Milo pushes the stone onto the red button, and the wooden planks come out.
-- Toto takes the key, crosses the planks to the high road and unlocks the door.
+Version 1.2.0 has level 1, **The Laser Gate**:
+- Milo pushes the stone onto the red button, and two stone slabs slide out of their carved blocks.
+- Toto takes the key, crosses the slabs to the high road and unlocks the door.
 - Toto climbs down and pulls the lever, which switches off the laser so Milo can walk to the portal.
 
-All art is the owner's: the sprites are cut from the owner's sprite sheet and the background is the owner's level picture with the moving pieces removed (`src/art/`). Sounds are made in code.
+All art is the owner's: the sprites and animation frames are cut from the owner's sheets and the background is the owner's level picture with the moving pieces removed (`src/art/`). Sounds are made in code.
 
 ## Controls
 
@@ -40,7 +40,7 @@ URL switches work locally and are ignored for real players on DareHop.
 
 `?unlock` is not needed (there is one level), `?seed` is not used (nothing is random) and `?bg` is not used (one painted background).
 
-Console helper `window.__milo`: `goto(n)`, `win()`, `lose()`, `resetSave()`. `unlockAll()` and `setCoins()` do nothing: there is one level and no coins (see [COIN_PACKS.md](COIN_PACKS.md)).
+Console helper `window.__milo`: `goto(n)`, `win()`, `lose()`, `resetSave()`, `state()` (the live game state) and `hold(true/false)` (freeze or unfreeze the game). `unlockAll()` and `setCoins()` do nothing: there is one level and no coins (see [COIN_PACKS.md](COIN_PACKS.md)).
 
 ## DareHop New game form
 
@@ -62,4 +62,4 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `lose()`, `resetSave()`. `un
 
 ## Upload
 
-`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-1.0.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.
+`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-1.2.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.

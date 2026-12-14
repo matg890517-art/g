@@ -72,7 +72,8 @@ function setMode(m: Mode) {
   hold(m === "paused");
 }
 
-function showCard(o: { title: string; text: string; main: string; stars?: number; restart?: boolean }) {
+function showCard(o: { title: string; text: string; main: string; stars?: number; restart?: boolean; duo?: boolean }) {
+  $("card-duo").hidden = !o.duo;
   $("card-title").textContent = o.title;
   $("card-text").textContent = o.text;
   $("card-main").textContent = o.main;
@@ -113,7 +114,7 @@ async function won() {
   const stars = world.starCount;
   const id = world.level.id;
   save.best[id] = Math.max(save.best[id] ?? 0, stars);
-  showCard({ title: "Level complete!", text: stars === 3 ? "All three stars! More levels are on the way." : "Can you find all three stars? More levels are on the way.", main: "Play again", stars, restart: false });
+  showCard({ title: "Level complete!", text: stars === 3 ? "All three stars! More levels are on the way." : "Can you find all three stars? More levels are on the way.", main: "Play again", stars, restart: false, duo: true });
   platform.event("level_complete", { level: id, stars });
   await platform.roundEnd(100 + 25 * stars);
   await store();
@@ -209,6 +210,8 @@ async function boot() {
     setCoins: () => "no coins in this game",
     resetSave: async () => { save = { schema: 1, best: {} }; await platform.remove(SAVE_KEY); revision = 0; showBest(); },
     reduceMotion: (on: boolean) => { reduceMotion = on; },
+    state: () => world.s,
+    hold: (on: boolean) => { if (on && mode === "play") setMode("paused"); else if (!on && mode === "paused") setMode("play"); },
   };
 }
 void boot();

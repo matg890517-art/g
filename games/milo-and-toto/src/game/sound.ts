@@ -26,8 +26,20 @@ export const sfx: Record<string, () => void> = {
   lever: () => { tone(300, 150, 0.08, "square", 0.06); tone(900, 200, 0.3, "sawtooth", 0.04, 0.06); },
   zap: () => { tone(1200, 90, 0.35, "sawtooth", 0.08); },
   win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.18, "triangle", 0.08, i * 0.12)); },
-  "button-down": () => tone(200, 150, 0.08, "square", 0.05),
+  "button-down": () => { tone(200, 150, 0.08, "square", 0.05); grind(0.9); },
+  "slabs-out": () => tone(120, 60, 0.16, "square", 0.07),
+  "slabs-in": () => grind(0.6),
   "button-up": () => tone(150, 200, 0.08, "square", 0.04),
 };
+/** A low stone-on-stone rumble while the slabs slide. */
+function grind(dur: number) {
+  if (muted || held) return;
+  const c = ac(); if (!c) return;
+  const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) * 0.6;
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; f.type = "lowpass"; f.frequency.value = 380; g.gain.value = 0.12;
+  src.connect(f).connect(g).connect(c.destination); src.start();
+}
 /** Browsers start audio only after a key press or click. */
 export function unlock() { ac(); }
