@@ -39,6 +39,7 @@ export class View {
   private slabsWere = 0;
   private landWas = [0, 0];
   private pushDust = 0;
+  private keyGrab = { who: -1, at: -1 };
   time = 0;
   constructor(private canvas: HTMLCanvasElement, private art: Art) {
     this.ctx = canvas.getContext("2d")!;
@@ -47,6 +48,7 @@ export class View {
   reset() {
     this.sparks = []; this.fx = []; this.gotStar = []; this.keyGone = false; this.doorWas = false;
     this.pressedAt = -1; this.slabsWere = 0; this.landWas = [0, 0]; this.pushDust = 0;
+    this.keyGrab = { who: -1, at: -1 };
   }
 
   /** Draws `name` scaled so that `base` sheet pixels become `size` world pixels (keeps frames of one animation the same size). */
@@ -135,6 +137,8 @@ export class View {
       this.sprite(frame, l.key.x, l.key.y + bob, 42 / 138);
     } else if (!this.keyGone) {
       this.keyGone = true; this.burst(l.key.x, l.key.y, "#ffd75a");
+      const d = (h: Hero) => Math.hypot(h.x + h.w / 2 - l.key.x, h.y + h.h / 2 - l.key.y);
+      this.keyGrab = { who: d(s.heroes[0]) < d(s.heroes[1]) ? 0 : 1, at: t };
       this.fx.push({ frames: SHINE.slice(1), x: l.key.x, y: l.key.y, scale: 42 / 138, t: 0, dur: 0.45, anchor: "centre", fade: true });
     }
     l.stars.forEach((sp, i) => {
@@ -142,18 +146,15 @@ export class View {
       else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(sp.x, sp.y, "#fff3a0", 18); }
     });
 
-    // ---- stone (dust while Milo pushes it) ----
-    { const st = s.stone, milo = s.heroes[0];
-      c.drawImage(a.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
-      if (milo.pushing) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
-      else this.pushDust = 0; }
-
-    // ---- heroes (dust when they land) ----
+    // ---- stone and heroes: while Milo pushes, the stone goes in front of his hands ----
+    const milo = s.heroes[0];
+    if (!milo.pushing) this.stone(w, dt);
     for (const h of s.heroes) {
       if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
       this.landWas[h.who] = h.landT;
-      this.hero(h, reduceMotion);
+      this.hero(h, s.status === "won", reduceMotion);
     }
+    if (milo.pushing) this.stone(w, dt);
 
     // ---- effects ----
     for (const f of this.fx) {
@@ -172,22 +173,38 @@ export class View {
     this.hud(w);
   }
 
-  private hero(h: Hero, reduceMotion: boolean) {
-    const c = this.ctx, img = h.who === 0 ? this.art.milo : this.art.toto;
-    const dh = h.who === 0 ? 82 : 58, dw = dh * img.width / img.height;
-    let sx = 1, sy = 1, rot = 0, lift = 0;
-    if (!reduceMotion) {
-      if (h.climb >= 0) rot = Math.sin(h.walkT * Math.PI) * 0.06;
-      else if (!h.grounded) { sy = h.vy < 0 ? 1.06 : 0.98; sx = 2 - sy; }
-      else if (h.landT > 0) { const k = h.landT / 0.18; sy = 1 - 0.12 * k; sx = 1 + 0.1 * k; }
-      else if (h.vx !== 0) { lift = Math.abs(Math.sin(h.walkT * Math.PI)) * 3; rot = Math.sin(h.walkT * Math.PI) * 0.05; }
-      if (h.pushing) rot = 0.12 * h.face;
-    }
+  private stone(w: World, dt: number) {
+    const st = w.s.stone, milo = w.s.heroes[0], c = this.ctx;
+    c.drawImage(this.art.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
+    if (milo.pushing) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
+    else this.pushDust = 0;
+  }
+
+  /** Picks the hero's animation frame from what the game says he is doing. */
+  private frame(h: Hero, won: boolean): string {
+    const p = h.who === 0 ? "milo" : "toto", t = this.time;
+    if (won) return `${p}-cheer`;
+    if (h.climb >= 0) return `${p}-idle-${1 + (Math.floor(h.walkT * 2) % 2)}`;
+    if (!h.grounded) return `${p}-jump`;
+    if (h.who === 1 && this.keyGrab.who === 1 && t - this.keyGrab.at < 0.55) return "toto-key";
+    if (h.landT > 0) return `${p}-land`;
+    if (h.pushing) return `milo-push-${1 + (Math.floor(t * 4) % 2)}`;
+    if (h.vx !== 0) return `${p}-${h.who === 0 ? "walk" : "run"}-${1 + (Math.floor(h.walkT * 2) % 4)}`;
+    const k = (t + h.who * 1.3) % 3.2;                    // idle: a blink now and then
+    return `${p}-idle-${k < 2.5 ? 1 : k < 2.65 ? 3 : k < 2.95 ? 2 : 4}`;
+  }
+
+  private hero(h: Hero, won: boolean, reduceMotion: boolean) {
+    const c = this.ctx, name = this.frame(h, won), img = this.art[name];
+    const k = h.who === 0 ? 82 / 222 : 58 / 216;          // one scale for every frame of a hero
+    // the push frames show a block in front of Milo's hands: line that edge up with the stone
+    const anchorX = name.startsWith("milo-push") ? 83 : img.width / 2;
+    const rot = !reduceMotion && h.climb >= 0 ? Math.sin(h.walkT * Math.PI) * 0.05 : 0;
     c.save();
-    c.translate(h.x + h.w / 2, h.y + h.h + 2 - lift);
+    c.translate(h.x + h.w / 2, h.y + h.h + 2);
     c.rotate(rot);
-    c.scale(sx * h.face, sy);
-    c.drawImage(img, -dw / 2, -dh, dw, dh);
+    c.scale(k * h.face, k);
+    c.drawImage(img, -anchorX, -img.height);
     c.restore();
   }
 

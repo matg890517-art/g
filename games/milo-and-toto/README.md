@@ -2,7 +2,7 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes the heavy stone. Toto the monkey is small and quick: he jumps much higher. Both must reach the green portal. Each level has 3 stars.
 
-Version 1.1.0 has level 1, **The Laser Gate**:
+Version 1.2.0 has level 1, **The Laser Gate**:
 - Milo pushes the stone onto the red button, and two stone slabs slide out of their carved blocks.
 - Toto takes the key, crosses the slabs to the high road and unlocks the door.
 - Toto climbs down and pulls the lever, which switches off the laser so Milo can walk to the portal.
@@ -62,4 +62,4 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `lose()`, `resetSave()`, `st
 
 ## Upload
 
-`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-1.1.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.
+`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-1.2.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.

@@ -1,9 +1,13 @@
-# Choices made without a requirements doc (1.0.0–1.1.0)
+# Choices made without a requirements doc (1.0.0–1.2.0)
 
 - **Start.** The owner removed the old Milo & Toto from the catalog and asked for a new one as 1.0.0. The game is new code, built around the owner's level picture and sprite sheet. Only the DareHop shell (SDK hookup, saves, test switches, build checks) is reused from the old project.
 - **Art.** The sprites are cut from the owner's sheet with their white background removed. The background is the owner's level picture with the pieces that move or change taken out. So the ledges, crates, statue, ladders and portal are painted, and the game's solid shapes are placed exactly on them. Only the PNGs the game draws are shipped.
 - **Sliding slabs (1.1.0).** The owner asked for the platforms to appear with movement, not all at once. The wooden planks became the carved stone slab from the owner's object sheet. Each slab slides out of a carved stone block (from the tile sheet) in 0.9 s and back in 0.6 s. The blocks are solid, so the slabs clearly come out of something. A hero standing on a slab when it starts sliding back falls.
 - **New sheets (1.1.0).** The owner sent a tile sheet, an object sheet and an animation sheet. Level 1 uses the pieces that fit its objects. The cracked-wall crumble, chests, coins, gem keys and most tiles wait for levels that use them, and only the PNGs the game draws are shipped.
+- **Hero animations (1.2.0).** The owner asked to use each animation only if it is useful. A frame is used only when the hero really does that thing in level 1:
+  - Used: standing (with a blink), Milo walking, Toto running, jump, landing, Milo pushing the stone, Toto lifting the key, both cheering at the win, and the shoulder-ride cheer on the win card.
+  - Not used: Toto crawling and standing on the button, Milo's lever pull, wall smash and rock throw, and the carry, throw and shoulder-climb moves. Level 1 has no crawling, Milo never reaches the lever, there are no walls to break, and nobody carries or throws anyone, so these frames would show moves the game doesn't have. They are kept with the owner's sheets for later levels.
+  - The sheets have no climbing frames, so on ladders the standing pose sways a little.
 - **Screen.** A 1600 × 900 world, scaled to fit the window at 16:9 (landscape).
 - **Heroes.** Milo is big (jump about 58 px, walk 180 px/s) and is the only one heavy enough to push the stone. Toto is small (jump about 100 px, walk 220 px/s). Both climb ladders, and they pass through each other.
 - **What the objects do in level 1.** The picture shows them but not what they do, so I chose this:
