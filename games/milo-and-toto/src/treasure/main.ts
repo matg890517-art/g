@@ -24,16 +24,18 @@ const celebration=get<HTMLCanvasElement>("win-celebration");
 const cleared=new Set<RoomId>(), relics=new Set<RoomId>();
 const progressKey="milo-toto.physical-jungle.v1";
 let progressRevision=0;
+let retiredProgress={cleared:[] as number[],relics:[] as number[]};
 let progressQueue=Promise.resolve();
 function applyProgress(stored:unknown){
   const save=mergeExpeditionProgress(stored);
+  retiredProgress=mergeExpeditionProgress({retired:retiredProgress},save).retired;
   for(const id of save.cleared)cleared.add(id);
   for(const id of save.relics)relics.add(id);
   updateLevelCards();
 }
 function saveProgress(){
   progressQueue=progressQueue.catch(()=>{}).then(async()=>{
-    const current={cleared:[...cleared],relics:[...relics]};
+    const current={schema:2,cleared:[...cleared],relics:[...relics],retired:retiredProgress};
     const result=await platform.save(progressKey,current,progressRevision,0,stored=>{
       const merged=mergeExpeditionProgress(stored,current);applyProgress(merged);return merged;
     });
@@ -66,7 +68,7 @@ function showChapter(index:number){
   planChapter=index;
   get("chapter-number").textContent="Chapter "+(index+1);
   get("world-title").textContent=chapterNames[index];
-  get("level-caption").textContent=index===0?"Six playable Jungle Edge rooms.":"Planned rooms · not yet playable in this redesign.";
+  get("level-caption").textContent="Six co-op rooms · choose a level.";
   const tabs=get("chapter-tabs");tabs.replaceChildren();
   const grid=get("chapter-plan");grid.replaceChildren();
   for(const [i,_] of chapterNames.entries()){
@@ -144,16 +146,16 @@ function showScreen(which:typeof state){
     play.textContent="Resume";play.disabled=byHost;
   }else if(which==="failed"){
     const spotted=room.s.status==="caught";
-    get("kicker").textContent=spotted?"GUARDIAN ALERT":"TRY AGAIN";
-    get("popup-title").textContent=spotted?"Spotted!":"Missed the landing";
-    get("popup-text").textContent=spotted?(selected===9?"Stay below the balcony. The lantern sees through glass.":selected===16?"The lantern sees through glass. Climb the left shelves and cross above it.":"Wait for the lantern to face away before moving."):
-      "Both explorers need to reach the treasure. Try another route.";
+    const failure=room.opening?.special?.failure;
+    get("kicker").textContent=spotted?"JUNGLE HAZARD":"TRY AGAIN";
+    get("popup-title").textContent=spotted?"Try a different approach":"Missed the landing";
+    get("popup-text").textContent=failure||(spotted?room.hint:"Both explorers need to reach the treasure. Try another route.");
     play.textContent="Try again";
   }else if(which==="won"){
     get("kicker").textContent=room.starCount()?"★ RELIC FOUND":"ROOM COMPLETE";
     get("popup-title").textContent="Treasure found together!";
     get("popup-text").textContent=(room.starCount()?"You also found the relic. ":"")+
-      (nextRoom()?"Next up: "+expeditions[nextRoom()!-1].level.name+".":"Jungle Edge complete!");
+      (nextRoom()?"Next up: "+expeditions[nextRoom()!-1].level.name+".":"Campaign complete!");
     play.textContent="Play again";
   }
 }

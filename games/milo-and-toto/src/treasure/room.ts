@@ -522,7 +522,7 @@ export class TreasureRoom extends World {
     if(!room)throw new RangeError("Room not available in this campaign.");
     super(room.level);
     if(expedition?.opening){
-      this.opening=new OpeningPlay(expedition.opening,this);
+      this.opening=new OpeningPlay(expedition.opening,this,expedition.campaign);
       for(const lift of this.s.lifts)lift.linked=true;
     }else if(expedition){
       this.trial=new TempleRelay(expedition);

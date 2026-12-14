@@ -1,3 +1,5 @@
+import { CampaignPlay } from "./campaign-play";
+import type { Campaign } from "./campaign-data";
 import { TILE, type CharState, type CharInput, type Body, type Who } from "../sim/types";
 import { rectHit, overlap1, T, type World } from "../sim/world";
 import { courtyard } from "./opening-entrance";
@@ -10,7 +12,7 @@ import { gatehouse } from "./opening-gatehouse";
 import { archway } from "./opening-archway";
 type Site=readonly [column:number,floor:number];
 export type OpeningId=1|2|3|4|5|6;
-export type TraversalId=OpeningId;
+export type TraversalId=OpeningId|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24;
 
 type Pair=[CharInput,CharInput];
 const still:CharInput={L:false,R:false,J:false,K:false};
@@ -78,7 +80,8 @@ export class OpeningPlay {
   get coconut(){return this.coconutToss.pose;}
   private action="";
   private touchingSwitch=false;
-  constructor(readonly id:TraversalId,readonly room:World){}
+  readonly special?:CampaignPlay;
+  constructor(readonly id:TraversalId,readonly room:World,level?:Campaign){if(level)this.special=new CampaignPlay(level,room);}
   get stoneSites(){return this.id===2?sunlitSites:undefined;}
 
   get carried(){return this.grip?.holder===1;}
@@ -87,8 +90,9 @@ export class OpeningPlay {
     const g=this.grip;
     return g?{holder:g.holder,phase:g.phase,frame:g.frame,duration:carryFrames[g.phase],face:g.face}:this.followthrough;
   }
-  get ready(){if(this.id===1)return this.courtyardBridge&&!!this.room.s.breaks[0]?.broken;if(this.isGatehouse)return this.gatehousePassed.every(Boolean);if(this.isOvergrown)return this.overgrownLadder&&this.room.s.breaks.every(b=>b.broken);if(this.isTotem)return this.totemChest;if(this.isArchway)return this.archBridge&&this.archGong;return this.bridge&&this.room.s.breaks.every(b=>b.broken);}
+  get ready(){if(this.special)return this.special.ready;if(this.id===1)return this.courtyardBridge&&!!this.room.s.breaks[0]?.broken;if(this.isGatehouse)return this.gatehousePassed.every(Boolean);if(this.isOvergrown)return this.overgrownLadder&&this.room.s.breaks.every(b=>b.broken);if(this.isTotem)return this.totemChest;if(this.isArchway)return this.archBridge&&this.archGong;return this.bridge&&this.room.s.breaks.every(b=>b.broken);}
   link(id:string){
+    if(this.special)return this.special.door(id);
     if(id==="mossy-stone")return this.archStone;
     if(id==="mossy-arch")return this.archBridge&&this.archGong;
     if(id==="totem-lane")return this.totemSafe;
@@ -99,6 +103,7 @@ export class OpeningPlay {
     return false;
   }
   extraTile(x:number,y:number) {
+    if(this.special)return this.special.tile(x,y);
     if(this.isArchway&&this.archStone&&y===7&&x===9)return 2;
     if(this.isArchway&&this.archBridge&&y===6&&x>=archway.gapFrom&&x<=archway.gapTo)return 2;
     if(this.id===1&&this.courtyardBridgeTicks>=18&&y===courtyard.bankRow&&x>=courtyard.gapFrom&&x<=courtyard.gapTo)return 2;
@@ -119,7 +124,7 @@ export class OpeningPlay {
     // Require headroom and an unobstructed approach; do not phase through a low ceiling.
     for(let row=rider.y-1;row>=y;row--)if(!this.positionSafe(rider,rider.x,row))return false;
     for(let col=Math.min(rider.x,x);col<=Math.max(rider.x,x);col++)if(!this.positionSafe(rider,col,y))return false;
-    rider.x=x;rider.y=y;stop(rider);rider.grounded=true;
+    rider.x=x;rider.y=y;stop(rider);rider.grounded=true;this.special?.onMount(who);
     if(this.isArchway&&who===0&&base.y+base.h===8*TILE)this.archTotoStep=true;
     if(this.isArchway&&who===1&&base.y+base.h===6*TILE&&this.archTotoStep)this.archHead=true;
     if(this.id===1){
@@ -255,7 +260,7 @@ export class OpeningPlay {
       if(g.face!==holder.face||!this.positionSafe(payload,x+g.face*7,y-4,holder)){
         this.drop(g,payload,holder,rest);return;
       }
-      this.grip=undefined;this.throwingFace=g.face;this.thrown=42;
+      this.grip=undefined;this.throwingFace=g.face;this.thrown=42;this.special?.onThrow(holder);
       this.archThrow=this.isArchway&&this.archStone&&this.archHead&&g.face===1&&holder.y+holder.h===6*TILE&&cx(holder)>=12*TILE&&cx(holder)<14*TILE;
       this.totemThrow=this.isTotem&&g.face===1&&holder.y+holder.h===8*TILE&&cx(holder)>=4*TILE&&cx(holder)<9*TILE;
       this.courtyardThrow=this.id===1&&this.miloBank&&holder.y+holder.h===courtyard.bankRow*TILE&&g.face===1&&cx(holder)>=12*TILE&&cx(holder)<14*TILE;
@@ -277,6 +282,7 @@ export class OpeningPlay {
     this.action="switch";return true;
   }
   private coconutContact(point:{x:number;y:number}){
+    if(this.special)return this.special.projectile(point);
     if(this.isArchway&&this.archStone){
       const [x,y]=archway.gong;
       if(Math.abs(point.x-(x+.5)*TILE)<=10&&Math.abs(point.y-(y*TILE-18))<=12){
@@ -305,6 +311,8 @@ export class OpeningPlay {
   private miloSpecial(pair:Pair){
     const [t,m]=this.room.s.chars;
     if(this.grip){this.carryAction(1);return;}
+    if(this.special?.act(1,()=>false))return;
+    if(this.special?.map.nodes.some(n=>n.kind==="head"&&n.who===1&&at(m,n.at,30))&&this.mount(1,pair)){this.action="boost_attach";return;}
     if(this.isTotem&&!this.totemSafe&&at(m,totemSites.brace)){
       if(!this.braced){this.braced=true;this.action="switch";return;}
       this.braced=false;
@@ -330,7 +338,8 @@ export class OpeningPlay {
   }
   private totoAction(pair:Pair){
     const t=this.room.s.chars[0],stone=this.stoneSites;
-    if(this.grip)return;
+    if(this.grip||this.special?.moving)return;
+    if(this.special?.act(0,p=>this.throwCoconut(p)))return;
     if(this.id===1&&this.courtyardLanding&&at(t,courtyard.lever,24)){
       this.courtyardSwitch=true;this.courtyardBridge=true;this.action="switch";return;
     }
@@ -387,6 +396,7 @@ export class OpeningPlay {
     }
     const perched=stackPair(this.room.s.chars);
     if(perched)plan[perched.base].J=false;
+    if(this.special&&!this.grip)this.special.before(plan);
     return plan;
   }
   private tickTotem(t:CharState,m:CharState){
@@ -447,6 +457,11 @@ export class OpeningPlay {
     if(this.isGatehouse)for(const [i,d] of this.room.s.doors.entries()){
       if(this.gatehouseTicks[i]>0)this.gatehouseTicks[i]--;
       if(m.x>=d.x+d.w)this.gatehousePassed[i]=true;
+    }
+    if(this.special){
+      this.special.after(this.thrown>0,!!this.carried);
+      if(this.special.moving)this.thrown=0;
+      if(this.special.changed){this.action="switch";this.special.changed=false;}
     }
     if(this.thrown&&(t.grounded||--this.thrown<=0))this.thrown=0;
     this.tickCarry();

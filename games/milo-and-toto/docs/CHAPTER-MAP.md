@@ -1,6 +1,6 @@
 # Milo & Toto: Jungle chapter map
 
-This is the current design brief. A listed level is not necessarily implemented. Jungle Edge (Levels 1–6) is playable here. Levels 7–24 are planned; the retired layouts are no longer in the game.
+This is the current design brief. A listed level is not necessarily implemented. The campaign branch implements Levels 1–24. These are original jungle rooms; the retired layouts are not included.
 
 **Chapter 1: Jungle Edge (Levels 1–6) — Core Onboarding**
 
