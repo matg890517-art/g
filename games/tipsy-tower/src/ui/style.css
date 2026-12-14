@@ -209,6 +209,10 @@ body.no-dpad #dpad { display: none; }
 .pack { width: 100%; justify-content: space-between; }
 .pack .price { position: static; transform: none; font-size: 18px; background: rgba(255,255,255,.6); border: 0; }
 .pack .price img { width: 22px; height: 22px; }
+/* "Watch an ad: free hint": DareHop plays the ad over the game (SDK 1.2). */
+.ad-hint { width: 100%; margin-top: 10px; }
+.ad-hint:disabled { opacity: .6; }
+.ad-note { margin: 8px 0 0; font-size: 14px; }
 .sound-row { min-width: 220px; }
 
 /* portrait: actions in a row above, d-pad centred at the bottom */

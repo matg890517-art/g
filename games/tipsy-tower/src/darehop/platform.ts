@@ -8,8 +8,11 @@
  * - gameplayStart/Stop are sent only when the state really changes, and never while paused.
  * - Rounds: roundStart()/roundEnd() keep exactly one round open and swallow round errors
  *   (a lost round must never break play).
+ * - Ads (SDK 1.2): adBreak()/adRewarded() ask DareHop, which plays the ad over the game and sends
+ *   pause/resume around it (handled like any host pause). They never throw, and answer "no ad" on hosts
+ *   or SDK files without ads and in the local fallback.
  */
-import type { DareHopInit } from "./sdk-types";
+import type { DareHopAdStatus, DareHopInit } from "./sdk-types";
 import { LocalSdk, type SdkLike } from "./local-sdk";
 
 export type Environment = "portal" | "preview" | "debug" | "local";
@@ -26,6 +29,11 @@ export interface PlayState {
   /** Active pause reasons: "host" (DareHop asked), "hidden" (tab hidden), "menu" (game's own pause). */
   reasons: string[];
 }
+
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult { shown: boolean; status: DareHopAdStatus }
+/** A rewarded ad: `rewarded` only when the player watched it to the end. */
+export interface RewardedResult extends AdResult { rewarded: boolean }
 
 export interface PlatformOptions {
   /** Short id used for local saves, e.g. "bloxorz". */
@@ -157,6 +165,31 @@ export class Platform {
       const r = await this.sdk.game.end(id, score == null ? {} : { score: Math.max(0, Math.floor(score)) });
       return r.note;
     } catch { return null; }
+  }
+
+  // ---------- ads ----------
+  /** DareHop shows ads here: offer "Watch an ad" only then. False on older hosts and in the local fallback. */
+  get adsEnabled(): boolean {
+    const a = this.sdk.ads;
+    return !!(a && typeof a.break === "function" && a.enabled);
+  }
+  /** A break ad at a natural pause. DareHop decides whether one plays (pacing) and pauses the game meanwhile. */
+  async adBreak(placement: string): Promise<AdResult> {
+    const a = this.sdk.ads;
+    if (!a || typeof a.break !== "function") return { shown: false, status: "disabled" };
+    try {
+      const r = await a.break(placement);
+      return { shown: !!r?.shown, status: r?.status ?? "error" };
+    } catch { return { shown: false, status: "error" }; }
+  }
+  /** A rewarded ad the player chose. Give the reward only when `rewarded` is true. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    const a = this.sdk.ads;
+    if (!a || typeof a.rewarded !== "function") return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const r = await a.rewarded(placement);
+      return { rewarded: !!r?.rewarded, shown: !!r?.shown, status: r?.status ?? "error" };
+    } catch { return { rewarded: false, shown: false, status: "error" }; }
   }
 
   // ---------- analytics ----------
