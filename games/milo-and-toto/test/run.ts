@@ -1,0 +1,74 @@
+// pnpm test: plays level 1's recorded solve, checks the rules, and checks that the tempting
+// wrong ideas do not win. Fails (exit 1) if anything is off.
+import { LEVEL1, LEVELS } from "../src/game/level";
+import { World, KINDS, G, noInput, type State, type Input } from "../src/game/sim";
+import { play, SOLVE1, type Cmd } from "../src/game/bot";
+
+let pass = 0, fail = 0;
+function check(name: string, ok: boolean, info = "") {
+  if (ok) { pass++; console.log(`  ok   ${name}`); } else { fail++; console.log(`  FAIL ${name} ${info}`); }
+}
+const safe = (f: () => string) => { try { return f(); } catch (e) { return `stuck: ${(e as Error).message}`; } };
+
+console.log("Level 1 (recorded solve):");
+{
+  const r = play(LEVEL1, SOLVE1);
+  check(`won with ${r.stars}/3 stars in ${(r.frame / 60).toFixed(1)} s`, r.status === "won" && r.stars === 3, r.status);
+  const again = play(LEVEL1, SOLVE1);
+  check("the same inputs always give the same result", again.frame === r.frame && again.stars === r.stars);
+  check("every level has a name, a hint and 3 stars", LEVELS.every((l) => l.name && l.hint && l.stars.length === 3));
+}
+
+console.log("Rules:");
+const laserOff = (s: State) => !s.laserOn;
+{
+  const jumpH = (who: 0 | 1) => KINDS[who].jump ** 2 / (2 * G);
+  check(`Toto jumps higher than Milo (${jumpH(1).toFixed(0)} vs ${jumpH(0).toFixed(0)} px)`, jumpH(1) > jumpH(0) + 30);
+  // Toto can't push the stone: put him on Milo's ledge next to it
+  const w = new World(LEVEL1);
+  const t = w.s.heroes[1];
+  t.x = w.s.stone.x - t.w - 1; t.y = 440 - t.h;
+  const x0 = w.s.stone.x;
+  for (let i = 0; i < 60; i++) w.step([noInput(), { ...noInput(), right: true }]);
+  check("Toto is too light to push the stone", w.s.stone.x === x0);
+  const w2 = new World(LEVEL1);
+  for (let i = 0; i < 60; i++) w2.step([{ ...noInput(), right: true }, noInput()]);
+  check("Milo pushes the stone", w2.s.stone.x > x0 + 20);
+  check("the stone on the red button brings the planks out", play(LEVEL1, [[{ hold: 1, until: (s) => s.stone.x + 26 >= 381 }, { wait: 30 }], []], 400).world.s.planksT === 1);
+  const w3 = new World(LEVEL1);
+  w3.step([noInput(), noInput()]);
+  check("the planks are away while nothing is on the button", w3.s.planksT === 0);
+}
+
+console.log("Wrong ideas (must not win):");
+function mustFail(what: string, scripts: [Cmd[], Cmd[]], expect: "zapped" | "not-won", extra?: (s: State) => boolean) {
+  let status = "", ok = false;
+  status = safe(() => {
+    const r = play(LEVEL1, scripts, 60 * 40);
+    ok = r.status !== "won" && (expect === "not-won" || r.status === "zapped") && (!extra || extra(r.world.s));
+    return r.status;
+  });
+  if (status.startsWith("stuck")) ok = expect === "not-won";
+  check(`${what} (${status})`, ok, status);
+}
+const miloPushes: Cmd = { hold: 1, until: (s) => s.stone.x + 26 >= 381 };
+mustFail("Milo walking straight into the laser", [[{ go: 66 }, { climb: "down" }, { go: 1368 }], []], "zapped");
+// with the planks away there is no safe way down past the laser
+mustFail("Toto leaping off the middle ledge over the laser", [[], [{ go: 791 }, { climb: "up" }, { go: 1000 }, { hop: 1, frames: 90 }]], "zapped");
+mustFail("Toto leaping off the statue over the laser", [[], [{ go: 791 }, { climb: "up" }, { go: 916 }, { hop: 1, frames: 90 }]], "zapped");
+mustFail("Toto can't slip off the right plank under the door ledge (the gap is too narrow)", [[miloPushes],
+  [{ go: 791 }, { climb: "up" }, { go: 995 }, { hop: 1, frames: 16 }, { go: 1085 }, { hold: 1, until: (s) => s.frame > 700 }]], "not-won",
+  (s) => s.heroes[1].y + s.heroes[1].h === 492);
+const onHighRoad = (s: State) => s.heroes[1].y + s.heroes[1].h === 440 && s.heroes[1].x > 1150;
+mustFail("Toto can't reach the high road without the planks", [[],
+  [{ go: 791 }, { climb: "up" }, { go: 995 }, { hop: 1, frames: 30 }, { wait: 60 }]], "not-won", (s) => !onHighRoad(s));
+mustFail("the door stays shut without the key", [[miloPushes],
+  [{ go: 791 }, { climb: "up" }, { go: 680 }, { go: 995 }, { hop: 1, frames: 16 }, { go: 1085 }, { hop: 1, frames: 16 }, { go: 1460 }]], "not-won", (s) => !s.doorOpen);
+mustFail("Milo can't get past the statue to the planks", [[miloPushes, { go: 66 }, { climb: "down" }, { go: 791 }, { climb: "up" }, { go: 995 }, { hop: 1, frames: 30 }, { go: 1085 }], []], "not-won",
+  (s) => !(s.heroes[0].y + s.heroes[0].h === 492));
+mustFail("one hero in the portal isn't enough", [[miloPushes, { wait: 3000 }], SOLVE1[1]], "not-won", laserOff);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+// keep the Input type in use for editors
+export type { Input };

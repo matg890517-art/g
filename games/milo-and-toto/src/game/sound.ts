@@ -1,0 +1,33 @@
+// Small sounds made in code (no audio files). Silent while muted or paused.
+let ctx: AudioContext | null = null;
+let muted = false, held = false;
+export function setMuted(m: boolean) { muted = m; }
+export function isMuted() { return muted; }
+export function hold(on: boolean) { held = on; if (ctx) void (on ? ctx.suspend() : ctx.resume()); }
+function ac() {
+  if (!ctx) { try { ctx = new AudioContext(); } catch { return null; } }
+  if (ctx.state === "suspended" && !held) void ctx.resume();
+  return ctx;
+}
+function tone(f0: number, f1: number, dur: number, type: OscillatorType = "square", vol = 0.08, delay = 0) {
+  if (muted || held) return;
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+export const sfx: Record<string, () => void> = {
+  jump: () => tone(330, 620, 0.12, "triangle", 0.07),
+  land: () => tone(140, 70, 0.08, "triangle", 0.06),
+  star: () => { tone(880, 1320, 0.1, "square", 0.05); tone(1320, 1760, 0.12, "square", 0.05, 0.08); },
+  key: () => { tone(660, 990, 0.1, "triangle", 0.08); tone(990, 1480, 0.14, "triangle", 0.07, 0.09); },
+  door: () => { tone(220, 110, 0.25, "sawtooth", 0.05); tone(440, 880, 0.2, "triangle", 0.06, 0.15); },
+  lever: () => { tone(300, 150, 0.08, "square", 0.06); tone(900, 200, 0.3, "sawtooth", 0.04, 0.06); },
+  zap: () => { tone(1200, 90, 0.35, "sawtooth", 0.08); },
+  win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.18, "triangle", 0.08, i * 0.12)); },
+  "button-down": () => tone(200, 150, 0.08, "square", 0.05),
+  "button-up": () => tone(150, 200, 0.08, "square", 0.04),
+};
+/** Browsers start audio only after a key press or click. */
+export function unlock() { ac(); }
