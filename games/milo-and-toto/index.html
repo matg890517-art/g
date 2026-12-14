@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2a6b6b">
+  <title>Milo &amp; Toto</title>
+  <link rel="icon" href="./src/art/star.png" type="image/png">
+  <script src="/__darehop/sdk.js"></script>
+</head>
+<body>
+  <div id="stage-wrap" class="stage-wrap">
+    <canvas id="stage" width="1600" height="900" aria-label="Milo and Toto in the jungle temple"></canvas>
+
+    <button id="pause-btn" class="round-btn pause-btn" type="button" aria-label="Pause (Esc)" title="Pause (Esc)" hidden>II</button>
+
+    <section id="title" class="screen title" aria-labelledby="title-name">
+      <div class="title-card">
+        <h1 id="title-name">Milo <span>&amp;</span> Toto</h1>
+        <p class="title-sub">Level 1 · The Laser Gate</p>
+        <div class="heroes"><img src="./src/art/milo.png" alt="Milo the gorilla"><img src="./src/art/toto.png" alt="Toto the monkey"></div>
+        <button id="play" class="wood-btn" type="button" disabled>Loading…</button>
+        <p id="best" class="best"></p>
+        <div class="controls">
+          <div><b>Milo</b> big &amp; strong<br>A D walk · W jump / climb · S climb down</div>
+          <div><b>Toto</b> small &amp; quick<br>← → walk · ↑ jump / climb · ↓ climb down</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="card" class="screen card-screen" hidden>
+      <div class="card">
+        <h2 id="card-title">Paused</h2>
+        <div id="card-stars" class="card-stars" hidden></div>
+        <p id="card-text"></p>
+        <div class="card-actions">
+          <button id="card-main" class="wood-btn" type="button">Resume</button>
+          <button id="card-restart" class="plain-btn" type="button">Restart</button>
+          <button id="card-sound" class="plain-btn" type="button">Sound: on</button>
+          <button id="card-menu" class="plain-btn" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
