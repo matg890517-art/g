@@ -2,7 +2,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const canvas = $('canvas'), c = canvas.getContext('2d'), modal = $('aside'), hint = $('section');
-  const W = 1600, H = 900, floor = 760, balcony = 520, lip = 778, tunnel = [383, 632, 678];
+  const W = 1600, H = 900, floor = 760, balcony = 520, lip = 778, tunnel = [365, 614, 674];
   const gong = {x: 920, y: 635}, pad = {x: 816, y: floor}, chest = {x: 1471, y: floor};
   const cage = {x: 392, top: 357, bottom: balcony}, door = {x: 1239, top: 563, bottom: floor};
   const touch = navigator.maxTouchPoints > 0, assets = {};
@@ -40,7 +40,7 @@
   function activeAction(i){return touch&&!duo?'✦':duo&&!i?'S':'↓'}
   const person=(x,y,h,r)=>({x,y,h,r,v:0,on:true,face:1,gait:0,held:false,move:false,land:0,low:false,onHead:false});
   function reset(){
-    P=[person(205,floor,74,22),person(166,balcony,103,31)];box={x:500,y:balcony,v:0,stacked:true,locked:false};
+    P=[person(185,floor,74,22),person(166,balcony,103,31)];box={x:500,y:balcony,v:0,stacked:true,locked:false};
     gems=[{x:535,y:728,color:'#ff7775',filter:'hue-rotate(317deg)'},{x:716,y:470,color:'#78dcff',filter:'hue-rotate(155deg)'},{x:1396,y:624,color:'#ff99d9',filter:'hue-rotate(285deg)'}];
     selected=0;ticks=0;gongAt=plateAt=completeAt=rumbleAt=puffAt=-1000;shot=null;effects=[];until=0;
     resume();hud();
@@ -76,7 +76,7 @@
   function win(){
     const n=gems.filter(g=>g.got).length;
     put('miloSunlitBest',Math.max(n,Number(get('miloSunlitBest'))||0));
-    modalView('win','<h1>Sunlit treasure found!</h1><h1>'+'★'.repeat(n)+'☆'.repeat(3-n)+'</h1><span>'+(n===3?'All three gems found!':'Find the three hidden gems for a perfect run.')+'</span><div><button class="green" data-cmd="reset">Play again</button><a class="green" href="chapter-room.html?room=3">Level 3 · Sunken Pool</a></div>');
+    modalView('win','<h1>Sunlit treasure found!</h1><h1>'+'★'.repeat(n)+'☆'.repeat(3-n)+'</h1><span>'+(n===3?'All three gems found!':'Find the three hidden gems for a perfect run.')+'</span><div><button class="green" data-cmd="reset">Play again</button><a class="green" href="chapter-room.html?room=3">Level 3 · Sunken Terrace</a></div>');
   }
   function swap(){if(duo){pause();return}if(play==='room'&&completeAt<0){selected=1-selected;hud();sfx(540)}}
   function command(name){
@@ -213,8 +213,14 @@
     stamp('base',tunnel[0],595,tunnel[1]-tunnel[0],tunnel[2]-595);
     c.fillStyle='#091b188c';c.fillRect(tunnel[0],tunnel[2]-8,tunnel[1]-tunnel[0],8);
     pathLine(tunnel[0]+8,floor-7,tunnel[1]-8,floor-7,'#f6d58e5f',3);
-    text('TOTO',tunnel[0]-62,floor-92,17,'#e3e9b2');
+    routeSign(c,'TOTO ONLY',tunnel[0]+93,floor-59,'#b7efad',true);
+    routeEdge(c,tunnel[0]+9,floor-4,tunnel[1]-tunnel[0]-18,'#b7efad');
+    for(const x of [tunnel[0],tunnel[1]])pathLine(x,tunnel[2],x,floor-4,'#a8cb9083',3);
+    routeLine(c,[[cage.x,balcony-4],[cage.x,balcony+4],[gong.x+2,balcony+4],[gong.x+2,gong.y-37]],'#ffc46d',gongAt>=0);
+    routeLine(c,[[pad.x+56,floor-11],[door.x,floor-11],[door.x,door.bottom-18]],'#b5ed94',plateAt>=0);
     drawGate(cage,gongAt);drawGate(door,plateAt);
+    if(gongAt<0)routeSign(c,'1 · HANGING TARGET',gong.x,gong.y-54,'#ffc46d',true);
+    if(gongAt>=0&&plateAt<0)routeSign(c,'2 · CUBE PLATE',pad.x,pad.y-49,'#b5ed94',true);
     // Shared colors reinforce the target → gate and plate → chest links.
     pathLine(gong.x,364,gong.x,gong.y-20,'#75553d',5);
     glow(gong.x,gong.y,49,gongAt<0?'#ffc25d93':'#a1ffb078');art(gongAt<0?'target':'lit',gong.x,gong.y+26,73,63);

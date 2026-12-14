@@ -10,7 +10,7 @@ $('footer').hidden=!touch
 // Scale the entire simulation around the middle of the ground plane.
 const zoom=.85, offsetX=800*(1-zoom), offsetY=805*(1-zoom), margin=offsetX/zoom
 
-const terrain=[[-margin,705,600+margin,230],[-margin,490,116+margin,65],[360,490,240,65],[1000,490,600+margin,440]]
+const terrain=[[-margin,705,600+margin,230],[-margin,490,146+margin,65],[344,490,256,65],[1000,490,600+margin,440]]
 let carry,readyAt,wallAt,notice,until,lastActs,thrown
 function paired(){return treasures.every(k=>k[2])}
 function floors(){return [...terrain,...(paired()?[[166,594,150,54]]:[]),...(lever&&clock-thrownAt>=BRIDGE?[[600,490,400,46]]:[])]}
@@ -22,7 +22,7 @@ function hint(){
  if(clock<until)return notice
  if(!paired()){
   if(!duo&&treasures[active][2])return 'Return to the clearing. Switch heroes to reach the other key.'
-  if(p.onHead)return 'Jump again from your partner’s head.'
+  if(p.onHead)return active?'Jump left from Toto’s head to Milo’s key.':'Jump right from Milo’s head to Toto’s key.'
   if(p.y===490)return active?'Milo: take the amber key on the left.':'Toto: take the emerald key on the right.'
   return 'Jump onto your partner. Milo takes the left ledge; Toto takes the right.'
  }
@@ -288,6 +288,7 @@ function draw(){
  if(q<1)for(let j=0;j<16;j++){c.save();c.globalAlpha=1-q;c.translate(1260+Math.sin(j*22.3)*q*185,320+j%4*40-325*q*(1-q)+165*q*q);c.rotate(q*j);pic('pit',0,0,25,25,1,[90+j%5*90,134+j%4*110,95,95]);c.restore()}
  }
  if(!lever&&paired()&&heroes[0].x<1000){
+ routeEdge(c,491,486,83);routeSign(c,carry?'THROW TO TOTO’S LEDGE':'THROW MARKER',532,468,'#ffe27e',true);
  c.save();c.globalAlpha=.85;line(491,488,585,488,'#ffdb54',6);c.restore()
  if(carry){
  for(let j=1;j<22;j++){let q=j/22;halo(heroes[1].x+(1050-heroes[1].x)*q,336+112*q-848*q*(1-q),6,'#fff995');sparkle(heroes[1].x+(1050-heroes[1].x)*q,336+112*q-848*q*(1-q),4,'#ffed9d')}
@@ -324,6 +325,9 @@ function draw(){
  halo(x,y,16,'#ffd645bd');c.fillStyle='#ffe569';c.beginPath();c.ellipse(x,y,2+5*Math.abs(Math.cos(q*17)),8,0,0,7);c.fill()
  }
  fixtureLever(t)
+ if(!lever&&thrown&&heroes[0].x>=1000){routeSign(c,'BRIDGE LEVER',1100,405,'#9aefac',true);routeEdge(c,1047,487,97,'#98efac')}
+ if(!paired()){routeEdge(c,-11,487,125,'#ffce75');routeEdge(c,377,487,174,'#aef5a4')}
+ if(lever&&!power){routeSign(c,'CRACKED WALL',WALL,257,'#ffd18b',true)}
  stars.forEach(([x,y,taken],i)=>{if((i!==0||paired())&&(i!==2||power)&&!taken){let a=y+6*Math.sin(3*t+x);halo(x,a,54,'#ffd027b0');pic('r2',x,a+23,49,46)}})
  for(let i of [1-active,active]){
  let p=heroes[i],f=i*12,h=p.h,flip=p.face,angle=0,dx=0,dy=0,sheet='actors'

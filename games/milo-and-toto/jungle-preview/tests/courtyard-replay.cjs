@@ -1,11 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function game(){
  const noop=()=>{}, nodes=new Map;
- const ctx=new Proxy({}, {get:(_,name)=>name==='createRadialGradient'||name==='createLinearGradient'?()=>({addColorStop:noop}):noop});
+ const ctx=new Proxy({}, {get:(_,name)=>name==='measureText'?()=>({width:110}):name==='createRadialGradient'||name==='createLinearGradient'?()=>({addColorStop:noop}):noop});
  const one=key=>{if(!nodes.has(key))nodes.set(key,{dataset:{},focus:noop,addEventListener:noop,getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:1600,height:900})});return nodes.get(key)};
  const lists={};
  const b={navigator:{maxTouchPoints:0},Image:class{naturalWidth=1000;naturalHeight=1000},window:{},document:{querySelector:one,querySelectorAll:s=>s==='[data-key]'?[]:lists[s]??=Array.from({length:s.startsWith('article')?3:2},(_,i)=>one(s+i)),addEventListener:noop},addEventListener:noop,requestAnimationFrame:noop,localStorage:{},onkeydown:null,onkeyup:null,onblur:null};
- vm.createContext(b);
+ vm.createContext(b);vm.runInContext(fs.readFileSync('./readability.js','utf8'),b);
  for(let name of ['frames','court'])vm.runInContext(fs.readFileSync('./'+name+'.js','utf8'),b,{filename:name+'.js'});
  let evalGame=t=>vm.runInContext(t,b),state=()=>evalGame('JSON.stringify({heroes,mode,active,lever,power,carry,thrown,clock,stars,treasures,celebrate,notice,hint:hint()})');
  function run(codes=[],n=1) {

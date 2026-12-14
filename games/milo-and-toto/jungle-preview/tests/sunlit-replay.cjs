@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const noop=()=>{}, nodes=new Map(), ctx=new Proxy({}, {get:(_,x)=>/Gradient$/.test(x)?()=>({addColorStop:noop}):noop});
+const noop=()=>{}, nodes=new Map(), ctx=new Proxy({}, {get:(_,x)=>x==='measureText'?()=>({width:110}):/Gradient$/.test(x)?()=>({addColorStop:noop}):noop});
 const lists={},one=key=>{if(!nodes.has(key))nodes.set(key,{dataset:{},hidden:false,classList:{toggle:noop},focus:noop,addEventListener:noop,getContext:()=>ctx,querySelectorAll:s=>list(key+s)});return nodes.get(key)};
 const list=s=>lists[s]??=Array.from({length:s.includes('article')?3:2},(_,i)=>one(s+i));
 function init(){
   const listens={},b={navigator:{maxTouchPoints:0},Image:class{naturalWidth=128;naturalHeight=128},window:{},document:{querySelector:one,querySelectorAll:()=>[]},addEventListener:(k,v)=>{(listens[k]??=[]).push(v)},requestAnimationFrame:noop,localStorage:{}};
-  vm.createContext(b);vm.runInContext(fs.readFileSync('./frames.js','utf8'),b);
+  vm.createContext(b);vm.runInContext(fs.readFileSync('./readability.js','utf8'),b);vm.runInContext(fs.readFileSync('./frames.js','utf8'),b);
   const source=fs.readFileSync('./sunlit.js','utf8').replace('  requestAnimationFrame(frame);\n})();','  globalThis.checkSun={step,paint,command,state:()=>({P,box,gems,selected,duo,play,ticks,gongAt,plateAt,completeAt,shot,note})};\n})();');
   vm.runInContext(source,b);
   const api=b.checkSun;

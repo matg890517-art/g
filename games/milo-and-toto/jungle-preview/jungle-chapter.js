@@ -3,23 +3,23 @@
 const $=s=>document.querySelector(s), cv=$('canvas'), c=cv.getContext('2d'), ui=$('aside'), hint=$('section');
 const L=Number(new URLSearchParams(location.search).get('room'))||3;
 const config={
- 3:{name:'Sunken Pool', start:[220,160], y:[760,760], ledges:[[963,490,637,69]],
-    water:[365,972,658], rope:[1033,489], launch:[681,840,1080,490], job:[1135,490],
-    pad:[875,760], gate:[1327,330,490], chest:[1490,490], gems:[[319,690],[925,322],[1370,385]],
-    card:'Milo carries Toto through water and throws him to the balcony. Toto lowers a ladder. Milo activates the underwater plate.'},
+ 3:{name:'Sunken Terrace', start:[396,342], y:[760,760], ledges:[[963,490,637,69]],
+    rope:[1033,489], launch:[681,840,1080,490], job:[1135,490],
+    pad:[875,760], gate:[1327,330,490], chest:[1490,490], gems:[[486,690],[925,322],[1370,385]],
+    card:'Milo carries Toto to the gold marker and throws him onto the balcony. Toto lowers the ladder; Milo opens the gate from the floor switch.'},
  4:{name:'Spike Corridor', start:[188,147], y:[760,760], ledges:[[298,560,329,67],[518,379,274,64]],
-    water:[842,1176,665], spikes:[714,842], rope:[416,560], job:[418,560],
+    gap:[864,1156], spikes:[714,842], rope:[416,560], job:[418,560],
     wall:[688,379], cube:[746,379,792,1008], gate:[1300,573,760], chest:[1490,760], gems:[[363,502],[591,277],[1010,620]],
-    card:'Use each hero as a step to reach the upper ledges. Milo breaks the cracked wall to disable the spikes, then drops a cube into the pool.'},
- 5:{name:'Twin Gatehouse', start:[175,183], y:[476,760], ledges:[[0,476,1395,60]],
+    card:'Use each hero as a step to reach the upper ledges. Milo breaks the cracked wall to shut off the spikes, then drops a cube into the dry gap so both heroes can cross.'},
+ 5:{name:'Twin Gatehouse', start:[175,183], y:[476,760], ledges:[[0,476,625,60],[704,476,691,60]],
     targets:[[549,378,268,416],[1083,379,806,947]], gates:[[637,571,760],[1169,571,760]], rope:[1376,476],
     chest:[1490,760], gems:[[341,401],[922,648],[1413,627]],
     card:'Toto throws at each hanging target. Move Milo past the matching timed gate while it is open. Each target can be hit again.'},
  6:{name:'Mossy Archway', start:[236,150], y:[536,536], ledges:[[0,536,453,73],[1247,483,242,65]],
-    water:[555,848,662], spikes:[854,1018], cube:[327,536,453,614],
+    spikes:[854,1018], cube:[327,536,453,614],
     pad:[614,760], launch:[1035,1180,1291,483], targets:[[1423,391,1253,1344]],
     gate:[1372,580,760], chest:[1490,760], gems:[[351,424],[1000,651],[1365,333]],
-    card:'Drop the cube onto the submerged plate to retract the spikes. Carry Toto through the water and throw him up to the final target.'}
+    card:'Drop the cube onto the floor socket to retract the spikes. Carry Toto across the dry causeway and throw him up to the final target.'}
 };
 const d=config[L]||config[3], level=config[L]?L:3;
 const filenames={actor:'actors.webp',stone:'emerald/terrain-0.webp',ledge:'emerald/terrain-1.webp',pit:'emerald/pit-wall.webp',spike:'emerald/spikes.webp',wall:'pit.webp',cube:'r3.webp',off:'r4.webp',on:'r5.webp',gem:'r2.webp',shut:'r0.webp',open:'r1.webp',toto:'sprites/monkey.webp',milo:'sprites/gorilla.webp',rope:'sprites/ladder.webp',pad0:'emerald/plate-up.webp',pad1:'emerald/plate-down.webp'};
@@ -54,7 +54,7 @@ function reset(){
 function resume(){mode='play';key={};edge=[false,false];ui.hidden=true;cv.focus({preventScroll:true})}
 function popup(m,s){mode=m;key={};edge=[false,false];ui.hidden=false;ui.innerHTML=s}
 function pause(){if(mode==='win')return;if(mode!=='play'){resume();return}popup('pause','<h1>'+d.name+'</h1><button class="green" data-action="resume">Resume</button><div><button data-action="duo">'+(duo?'Switch to solo':'Two players · Keyboard')+'</button><button data-action="sound">Sound '+(sound?'on':'off')+'</button><button data-action="help">Controls</button></div><a href="chapter-one.html">Chapter 1 rooms</a>')}
-function help(){popup('help','<h1>'+d.name+'</h1><b>'+d.card+'</b><span>Solo: arrows move and jump · ↓ acts · Space swaps<br>Two players: Toto A D W S · Milo arrows · R restarts<br>On a ladder, hold Up to climb. In water, Milo can carry Toto.</span><button class="green" data-action="resume">Play</button>')}
+function help(){popup('help','<h1>'+d.name+'</h1><b>'+d.card+'</b><span>Solo: arrows move and jump · ↓ acts · Space swaps<br>Two players: Toto A D W S · Milo arrows · R restarts<br>On a ladder, hold Up to climb. Milo can lift Toto with his action key.</span><button class="green" data-action="resume">Play</button>')}
 function finish(){let n=gems.filter(g=>g.on).length;save('milo-jungle-room-'+level,n);popup('win','<h1>Treasure found!</h1><h1>'+'★'.repeat(n)+'☆'.repeat(3-n)+'</h1><span>'+n+' of 3 gems found in '+d.name+'.</span><div><button data-action="reset">Play again</button><a class="green" href="'+next+'">'+(level===6?'Chapter 1 rooms':'Next: '+config[level+1].name)+'</a></div>')}
 function swap(){if(duo){pause();return}if(mode==='play'&&!carry&&state.win<0){idx^=1;hud();chirp(540,.11)}}
 function command(q){
@@ -88,27 +88,27 @@ function objective(){
  if(state.win>=0)return 'The treasure is yours!';
  if(clock<expires)return message;
  if(level===3){
-  if(!state.rope){if(fly)return 'Toto: land on the dry balcony.';if(p[0].y===490)return 'Toto: '+cue(0)+' near the rolled ladder.';if(carry)return 'Milo: wade to the gold marker and press '+cue(1)+' to throw.';return 'Milo: stand beside Toto and press '+cue(1)+' to lift him.'}
-  if(!state.plate)return 'Milo: step on the submerged plate, then climb the ladder.';
+  if(!state.rope){if(fly)return 'Toto: land on the dry balcony.';if(p[0].y===490)return 'Toto: '+cue(0)+' near the rolled ladder.';if(carry)return 'Milo: walk to the gold marker and press '+cue(1)+' to throw.';return 'Milo: stand beside Toto and press '+cue(1)+' to lift him.'}
+  if(!state.plate)return 'Milo: step on the floor switch, then climb the ladder.';
   return 'Both heroes: meet at the chest.';
  }
  if(level===4){
   if(!state.rope)return 'Toto: head-step onto the first ledge and drop the ladder with '+cue(0)+'.';
   if(!state.wall)return 'Milo: climb up, use Toto as a step, then '+cue(1)+' at the cracked wall.';
-  if(!box.fixed)return 'Milo: push the cube into the water. Toto can jump across it.';
-  return 'Cross the pool and meet at the treasure.';
+  if(!box.fixed)return 'Milo: push the cube into the dry gap. Toto can jump across it.';
+  return 'Cross the cube bridge and meet at the treasure.';
  }
  if(level===5){
   const i=state.passed[0]?1:0;
   if(!state.passed[i])return targetOpen(i)?'Milo: cross gate '+(i+1)+' while it’s open.':'Toto: stand at marker '+(i+1)+' and hit the hanging target with '+cue(0)+'.';
   return 'Toto: drop from the upper path. Meet at the chest.';
  }
- if(!state.plate)return 'Milo: push the stone cube into the pool to press the submerged plate.';
+ if(!state.plate)return 'Milo: push the stone cube onto the floor socket.';
  if(!targetOpen(0)){
   if(p[0].y===483)return 'Toto: face the hanging target and press '+cue(0)+'.';
   if(fly)return 'Toto: land beside the final target.';
   if(carry)return 'Milo: cross the pool and press '+cue(1)+' at the far gold marker.';
-  return 'Milo: lift Toto and carry him safely through the pool.';
+  return 'Milo: lift Toto and carry him to the far throw marker.';
  }
  return 'Both heroes: meet at the chapter treasure.';
 }
@@ -122,7 +122,6 @@ function burst(x,y,col,count=14){for(let j=0;j<count;j++)fx.push({x,y,col,vx:(Ma
 function collectGems(h){
  for(const g of gems)if(!g.on&&Math.abs(g.x-h.x)<h.r+23&&g.y>h.y-h.h-12&&g.y<h.y+12){g.on=true;burst(g.x,g.y,['#ff7770','#72dfff','#ff91d0'][g.i],16);chirp(882);chirp(1170,.18,.08)}
 }
-function isWet(x,y){return d.water&&x>d.water[0]+7&&x<d.water[1]-7&&y>d.water[2]+10}
 function hazardsOn(){return d.spikes&&(level===4?!state.wall&&(clock%160<102):!state.plate)}
 function solid(p,x,at,top,bottom,w=25){
  if(p.y<=top||p.y-p.h>=bottom)return x;
@@ -166,7 +165,7 @@ function moveBox(h,x,i){
  return x;
 }
 function retry(h){
- const start=level===3?[244,200]:level===4?(state.wall?[717,720]:[184,143]):[240,198];
+ const start=level===3?[398,340]:level===4?(state.wall?[717,720]:[184,143]):[240,198];
  const yy=level===6&&!state.plate?536:760;
  Object.assign(h,makeHero(start[p.indexOf(h)]||200,yy,p.indexOf(h)));
  state.recovery=clock;carry=false;fly=null;say('Back on dry ground. Your puzzle progress is kept.');chirp(120,.2);
@@ -204,29 +203,30 @@ function tick(){
      continue;
    }
    h.climb=false;
-   const wet=isWet(h.x,h.y);
    if(up&&!h.held&&h.on&&!carry){
       if(!dx&&Math.abs(h.x-o.x)<64&&h.y===o.y)h.x=o.x;
-      h.on=false;h.v=wet&&i?-11:i?-15.55:-16.6;h.head=false;chirp(i?300:439,.11);
+      h.on=false;h.v=i?-15.55:-16.6;h.head=false;chirp(i?300:439,.11);
    }
    h.held=up;
-   let x=clamp(h.x+dx*(wet&&i?3.05:i?4.5:5.35),h.r,1600-h.r);
+   let x=clamp(h.x+dx*(i?4.5:5.35),h.r,1600-h.r);
    if(d.wall&&!state.wall)x=solid(h,x,d.wall[0],d.wall[1]-148,d.wall[1],30);
    if(d.gate&&!solved())x=solid(h,x,...d.gate,15);
    if(level===5)for(let k=0;k<2;k++){
      const g=d.gates[k];if(!targetOpen(k)&&Math.abs(h.x-g[0])>h.r+13)x=solid(h,x,...g,15);
-     if(i&&h.x<g[0]&&x>=g[0]&&targetOpen(k)){state.passed[k]=true;chirp(530,.14)}
+     if(i&&h.y>=g[2]-22&&h.x<g[0]&&x>=g[0]&&targetOpen(k)){state.passed[k]=true;chirp(530,.14)}
    }
    x=moveBox(h,x,i);
    h.moving=x!==h.x;h.x=x;if(h.moving&&h.on)h.walk+=i?.19:.23;
    const py=h.y;h.v+=.75;h.y+=h.v;h.on=false;h.head=false;
-   const surfaces=[[0,BOTTOM,1600],...d.ledges.map(([x,y,w])=>[x,y,w])];
+   const bank=d.gap?[[0,BOTTOM,d.gap[0]],[d.gap[1],BOTTOM,1600-d.gap[1]]]:[[0,BOTTOM,1600]];
+   const surfaces=[...bank,...d.ledges.map(([x,y,w])=>[x,y,w])];
    if(box?.fixed&&level===4)surfaces.push([box.x-44,box.y-83,88]);
    if(o.on&&!o.head&&!carry&&!fly&&o.y<BOTTOM+1)surfaces.push([o.x-20,o.y-o.h,40,1]);
    let at=null;
    for(const v of surfaces){if(x<v[0]-6||x>v[0]+v[2]+6||py>v[1]||h.y<v[1]||h.v<0)continue;if(!at||v[1]<at[1])at=v}
-   if(at){if(h.v>8){h.land=6;burst(x,at[1],wet?'#88d7cb':'#e4ca91',5)}h.y=at[1];h.on=true;h.v=0;h.head=at[3]===1}
-   if(!i&&isWet(x,h.y)&&!(level===4&&box.fixed&&Math.abs(x-box.x)<51&&h.y<box.y-70)){retry(h);continue}
+   if(at){if(h.v>8){h.land=6;burst(x,at[1],'#e4ca91',5)}h.y=at[1];h.on=true;h.v=0;h.head=at[3]===1}
+   if(level===5&&!i&&h.y>610&&h.x<1370){Object.assign(h,makeHero(h.x<705?555:750,476,0));say('Toto is back on the upper walkway.');chirp(388,.15);continue}
+   if(d.gap&&h.y>BOTTOM+77){retry(h);continue}
    if(hazardsOn()&&x>d.spikes[0]+5&&x<d.spikes[1]-5&&h.y>BOTTOM-18){retry(h);continue}
    collectGems(h);
  }
@@ -262,10 +262,30 @@ function coco(x,y,r){c.beginPath();c.ellipse(x,y,r,r*.82,0,0,7);c.fillStyle='#ab
 function paint(){
  c.clearRect(0,0,1600,900);
  const t=clock/60,shade=c.createLinearGradient(0,0,0,900);shade.addColorStop(0,'#1a3c3205');shade.addColorStop(1,'#09292492');c.fillStyle=shade;c.fillRect(0,0,1600,900);
- lay('stone',0,757,809,176);lay('stone',791,757,809,176);d.ledges.forEach(platform);
- if(d.water){const [l,r,y]=d.water;const g=c.createLinearGradient(0,y,0,BOTTOM);g.addColorStop(0,'#4bd9c680');g.addColorStop(1,'#147763ae');c.fillStyle=g;c.fillRect(l,y,r-l,BOTTOM-y);
-   for(let j=0;j<4;j++){c.save();c.beginPath();c.rect(l,y,r-l,BOTTOM-y);c.clip();for(let x=l-48;x<r;x+=59)stroke(x+(clock+j*18)%59,y+7+j*20,x+20+(clock+j*18)%59,y+7+j*20,j?'#91ffe748':'#b8fff0bb',j?2:3);c.restore()}
-   stroke(l,y,r,y,'#a0fff0ab',3);
+ if(d.gap){
+  const [l,r]=d.gap;
+  lay('stone',0,757,l,176);lay('stone',r,757,1600-r,176);
+  c.fillStyle='#170f12';c.fillRect(l,758,r-l,137);
+  for(let i=0;i<4;i++)lay('spike',l+i*(r-l)/4,851,(r-l)/4,43);
+  if(box.fixed){lay('pit',box.x-40,758,80,142);routeEdge(c,box.x-42,box.y-85,84,'#fce092')}
+  routeEdge(c,l-34,756,34,'#ffd479');routeEdge(c,r,756,34,'#ffd479');
+ }else{lay('stone',0,757,809,176);lay('stone',791,757,809,176)}
+ d.ledges.forEach(platform);
+ if(level===3){
+   routeLine(c,[[d.pad[0],750],[d.pad[0],690],[d.rope[0],690],[d.rope[0],524],[d.gate[0],524],[d.gate[0],481]],'#b6df8b',state.plate);
+   if(!state.rope)routeSign(c,'DROP LADDER',d.job[0],437,'#f1d398',true);
+   else if(!state.plate)routeSign(c,'FLOOR SWITCH',d.pad[0],710,'#b6df8b',true);
+ }
+ if(level===5){
+   routeEdge(c,580,472,45);routeEdge(c,704,472,45);
+   d.gates.forEach(([x,y,bot],i)=>{
+     const tx=d.targets[i][0],color=i?'#86dfed':'#ffc974';
+     routeLine(c,[[tx,d.targets[i][1]+30],[tx,529],[x,529],[x,y-26]],color,targetOpen(i));
+     routeSign(c,targetOpen(i)?'GATE '+(i+1)+'  '+Math.ceil((510-clock+state.targets[i])/60)+'s':'GATE '+(i+1),x,y-35,color,true);
+   });
+ }else if(level===6&&!state.plate){
+   routeSign(c,'CUBE SOCKET',d.pad[0],706,'#c9ef8a',true);
+   routeLine(c,[[d.pad[0]+42,748],[d.spikes[0]+35,748]],'#aada79',false);
  }
  if(d.spikes){
    const [l,r]=d.spikes;
@@ -283,7 +303,7 @@ function paint(){
  if(d.launch){
   const [l,r]=d.launch;const y=760-3;
   glow(Math.floor((r+l)/2),y-13,46,'#ffd34c47');stroke(l,y,r,y,'#e7bd60c7',4);
-  if(carry&&p[1].x>=l&&p[1].x<=r)label(cue(1),p[1].x,p[1].y-166,20);
+  if(carry){routeSign(c,'THROW MARKER',(l+r)/2,718,'#ffda73',true);if(p[1].x>=l&&p[1].x<=r)label(cue(1),p[1].x,p[1].y-166,20)}
  }
  if(d.gate)gate(d.gate,solved(),0);
  if(d.gates)d.gates.forEach((g,i)=>gate(g,targetOpen(i),clamp(1-(clock-state.targets[i])/510)));
@@ -301,10 +321,8 @@ function paint(){
    if(state.win>=0){f+=clock-state.win>22?10:6;dy=-Math.max(0,Math.sin((clock-state.win-i*7)*.19))*14}
    else if(carry)f=i?23:11;else if(i&&clock-state.throwAt<15)f=21;else if(h.climb)f+=Math.floor(h.y/12)%6;
    else if(!h.on)f+=h.v<0?7:8;else if(h.land)f+=6;else if(h.moving)f+=Math.floor(h.walk)%6;else tall+=Math.sin(t*3.1+i)*1.2;
-   const wet=isWet(h.x,h.y);
-   c.save();if(wet&&i){const y=d.water[2];c.beginPath();c.rect(0,0,1600,y+16);c.clip()}
+   c.save();
    const fr=frames[f];image('actor',h.x,h.y+dy+1,tall*fr[2]/fr[3],tall,h.face,fr);c.restore();
-   if(wet&&i){const y=d.water[2]+6;stroke(h.x-24,y,h.x+25,y,'#baffedbc',2)}
    if(!carry&&state.win<0&&(duo||idx===i))label(duo?'P'+(i+1):'▼',h.x,h.y-tall-12,19,i?'#fff176':'#caff9a');
  }
  for(const g of fx){c.globalAlpha=clamp(g.time/24);c.fillStyle=g.col;c.fillRect(g.x,g.y,4,4)}c.globalAlpha=1;
