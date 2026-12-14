@@ -1,5 +1,10 @@
 # Milo & Toto changelog
 
+## 2.1.0 · Climbing animation (2026-12-14)
+
+- Milo and Toto now climb ladders hand over hand, seen from behind, using the owner's climbing sheet: 16 frames each, one frame for every 10 px climbed. They hold still when they stop on a ladder.
+- The version number jumps from 1.2.0 to 2.1.0 because the owner asked for v2.1.
+
 ## 1.2.0 · Animated heroes (2026-12-14)
 
 - Milo and Toto now move with the owner's animation sheets:

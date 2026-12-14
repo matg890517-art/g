@@ -184,7 +184,7 @@ export class View {
   private frame(h: Hero, won: boolean): string {
     const p = h.who === 0 ? "milo" : "toto", t = this.time;
     if (won) return `${p}-cheer`;
-    if (h.climb >= 0) return `${p}-idle-${1 + (Math.floor(h.walkT * 2) % 2)}`;
+    if (h.climb >= 0) return `${p}-climb-${1 + (Math.floor(h.walkT * 4) % 16)}`;   // back view, hand over hand: one frame per 10 px climbed
     if (!h.grounded) return `${p}-jump`;
     if (h.who === 1 && this.keyGrab.who === 1 && t - this.keyGrab.at < 0.55) return "toto-key";
     if (h.landT > 0) return `${p}-land`;
@@ -199,11 +199,10 @@ export class View {
     const k = h.who === 0 ? 82 / 222 : 58 / 216;          // one scale for every frame of a hero
     // the push frames show a block in front of Milo's hands: line that edge up with the stone
     const anchorX = name.startsWith("milo-push") ? 83 : img.width / 2;
-    const rot = !reduceMotion && h.climb >= 0 ? Math.sin(h.walkT * Math.PI) * 0.05 : 0;
+    const back = h.climb >= 0;                            // the climb frames show the hero's back: never mirrored
     c.save();
     c.translate(h.x + h.w / 2, h.y + h.h + 2);
-    c.rotate(rot);
-    c.scale(k * h.face, k);
+    c.scale(k * (back ? 1 : h.face), k);
     c.drawImage(img, -anchorX, -img.height);
     c.restore();
   }

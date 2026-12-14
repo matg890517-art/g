@@ -1,4 +1,4 @@
-# Choices made without a requirements doc (1.0.0–1.2.0)
+# Choices made without a requirements doc (1.0.0–2.1.0)
 
 - **Start.** The owner removed the old Milo & Toto from the catalog and asked for a new one as 1.0.0. The game is new code, built around the owner's level picture and sprite sheet. Only the DareHop shell (SDK hookup, saves, test switches, build checks) is reused from the old project.
 - **Art.** The sprites are cut from the owner's sheet with their white background removed. The background is the owner's level picture with the pieces that move or change taken out. So the ledges, crates, statue, ladders and portal are painted, and the game's solid shapes are placed exactly on them. Only the PNGs the game draws are shipped.
@@ -7,7 +7,8 @@
 - **Hero animations (1.2.0).** The owner asked to use each animation only if it is useful. A frame is used only when the hero really does that thing in level 1:
   - Used: standing (with a blink), Milo walking, Toto running, jump, landing, Milo pushing the stone, Toto lifting the key, both cheering at the win, and the shoulder-ride cheer on the win card.
   - Not used: Toto crawling and standing on the button, Milo's lever pull, wall smash and rock throw, and the carry, throw and shoulder-climb moves. Level 1 has no crawling, Milo never reaches the lever, there are no walls to break, and nobody carries or throws anyone, so these frames would show moves the game doesn't have. They are kept with the owner's sheets for later levels.
-  - The sheets have no climbing frames, so on ladders the standing pose sways a little.
+  - Climbing (2.1.0): the owner's climbing sheet gives each hero two 8-frame climbs. Played one after the other, they make a 16-frame loop. The back view is never mirrored.
+- **Version 2.1.0.** The owner asked for "v2.1" after 1.2.0, so there is no 2.0.0.
 - **Screen.** A 1600 × 900 world, scaled to fit the window at 16:9 (landscape).
 - **Heroes.** Milo is big (jump about 58 px, walk 180 px/s) and is the only one heavy enough to push the stone. Toto is small (jump about 100 px, walk 220 px/s). Both climb ladders, and they pass through each other.
 - **What the objects do in level 1.** The picture shows them but not what they do, so I chose this:
