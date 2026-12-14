@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node tools/postbuild.mjs && node tools/release-audit.mjs dist",
     "levels": "tsx tools/make-levels.ts",
-    "build:pages": "vite build --mode pages && node tools/release-audit.mjs dist-pages",
+    "build:pages": "vite build --mode pages && node tools/release-audit.mjs dist-pages && node tools/copy-jungle-preview.mjs",
     "test": "tsx test/run.ts",
     "typecheck": "tsc -p .",
     "package": "node tools/package.mjs",

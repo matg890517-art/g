@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Milo & Toto · Jungle Edge</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;display:grid;height:100dvh;place-items:center;background:#041b1c;color:#fff5cd;font:900 16px system-ui}main{position:relative;aspect-ratio:16/9;width:min(100vw,177.77778dvh);container-type:inline-size;background:url(sunlit-background.webp) center/cover, #073330 url(valley.webp) center/cover;overflow:hidden}canvas{width:100%;display:block;outline:none}nav,footer,section,header{position:absolute;display:flex;gap:.65cqw;align-items:center}nav,header{top:2%;z-index:1}header{left:1.5%}nav{right:1.5%}button,article,a{color:#fff8cf;background:linear-gradient(#995429,#532814);box-shadow:inset 0 0 0 .18cqw #efa747,inset 0 .42cqw .3cqw #ffe086,0 .24cqw #291510,0 .4cqw .6cqw #0006;border:.24cqw solid #331911;border-radius:1.1cqw;font:900 1.47cqw system-ui;text-shadow:0 .15cqw #321709;padding:.55cqw 1.2cqw;cursor:pointer;text-decoration:none}
+button:hover,a:hover{filter:brightness(1.2)}button:active{transform:translateY(.18cqw)}nav button,header button{height:4.2cqw;min-width:4.2cqw;font-size:2cqw;padding:0 .8cqw}#swap{display:flex;align-items:center;gap:.5cqw;font-size:1.45cqw}#swap img{height:3.6cqw}article{display:flex;gap:.25cqw;cursor:default}article img{height:2.65cqw;filter:brightness(.32) saturate(.6)}article img.on{filter:drop-shadow(0 0 .27cqw gold)}section{left:50%;transform:translateX(-50%);bottom:1.4%;white-space:nowrap;background:#0d231ede;border:1px solid #fc97;border-radius:3cqw;padding:.55cqw 1.5cqw;font-size:1.2cqw}footer{bottom:1%;width:100%;padding:0 1%;pointer-events:none}footer button{pointer-events:auto;width:6.6cqw;height:6cqw;font-size:2.6cqw;background:#142e2cba}aside{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;background:#041f20cf;text-align:center;gap:1.25cqw;font-size:1.45cqw;line-height:1.7}h1{font:1000 3.7cqw system-ui;color:#ffd351;margin:0;text-shadow:0 .35cqw #733611}div{display:flex;gap:1cqw}.green{background:linear-gradient(#91cb36,#3a801b)}[hidden]{display:none!important}@media(orientation:portrait){body:after{content:"Rotate your device for a larger view";position:absolute;bottom:12%}}
+header,nav{transform:scale(.85)}header{transform-origin:top left}nav{transform-origin:top right}section{transform:translateX(-50%) scale(.9);transform-origin:center bottom}footer button{scale:.9}
+
+button,a{transition:transform .16s cubic-bezier(.2,1.65,.45,1),filter .15s}
+@media(hover:hover){button:hover,a:hover{transform:translateY(-.16cqw) scale(1.045)}}
+button:active,a:active,footer button.held{transform:translateY(.28cqw) scale(.91);filter:brightness(1.22);transition-duration:.06s}
+#swap img{animation:pop .34s ease-out}
+article img.on{animation:pop .41s ease-out}
+@keyframes pop{0%{transform:scale(.62) rotate(-15deg)}55%{transform:scale(1.24) rotate(8deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){button,a,#swap img,article img.on{transition:none;animation:none}}
+
+header button,nav button,article,.keypair,footer button,aside button,aside a{
+ background:linear-gradient(#062b27ba,#0a231ce3),url(ruins.webp) 10% 33%/340% 520%;
+ border:.21cqw solid #563516;box-shadow:inset 0 0 0 .18cqw #edbc55,inset 0 .47cqw .33cqw #ffdd8466,0 .22cqw #321f0e,0 .34cqw .5cqw #001e1a88;
+ border-radius:.8cqw;color:#ffe59a}
+.keypair{height:4.2cqw;padding:0 .7cqw;gap:.55cqw}
+.keypair img{width:4.05cqw;filter:grayscale(.5) brightness(.64)}
+.keypair img.on{filter:drop-shadow(0 0 .24cqw gold);animation:pop .4s}
+aside button.green{background:linear-gradient(#258f59,#0f4933)}
+
+header img{flex:none;object-fit:contain;align-self:center}
+header article{height:4.2cqw;align-items:center;padding:0 .8cqw}
+header article img{height:2.65cqw;width:auto}
+.keypair{align-items:center}
+.keypair img{width:4.05cqw;height:auto;aspect-ratio:auto}
+strong{position:absolute;top:3%;left:50%;transform:translateX(-50%);font-size:1.55cqw;text-shadow:0 2px 4px #000;background:#163429e0;border:2px solid #e3b355;border-radius:1cqw;padding:.4cqw 1cqw}section{bottom:3.4%}</style>
+<style>#signals{display:flex;gap:.5cqw;background:#162d28e0;border:2px solid #d7a74b;border-radius:.8cqw;padding:.55cqw;color:#c6b882;font-size:1.05cqw}#signals span{white-space:nowrap;opacity:.6}#signals .lit{color:#ceffac;opacity:1}#gems img:nth-child(1){--gem:hue-rotate(317deg)}#gems img:nth-child(2){--gem:hue-rotate(155deg)}#gems img:nth-child(3){--gem:hue-rotate(285deg)}#gems img.on{filter:var(--gem) drop-shadow(0 0 .26cqw #ffd976)}.level-back{position:absolute;left:1.8%;top:9%;z-index:2;text-decoration:none;font-size:1.07cqw;padding:.37cqw .7cqw;border-radius:.55cqw;background:#16332bdd}</style><style>main[data-room="3"],main[data-room="6"]{background:url(grotto-background.webp) center/cover, #0a3d39 url(falls.webp) center/cover}main[data-room="4"]{background:url(falls.webp) center/cover}main[data-room="5"]{background:url(sunlit-background.webp) center/cover, #113c33 url(valley.webp) center/cover}</style><main><canvas width="1600" height="900" tabindex="0" aria-label="Jungle Edge game area"></canvas>
+<header><article id="gems" aria-label="Level gems"><img src="r2.webp" alt="Red gem"><img src="r2.webp" alt="Blue gem"><img src="r2.webp" alt="Pink gem"></article><button id="swap" data-action="swap" aria-label="Switch hero"></button></header>
+<strong>2 &nbsp; Jungle Edge</strong><a id="old-room" class="level-back" href="index.html">Level 1</a><nav><button data-action="help" title="How to play">?</button><button data-action="restart" title="Restart">↻</button><button data-action="pause" title="Pause" aria-label="Pause">Ⅱ</button><a href="chapter-one.html" style="font-size:1.12cqw">Rooms</a></nav>
+<section aria-live="polite">Loading Jungle Edge…</section><footer hidden><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button style="margin-left:auto" data-key="ArrowDown">✦</button><button data-key="ArrowUp">↑</button></footer><aside hidden></aside></main>
+<script src="frames.js"></script><script src="jungle-chapter.js?v=1"></script></html>

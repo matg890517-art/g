@@ -1,0 +1,8 @@
+Emerald Ruins FREE — terrain, lever, and spikes by dotplays
+https://www.dotplays.com/game-assets/emerald-ruins/
+https://dotplays.itch.io/emerald-ruins-hd-2d-platformer-jungle-temple-tileset
+
+Foreground shapes and the spike-pit foundation assembled from the 128 px terrain atlas, resized, and color-graded for Milo & Toto.
+The creator permits use and modification in free and commercial games and apps. No standalone asset redistribution or resale.
+The floor spikes were recolored for hazard contrast and sized for the existing pit.
+The matching Emerald Ruins pressure plate states also appear in Sunlit Ruins.
