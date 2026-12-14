@@ -1,7 +1,7 @@
 // pnpm test: plays level 1's recorded solve, checks the rules, and checks that the tempting
 // wrong ideas do not win. Fails (exit 1) if anything is off.
 import { LEVEL1, LEVELS } from "../src/game/level";
-import { World, KINDS, G, GATE_OPEN, GATE_PASS, noInput, type State, type Input, type Hero } from "../src/game/sim";
+import { World, KINDS, G, BLOCK, GATE_OPEN, GATE_PASS, noInput, type State, type Input, type Hero } from "../src/game/sim";
 import { play, SOLVE1, type Cmd } from "../src/game/bot";
 
 let pass = 0, fail = 0;
@@ -28,7 +28,7 @@ console.log("Level 1 (recorded solve):");
 console.log("Rules:");
 {
   const jumpH = (who: 0 | 1) => KINDS[who].jump ** 2 / (2 * G);
-  check(`Toto jumps higher than Milo (${jumpH(1).toFixed(0)} vs ${jumpH(0).toFixed(0)} px)`, jumpH(1) > jumpH(0) + 30);
+  check(`Milo jumps 1.8 blocks, Toto 2.5 (${jumpH(0).toFixed(0)} and ${jumpH(1).toFixed(0)} px)`, Math.abs(jumpH(0) - 1.8 * BLOCK) < 0.5 && Math.abs(jumpH(1) - 2.5 * BLOCK) < 0.5);
 
   // stone cube: only Milo is strong enough to push it
   const w = new World(LEVEL1), x0 = w.s.stone.x;
@@ -82,9 +82,9 @@ console.log("Rules:");
   // hand-up: Toto on the slab pulls Milo up from below; Milo can't get there alone
   const w9 = new World(LEVEL1), [m9, t9] = w9.s.heroes;
   w9.s.switchOn[0] = true; run(w9, 70);
-  put(m9, 1005, 565); put(t9, 1050, 492);
+  put(m9, 1005, 565); put(t9, 1050, 485);
   run(w9, 60, (i) => press(1, { act: i === 0 }));
-  check("Toto gives Milo a hand up onto the slab", feet(m9) === 492 && m9.grounded);
+  check("Toto gives Milo a hand up onto the slab", feet(m9) === 485 && m9.grounded);
 
   // switches flip on every new touch; a coconut flips them too, but never presses a button
   const w10 = new World(LEVEL1), t10 = w10.s.heroes[1], sw0 = LEVEL1.switches[0].rect;
@@ -146,7 +146,7 @@ cannot("Toto can't jump over the cracked wall", (w) => put(w.s.heroes[1], 830, 5
 cannot("Toto can't reach the gate ledge by jumping alone (Milo must launch him)", (w) => { w.s.broken[1] = 5; put(w.s.heroes[1], 1000, 565); }, hops(1, 1), 400,
   (s) => feet(s.heroes[1]) === 440);
 cannot("Milo can't climb onto the right slab alone, even with it out", (w) => { w.s.switchOn[0] = true; w.s.slabT[1] = 1; w.s.broken[1] = 5; put(w.s.heroes[0], 960, 565); }, hops(0, 1), 400,
-  (s) => feet(s.heroes[0]) === 492);
+  (s) => feet(s.heroes[0]) === 485);
 cannot("Toto can't reach the high switch by jumping", (w) => put(w.s.heroes[1], LEVEL1.switches[1].rect.x + 17, 440), (i) => press(1, { up: i % 40 < 3 }), 300,
   (s) => s.switchOn[1]);
 cannot("Milo can't flip the high switch either", (w) => put(w.s.heroes[0], LEVEL1.switches[1].rect.x + 17, 440), (i) => press(0, { up: i % 40 < 3 }), 300,

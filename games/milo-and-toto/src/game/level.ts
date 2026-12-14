@@ -68,7 +68,7 @@ export const LEVEL1: LevelDef = {
   ],
   slabs: [
     { rect: { x: 458, y: 492, w: 87, h: 16 }, housing: { x: 412, y: 480, w: 46, h: 42 }, side: 1, by: { button: 0 } },
-    { rect: { x: 1035, y: 492, w: 90, h: 16 }, housing: { x: 1125, y: 480, w: 46, h: 42 }, side: -1, by: { switch: 0 } },
+    { rect: { x: 1035, y: 485, w: 90, h: 16 }, housing: { x: 1125, y: 473, w: 46, h: 42 }, side: -1, by: { switch: 0 } },
   ],
   gates: [{ rect: { x: 1340, y: 330, w: 85, h: 110 }, by: { switch: 1 } }],
   stone: { x: 244, y: 400, w: 40, h: 40 },

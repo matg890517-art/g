@@ -14,13 +14,14 @@ const CLIMB = 160;
 const LADDER_REACH = 16;
 
 export type Who = 0 | 1; // 0 = Milo (big), 1 = Toto (small)
+export const BLOCK = 40;   // one block: Milo is 2 tall, Toto 1.5, crawling Toto 1
 export interface Kind { w: number; h: number; speed: number; jump: number }
 export const KINDS: Record<Who, Kind> = {
-  0: { w: 44, h: 72, speed: 180, jump: Math.sqrt(2 * G * 58) },  // Milo jumps about 58 px
-  1: { w: 28, h: 50, speed: 220, jump: Math.sqrt(2 * G * 100) }, // Toto jumps about 100 px
+  0: { w: 44, h: 72, speed: 180, jump: Math.sqrt(2 * G * 1.8 * BLOCK) },  // Milo jumps 1.8 blocks (72 px)
+  1: { w: 28, h: 1.5 * BLOCK, speed: 220, jump: Math.sqrt(2 * G * 2.5 * BLOCK) },  // Toto jumps 2.5 blocks (100 px)
 };
 const PUSH_SPEED = 100;
-export const CRAWL_H = 36, CRAWL_SPEED = 110;        // Toto on all fours fits a one-block (40 px) gap; standing (50) he does not
+export const CRAWL_H = 36, CRAWL_SPEED = 110;        // Toto on all fours fits a one-block (40 px) gap; standing (60) he does not
 const CARRY_SPEED = 150;
 export const CARRY_UP = 34;                          // Toto rides on Milo's shoulders, his head 34 px above Milo's
 export const LAUNCH_VX = 400, LAUNCH_VY = 760;        // Milo's throw: about 230 px across and 130 px up, far past Toto's own jump

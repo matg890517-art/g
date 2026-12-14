@@ -1,7 +1,7 @@
 // Draws a World on the 1600 × 900 canvas: the painted background, then everything that moves or changes.
 // The pictures are the owner's sprites and animation sheets (src/art), plus the parts drawn in code by
 // tools/make-svg-art.ts (button, switches, gate, coconut).
-import { SMASH_TIME, PICKUP_TIME, THROW_RELEASE, type World, type Hero } from "./sim";
+import { BLOCK, SMASH_TIME, PICKUP_TIME, THROW_RELEASE, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
 const files = import.meta.glob("../art/*.png", { eager: true, import: "default" }) as Record<string, string>;
@@ -28,9 +28,8 @@ interface Spark { x: number; y: number; vx: number; vy: number; t: number; c: st
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const DUST = ["dust-1", "dust-2", "dust-3", "dust-4", "dust-5"];
-// Sizes follow one block of 40 px: Milo is 2 blocks tall, Toto about 1.3, Toto crawling 1 block.
-export const BLOCK = 40;
-const MILO_K = (2 * BLOCK) / 222, TOTO_K = (1.3 * BLOCK) / 216;   // sheet pixels → world pixels, one scale per hero
+// Sizes follow one block of 40 px: Milo is 2 blocks tall, Toto 1.5, Toto crawling 1 block.
+const MILO_K = (2 * BLOCK) / 222, TOTO_K = (1.5 * BLOCK) / 216;   // sheet pixels → world pixels, one scale per hero
 // where Milo's body centre is in each frame that has more than Milo in it (sheet pixels from the left)
 const ANCHOR: Record<string, number> = {
   "milo-push-1": 83, "milo-push-2": 83,
@@ -46,7 +45,7 @@ export const ENDING_TIME = END.frames * END.step + 0.5;   // the card waits for 
 const SCALE: Record<string, number> = {
   "milo-smash-1": (2 * BLOCK) / 383, "milo-smash-2": (2 * BLOCK) / 383, "milo-smash-3": (2 * BLOCK) / 383, "milo-smash-4": (2 * BLOCK) / 383,
   "milo-smash-5": (2 * BLOCK) / 383, "milo-smash-6": (2 * BLOCK) / 383, "milo-smash-7": (2 * BLOCK) / 383, "milo-smash-8": (2 * BLOCK) / 383,
-  "toto-fly-1": 0.38, "toto-fly-2": 0.38, "toto-fly-3": 0.38,
+  "toto-fly-1": 0.44, "toto-fly-2": 0.44, "toto-fly-3": 0.44,
   "toto-crawl-1": BLOCK / 150, "toto-crawl-2": BLOCK / 150, "toto-crawl-3": BLOCK / 150,   // on all fours: one block
 };
 
