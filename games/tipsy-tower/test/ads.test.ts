@@ -72,7 +72,7 @@ describe("ads", () => {
   it("no class or id starting with ad-: ad blockers hide those, and with them the Watch an ad button (1.2.1)", () => {
     for (const f of ["src/ui/ui.ts", "src/ui/style.css", "index.html"]) {
       const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-      expect(src.match(/(?:class|id)="[^"]*ad[-_][^"]*"|[.#]ad[-_][\w-]+\s*[{,:]|data-a="ad[-_]/g), f).toBeNull();
+      expect(src.match(/(?:class|id)="[^"]*\bad[-_][^"]*"|[.#]ad[-_][\w-]+\s*[{,:]|data-a="ad[-_]/g), f).toBeNull();
     }
   });
 });
