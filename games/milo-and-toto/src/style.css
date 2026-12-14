@@ -53,4 +53,4 @@ button:focus-visible { outline: 0.3cqw solid #fff; outline-offset: 0.2cqw; }
 
 .round-btn { position: absolute; top: 1.2cqw; right: 1.4cqw; width: 4cqw; height: 4cqw; border-radius: 50%;
   font-size: 1.5cqw; font-weight: 700; color: #fff7dc; background: rgba(30, 48, 40, 0.6); border: 0.25cqw solid #fff7dc; }
-.card-duo { display: block; height: 11cqw; margin: -0.5cqw auto 0.4cqw; }
+.card-duo { display: block; height: 14cqw; margin: -0.5cqw auto 0.4cqw; }

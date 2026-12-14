@@ -119,6 +119,6 @@ export const SOLVE1: [Cmd[], Cmd[]] = [
     { until: slabOut(1) }, { go: 1050 },              // down onto the slab
     { act: true },                                    // give Milo a hand up
     { go: 1520 }, { climb: "down" },
-    { go: 1372 },
+    { until: (s) => s.heroes[0].x + 22 < 1345 }, { go: 1378 },   // step up beside the chest once Milo is in front of it
   ],
 ];

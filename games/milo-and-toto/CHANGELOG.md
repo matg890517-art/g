@@ -1,5 +1,25 @@
 # Milo & Toto changelog
 
+## 2.2.0 · Level 1, The Temple Gate: the full set of moves (2026-12-14)
+
+- The owner's final list of blockers and objects. Level 1 is rebuilt around all of them:
+  - plain stone walls and ledges;
+  - cracked walls that only Milo can break: a hammer swing (8 frames from the owner's sheet), then the wall crumbles;
+  - a gate that slides up while its switch is on and shuts again when it is off, but never onto a hero;
+  - stone slabs that slide out of their blocks, one worked by a button, one by a switch;
+  - a stone cube that only Milo can push, to hold a button down;
+  - a low crawlspace that only Toto fits through, on all fours.
+- Teamwork moves:
+  - Milo picks Toto up, carries him on his shoulders and throws him further and higher than Toto can jump.
+  - Toto pulls Milo up onto a ledge from just below. He can hold Milo but never throw him.
+  - Toto throws coconuts. A coconut flips a switch (even one placed too high to reach) but never presses a button: buttons need weight.
+- Action keys: Milo **E** (or Space), Toto **Enter** (or /).
+- Sizes follow one block of 40 px. Milo is 2 blocks tall and jumps 1.8. Toto is 1.5 blocks tall and jumps 2.5. Toto on all fours is 1 block.
+- The level ends at the owner's treasure chest. When both heroes stand beside it, it pops open, glowing with gold. The "Level complete!" card then plays the owner's 8-frame celebration (high five, jump, thumbs up).
+- Removed: the laser, the key and the green portal. They are not in the owner's list. There is now no way to lose: R starts the level again.
+- Background: the statue, laser turret and portal are painted out. Walls use the owner's brick tile. The coconut is drawn in code (`pnpm art`).
+- Tests: 38 checks. The solve wins with 3/3 stars, the rules are checked one by one, and 8 shortcuts must fail.
+
 ## 2.1.0 · Climbing animation (2026-12-14)
 
 - Milo and Toto now climb ladders hand over hand, seen from behind, using the owner's climbing sheet: 16 frames each, one frame for every 10 px climbed. They hold still when they stop on a ladder.

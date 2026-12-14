@@ -395,7 +395,7 @@ export class World {
       l.stars.forEach((p, i) => { if (!s.stars[i] && hit(h, box(p, 15))) { s.stars[i] = true; this.events.push("star"); } });
     }
     const p = l.chest;   // both stand in front of the chest (on its left), on its floor
-    const inside = (h: Hero) => h.grounded && h.climb < 0 && h.x + h.w / 2 > p.x - CHEST_ZONE && h.x + h.w / 2 < p.x && near(h.y + h.h, p.y + p.h, 1);
+    const inside = (h: Hero) => h.grounded && h.climb < 0 && h.x + h.w / 2 > p.x - CHEST_ZONE && h.x + h.w <= p.x - 4 && near(h.y + h.h, p.y + p.h, 1);
     if (!s.carry && s.heroes.every(inside)) { s.status = "won"; this.events.push("win"); }
   }
 

@@ -35,13 +35,11 @@ const ANCHOR: Record<string, number> = {
   "milo-push-1": 83, "milo-push-2": 83,
   "milo-smash-1": 125, "milo-smash-2": 135, "milo-smash-3": 175, "milo-smash-4": 140,
   "milo-smash-5": 160, "milo-smash-6": 150, "milo-smash-7": 140, "milo-smash-8": 130,
-  "carry-pick-1": 85, "carry-pick-2": 85, "carry-pick-3": 95, "carry-1": 95, "duo-cheer": 100,
+  "carry-pick-1": 85, "carry-pick-2": 85, "carry-pick-3": 95, "carry-1": 95,
   "carry-throw-1": 85, "carry-throw-2": 80, "milo-throw": 75,
 };
-// the owner's ending: both heroes open the treasure chest (8 frames). In every frame the chest sits at the same
-// place: END.cx / END.bottom are its centre and bottom, END.w its width, in sheet pixels.
-const END = { frames: 8, step: 0.34, cx: 0, bottom: 0, w: 1 };
-export const ENDING_TIME = END.frames * END.step + 0.5;   // the card waits for it
+// when both heroes reach the chest it bursts open; the card waits a moment so the gold can be seen
+export const ENDING_TIME = 1.6;
 const SCALE: Record<string, number> = {
   "milo-smash-1": (2 * BLOCK) / 383, "milo-smash-2": (2 * BLOCK) / 383, "milo-smash-3": (2 * BLOCK) / 383, "milo-smash-4": (2 * BLOCK) / 383,
   "milo-smash-5": (2 * BLOCK) / 383, "milo-smash-6": (2 * BLOCK) / 383, "milo-smash-7": (2 * BLOCK) / 383, "milo-smash-8": (2 * BLOCK) / 383,
@@ -209,15 +207,13 @@ export class View {
     });
 
     // ---- the treasure chest; when both heroes reach it, the owner's ending plays in their place ----
-    const won = s.status === "won", ending = won && !!a["end-1"];
-    if (ending) this.ending(w, dt, reduceMotion);
-    else if (a.chest) { const ch = l.chest; c.drawImage(a.chest, ch.x - 4, ch.y + ch.h - (ch.w + 8) * a.chest.height / a.chest.width + 2, ch.w + 8, (ch.w + 8) * a.chest.height / a.chest.width); }
+    const won = s.status === "won";
+    this.chest(w, dt, won, reduceMotion);
 
     // ---- stone and heroes: while Milo pushes, the stone goes in front of his hands ----
     const milo = s.heroes[0];
     if (!milo.pushing) this.stone(w, dt);
     for (const h of s.heroes) {
-      if (ending) break;
       if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
       this.landWas[h.who] = h.landT;
       if (h.who === 1 && s.carry) continue;                 // on Milo's shoulders: part of Milo's picture
@@ -252,17 +248,24 @@ export class View {
     this.hud(w);
   }
 
-  /** Both heroes at the chest: key, unlock, lid up, gold, cheer. The frame's chest is lined up with the level's chest. */
-  private ending(w: World, dt: number, reduceMotion: boolean) {
-    const was = this.endT, ch = w.level.chest;
+  /** The owner's treasure chest: closed (one padlock) until both heroes reach it, then it pops open, glowing with gold. */
+  private chest(w: World, dt: number, won: boolean, reduceMotion: boolean) {
+    const c = this.ctx, ch = w.level.chest, cx = ch.x + ch.w / 2, floor = ch.y + ch.h + 2;
+    const k = (ch.w + 8) / 260;                                  // both pictures are cut to the same scale (closed one 260 px wide)
+    if (!won) { const im = this.art.chest; c.drawImage(im, cx - im.width * k / 2, floor - im.height * k, im.width * k, im.height * k); return; }
+    const first = this.endT === 0;
     this.endT += dt;
-    const i = reduceMotion ? END.frames : Math.min(END.frames, 1 + Math.floor(this.endT / END.step));
-    const k = (ch.w + 8) / END.w, im = this.art[`end-${i}`];
-    this.ctx.drawImage(im, ch.x + ch.w / 2 - END.cx * k, ch.y + ch.h + 2 - END.bottom * k, im.width * k, im.height * k);
-    const at = (n: number) => was < n * END.step && this.endT >= n * END.step;
-    if (at(2)) this.burst(ch.x + ch.w / 2 - 10, ch.y + ch.h * 0.55, "#ffe27a", 10);     // the key turns
-    if (at(3)) { this.burst(ch.x + ch.w / 2, ch.y + 6, "#ffd75a", 24); this.puff(ch.x + ch.w / 2, ch.y + ch.h + 3, 90); }   // the lid flies up
-    if (at(5)) this.burst(ch.x + ch.w / 2, ch.y - 10, "#fff3a0", 20);
+    if (first) {
+      this.burst(cx, ch.y + 10, "#ffd75a", 26); this.burst(cx, ch.y + 4, "#fff3a0", 14);
+    }
+    const e = this.endT, pop = reduceMotion ? 1 : e < 0.12 ? 1.12 - e : 1 + Math.max(0, 0.06 * Math.sin(e * 18) * Math.exp(-e * 5));
+    const glow = Math.min(1, e / 0.2) * (reduceMotion ? 0.8 : 0.75 + 0.25 * Math.sin(e * 6));
+    const g = c.createRadialGradient(cx, ch.y + 8, 6, cx, ch.y + 8, 110);
+    g.addColorStop(0, `rgba(255,226,120,${0.6 * glow})`); g.addColorStop(1, "rgba(255,226,120,0)");
+    c.fillStyle = g; c.fillRect(cx - 120, ch.y - 110, 240, 230);
+    const im = this.art["chest-open"], iw = im.width * k * pop, ih = im.height * k * pop;
+    c.drawImage(im, cx - iw / 2, floor - ih, iw, ih);
+    if (!reduceMotion && Math.floor(e * 5) !== Math.floor((e - dt) * 5)) this.burst(cx + Math.sin(e * 7) * 18, ch.y - 4, "#fff3a0", 4);   // a few rising sparkles
   }
 
   /** A wall filled with the owner's brick tile, in near-square tiles. */
@@ -282,7 +285,7 @@ export class View {
   /** Picks the hero's animation frame from what the game says he is doing. */
   private frame(h: Hero, w: World, won: boolean): string {
     const p = h.who === 0 ? "milo" : "toto", t = this.time, s = w.s;
-    if (won) return h.who === 0 && s.carry ? "duo-cheer" : `${p}-cheer`;
+    if (won) return `${p}-cheer`;
     if (h.climb >= 0) return `${p}-climb-${1 + (Math.floor(h.walkT * 4) % 16)}`;   // back view, hand over hand: one frame per 10 px climbed
     if (h.who === 0) {
       if (h.act === "smash") return `milo-smash-${1 + Math.min(7, Math.floor((h.actT / SMASH_TIME) * 8))}`;

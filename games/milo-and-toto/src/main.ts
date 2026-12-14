@@ -10,6 +10,9 @@ import { View, loadArt, ENDING_TIME } from "./game/view";
 import { runner, SOLVE1, type Runner } from "./game/bot";
 import { sfx, setMuted, isMuted, hold, unlock } from "./game/sound";
 import starUrl from "./art/star.png";
+// the owner's celebration (8 frames: grin, fist, high five, jump, thumbs up) plays on the level-complete card
+const CELEBRATE = Object.entries(import.meta.glob("./art/celebrate-*.png", { eager: true, import: "default" }) as Record<string, string>)
+  .sort(([a], [b]) => Number(a.match(/(\d+)\.png$/)![1]) - Number(b.match(/(\d+)\.png$/)![1])).map(([, url]) => url);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("stage");
@@ -74,6 +77,7 @@ function setMode(m: Mode) {
 
 function showCard(o: { title: string; text: string; main: string; stars?: number; restart?: boolean; duo?: boolean }) {
   $("card-duo").hidden = !o.duo;
+  celebrate(!!o.duo);
   $("card-title").textContent = o.title;
   $("card-text").textContent = o.text;
   $("card-main").textContent = o.main;
@@ -84,6 +88,21 @@ function showCard(o: { title: string; text: string; main: string; stars?: number
   $("card-sound").textContent = `Sound: ${isMuted() ? "off" : "on"}`;
   cardEl.hidden = false;
   $<HTMLButtonElement>("card-main").focus();
+}
+
+let celebrateTimer = 0;
+function celebrate(on: boolean) {
+  clearInterval(celebrateTimer);
+  const img = $<HTMLImageElement>("card-duo");
+  if (!on) return;
+  if (reduceMotion) { img.src = CELEBRATE[7]; return; }
+  let i = 0;
+  img.src = CELEBRATE[0];
+  celebrateTimer = window.setInterval(() => {
+    if (cardEl.hidden || img.hidden) { clearInterval(celebrateTimer); return; }
+    i = (i + 1) % (CELEBRATE.length + 3);              // the last frame (thumbs up) stays a little longer
+    img.src = CELEBRATE[Math.min(i, CELEBRATE.length - 1)];
+  }, 190);
 }
 
 function pause() {
