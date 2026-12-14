@@ -27,13 +27,15 @@ export interface Hero {
 export interface Stone { x: number; y: number; w: number; h: number; vy: number }
 
 export type Status = "play" | "won" | "zapped";
-export type GameEvent = "jump" | "land" | "star" | "key" | "door" | "lever" | "zap" | "win" | "button-down" | "button-up";
+export type GameEvent = "jump" | "land" | "star" | "key" | "door" | "lever" | "zap" | "win" | "button-down" | "button-up" | "slabs-out" | "slabs-in";
+/** Seconds the slabs take to slide all the way out, and back in. */
+export const SLIDE_OUT = 0.9, SLIDE_IN = 0.6;
 
 export interface State {
   frame: number;
   heroes: [Hero, Hero];
   stone: Stone;
-  planksT: number;    // 0 hidden … 1 out (solid)
+  planksT: number;    // 0 inside the housings … 1 all the way out (only then solid)
   pressed: boolean;
   keyHeld: boolean;
   doorOpen: boolean;
@@ -68,7 +70,7 @@ export class World {
   /** Every solid a hero (or the stone) can bump into right now. */
   solids(forStone: boolean, climbing: boolean): Rect[] {
     const l = this.level, s = this.s;
-    const out: Rect[] = [...l.ground, ...l.blocks];
+    const out: Rect[] = [...l.ground, ...l.blocks, ...l.housings.map((h) => h.rect)];
     if (!climbing) out.push(...l.ledges);
     if (s.planksT >= 1) out.push(...l.planks);
     if (!s.doorOpen) out.push(l.door);
@@ -166,7 +168,10 @@ export class World {
     const pressed = bodies.some((r) => near(r.y + r.h, b.y + b.h, 2) && Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x) >= 8);
     if (pressed !== s.pressed) this.events.push(pressed ? "button-down" : "button-up");
     s.pressed = pressed;
-    s.planksT = pressed ? Math.min(1, s.planksT + 3 * DT) : 0;
+    const before = s.planksT;
+    s.planksT = pressed ? Math.min(1, s.planksT + DT / SLIDE_OUT) : Math.max(0, s.planksT - DT / SLIDE_IN);
+    if (before < 1 && s.planksT === 1) this.events.push("slabs-out");
+    if (before === 1 && s.planksT < 1) this.events.push("slabs-in");
 
     for (const h of s.heroes) {
       const box = (p: { x: number; y: number }, r: number): Rect => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r });

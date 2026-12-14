@@ -12,7 +12,8 @@ export interface LevelDef {
   ledges: Rect[];   // solid, but a hero on a ladder climbs through them
   blocks: Rect[];   // crates, the statue, the laser turret: solid
   ladders: Ladder[];
-  planks: Rect[];   // slide out while the red button is pressed; solid only when fully out
+  planks: Rect[];   // stone slabs: slide out of their housings while the red button is pressed; solid only when fully out
+  housings: { rect: Rect; side: 1 | -1 }[]; // the carved blocks the slabs slide out of (side: which way the slab comes out)
   button: Rect;     // pressed by anything standing on it
   stone: Rect;      // heavy: only Milo can push it
   door: Rect;       // locked: solid until a hero touches it with the key
@@ -54,6 +55,10 @@ export const LEVEL1: LevelDef = {
   planks: [
     { x: 458, y: 492, w: 87, h: 16 },
     { x: 1035, y: 492, w: 90, h: 16 },
+  ],
+  housings: [
+    { rect: { x: 412, y: 480, w: 46, h: 42 }, side: 1 },    // left slab slides out to the right
+    { rect: { x: 1125, y: 480, w: 46, h: 42 }, side: -1 },  // right slab slides out to the left
   ],
   button: { x: 363, y: 432, w: 37, h: 8 },
   stone: { x: 238, y: 388, w: 52, h: 52 },

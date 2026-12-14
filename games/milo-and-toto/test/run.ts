@@ -35,6 +35,18 @@ const laserOff = (s: State) => !s.laserOn;
   for (let i = 0; i < 60; i++) w2.step([{ ...noInput(), right: true }, noInput()]);
   check("Milo pushes the stone", w2.s.stone.x > x0 + 20);
   check("the stone on the red button brings the planks out", play(LEVEL1, [[{ hold: 1, until: (s) => s.stone.x + 26 >= 381 }, { wait: 30 }], []], 400).world.s.planksT === 1);
+  {
+    // the slabs slide: not there at once, solid only when all the way out, and they slide back when released
+    const w4 = new World(LEVEL1);
+    w4.s.stone.x = 355;                                   // stone already on the button
+    let outAt = -1;
+    for (let i = 1; i <= 120 && outAt < 0; i++) { w4.step([noInput(), noInput()]); if (w4.s.planksT === 1) outAt = i; }
+    check(`the slabs slide out over about a second (${(outAt / 60).toFixed(2)} s), not at once`, outAt >= 45 && outAt <= 70);
+    w4.s.stone.x = 238;                                   // stone taken off again
+    w4.step([noInput(), noInput()]);
+    check("the slabs start sliding back once the button is free", w4.s.planksT < 1 && w4.s.planksT > 0.9);
+    check("a slab is not solid while it slides", !w4.solids(false, false).some((r) => r === LEVEL1.planks[0]));
+  }
   const w3 = new World(LEVEL1);
   w3.step([noInput(), noInput()]);
   check("the planks are away while nothing is on the button", w3.s.planksT === 0);

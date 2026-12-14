@@ -1,22 +1,15 @@
 // Draws a World on the 1600 × 900 canvas: the painted background, then everything that moves or changes.
+// All pictures are the owner's sprites (src/art). Animation frames come from the owner's animation sheet.
 import type { World, Hero } from "./sim";
-import bgUrl from "../art/bg.png";
-import miloUrl from "../art/milo.png";
-import totoUrl from "../art/toto.png";
-import stoneUrl from "../art/stone.png";
-import buttonUrl from "../art/button.png";
-import plankUrl from "../art/plank.png";
-import keyUrl from "../art/key.png";
-import starUrl from "../art/star.png";
-import doorUrl from "../art/door.png";
-import leverUrl from "../art/lever.png";
 
 export const W = 1600, H = 900;
-const URLS = { bg: bgUrl, milo: miloUrl, toto: totoUrl, stone: stoneUrl, button: buttonUrl, plank: plankUrl, key: keyUrl, star: starUrl, door: doorUrl, lever: leverUrl };
-type Art = Record<keyof typeof URLS, HTMLImageElement>;
+const files = import.meta.glob("../art/*.png", { eager: true, import: "default" }) as Record<string, string>;
+const URLS: Record<string, string> = {};
+for (const [path, url] of Object.entries(files)) URLS[path.replace(/^.*\/(.*)\.png$/, "$1")] = url;
+type Art = Record<string, HTMLImageElement>;
 
 export async function loadArt(progress: (p: number) => void): Promise<Art> {
-  const keys = Object.keys(URLS) as (keyof typeof URLS)[];
+  const keys = Object.keys(URLS);
   let n = 0;
   const imgs = await Promise.all(keys.map((k) => new Promise<HTMLImageElement>((ok, bad) => {
     const im = new Image();
@@ -24,30 +17,53 @@ export async function loadArt(progress: (p: number) => void): Promise<Art> {
     im.onerror = () => bad(new Error(`art ${k} failed to load`));
     im.src = URLS[k];
   })));
-  return Object.fromEntries(keys.map((k, i) => [k, imgs[i]])) as Art;
+  return Object.fromEntries(keys.map((k, i) => [k, imgs[i]]));
 }
 
+/** A one-shot sprite animation (dust puff, key burst) somewhere in the world. */
+interface Fx { frames: string[]; x: number; y: number; scale: number; t: number; dur: number; anchor: "centre" | "bottom"; fade?: boolean }
 interface Spark { x: number; y: number; vx: number; vy: number; t: number; c: string }
+
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const DUST = ["dust-1", "dust-2", "dust-3", "dust-4", "dust-5"];
+const SHINE = ["keyshine-1", "keyshine-2", "keyshine-3", "keyshine-4", "keyshine-5"];
 
 export class View {
   private ctx: CanvasRenderingContext2D;
   private sparks: Spark[] = [];
-  private doorFade = 1;
+  private fx: Fx[] = [];
   private gotStar: boolean[] = [];
   private keyGone = false;
+  private doorWas = false;
+  private pressedAt = -1;   // time the button went down (for its glow animation)
+  private slabsWere = 0;
+  private landWas = [0, 0];
+  private pushDust = 0;
   time = 0;
   constructor(private canvas: HTMLCanvasElement, private art: Art) {
     this.ctx = canvas.getContext("2d")!;
   }
 
-  reset() { this.sparks = []; this.doorFade = 1; this.gotStar = []; this.keyGone = false; }
+  reset() {
+    this.sparks = []; this.fx = []; this.gotStar = []; this.keyGone = false; this.doorWas = false;
+    this.pressedAt = -1; this.slabsWere = 0; this.landWas = [0, 0]; this.pushDust = 0;
+  }
+
+  /** Draws `name` scaled so that `base` sheet pixels become `size` world pixels (keeps frames of one animation the same size). */
+  private sprite(name: string, x: number, y: number, scale: number, anchor: "centre" | "bottom" = "centre", alpha = 1) {
+    const im = this.art[name], w = im.width * scale, h = im.height * scale, c = this.ctx;
+    if (alpha < 1) { c.save(); c.globalAlpha = alpha; }
+    c.drawImage(im, x - w / 2, anchor === "centre" ? y - h / 2 : y - h, w, h);
+    if (alpha < 1) c.restore();
+  }
 
   private burst(x: number, y: number, c: string, n = 14) {
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      this.sparks.push({ x, y, vx: Math.cos(a) * (90 + (i % 3) * 40), vy: Math.sin(a) * (90 + (i % 3) * 40) - 40, t: 0.6, c });
+      const a = (i / n) * Math.PI * 2, v = 90 + (i % 3) * 40;
+      this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0.6, c });
     }
   }
+  private puff(x: number, y: number, size = 70) { this.fx.push({ frames: DUST, x, y, scale: size / 246, t: 0, dur: 0.42, anchor: "bottom" }); }
 
   draw(w: World, dt: number, reduceMotion: boolean) {
     this.time += dt;
@@ -56,26 +72,52 @@ export class View {
     c.clearRect(0, 0, W, H);
     c.drawImage(a.bg, 0, 0, W, H);
 
-    // planks slide out of the mist while the button is down
-    if (s.planksT > 0) {
+    // ---- stone slabs sliding out of their housings ----
+    const p = easeOut(s.planksT);
+    if (s.planksT === 1 && this.slabsWere < 1) l.planks.forEach((pl, i) => this.puff(pl.x + pl.w / 2 - l.housings[i].side * pl.w * 0.3, pl.y + 14, 64));
+    this.slabsWere = s.planksT;
+    l.planks.forEach((pl, i) => {
+      if (s.planksT <= 0) return;
+      const hs = l.housings[i], edge = hs.side > 0 ? hs.rect.x + hs.rect.w : hs.rect.x;
+      const sw = pl.w + 8, sh = sw * 117 / 268;
+      const hiddenX = hs.side > 0 ? edge - sw : edge;           // slab tucked inside the housing
+      const outX = pl.x - 4;
+      const x = hiddenX + (outX - hiddenX) * p;
+      const shake = !reduceMotion && s.planksT < 1 ? Math.sin(t * 60) * 0.8 : 0;
       c.save();
-      c.globalAlpha = Math.min(1, s.planksT * 1.2);
-      for (const p of l.planks) c.drawImage(a.plank, p.x - 2, p.y - 4 - (1 - s.planksT) * 14, p.w + 4, (p.w + 4) * 96 / 219);
+      c.beginPath();
+      if (hs.side > 0) c.rect(edge, 0, W, H); else c.rect(0, 0, edge, H);   // it comes out of the block, not through it
+      c.clip();
+      c.drawImage(a.slab, x, pl.y - 3 + shake, sw, sh);
       c.restore();
+    });
+    for (const hs of l.housings) c.drawImage(a.housing, hs.rect.x - 2, hs.rect.y - 2, hs.rect.w + 4, (hs.rect.w + 4) * 202 / 222);
+
+    // ---- button: glow rings when pressed, then green while held ----
+    { const b = l.button, cx = b.x + b.w / 2, bottom = b.y + b.h + 1, k = 46 / 198;
+      if (s.pressed && this.pressedAt < 0) this.pressedAt = t;
+      if (!s.pressed) this.pressedAt = -1;
+      let frame = "button-1";
+      if (s.pressed) { const e = t - this.pressedAt; frame = e < 0.1 ? "button-2" : e < 0.22 ? "button-3" : "button-4"; }
+      const im = a[frame], bw = im.width * k, bh = im.height * k;
+      const base = a["button-1"].height * k;
+      // frames with rings are bigger: keep the button itself in the same place
+      c.drawImage(im, cx - bw / 2, bottom - base / 2 - bh / 2 - (frame === "button-1" ? 0 : 1), bw, bh); }
+
+    // ---- door: locked, then the open arch ----
+    if (s.doorOpen && !this.doorWas) {
+      this.fx.push({ frames: ["key-burst"], x: 1381, y: 395, scale: 80 / 239, t: 0, dur: 0.7, anchor: "centre", fade: true });
+      this.burst(1381, 395, "#ffd75a", 22); this.puff(1381, 441, 110);
     }
-    // button
-    { const b = l.button, bw = 46, bh = bw * 127 / 204, k = s.pressed ? 0.78 : 1;
-      c.drawImage(a.button, b.x + b.w / 2 - bw / 2, b.y + b.h + 1 - bh * k, bw, bh * k); }
-    // door: fades away once unlocked
-    if (s.doorOpen && this.doorFade === 1) this.burst(l.door.x + l.door.w / 2, l.door.y + 60, "#ffd75a", 22);
-    if (s.doorOpen) this.doorFade = Math.max(0, this.doorFade - dt * 2.5);
-    if (this.doorFade > 0) { c.save(); c.globalAlpha = this.doorFade; c.drawImage(a.door, 1328, 341, 107, 107 * 220 / 245); c.restore(); }
-    // lever
-    { const lv = l.lever, lw = 38, lh = lw * 192 / 172;
-      c.save(); c.translate(lv.x + lv.w / 2, lv.y + lv.h + 1);
-      if (!s.laserOn) c.scale(-1, 1);
-      c.drawImage(a.lever, -lw / 2, -lh, lw, lh); c.restore(); }
-    // laser beam
+    this.doorWas = s.doorOpen;
+    this.sprite(s.doorOpen ? "door-open" : "door", 1381, 443, 110 / 267, "bottom");
+
+    // ---- lever ----
+    { const lv = l.lever, k = 38 / 201;
+      const im = s.laserOn ? a["lever-up"] : a["lever-down"];
+      c.drawImage(im, lv.x - 2, lv.y + lv.h + 1 - im.height * k, im.width * k, im.height * k); }
+
+    // ---- laser beam ----
     if (s.laserOn) {
       const b = l.beam, y = b.y + b.h / 2, pulse = reduceMotion ? 0.8 : 0.65 + 0.35 * Math.sin(t * 18);
       c.save();
@@ -85,25 +127,48 @@ export class View {
       c.strokeStyle = "rgba(255,235,230,0.95)"; c.lineWidth = 1.6; line(c, b.x - 8, y, b.x + b.w, y);
       c.restore();
     }
-    // key and stars
-    if (!s.keyHeld) c.drawImage(a.key, l.key.x - 21, l.key.y - 12 + bob, 42, 23);
-    else if (!this.keyGone) { this.keyGone = true; this.burst(l.key.x, l.key.y, "#ffd75a"); }
-    l.stars.forEach((p, i) => {
-      if (!s.stars[i]) { const sw = 36 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, p.x - sw / 2, p.y - sw * 0.48 + bob * 0.6, sw, sw * 162 / 170); }
-      else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(p.x, p.y, "#fff3a0", 18); }
+
+    // ---- key (shines now and then) and stars ----
+    if (!s.keyHeld) {
+      const cyc = reduceMotion ? 0 : (t % 2.2) / 0.55;            // a 0.55 s shine every 2.2 s
+      const frame = cyc < 1 ? SHINE[Math.min(4, Math.floor(cyc * 5))] : SHINE[0];
+      this.sprite(frame, l.key.x, l.key.y + bob, 42 / 138);
+    } else if (!this.keyGone) {
+      this.keyGone = true; this.burst(l.key.x, l.key.y, "#ffd75a");
+      this.fx.push({ frames: SHINE.slice(1), x: l.key.x, y: l.key.y, scale: 42 / 138, t: 0, dur: 0.45, anchor: "centre", fade: true });
+    }
+    l.stars.forEach((sp, i) => {
+      if (!s.stars[i]) { const sw = 36 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * 162 / 170); }
+      else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(sp.x, sp.y, "#fff3a0", 18); }
     });
-    // stone
-    { const st = s.stone; c.drawImage(a.stone, st.x - 1, st.y - 1, st.w + 2, (st.w + 2) * 190 / 192); }
-    // heroes
-    for (const h of s.heroes) this.hero(h, reduceMotion);
-    // sparks
-    for (const p of this.sparks) {
-      p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt;
-      c.globalAlpha = Math.max(0, p.t / 0.6); c.fillStyle = p.c;
-      c.beginPath(); c.arc(p.x, p.y, 3.5, 0, Math.PI * 2); c.fill();
+
+    // ---- stone (dust while Milo pushes it) ----
+    { const st = s.stone, milo = s.heroes[0];
+      c.drawImage(a.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
+      if (milo.pushing) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
+      else this.pushDust = 0; }
+
+    // ---- heroes (dust when they land) ----
+    for (const h of s.heroes) {
+      if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
+      this.landWas[h.who] = h.landT;
+      this.hero(h, reduceMotion);
+    }
+
+    // ---- effects ----
+    for (const f of this.fx) {
+      f.t += dt;
+      const k = Math.min(0.999, f.t / f.dur), name = f.frames[Math.floor(k * f.frames.length)];
+      this.sprite(name, f.x, f.y, f.scale, f.anchor, f.fade ? 1 - k : 1);
+    }
+    this.fx = this.fx.filter((f) => f.t < f.dur);
+    for (const sp of this.sparks) {
+      sp.t -= dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 300 * dt;
+      c.globalAlpha = Math.max(0, sp.t / 0.6); c.fillStyle = sp.c;
+      c.beginPath(); c.arc(sp.x, sp.y, 3.5, 0, Math.PI * 2); c.fill();
     }
     c.globalAlpha = 1;
-    this.sparks = this.sparks.filter((p) => p.t > 0);
+    this.sparks = this.sparks.filter((sp) => sp.t > 0);
     this.hud(w);
   }
 
@@ -130,9 +195,9 @@ export class View {
     const c = this.ctx, a = this.art;
     c.save();
     c.fillStyle = "rgba(30,48,40,0.55)";
-    roundRect(c, 18, 16, 196 + (w.s.keyHeld ? 58 : 0), 56, 18); c.fill();
+    roundRect(c, 18, 16, 196 + (w.s.keyHeld ? 62 : 0), 56, 18); c.fill();
     w.s.stars.forEach((got, i) => { c.globalAlpha = got ? 1 : 0.28; c.drawImage(a.star, 32 + i * 56, 22, 44, 42); });
-    if (w.s.keyHeld) { c.globalAlpha = 1; c.drawImage(a.key, 202, 31, 46, 25); }
+    if (w.s.keyHeld) { c.globalAlpha = 1; c.drawImage(a.key, 202, 30, 50, 29); }
     c.restore();
   }
 }

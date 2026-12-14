@@ -1,5 +1,18 @@
 # Milo & Toto changelog
 
+## 1.1.0 · New art and moving slabs (2026-12-14)
+
+- The red button now slides two stone slabs out of carved stone blocks. They take about a second, shake a little as they move and land with a dust puff and a thud. They slide back when the button is released. A slab can be stood on only once it is all the way out.
+- New art from the owner's sheets:
+  - the carved stone block (Milo's stone);
+  - the button press animation (glow rings, then green while held);
+  - the pulled lever;
+  - the door opening into an arch, with a key burst;
+  - the shining key;
+  - dust when a hero lands and while Milo pushes the stone.
+- A stone-grinding sound while the slabs move.
+- Tests: 3 more checks on the slab slide (19 in all).
+
 ## 1.0.0 · Level 1, The Laser Gate (2026-12-14)
 
 - A new start for Milo & Toto: a two-player co-op puzzle platformer on one keyboard, in the owner's jungle-temple art.

@@ -209,6 +209,8 @@ async function boot() {
     setCoins: () => "no coins in this game",
     resetSave: async () => { save = { schema: 1, best: {} }; await platform.remove(SAVE_KEY); revision = 0; showBest(); },
     reduceMotion: (on: boolean) => { reduceMotion = on; },
+    state: () => world.s,
+    hold: (on: boolean) => { if (on && mode === "play") setMode("paused"); else if (!on && mode === "paused") setMode("play"); },
   };
 }
 void boot();
