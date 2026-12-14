@@ -20,7 +20,7 @@ export interface LevelDef {
   key: Spot;
   stars: Spot[];
   beam: Rect;       // the laser: touching it while it is on zaps you
-  lever: Rect;      // touching it switches the laser off for good
+  lever: Rect;      // each new touch flips the laser off / on
   portal: Rect;     // both heroes inside = level done
   spawn: { milo: Spot; toto: Spot }; // feet centre
 }
@@ -28,7 +28,7 @@ export interface LevelDef {
 export const LEVEL1: LevelDef = {
   id: "1",
   name: "The Laser Gate",
-  hint: "Milo's stone can hold the red button down for good, and the planks stay out. Toto takes the high road: the key opens the door, and the lever behind it switches off the laser for Milo.",
+  hint: "Milo's stone can hold the red button down for good, and the planks stay out. Toto takes the high road: the key opens the door, and the lever behind it switches the laser off for Milo. Touch it again and the laser comes back on.",
   ground: [
     { x: -40, y: 760, w: 400, h: 200 },   // left bank
     { x: 360, y: 800, w: 880, h: 160 },   // low middle

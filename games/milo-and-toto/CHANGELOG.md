@@ -3,6 +3,8 @@
 ## 2.1.0 · Climbing animation (2026-12-14)
 
 - Milo and Toto now climb ladders hand over hand, seen from behind, using the owner's climbing sheet: 16 frames each, one frame for every 10 px climbed. They hold still when they stop on a ladder.
+- Fix: the lever is now a real switch. Each new touch flips the laser off or back on; it no longer works only once. Standing on it does nothing more.
+- Tests: 4 more checks on the lever switch (23 in all).
 - The version number jumps from 1.2.0 to 2.1.0 because the owner asked for v2.1.
 
 ## 1.2.0 · Animated heroes (2026-12-14)

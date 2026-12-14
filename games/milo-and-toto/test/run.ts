@@ -47,6 +47,19 @@ const laserOff = (s: State) => !s.laserOn;
     check("the slabs start sliding back once the button is free", w4.s.planksT < 1 && w4.s.planksT > 0.9);
     check("a slab is not solid while it slides", !w4.solids(false, false).some((r) => r === LEVEL1.planks[0]));
   }
+  {
+    // the lever is a switch: each new touch flips the laser, standing on it does nothing more
+    const w5 = new World(LEVEL1), t = w5.s.heroes[1], lv = LEVEL1.lever;
+    const at = (x: number) => { t.x = x; t.y = lv.y + lv.h - t.h; t.vx = 0; t.vy = 0; w5.step([noInput(), noInput()]); };
+    at(lv.x); const off1 = !w5.s.laserOn;
+    at(lv.x + 2); const stillOff = !w5.s.laserOn;
+    at(lv.x + 200); at(lv.x); const backOn = w5.s.laserOn;
+    at(lv.x + 200); at(lv.x); const offAgain = !w5.s.laserOn;
+    check("touching the lever switches the laser off", off1);
+    check("staying on the lever doesn't flip it again", stillOff);
+    check("touching the lever again switches the laser back on", backOn);
+    check("and a third touch switches it off again", offAgain);
+  }
   const w3 = new World(LEVEL1);
   w3.step([noInput(), noInput()]);
   check("the planks are away while nothing is on the button", w3.s.planksT === 0);

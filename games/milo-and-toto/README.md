@@ -5,7 +5,7 @@ A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Mi
 Version 2.1.0 has level 1, **The Laser Gate**:
 - Milo pushes the stone onto the red button, and two stone slabs slide out of their carved blocks.
 - Toto takes the key, crosses the slabs to the high road and unlocks the door.
-- Toto climbs down and pulls the lever, which switches off the laser so Milo can walk to the portal.
+- Toto climbs down and pulls the lever, which switches off the laser so Milo can walk to the portal. The lever is a switch: touch it again and the laser comes back on.
 
 All art is the owner's: the sprites and animation frames are cut from the owner's sheets and the background is the owner's level picture with the moving pieces removed (`src/art/`). Sounds are made in code.
 

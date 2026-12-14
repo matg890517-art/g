@@ -40,6 +40,7 @@ export interface State {
   keyHeld: boolean;
   doorOpen: boolean;
   laserOn: boolean;
+  onLever: boolean[];  // which heroes were touching the lever last frame (a new touch flips it)
   stars: boolean[];
   status: Status;
 }
@@ -61,7 +62,7 @@ export class World {
       frame: 0,
       heroes: [hero(0, l.spawn.milo), hero(1, l.spawn.toto)],
       stone: { ...l.stone, vy: 0 },
-      planksT: 0, pressed: false, keyHeld: false, doorOpen: false, laserOn: true,
+      planksT: 0, pressed: false, keyHeld: false, doorOpen: false, laserOn: true, onLever: [false, false],
       stars: l.stars.map(() => false),
       status: "play",
     };
@@ -178,7 +179,9 @@ export class World {
       l.stars.forEach((p, i) => { if (!s.stars[i] && hit(h, box(p, 15))) { s.stars[i] = true; this.events.push("star"); } });
       if (!s.keyHeld && hit(h, box(l.key, 14))) { s.keyHeld = true; this.events.push("key"); }
       if (!s.doorOpen && s.keyHeld && hit(h, { x: l.door.x - 2, y: l.door.y, w: l.door.w + 4, h: l.door.h })) { s.doorOpen = true; this.events.push("door"); }
-      if (s.laserOn && hit(h, l.lever)) { s.laserOn = false; this.events.push("lever"); }
+      const touching = hit(h, l.lever);
+      if (touching && !s.onLever[h.who]) { s.laserOn = !s.laserOn; this.events.push("lever"); }
+      s.onLever[h.who] = touching;
       if (s.laserOn && hit(h, l.beam)) { s.status = "zapped"; this.events.push("zap"); return; }
     }
     const p = l.portal;
