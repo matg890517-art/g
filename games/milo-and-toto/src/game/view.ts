@@ -1,6 +1,7 @@
 // Draws a World on the 1600 × 900 canvas: the painted background, then everything that moves or changes.
 // The pictures are the owner's sprites and animation sheets (src/art), plus the parts drawn in code by
 // tools/make-svg-art.ts (button, switches, gate, coconut).
+import { CELL, TOP, COLS, ROWS, type LevelDef } from "./level";
 import { BLOCK, SMASH_TIME, PICKUP_TIME, THROW_RELEASE, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
@@ -64,6 +65,8 @@ export class View {
   private coco: { x: number; y: number } | null = null;
   private cocoSpin = 0;
   private endT = 0;
+  private gotKey: boolean[] = [];
+  private terrain: { id: string; canvas: HTMLCanvasElement } | null = null;
   time = 0;
   constructor(private canvas: HTMLCanvasElement, private art: Art) {
     this.ctx = canvas.getContext("2d")!;
@@ -71,7 +74,28 @@ export class View {
 
   reset() {
     this.sparks = []; this.fx = []; this.gotStar = []; this.gateWas = []; this.slabWas = []; this.brokeWas = [];
-    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0;
+    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = [];
+  }
+
+  /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
+  private terrainFor(l: LevelDef): HTMLCanvasElement {
+    if (this.terrain?.id === l.id) return this.terrain.canvas;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d")!, a = this.art;
+    const solid = (col: number, row: number) => row >= 0 && row < ROWS && col >= 0 && col < COLS && "#=".includes(l.grid[row][col]);
+    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+      if (!solid(q, r)) continue;
+      c.drawImage(a["wall-brick"], q * CELL - 1, TOP + r * CELL - 1, CELL + 2, CELL + 2);
+      if (!solid(q, r - 1) || !solid(q - 1, r) || !solid(q + 1, r)) continue;
+      if (r > 0 && solid(q, r - 1) && solid(q, r - 2)) { c.fillStyle = "rgba(40,24,10,0.10)"; c.fillRect(q * CELL, TOP + r * CELL, CELL, CELL); }   // deeper inside: a little darker
+    }
+    const mh = CELL * a["moss-top"].height / a["moss-top"].width;
+    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+      if (solid(q, r) && !solid(q, r - 1)) c.drawImage(a["moss-top"], q * CELL - 3, TOP + r * CELL - mh * 0.35, CELL + 6, mh);
+    }
+    for (const ld of l.ladders) for (let y = ld.top; y < ld.bottom; y += CELL) c.drawImage(a.ladder, ld.x - CELL / 2, y, CELL, Math.min(CELL, ld.bottom - y));
+    this.terrain = { id: l.id, canvas: cv };
+    return cv;
   }
 
   /** Draws `name` scaled by `scale`, centred on x, with y its centre or its bottom. */
@@ -101,7 +125,8 @@ export class View {
     const c = this.ctx, a = this.art, s = w.s, l = w.level, t = this.time;
     const bob = reduceMotion ? 0 : Math.sin(t * 3) * 4;
     c.clearRect(0, 0, W, H);
-    c.drawImage(a.bg, 0, 0, W, H);
+    c.drawImage(a[`bg-ch${l.chapter}`] ?? a["bg-ch1"], 0, 0, W, H);
+    c.drawImage(this.terrainFor(l), 0, 0);
 
     // ---- plain stone walls (the owner's brick tile) ----
     for (const r of l.walls) this.tiles(r);
@@ -175,13 +200,15 @@ export class View {
       if (T === 0 && was > 0) this.puff(d.x + d.w / 2, d.y + d.h + 2, 110); // and as it lands again
       this.gateWas[i] = T;
       const shake = !reduceMotion && T > 0 && T < 1 ? Math.sin(t * 55) * 0.9 : 0;
-      this.part("gate-back", d.x, d.y, 0);
+      c.save(); c.translate(d.x, d.y); c.scale(d.w / 85, d.h / 110);   // the parts are drawn for an 85 x 110 doorway
+      this.part("gate-back", 0, 0, 0);
       if (T < 1) {
-        c.save(); c.beginPath(); c.rect(d.x, d.y, d.w, d.h); c.clip();
-        this.part("gate-panel", d.x + shake, d.y - easeInOut(T) * (d.h - 2), 0);
+        c.save(); c.beginPath(); c.rect(0, 0, 85, 110); c.clip();
+        this.part("gate-panel", shake, -easeInOut(T) * 108, 0);
         c.restore();
       }
-      this.part("gate-frame", d.x - 16, d.y - 16);
+      this.part("gate-frame", -16, -16);
+      c.restore();
     });
 
     // ---- switches (drawn in code): the arm swings over with a little bounce on every flip ----
@@ -204,6 +231,18 @@ export class View {
     l.stars.forEach((sp, i) => {
       if (!s.stars[i]) { const sw = 36 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * 162 / 170); }
       else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(sp.x, sp.y, "#fff3a0", 18); }
+    });
+
+    // ---- keys: the owner's key pictures (one plain key, or a green and an orange one for a two-lock chest) ----
+    l.keys.forEach((kp, i) => {
+      if (!s.keys[i]) {
+        const name = l.keys.length === 1 ? "key" : i === 0 ? "key-green" : "key-orange", im = a[name];
+        const kw = 46, kh = kw * im.height / im.width, tilt = reduceMotion ? 0 : Math.sin(t * 2.4 + i) * 0.12;
+        const g = c.createRadialGradient(kp.x, kp.y + bob * 0.6, 2, kp.x, kp.y + bob * 0.6, 34);
+        g.addColorStop(0, "rgba(255,236,150,0.45)"); g.addColorStop(1, "rgba(255,236,150,0)");
+        c.fillStyle = g; c.fillRect(kp.x - 36, kp.y - 36 + bob * 0.6, 72, 72);
+        c.save(); c.translate(kp.x, kp.y + bob * 0.6); c.rotate(tilt); c.drawImage(im, -kw / 2, -kh / 2, kw, kh); c.restore();
+      } else if (!this.gotKey[i]) { this.gotKey[i] = true; this.burst(kp.x, kp.y, "#ffd75a", 22); this.burst(kp.x, kp.y, "#fff3a0", 10); }
     });
 
     // ---- the treasure chest; when both heroes reach it, the owner's ending plays in their place ----
@@ -252,7 +291,8 @@ export class View {
   private chest(w: World, dt: number, won: boolean, reduceMotion: boolean) {
     const c = this.ctx, ch = w.level.chest, cx = ch.x + ch.w / 2, floor = ch.y + ch.h + 2;
     const k = (ch.w + 8) / 260;                                  // both pictures are cut to the same scale (closed one 260 px wide)
-    if (!won) { const im = this.art.chest; c.drawImage(im, cx - im.width * k / 2, floor - im.height * k, im.width * k, im.height * k); return; }
+    const two = w.level.keys.length > 1;                         // two keys: the double-lock chest
+    if (!won) { const im = this.art[two ? "chest2" : "chest"]; c.drawImage(im, cx - im.width * k / 2, floor - im.height * k, im.width * k, im.height * k); return; }
     const first = this.endT === 0;
     this.endT += dt;
     if (first) {
@@ -263,7 +303,7 @@ export class View {
     const g = c.createRadialGradient(cx, ch.y + 8, 6, cx, ch.y + 8, 110);
     g.addColorStop(0, `rgba(255,226,120,${0.6 * glow})`); g.addColorStop(1, "rgba(255,226,120,0)");
     c.fillStyle = g; c.fillRect(cx - 120, ch.y - 110, 240, 230);
-    const im = this.art["chest-open"], iw = im.width * k * pop, ih = im.height * k * pop;
+    const im = this.art[two ? "chest2-open" : "chest-open"], iw = im.width * k * pop, ih = im.height * k * pop;
     c.drawImage(im, cx - iw / 2, floor - ih, iw, ih);
     if (!reduceMotion && Math.floor(e * 5) !== Math.floor((e - dt) * 5)) this.burst(cx + Math.sin(e * 7) * 18, ch.y - 4, "#fff3a0", 4);   // a few rising sparkles
   }
@@ -277,6 +317,7 @@ export class View {
 
   private stone(w: World, dt: number) {
     const st = w.s.stone, milo = w.s.heroes[0], c = this.ctx;
+    if (!st) return;
     c.drawImage(this.art.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
     if (milo.pushing) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
     else this.pushDust = 0;
@@ -324,9 +365,14 @@ export class View {
   private hud(w: World) {
     const c = this.ctx, a = this.art;
     c.save();
-    c.fillStyle = "rgba(30,48,40,0.55)";
-    roundRect(c, 18, 16, 196, 56, 18); c.fill();
-    w.s.stars.forEach((got, i) => { c.globalAlpha = got ? 1 : 0.28; c.drawImage(a.star, 32 + i * 56, 22, 44, 42); });
+    const nk = w.level.keys.length;
+    c.fillStyle = "rgba(24,38,32,0.78)";
+    roundRect(c, 18, 16, 196 + 14 + nk * 56, 56, 18); c.fill();
+    w.s.stars.forEach((got, i) => { c.globalAlpha = got ? 1 : 0.32; c.drawImage(a.star, 32 + i * 56, 22, 44, 42); });
+    w.level.keys.forEach((_, i) => {
+      const im = a[nk === 1 ? "key" : i === 0 ? "key-green" : "key-orange"], kw = 46, kh = kw * im.height / im.width;
+      c.globalAlpha = w.s.keys[i] ? 1 : 0.32; c.drawImage(im, 222 + i * 56, 44 - kh / 2, kw, kh);
+    });
     c.restore();
   }
 }

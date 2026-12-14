@@ -26,6 +26,7 @@ const P = {
   moss: ["#8cc63f", "#b9e25c", "#5e8f22"],
   dark: ["#26352b", "#3c5444", "#141d17"],
   nut: ["#8a5a2e", "#b88350", "#5a3818"],
+  wood: ["#b07a3e", "#d9a463", "#7a4f22"],
 };
 const OW = 2;                                    // outline width in on-screen px, the same on every part
 
@@ -96,6 +97,15 @@ add("coconut", 22, 22, `<radialGradient id="nut" cx="0.35" cy="0.3" r="0.8"><sto
   <path d="M5 8 Q8 6 10 7 M12 15 Q15 16 17 14 M6 14 Q7 16 9 16.5 M14 5.5 Q16 6.5 17 8.5" stroke="${P.nut[2]}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
   <circle cx="10" cy="10" r="1.3" fill="${P.hole}"/><circle cx="13" cy="10.4" r="1.3" fill="${P.hole}"/><circle cx="11.5" cy="12.8" r="1.3" fill="${P.hole}"/>
   <ellipse cx="7.5" cy="6.5" rx="2.6" ry="1.5" fill="#fff" opacity="0.45" transform="rotate(-30 7.5 6.5)"/>`, [0.5, 0.5], "Toto's thrown coconut (flips switches)");
+
+// ---- ladder: one block of a wooden ladder (two rails, one rung, a rope lashing); stacked to any height ----
+add("ladder", 40, 40, grad("wd", P.wood) + grad("rg", P.wood, "v"), `
+  <rect x="4" y="-1" width="7" height="42" fill="url(#wd)" stroke="${P.outline}" stroke-width="1.6"/>
+  <rect x="29" y="-1" width="7" height="42" fill="url(#wd)" stroke="${P.outline}" stroke-width="1.6"/>
+  <rect x="9" y="17" width="22" height="6" rx="2" fill="url(#rg)" stroke="${P.outline}" stroke-width="1.6"/>
+  <path d="M5 16 L10 24 M10 16 L5 24 M30 16 L35 24 M35 16 L30 24" stroke="${P.moss[2]}" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="5.5" y="0" width="2" height="40" fill="${P.wood[1]}" opacity="0.6"/>
+  <rect x="30.5" y="0" width="2" height="40" fill="${P.wood[1]}" opacity="0.6"/>`, [0, 0], "ladders, one per block (tiles straight down)", 0);
 
 // ---- key gate: dark doorway, a locked stone panel that slides up, and the stone frame in front ----
 const GW = 117, GH = 130, OX = 16, OY = 16, OWD = 85, OHT = 110;   // frame size and the doorway inside it

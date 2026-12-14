@@ -2,15 +2,19 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pulls Milo up and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
 
-Version 2.2.0 has level 1, **The Temple Gate**:
-- Milo pushes the stone cube onto the button, and his slab slides out.
-- Toto crawls under the low wall and climbs up. Milo smashes the cracked wall, picks Toto up and throws him onto the high ledge.
-- Toto jumps at the hanging switch: the second slab slides out. A coconut flips the high switch and the gate slides up.
-- Toto pulls Milo up onto the slab, and both go through the gate to the treasure chest.
+Version 3.0.0 has chapter 1, the jungle meadow. It has six levels, each with 1 or 2 keys to find before the treasure chest opens:
+1. **Jungle Courtyard**: ledges and a ladder; Toto's high jump.
+2. **Button Gate**: a gate that stays open only while someone stands on a button.
+3. **Crawlspace Crossing**: Toto crawls under a wall to open Milo's gate.
+4. **The Long Launch**: Milo throws Toto over a gap too wide to jump.
+5. **Hammer Passage**: Milo smashes cracked walls; the key is behind one.
+6. **Twin-Key Courtyard**: two keys. There is a stone cube to put on the button, a pocket only Toto fits into, and a throw over the pit.
+
+The level map shows the owner's 27-stone path; finishing a level opens the next one. Chapters 2–4 (canopy, ruins, golden temple, levels 7–24) come next.
 
 Sizes follow one 40 px block. Milo is 2 blocks tall and jumps 1.8. Toto is 1.5 tall and jumps 2.5. Toto on all fours is 1 block.
 
-All art is the owner's: the sprites and animation frames are cut from the owner's sheets and the background is the owner's level picture with the moving pieces removed (`src/art/`). Sounds are made in code.
+All art is the owner's: the sprites and animation frames are cut from the owner's sheets and the background is the owner's chapter picture, and the stone is the owner's brick tile (`src/art/`). Levels are typed as block grids in `src/game/level.ts`. Sounds are made in code.
 
 ## Controls
 
@@ -27,7 +31,7 @@ Esc pauses and shows a hint, R restarts the level.
 
 From the repository root: `pnpm dev milo-and-toto`. Inside the game folder:
 
-- `pnpm test` plays level 1's recorded solve (all 3 stars), checks the rules, and plays the tempting wrong ideas (Toto jumping the cracked wall or reaching the high ledge alone, Milo climbing onto the slab alone, and so on) to make sure they do **not** win.
+- `pnpm test` plays every level's recorded solve (all 3 stars, every key), checks the rules one by one, and tries the tempting wrong ideas (Toto jumping the long gap, Milo squeezing through the crawlspace, getting past a gate nobody holds open, opening the chest with a key missing, and so on) to make sure they do **not** work.
 - `pnpm typecheck`, `pnpm build` (DareHop).
 - `tsx tools/trace.ts 30` prints both heroes while the recorded solve plays.
 - Rules: `src/game/sim.ts`. Level layout: `src/game/level.ts`. Drawing: `src/game/view.ts`.

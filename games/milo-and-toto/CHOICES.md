@@ -1,4 +1,4 @@
-# Choices made without a requirements doc (1.0.0–2.2.0)
+# Choices made without a requirements doc (1.0.0–3.0.0)
 
 - **Start.** The owner removed the old Milo & Toto from the catalog and asked for a new one as 1.0.0. The game is new code, built around the owner's level picture and sprite sheet. Only the DareHop shell (SDK hookup, saves, test switches, build checks) is reused from the old project.
 - **Art.** The sprites are cut from the owner's sheet with their white background removed. The background is the owner's level picture with the pieces that move or change taken out. So the ledges, crates, statue, ladders and portal are painted, and the game's solid shapes are placed exactly on them. Only the PNGs the game draws are shipped.
@@ -26,3 +26,12 @@
 - **Saves.** Key `milo-toto.v1`, best stars per level; merged on conflicts.
 - **Coins.** None.
 - **Sound.** Short sounds made in code. Silent while muted or paused.
+- **Chapter 1 (3.0.0).** The owner gave a 24-level plan, a map picture and four chapter backgrounds. The owner chose to have chapter 1 (levels 1–6) built and playtested first. Choices made here:
+  - **Level grid.** Levels are typed as grids of 40 px blocks over the chapter picture, so the rules and the drawing always match.
+  - **The hammer.** Milo always has it: the owner chose this, so it is not a pickup.
+  - **Keys.** Either hero picks one up by touching it, and keys are shared.
+  - **Opening the chest.** The chest opens with every key found and both heroes beside it, on either side.
+  - **Key pictures.** Two-key levels use the green and orange gem keys from the owner's sheet.
+  - **Unlocking.** Each level opens when the one before it is finished. `?unlock` opens all of them for testing.
+  - **The map.** The 27-stone map stays until the owner's 24-stone map arrives. Stones 7–27 say "coming soon".
+  - **The Temple Gate.** It resembles plan level 18 (Temple Relay), so it is kept as the rules test room until chapter 3.

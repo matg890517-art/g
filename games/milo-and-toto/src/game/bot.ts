@@ -89,36 +89,43 @@ export function play(level: LevelDef, scripts: [Cmd[], Cmd[]], maxFrames = 60 * 
   return { status: w.s.status, frame: w.s.frame, stars: w.starCount, world: w };
 }
 
-const slabOut = (i: number) => (s: State) => s.slabT[i] >= 1;
 const gateUp = (i: number) => (s: State) => s.gateT[i] >= 1;
-const broken = (i: number) => (s: State) => s.broken[i] >= 0;
-const stoneAt = (x: number) => (s: State) => s.stone.x + s.stone.w / 2 >= x;
-const totoAt = (x: number, y: number) => (s: State) => { const t = s.heroes[1]; return t.grounded && Math.abs(t.x + t.w / 2 - x) < 6 && t.y + t.h === y; };
-const thrown = (s: State) => { const t = s.heroes[1]; return !s.carry && t.grounded && t.y + t.h === 440; };
-const miloUp = (s: State) => { const m = s.heroes[0]; return !m.lift && m.grounded && m.y + m.h === 485; };
+const broken = (i: number) => (s: State) => s.broken[i] > 0.5;
+const cx = (s: State, who: 0 | 1) => s.heroes[who].x + s.heroes[who].w / 2;
+const feet = (s: State, who: 0 | 1) => s.heroes[who].y + s.heroes[who].h;
+const landed = (who: 0 | 1, y: number, minX = -1e9) => (s: State) => s.heroes[who].grounded && s.heroes[who].climb < 0 && feet(s, who) === y && cx(s, who) > minX;
+const thrownTo = (y: number, minX: number) => (s: State) => !s.carry && landed(1, y, minX)(s);
 
-/** The recorded solve of level 1 (used by the tests and by ?autoplay). */
-export const SOLVE1: [Cmd[], Cmd[]] = [
-  [ // Milo: cube onto the button, jump over it onto the slab (star), smash the wall, carry and launch Toto, get pulled up, gate, treasure
-    { hold: 1, until: stoneAt(381) },
-    { until: slabOut(0) }, { hop: 1, frames: 24 },
-    { go: 500 }, { jump: true },
-    { go: 846 }, { act: true },                       // hammer
-    { go: 960 }, { until: totoAt(960, 565) }, { act: true },   // pick Toto up
-    { go: 986 }, { act: true },                       // launch him onto the gate ledge
-    { until: miloUp },                                // Toto pulls Milo up onto the slab
-    { until: gateUp(0) }, { go: 1520 }, { climb: "down" },
-    { go: 1330 },
+/** The recorded solve of each level (the tests play them; ?autoplay shows them). [Milo, Toto] */
+export const SOLVES: Record<string, [Cmd[], Cmd[]]> = {
+  "1": [ // Milo hops the step (star), takes the ladder (key, star), drops off the end; Toto hops the pillar (star) and follows
+    [{ go: 620 }, { climb: "up" }, { go: 900 }, { go: 1000 }, { go: 1280 }],
+    [{ go: 100 }, { go: 620 }, { climb: "up" }, { go: 780 }, { go: 1000 }, { go: 1430 }],
   ],
-  [ // Toto: star, crawl under the low wall, up the ladder, ride Milo, switch, coconut, pull Milo up, gate, treasure
-    { go: 791 }, { climb: "up" },
-    { until: broken(1) }, { go: 960 },
-    { until: (s) => s.carry }, { until: thrown },
-    { go: 1307 }, { jump: true },                     // touch the switch on the bracket: the right slab slides out
-    { go: 1168 }, { face: 1 }, { act: true },         // coconut at the high switch: the gate goes up
-    { until: slabOut(1) }, { go: 1050 },              // down onto the slab
-    { act: true },                                    // give Milo a hand up
-    { go: 1520 }, { climb: "down" },
-    { until: (s) => s.heroes[0].x + 22 < 1345 }, { go: 1378 },   // step up beside the chest once Milo is in front of it
+  "2": [ // Milo holds the left button while Toto goes through; Toto holds the right one for Milo
+    [{ go: 140 }, { jump: true }, { go: 500 }, { until: (s) => s.pressed[1] }, { go: 660 }, { jump: true }, { go: 1220 }, { go: 1380 }],
+    [{ until: gateUp(0) }, { go: 980 }, { until: (s) => cx(s, 0) > 900 }, { jump: true }, { go: 1540 }],
   ],
-];
+  "3": [ // Milo climbs to the gate and waits; Toto crawls under the wall and stands on the button
+    [{ go: 620 }, { climb: "up" }, { go: 700 }, { until: gateUp(0) }, { go: 1060 }, { go: 1085 }],
+    [{ go: 940 }, { until: (s) => cx(s, 0) > 850 }, { go: 1340 }, { go: 1500 }, { jump: true }, { go: 1240 }],
+  ],
+  "4": [ // Milo throws Toto over the gap, then climbs down into the pit and waits at the gate
+    [{ go: 340 }, { jump: true }, { go: 560 }, { until: landed(1, 540) }, { act: true }, { go: 582 }, { face: 1 }, { act: true },
+      { until: thrownTo(540, 800) }, { climb: "down" }, { go: 700 }, { until: gateUp(0) }, { go: 980 }, { climb: "up" }, { go: 1415 }],
+    [{ go: 340 }, { jump: true }, { go: 540 }, { until: (s) => s.carry }, { until: thrownTo(540, 800) }, { go: 1260 }, { jump: true },
+      { go: 1140 }, { until: (s) => feet(s, 0) === 540 && cx(s, 0) > 900 }, { go: 1380 }, { go: 1565 }],
+  ],
+  "5": [ // Milo smashes the wall on the ledge (star), then the big one (key)
+    [{ go: 180 }, { jump: true }, { go: 340 }, { climb: "up" }, { go: 455 }, { face: 1 }, { act: true }, { go: 580 }, { go: 340 }, { climb: "down" },
+      { go: 695 }, { face: 1 }, { act: true }, { go: 900 }, { until: (s) => s.stars[2] && s.keys[0] }, { go: 1075 }],
+    [{ until: broken(1) }, { go: 1300 }, { go: 1215 }],
+  ],
+  "6": [ // Milo pushes the cube onto the button (the gate stays open), then throws Toto over the gap from the pit's edge
+    [{ hold: 1, until: (s) => !!s.stone && s.stone.x + 20 >= 619 }, { hop: 1, frames: 40 }, { go: 975 }, { until: (s) => Math.abs(cx(s, 1) - 958) < 4 && s.heroes[1].grounded }, { act: true },
+      { face: 1 }, { act: true }, { until: thrownTo(660, 1200) }, { go: 930 }],
+    [{ go: 25 }, { go: 500 }, { jump: true }, { until: gateUp(0) }, { go: 958 }, { until: (s) => s.carry }, { until: thrownTo(660, 1200) },
+      { go: 1460 }, { go: 980 }, { climb: "up" }, { go: 975 }],
+  ],
+};
+export const SOLVE1 = SOLVES["1"];

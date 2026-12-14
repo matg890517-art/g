@@ -1,5 +1,29 @@
 # Milo & Toto changelog
 
+## 3.0.0 · Chapter 1, the jungle meadow: six levels, keys and the level map (2026-12-14)
+
+- Six new levels, from the owner's 24-level plan, set on the owner's meadow background:
+  1. Jungle Courtyard
+  2. Button Gate
+  3. Crawlspace Crossing
+  4. The Long Launch
+  5. Hammer Passage
+  6. Twin-Key Courtyard
+- Levels are drawn from a block grid (40 × 22 blocks of 40 px). Stone uses the owner's brick tile with moss along the top edges. Ladders are drawn in code.
+- Keys: either hero picks a key up by touching it. The treasure chest opens only when every key is found and both heroes stand beside it (on either side).
+  - One-key levels use the owner's plain key and single-lock chest.
+  - Two-key levels use a green and an orange gem key and the owner's double-lock chest.
+  - The HUD shows the keys next to the stars.
+- A gate can be held open by any of several buttons (level 2: one button on each side).
+- The level map uses the owner's map picture. Level 1 is open; finishing a level opens the next one. Stones past level 6 say "coming soon" for now. The heroes stand on the newest open stone.
+- The win card says "Treasure found!" and has a Next level button.
+- The old room, The Temple Gate, is out of the game. Its layout is kept as the test room for the switch, slab, coconut and hand-up rules (`test/fixtures/temple-gate.ts`). Its background is in `art/later/`, with the canopy, ruins and temple backgrounds for chapters 2–4.
+- Tests: 73 checks.
+  - The rules checks from 2.2.0 still run.
+  - Each chapter-1 level's recorded solve wins with 3/3 stars and every key, and gives the same result every time.
+  - The chest stays locked while a key is missing.
+  - 16 wrong ideas fail, for example Toto jumping the long gap, Milo squeezing through the crawlspace, or anyone getting past a gate nobody holds open.
+
 ## 2.2.0 · Level 1, The Temple Gate: the full set of moves (2026-12-14)
 
 - The owner's final list of blockers and objects. Level 1 is rebuilt around all of them:

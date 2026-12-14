@@ -7,15 +7,17 @@ import { readSwitches } from "./shell/switches";
 import { LEVELS } from "./game/level";
 import { World, DT, noInput, type Input } from "./game/sim";
 import { View, loadArt, ENDING_TIME } from "./game/view";
-import { runner, SOLVE1, type Runner } from "./game/bot";
+import { runner, SOLVES, type Runner } from "./game/bot";
 import { sfx, setMuted, isMuted, hold, unlock } from "./game/sound";
 import starUrl from "./art/star.png";
+import { STONES, mapUrl } from "./screens/map";
 // the owner's celebration (8 frames: grin, fist, high five, jump, thumbs up) plays on the level-complete card
 const CELEBRATE = Object.entries(import.meta.glob("./art/celebrate-*.png", { eager: true, import: "default" }) as Record<string, string>)
   .sort(([a], [b]) => Number(a.match(/(\d+)\.png$/)![1]) - Number(b.match(/(\d+)\.png$/)![1])).map(([, url]) => url);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("stage");
+const mapEl = $("map");
 const titleEl = $("title"), cardEl = $("card"), pauseBtn = $<HTMLButtonElement>("pause-btn");
 const playBtn = $<HTMLButtonElement>("play");
 
@@ -41,14 +43,16 @@ async function store() {
 }
 
 // ---------- game state ----------
-type Mode = "title" | "play" | "paused" | "won";
+type Mode = "title" | "map" | "play" | "paused" | "won";
 let mode: Mode = "title";
 let levelIndex = 0;
 let world = new World(LEVELS[0]);
 let view: View;
 let bot: [Runner, Runner] | null = null;
 let reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const switches = { autoplay: false, speed: 1, level: null as number | null };
+const switches = { autoplay: false, speed: 1, level: null as number | null, unlock: false };
+/** A level is open once the one before it is finished (or with ?unlock). */
+const isOpen = (i: number) => i === 0 || switches.unlock || save.best[LEVELS[i - 1].id] !== undefined;
 
 const keys = new Set<string>();
 const inputFor = (who: 0 | 1): Input => {
@@ -62,8 +66,10 @@ function startLevel(i: number) {
   levelIndex = Math.max(0, Math.min(LEVELS.length - 1, i));
   world = new World(LEVELS[levelIndex]);
   view.reset();
-  bot = switches.autoplay ? [runner(0, SOLVE1[0]), runner(1, SOLVE1[1])] : null;
+  const solve = SOLVES[LEVELS[levelIndex].id];
+  bot = switches.autoplay && solve ? [runner(0, solve[0]), runner(1, solve[1])] : null;
   titleEl.hidden = true;
+  mapEl.hidden = true;
   setMode("play");
 }
 
@@ -108,24 +114,64 @@ function celebrate(on: boolean) {
 function pause() {
   if (mode !== "play") return;
   setMode("paused");
-  showCard({ title: "Paused", text: `Hint: ${world.level.hint}`, main: "Resume" });
+  showCard({ title: `Level ${levelIndex + 1} · ${world.level.name}`, text: `Hint: ${world.level.hint}`, main: "Resume" });
 }
 function resume() { if (mode === "paused") setMode("play"); }
 
 function restart() { startLevel(levelIndex); }
 
 function toTitle() {
-  if (mode !== "title") void platform.roundEnd(null);
+  if (mode === "play" || mode === "paused") void platform.roundEnd(null);
   setMode("title");
   cardEl.hidden = true;
+  mapEl.hidden = true;
   titleEl.hidden = false;
   showBest();
   playBtn.focus();
 }
 
+/** The level map: one stone per level along the owner's golden path. Stones past the last level say "coming soon". */
+function showMap() {
+  if (mode === "play" || mode === "paused") void platform.roundEnd(null);
+  setMode("map");
+  cardEl.hidden = true; titleEl.hidden = true; mapEl.hidden = false;
+  const box = $("map-stones");
+  let current = 0;                                   // the first level without a best yet, or the last one
+  LEVELS.forEach((l, i) => { if (save.best[l.id] !== undefined && i + 1 < LEVELS.length) current = i + 1; });
+  box.replaceChildren(...STONES.map(([x, y], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "stone-btn"; b.style.left = `${x}%`; b.style.top = `${y}%`;
+    b.textContent = String(i + 1);
+    const level = LEVELS[i];
+    if (level && !isOpen(i)) {
+      b.classList.add("locked"); b.disabled = true;
+      b.setAttribute("aria-label", `Level ${i + 1}: finish level ${i} first`); b.title = `Finish level ${i} first`;
+    } else if (level) {
+      b.classList.add("open");
+      b.setAttribute("aria-label", `Level ${i + 1}: ${level.name}`); b.title = level.name;
+      const best = save.best[level.id];
+      if (best !== undefined) {
+        const st = document.createElement("span"); st.className = "stars";
+        st.append(...[0, 1, 2].map((k) => { const im = new Image(); im.src = starUrl; im.alt = ""; if (k >= best) im.className = "off"; return im; }));
+        b.append(st);
+      }
+      b.onclick = () => { unlock(); void platform.roundStart(); startLevel(i); };
+    } else {
+      b.classList.add("locked"); b.disabled = true;
+      b.setAttribute("aria-label", `Level ${i + 1}: coming soon`); b.title = "Coming soon";
+    }
+    return b;
+  }));
+  const heroes = $("map-heroes"), [hx, hy] = STONES[current];
+  heroes.style.left = `${hx}%`; heroes.style.top = `${hy - 1.5}%`;
+  (box.children[current] as HTMLButtonElement).focus();
+}
+
 function showBest() {
-  const b = save.best[LEVELS[0].id];
-  $("best").textContent = b === undefined ? "" : `Best: ${"★".repeat(b)}${"☆".repeat(3 - b)} · More levels coming soon`;
+  const done = LEVELS.filter((l) => save.best[l.id] !== undefined).length;
+  const stars = LEVELS.reduce((n, l) => n + (save.best[l.id] ?? 0), 0);
+  $("best").textContent = done === 0 ? "" : `${done} of ${LEVELS.length} levels · ${stars} of ${LEVELS.length * 3} ★`;
+  playBtn.textContent = "Play";
 }
 
 async function won() {
@@ -139,7 +185,9 @@ async function won() {
   await store();
 }
 function cardFor(stars: number) {
-  showCard({ title: "Level complete!", text: stars === 3 ? "All three stars! More levels are on the way." : "Can you find all three stars? More levels are on the way.", main: "Play again", stars, restart: false, duo: true });
+  const next = levelIndex + 1 < LEVELS.length;
+  const more = next ? "" : " More levels are on the way.";
+  showCard({ title: "Treasure found!", text: (stars === 3 ? "All three stars!" : "Can you find all three stars?") + more, main: next ? "Next level" : "Play again", stars, restart: next, duo: true });
 }
 
 // ---------- loop ----------
@@ -166,7 +214,7 @@ const GAME_KEYS = new Set(["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "ArrowLeft", 
 addEventListener("keydown", (e) => {
   unlock();
   if (GAME_KEYS.has(e.code) && mode === "play") e.preventDefault();
-  if (e.code === "Escape") { e.preventDefault(); if (mode === "play") pause(); else if (mode === "paused") resume(); return; }
+  if (e.code === "Escape") { e.preventDefault(); if (mode === "play") pause(); else if (mode === "paused") resume(); else if (mode === "map") toTitle(); return; }
   if (e.code === "KeyR" && mode === "play") { restart(); return; }
   keys.add(e.code);
 });
@@ -174,13 +222,16 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); pause(); });
 
 pauseBtn.onclick = () => pause();
-playBtn.onclick = () => { unlock(); void platform.roundStart(); startLevel(0); };
+playBtn.onclick = () => { unlock(); showMap(); };
 $("card-main").onclick = () => {
   if (mode === "paused") resume();
-  else { if (mode === "won") void platform.roundStart(); restart(); }
+  else if (mode === "won") { void platform.roundStart(); if (levelIndex + 1 < LEVELS.length) startLevel(levelIndex + 1); else restart(); }
+  else restart();
 };
-$("card-restart").onclick = () => restart();
-$("card-menu").onclick = () => toTitle();
+$("card-restart").onclick = () => { if (mode === "won") void platform.roundStart(); restart(); };
+$("card-menu").onclick = () => showMap();
+$("map-back").onclick = () => toTitle();
+$<HTMLImageElement>("map-bg").src = mapUrl;
 $("card-sound").onclick = () => { setMuted(!isMuted()); $("card-sound").textContent = `Sound: ${isMuted() ? "off" : "on"}`; };
 
 // ---------- boot ----------
@@ -199,7 +250,7 @@ async function boot() {
   });
 
   const sw = readSwitches(platform.isPortal);
-  switches.autoplay = sw.autoplay; switches.speed = sw.speed; switches.level = sw.level;
+  switches.autoplay = sw.autoplay; switches.speed = sw.speed; switches.level = sw.level; switches.unlock = sw.unlock;
 
   const art = await loadArt((p) => platform.loading(0.2 + p * 0.7));
   view = new View(canvas, art);
@@ -219,7 +270,7 @@ async function boot() {
     goto: (n: number) => { void platform.roundStart(); startLevel(n - 1); },
     win: () => { if (mode === "play") { world.s.stars = world.s.stars.map(() => true); world.s.status = "won"; void won(); } },
     lose: () => "no way to lose in this game: press R to start the level again",
-    unlockAll: () => "only one level so far",
+    unlockAll: () => { switches.unlock = true; if (mode === "map") showMap(); return `all ${LEVELS.length} levels open (this visit only)`; },
     setCoins: () => "no coins in this game",
     resetSave: async () => { save = { schema: 1, best: {} }; await platform.remove(SAVE_KEY); revision = 0; showBest(); },
     reduceMotion: (on: boolean) => { reduceMotion = on; },

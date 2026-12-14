@@ -117,6 +117,22 @@
       "usedIn": "Toto's thrown coconut (flips switches)"
     },
     {
+      "name": "ladder",
+      "svg": "svg/ladder.svg",
+      "png": "../src/art/ladder.png",
+      "size": [
+        40,
+        40
+      ],
+      "pad": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "nineSlice": null,
+      "usedIn": "ladders, one per block (tiles straight down)"
+    },
+    {
       "name": "gate-back",
       "svg": "svg/gate-back.svg",
       "png": "../src/art/gate-back.png",
