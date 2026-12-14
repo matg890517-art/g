@@ -1,4 +1,4 @@
-# Choices made without a requirements doc (1.0.0–3.0.0)
+# Choices made without a requirements doc (1.0.0–4.0.0)
 
 - **Start.** The owner removed the old Milo & Toto from the catalog and asked for a new one as 1.0.0. The game is new code, built around the owner's level picture and sprite sheet. Only the DareHop shell (SDK hookup, saves, test switches, build checks) is reused from the old project.
 - **Art.** The sprites are cut from the owner's sheet with their white background removed. The background is the owner's level picture with the pieces that move or change taken out. So the ledges, crates, statue, ladders and portal are painted, and the game's solid shapes are placed exactly on them. Only the PNGs the game draws are shipped.
@@ -34,4 +34,10 @@
   - **Key pictures.** Two-key levels use the green and orange gem keys from the owner's sheet.
   - **Unlocking.** Each level opens when the one before it is finished. `?unlock` opens all of them for testing.
   - **The map.** The 27-stone map stays until the owner's 24-stone map arrives. Stones 7–27 say "coming soon".
-  - **The Temple Gate.** It resembles plan level 18 (Temple Relay), so it is kept as the rules test room until chapter 3.
+  - **The Temple Gate.** It resembles plan level 18 (Temple Relay), so it is kept as the rules test room.
+- **Chapters 2–4 (4.0.0).** Levels 7–24 follow the owner's plan names and object lists. Choices made here:
+  - **Moving stones** use the owner's floating stone tile. One driven by a button or switch moves while it is on and returns when it is off; free ones go back and forth. They stop rather than squash a hero.
+  - **Ropes** work like ladders and are drawn in code (no rope sprite in the owner's sheets).
+  - **High switches** hang under stone so only a coconut reaches them, which keeps Toto's coconut useful.
+  - **The map.** Only the first 24 of the 27 stones show until the owner's 24-stone map arrives.
+  - **Difficulty.** Every level is checked to be solvable with all stars, and that the obvious shortcuts fail. How hard they feel is left to the owner's playtest.

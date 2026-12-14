@@ -47,7 +47,7 @@ export const TEMPLE: LevelDef = {
     { rect: { x: 1035, y: 485, w: 90, h: 16 }, housing: { x: 1125, y: 473, w: 46, h: 42 }, side: -1, by: { switch: 0 } },
   ],
   gates: [{ rect: { x: 1340, y: 330, w: 85, h: 110 }, by: { switch: 1 } }],
-  stone: { x: 244, y: 400, w: 40, h: 40 },
+  stones: [{ x: 244, y: 400, w: 40, h: 40 }], movers: [],
   stars: [{ x: 630, y: 770 }, { x: 1100, y: 372 }, { x: 500, y: 390 }],
   chest: { x: 1404, y: 706, w: 72, h: 54 },
   spawn: { milo: { x: 190, y: 440 }, toto: { x: 187, y: 760 } },
@@ -56,7 +56,7 @@ export const TEMPLE: LevelDef = {
 const slabOut = (i: number) => (s: State) => s.slabT[i] >= 1;
 const gateUp = (i: number) => (s: State) => s.gateT[i] >= 1;
 const broken = (i: number) => (s: State) => s.broken[i] >= 0;
-const stoneAt = (x: number) => (s: State) => s.stone!.x + s.stone!.w / 2 >= x;
+const stoneAt = (x: number) => (s: State) => s.stones[0].x + s.stones[0].w / 2 >= x;
 const totoAt = (x: number, y: number) => (s: State) => { const t = s.heroes[1]; return t.grounded && Math.abs(t.x + t.w / 2 - x) < 6 && t.y + t.h === y; };
 const thrown = (s: State) => { const t = s.heroes[1]; return !s.carry && t.grounded && t.y + t.h === 440; };
 const miloUp = (s: State) => { const m = s.heroes[0]; return !m.lift && m.grounded && m.y + m.h === 485; };

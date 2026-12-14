@@ -93,7 +93,19 @@ export class View {
     for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
       if (solid(q, r) && !solid(q, r - 1)) c.drawImage(a["moss-top"], q * CELL - 3, TOP + r * CELL - mh * 0.35, CELL + 6, mh);
     }
-    for (const ld of l.ladders) for (let y = ld.top; y < ld.bottom; y += CELL) c.drawImage(a.ladder, ld.x - CELL / 2, y, CELL, Math.min(CELL, ld.bottom - y));
+    for (const ld of l.ladders) {
+      if (!ld.rope) { for (let y = ld.top; y < ld.bottom; y += CELL) c.drawImage(a.ladder, ld.x - CELL / 2, y, CELL, Math.min(CELL, ld.bottom - y)); continue; }
+      // a rope: a twisted brown line tied round the block it hangs from, with a knot at the end
+      const y0 = ld.top - 4, y1 = ld.bottom - 10;
+      c.lineCap = "round";
+      c.strokeStyle = "#4a2e17"; c.lineWidth = 9; c.beginPath(); c.moveTo(ld.x, y0); c.lineTo(ld.x, y1); c.stroke();
+      c.strokeStyle = "#c8955a"; c.lineWidth = 6; c.beginPath(); c.moveTo(ld.x, y0); c.lineTo(ld.x, y1); c.stroke();
+      c.strokeStyle = "#8a5a2e"; c.lineWidth = 2;
+      for (let y = y0 + 4; y < y1 - 2; y += 7) { c.beginPath(); c.moveTo(ld.x - 3, y); c.lineTo(ld.x + 3, y + 4); c.stroke(); }
+      c.fillStyle = "#c8955a"; c.strokeStyle = "#4a2e17"; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(ld.x, y1 + 3, 7, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(ld.x, ld.top + 6, 9, 5, 0, 0, Math.PI * 2); c.fill(); c.stroke();   // tied on
+    }
     this.terrain = { id: l.id, canvas: cv };
     return cv;
   }
@@ -211,6 +223,12 @@ export class View {
       c.restore();
     });
 
+    // ---- moving stones: the owner's floating stone, stretched to the platform's width ----
+    l.movers.forEach((_, i) => {
+      const r = w.moverRect(i), im = a.mover, iw = r.w + 8, ih = iw * im.height / im.width;
+      c.drawImage(im, r.x - 4, r.y - 4, iw, Math.min(ih, 56));
+    });
+
     // ---- switches (drawn in code): the arm swings over with a little bounce on every flip ----
     l.switches.forEach((sw, i) => {
       const r = sw.rect, target = s.switchOn[i] ? 0.56 : -0.56;
@@ -316,10 +334,10 @@ export class View {
   }
 
   private stone(w: World, dt: number) {
-    const st = w.s.stone, milo = w.s.heroes[0], c = this.ctx;
-    if (!st) return;
-    c.drawImage(this.art.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
-    if (milo.pushing) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
+    const milo = w.s.heroes[0], c = this.ctx;
+    for (const st of w.s.stones) c.drawImage(this.art.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
+    const st = w.s.stones.find((q) => Math.abs((milo.face > 0 ? q.x : q.x + q.w) - (milo.face > 0 ? milo.x + milo.w : milo.x)) < 2);
+    if (milo.pushing && st) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
     else this.pushDust = 0;
   }
 

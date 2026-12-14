@@ -2,7 +2,9 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pulls Milo up and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
 
-Version 3.0.0 has chapter 1, the jungle meadow. It has six levels, each with 1 or 2 keys to find before the treasure chest opens:
+Version 4.0.0 has all 24 levels of the owner's plan in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
+
+Chapter 1, the jungle meadow:
 1. **Jungle Courtyard**: ledges and a ladder; Toto's high jump.
 2. **Button Gate**: a gate that stays open only while someone stands on a button.
 3. **Crawlspace Crossing**: Toto crawls under a wall to open Milo's gate.
@@ -10,11 +12,17 @@ Version 3.0.0 has chapter 1, the jungle meadow. It has six levels, each with 1 o
 5. **Hammer Passage**: Milo smashes cracked walls; the key is behind one.
 6. **Twin-Key Courtyard**: two keys. There is a stone cube to put on the button, a pocket only Toto fits into, and a throw over the pit.
 
-The level map shows the owner's 27-stone path; finishing a level opens the next one. Chapters 2–4 (canopy, ruins, golden temple, levels 7–24) come next.
+Chapter 2, the canopy: 7 High Switch, 8 Moving Stone Walk, 9 Cube Press, 10 Switchback Ruins, 11 Two Routes, 12 Canopy Relay. Brings hanging switches, moving stones and two routes.
+
+Chapter 3, the ruins: 13 Cracked Shortcut, 14 Split Courtyard, 15 Stone Lift, 16 Button and Switch, 17 Rope Route, 18 Temple Relay. Brings ropes and lifts.
+
+Chapter 4, the golden temple: 19 Mirrored Halls, 20 Moving Stone Vault, 21 Precision Launch, 22 Switch and Cube Vault, 23 Temple Ascent, 24 The Lost Treasure. Everything together.
+
+The level map shows one stone per level along the owner's path; finishing a level opens the next one.
 
 Sizes follow one 40 px block. Milo is 2 blocks tall and jumps 1.8. Toto is 1.5 tall and jumps 2.5. Toto on all fours is 1 block.
 
-All art is the owner's: the sprites and animation frames are cut from the owner's sheets and the background is the owner's chapter picture, and the stone is the owner's brick tile (`src/art/`). Levels are typed as block grids in `src/game/level.ts`. Sounds are made in code.
+All art is the owner's: the sprites and animation frames are cut from the owner's sheets and the backgrounds are the owner's four chapter pictures, and the stone is the owner's brick tile (`src/art/`). Levels are typed as block grids in `src/game/level.ts`. Sounds are made in code.
 
 ## Controls
 

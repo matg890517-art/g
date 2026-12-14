@@ -1,5 +1,25 @@
 # Milo & Toto changelog
 
+## 4.0.0 · Chapters 2–4: the full 24-level game (2026-12-14)
+
+- 18 new levels from the owner's plan, each on its chapter's background from the owner:
+  - Chapter 2, the canopy (7–12): High Switch, Moving Stone Walk, Cube Press, Switchback Ruins, Two Routes, Canopy Relay.
+  - Chapter 3, the ruins (13–18): Cracked Shortcut, Split Courtyard, Stone Lift, Button and Switch, Rope Route, Temple Relay.
+  - Chapter 4, the golden temple (19–24): Mirrored Halls, Moving Stone Vault, Precision Launch, Switch and Cube Vault, Temple Ascent, The Lost Treasure.
+- New objects:
+  - **Moving stones**, drawn with the owner's floating stone tile. Some go back and forth on their own. Others move while a button or switch is on and come back when it is off. Heroes and cubes standing on one ride along. A moving stone waits rather than squash anyone.
+  - **Ropes**, climbed like ladders.
+  - **Hanging switches** under stone, which only Toto's coconut (or Toto from a ledge) can reach.
+  - **More than one cube** in a level.
+  - A gate or moving stone can be set to work while a switch is *off*.
+- Climbing: pressing left or right alone lets go of a ladder or rope.
+- The level map shows one stone per level (24); the "coming soon" stones are gone. The last level's win card says the lost treasure is found.
+- Tests: 166 checks.
+  - Every level's recorded solve wins with 3/3 stars and every key, and gives the same result every time.
+  - The chest stays locked while a key is missing, in every level.
+  - 42 more wrong ideas fail, at least one for each new level. Examples: Toto jumping onto a high shelf, Milo fitting a crawlspace, a coconut from the ground reaching a high switch, a moving stone moving without its switch.
+  - Moving stones carry riders and never come down onto a hero.
+
 ## 3.0.0 · Chapter 1, the jungle meadow: six levels, keys and the level map (2026-12-14)
 
 - Six new levels, from the owner's 24-level plan, set on the owner's meadow background:

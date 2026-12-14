@@ -130,7 +130,7 @@ function toTitle() {
   playBtn.focus();
 }
 
-/** The level map: one stone per level along the owner's golden path. Stones past the last level say "coming soon". */
+/** The level map: one stone per level along the owner's golden path (stones past the last level are left off). */
 function showMap() {
   if (mode === "play" || mode === "paused") void platform.roundEnd(null);
   setMode("map");
@@ -138,7 +138,7 @@ function showMap() {
   const box = $("map-stones");
   let current = 0;                                   // the first level without a best yet, or the last one
   LEVELS.forEach((l, i) => { if (save.best[l.id] !== undefined && i + 1 < LEVELS.length) current = i + 1; });
-  box.replaceChildren(...STONES.map(([x, y], i) => {
+  box.replaceChildren(...STONES.slice(0, Math.max(LEVELS.length, 1)).map(([x, y], i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "stone-btn"; b.style.left = `${x}%`; b.style.top = `${y}%`;
     b.textContent = String(i + 1);
@@ -186,7 +186,7 @@ async function won() {
 }
 function cardFor(stars: number) {
   const next = levelIndex + 1 < LEVELS.length;
-  const more = next ? "" : " More levels are on the way.";
+  const more = next ? "" : " You found the lost treasure of the jungle temple!";
   showCard({ title: "Treasure found!", text: (stars === 3 ? "All three stars!" : "Can you find all three stars?") + more, main: next ? "Next level" : "Play again", stars, restart: next, duo: true });
 }
 

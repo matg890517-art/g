@@ -21,6 +21,7 @@ else assert.doesNotMatch(html, /__darehop\/sdk/, "the test-site build must not l
 assert.match(html, /id="stage"/);
 const js = files.filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(root, f), "utf8")).join("");
 assert.ok(js.includes("Twin-Key Courtyard"), "chapter 1 level data missing");
+assert.ok(js.includes("The Lost Treasure"), "chapter 4 level data missing");
 const pngs = files.filter((f) => f.endsWith(".png") && f !== "cover.png");
 assert.ok(pngs.length >= 10, `expected the 10 sprites, found ${pngs.length}`);
 console.log(`Player audit passed for ${root}: ${files.length} files, ${pngs.length} sprites.`);

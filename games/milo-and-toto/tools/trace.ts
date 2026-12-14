@@ -11,7 +11,7 @@ try {
     w.step([a.next(w), b.next(w)]);
     if (w.s.frame % every === 0 || w.events.length) {
       const [m, t] = w.s.heroes;
-      console.log(`f${w.s.frame} M(${f(m.x + m.w / 2)},${f(m.y + m.h)}${m.grounded ? " g" : ""}${m.climb >= 0 ? " L" : ""}) #${a.at}  T(${f(t.x + t.w / 2)},${f(t.y + t.h)}${t.grounded ? " g" : ""}${t.climb >= 0 ? " L" : ""}) #${b.at}  stone ${f(w.s.stone!.x + 26)} slabs ${w.s.slabT.map((v) => v.toFixed(1))} gate ${w.s.gateT[0].toFixed(1)} ${w.events.join(",")}`);
+      console.log(`f${w.s.frame} M(${f(m.x + m.w / 2)},${f(m.y + m.h)}${m.grounded ? " g" : ""}${m.climb >= 0 ? " L" : ""}) #${a.at}  T(${f(t.x + t.w / 2)},${f(t.y + t.h)}${t.grounded ? " g" : ""}${t.climb >= 0 ? " L" : ""}) #${b.at}  stone ${f(w.s.stones[0].x + 26)} slabs ${w.s.slabT.map((v) => v.toFixed(1))} gate ${w.s.gateT[0].toFixed(1)} ${w.events.join(",")}`);
     }
   }
 } catch (e) { console.log(String(e)); }

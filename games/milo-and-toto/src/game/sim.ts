@@ -5,6 +5,7 @@
 //              carries him on his shoulders and launches him much further than Toto can jump.
 // Toto (small): jumps high, crawls through low gaps, gives Milo a hand up onto a ledge
 //              (he can hold Milo up but never throw him), and throws coconuts at switches out of reach.
+// Moving stones carry whoever stands on them. Ropes and ladders are climbed the same way.
 // Either hero picks up keys; the chest opens when every key is found and both stand beside it.
 import type { Control, LevelDef, Rect } from "./level";
 
@@ -34,6 +35,8 @@ const HAND_REACH = 80, HAND_MIN = 24, HAND_MAX = 110; // how far apart and how m
 export const COCO_VX = 300, COCO_VY = 900, COCO_G = 2000, COCO_R = 9, COCO_WAIT = 0.4;
 /** Seconds a slab takes to slide all the way out, and back in. */
 export const SLIDE_OUT = 0.9, SLIDE_IN = 0.6;
+/** Moving stones: speed in px per second, and how long a free-running one waits at each end. */
+export const MOVER_SPEED = 80, MOVER_WAIT = 0.6;
 /** Seconds a gate takes to slide all the way up, and back down; heroes fit under it from GATE_PASS on. */
 export const GATE_OPEN = 0.8, GATE_CLOSE = 0.6, GATE_PASS = 0.55;
 
@@ -57,15 +60,18 @@ export interface Coconut { x: number; y: number; vx: number; vy: number }
 
 export type Status = "play" | "won";
 export type GameEvent = "jump" | "land" | "star" | "key" | "win" | "button-down" | "button-up" | "slabs-out" | "slabs-in" |
-  "switch" | "gate-up" | "gate-down" | "smash" | "crumble" | "pickup" | "throw" | "drop" | "lift" | "coco" | "bonk" | "thud";
+  "switch" | "gate-up" | "gate-down" | "smash" | "crumble" | "pickup" | "throw" | "drop" | "lift" | "coco" | "bonk" | "thud" | "mover";
 
 export interface State {
   frame: number;
   heroes: [Hero, Hero];
-  stone: Stone | null;    // the stone cube, if the level has one
+  stones: Stone[];        // the stone cubes
   pressed: boolean[];     // per button
   switchOn: boolean[];    // per switch
   onSwitch: boolean[][];  // [switch][hero]: touching it last frame (a new touch flips it)
+  moverT: number[];       // per moving stone: 0 at its start … 1 at its end
+  moverDir: number[];     // per free-running moving stone: +1 / -1, the way it is going
+  moverWait: number[];    // per free-running moving stone: seconds left to wait at an end
   slabT: number[];        // per slab: 0 inside its housing … 1 all the way out (only then solid)
   gateOn: boolean[];      // per gate: its control is on
   gateT: number[];        // per gate: 0 shut … 1 all the way up; solid below GATE_PASS
@@ -97,10 +103,13 @@ export class World {
     return {
       frame: 0,
       heroes: [hero(0, l.spawn.milo), hero(1, l.spawn.toto)],
-      stone: l.stone ? { ...l.stone, vy: 0 } : null,
+      stones: l.stones.map((r) => ({ ...r, vy: 0 })),
       pressed: l.buttons.map(() => false),
       switchOn: l.switches.map(() => false),
       onSwitch: l.switches.map(() => [false, false]),
+      moverT: l.movers.map(() => 0),
+      moverDir: l.movers.map(() => 1),
+      moverWait: l.movers.map(() => MOVER_WAIT),
       slabT: l.slabs.map(() => 0),
       gateOn: l.gates.map(() => false),
       gateT: l.gates.map(() => 0),
@@ -115,11 +124,18 @@ export class World {
   /** Is this button or switch on (or, for a list, any of them)? */
   on(c: Control | Control[]): boolean {
     if (Array.isArray(c)) return c.some((x) => this.on(x));
-    return "button" in c ? this.s.pressed[c.button] : this.s.switchOn[c.switch];
+    const v = "button" in c ? this.s.pressed[c.button] : this.s.switchOn[c.switch];
+    return c.not ? !v : v;
   }
 
-  /** Every solid a hero (or the stone) can bump into right now. */
-  solids(forStone: boolean, climbing: boolean): Rect[] {
+  /** Where moving stone i is now. */
+  moverRect(i: number): Rect {
+    const m = this.level.movers[i], t = this.s.moverT[i];
+    return { x: m.rect.x + (m.to.x - m.rect.x) * t, y: m.rect.y + (m.to.y - m.rect.y) * t, w: m.rect.w, h: m.rect.h };
+  }
+
+  /** Every solid a hero (or stone cube `forStone`, 0-based + 1; 0 = not a cube) can bump into right now. */
+  solids(forStone: boolean | number, climbing: boolean): Rect[] {
     const l = this.level, s = this.s;
     const out: Rect[] = [...l.ground, ...l.blocks, ...l.walls];
     l.cracked.forEach((r, i) => { if (s.broken[i] < 0) out.push(r); });
@@ -128,7 +144,8 @@ export class World {
     if (!climbing) out.push(...l.ledges);
     l.slabs.forEach((sl, i) => { if (s.slabT[i] >= 1) out.push(sl.rect); });
     l.gates.forEach((g, i) => { if (s.gateT[i] < GATE_PASS) out.push(g.rect); });
-    if (!forStone && s.stone) out.push(s.stone);
+    s.stones.forEach((st, i) => { if (forStone === false || forStone === true ? !forStone : forStone !== i + 1) out.push(st); });
+    l.movers.forEach((_, i) => out.push(this.moverRect(i)));
     return out;
   }
   private free(r: Rect) { return !this.solids(false, false).some((q) => hit(r, q)); }
@@ -139,6 +156,7 @@ export class World {
     if (s.status !== "play") return;
     s.frame++;
     const [milo, toto] = s.heroes;
+    this.moveMovers();
     this.moveHero(milo, inputs[0]);
     if (s.carry) this.ride(toto, inputs[1]); else this.moveHero(toto, inputs[1]);
     this.moveStone();
@@ -184,6 +202,9 @@ export class World {
         ((inp.up && feet > d.top + 1 && feet <= d.bottom + 1) || (inp.down && h.grounded && near(feet, d.top, 1))));
       if (i >= 0) { h.climb = i; h.vx = 0; h.vy = 0; h.grounded = false; h.fly = false; h.x = l.ladders[i].x - h.w / 2; }
     }
+    if (h.climb >= 0 && (inp.left || inp.right) && !inp.up && !inp.down && h.busy === 0) {   // step off sideways: let go and fall
+      h.climb = -1; h.vy = 0;
+    }
     if (h.climb >= 0) {
       const d = l.ladders[h.climb];
       const dy = (inp.up ? -CLIMB : inp.down ? CLIMB : 0) * DT;
@@ -213,12 +234,11 @@ export class World {
     h.pushing = false;
     let dx = h.vx * DT;
     if (dx !== 0) {
-      const st = s.stone;
-      const touching = !!st && h.y < st.y + st.h && h.y + h.h > st.y &&
-        (dx > 0 ? near(h.x + h.w, st.x, 1) : near(h.x, st.x + st.w, 1));
-      if (h.who === 0 && touching && h.grounded) {
+      const si = s.stones.findIndex((st) => h.y < st.y + st.h && h.y + h.h > st.y &&
+        (dx > 0 ? near(h.x + h.w, st.x, 1) : near(h.x, st.x + st.w, 1)));
+      if (h.who === 0 && si >= 0 && h.grounded) {
         dx = Math.sign(dx) * PUSH_SPEED * DT;
-        this.pushStone(dx);
+        this.pushStone(si, dx);
         h.pushing = true;
       }
       // Toto walking into a low gap drops onto all fours by himself
@@ -334,19 +354,54 @@ export class World {
   }
 
   // ---------------------------------------------------------------- things
-  private pushStone(dx: number) {
-    const st = this.s.stone;
-    if (!st || st.vy !== 0) return;
+  private pushStone(i: number, dx: number) {
+    const st = this.s.stones[i];
+    if (st.vy !== 0) return;
     st.x += dx;
-    for (const r of this.solids(true, false)) if (hit(st, r)) st.x = dx > 0 ? r.x - st.w : r.x + r.w;
+    for (const r of this.solids(i + 1, false)) if (hit(st, r)) st.x = dx > 0 ? r.x - st.w : r.x + r.w;
+    for (const h of this.s.heroes) if (hit(st, h)) st.x = dx > 0 ? h.x - st.w : h.x + h.w;   // never into the other hero
   }
 
   private moveStone() {
-    const st = this.s.stone;
-    if (!st) return;
-    st.vy = Math.min(MAX_FALL, st.vy + G * DT);
-    st.y += st.vy * DT;
-    for (const r of this.solids(true, false)) if (hit(st, r) && st.vy > 0) { st.y = r.y - st.h; st.vy = 0; }
+    this.s.stones.forEach((st, i) => {
+      st.vy = Math.min(MAX_FALL, st.vy + G * DT);
+      st.y += st.vy * DT;
+      for (const r of this.solids(i + 1, false)) if (hit(st, r) && st.vy > 0) { st.y = r.y - st.h; st.vy = 0; }
+    });
+  }
+
+  /** Moving stones: a free-running one goes back and forth, waiting at each end; one with a control goes to its end
+   *  while the control is on and back while it is off. Whoever stands on one rides along; it waits if something is in the way. */
+  private moveMovers() {
+    const s = this.s, l = this.level;
+    l.movers.forEach((m, i) => {
+      const len = Math.hypot(m.to.x - m.rect.x, m.to.y - m.rect.y) || 1, step = (m.speed ?? MOVER_SPEED) * DT / len;
+      let t = s.moverT[i];
+      if (m.by) t = this.on(m.by) ? Math.min(1, t + step) : Math.max(0, t - step);
+      else if (s.moverWait[i] > 0) s.moverWait[i] = Math.max(0, s.moverWait[i] - DT);
+      else {
+        t = Math.max(0, Math.min(1, t + s.moverDir[i] * step));
+        if (t === 0 || t === 1) { s.moverDir[i] = t === 1 ? -1 : 1; s.moverWait[i] = MOVER_WAIT; }
+      }
+      if (t === s.moverT[i]) return;
+      const old = this.moverRect(i);
+      const before = s.moverT[i];
+      s.moverT[i] = t;
+      const now = this.moverRect(i), dx = now.x - old.x, dy = now.y - old.y;
+      // riders: heroes and cubes standing on top of it (Toto on Milo's shoulders rides with Milo)
+      const onTop = (b: Rect) => near(b.y + b.h, old.y, 1.5) && b.x < old.x + old.w && b.x + b.w > old.x;
+      const riders: Rect[] = [...s.heroes.filter((h) => h.climb < 0 && !h.lift && !(h.who === 1 && s.carry) && onTop(h)), ...s.stones.filter(onTop)];
+      const others = [...s.heroes.filter((h) => !(h.who === 1 && s.carry)), ...s.stones].filter((b) => !riders.includes(b));
+      // blocked: it would run into someone, or carry a rider into a wall
+      const blocked = others.some((b) => hit(now, b)) || riders.some((b) => {
+        const nb = { x: b.x + dx, y: b.y + dy, w: b.w, h: b.h };
+        return this.solids(false, false).some((r) => r !== now && !riders.includes(r) && !(r.x === now.x && r.y === now.y && r.w === now.w) && hit(nb, r));
+      });
+      if (blocked) { s.moverT[i] = before; return; }
+      for (const b of riders) { b.x += dx; b.y = now.y - b.h; if ("vy" in b) (b as { vy: number }).vy = 0; }
+      if (s.carry && riders.includes(s.heroes[0])) this.seat(s.heroes[1]);
+      if ((t === 1 || t === 0) && before !== t) this.events.push("mover");
+    });
   }
 
   private moveCoconut() {
@@ -367,7 +422,7 @@ export class World {
     const s = this.s, l = this.level;
     // buttons: on while a hero (not on a ladder or a shoulder) or the stone stands on them
     const bodies: Rect[] = [...s.heroes.filter((h) => h.climb < 0 && !(h.who === 1 && s.carry))];
-    if (s.stone) bodies.push(s.stone);
+    bodies.push(...s.stones);
     l.buttons.forEach((b, i) => {
       const p = bodies.some((r) => near(r.y + r.h, b.y + b.h, 2) && Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x) >= 8);
       if (p !== s.pressed[i]) this.events.push(p ? "button-down" : "button-up");
@@ -393,7 +448,7 @@ export class World {
       const want = this.on(g.by);
       if (want !== s.gateOn[i]) { s.gateOn[i] = want; this.events.push(want ? "gate-up" : "gate-down"); }
       let t = want ? Math.min(1, s.gateT[i] + DT / GATE_OPEN) : Math.max(0, s.gateT[i] - DT / GATE_CLOSE);
-      if (!want && t < GATE_PASS && s.gateT[i] >= GATE_PASS && [...s.heroes, ...(s.stone ? [s.stone] : [])].some((b) => hit(b, g.rect))) t = GATE_PASS;
+      if (!want && t < GATE_PASS && s.gateT[i] >= GATE_PASS && [...s.heroes, ...s.stones].some((b) => hit(b, g.rect))) t = GATE_PASS;
       s.gateT[i] = t;
     });
     s.broken.forEach((b, i) => { if (b >= 0) s.broken[i] = b + DT; });
