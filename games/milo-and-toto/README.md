@@ -58,4 +58,4 @@ Console helper `window.__milo`: `unlockAll()`, `goto(n)` (number or id such as `
 
 ## Upload
 
-`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.1.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload; it is done from the developer console as described in `docs/DAREHOP.md`.
+`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.2.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload; it is done from the developer console as described in `docs/DAREHOP.md`.

@@ -1,5 +1,12 @@
 # Milo & Toto / Pip & Rumble changelog
 
+## 5.2.0 · Stacked rooms (2026-12-13)
+
+- All 20 rooms redrawn as tight, stacked rooms: two or three short floors one above the other, walls splitting each floor into compartments, the heroes starting in different compartments, and gems tucked into side nooks. Each room keeps its name and its idea.
+- Toto climbs a floor with a ledge under a hole or from Milo's head; Milo goes up only by lift and comes down through wider holes, so most rooms run top to bottom.
+- Rooms are now drawn as text maps (`tools/rooms/ch*.ts`, legend in `tools/kit.ts`).
+- The wrong-idea tests were rewritten for the new maps; in watchman and snake rooms they now check that the wrong idea gets you caught.
+
 ## 5.1.0 · All four chapters (2026-12-13)
 
 - 20 rooms in four chapters of five: Jungle Edge (basics), Treetop Canopy (weight and machines), Outer Temple Ruins (watchmen), Lost Treasure Sanctum (snakes). 15 new rooms; the five 5.0.0 rooms move to 1-3, 1-5, 2-1, 2-3 and 2-4.
