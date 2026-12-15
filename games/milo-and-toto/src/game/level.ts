@@ -1,74 +1,937 @@
-// Level 1, "The Laser Gate". The world is 1600 × 900, the same size as the painted background
-// (src/art/bg.png), so every solid below sits exactly on the ledge, crate or wall painted there.
+// The levels. Each one is a grid of 40 x 22 blocks of 40 px (the 1600 x 900 world, the top row starting at y 20),
+// drawn over its chapter's painted background. One character per block:
+//   #  stone (always solid)          =  stone a ladder goes up through (solid unless you're on the ladder)
+//   H  ladder                         C  cracked wall (solid until Milo smashes it; a column of C is one wall)
+//   G  gate (a block of G is one gate; what opens it is in `gates`, in reading order)
+//   D  trapdoor: a wooden floor, two blocks wide, that swings open while its control is on (a row of D is one trapdoor;
+//      what opens it is in `trapdoors`, in reading order). It is the top half of its blocks; below is open
+//   b  pressure button (on the floor of its block)      o  stone cube (only Milo can push it)
+//   R  rope (climbed like a ladder; topped by the = block it hangs from)
+//   w  switch standing on the floor of its block        v  switch hanging from the block above
+//      (switches flip on each new touch, or when Toto's coconut hits them; listed in reading order)
+//   k  key (all of them open the chest)   *  star   X  treasure chest   M / T  where Milo and Toto start
+//   .  nothing
+// Sizes in blocks: Milo is 2 tall and jumps 1.8, Toto is 1.5 tall and jumps 2.5, Toto crawling is 1 tall.
 export interface Rect { x: number; y: number; w: number; h: number }
-export interface Ladder { x: number; top: number; bottom: number } // x = centre line
+export interface Ladder { x: number; top: number; bottom: number; rope?: boolean } // x = centre line
 export interface Spot { x: number; y: number } // centre
+
+/** What drives a slab or a gate: a pressure button (on while something stands on it) or a switch (each new touch or coconut flips it). */
+export type Control = { button: number; not?: boolean } | { switch: number; not?: boolean };   // not: on while that one is off
 
 export interface LevelDef {
   id: string;
   name: string;
   hint: string;
+  chapter: 1 | 2 | 3 | 4;
+  grid: string[];   // the level as typed (the drawing uses it for the stone tiles)
   ground: Rect[];   // never passable
   ledges: Rect[];   // solid, but a hero on a ladder climbs through them
-  blocks: Rect[];   // crates, the statue, the laser turret: solid
+  blocks: Rect[];   // crates: solid
+  walls: Rect[];    // plain stone walls: solid. A wall that stops one block above the floor is a crawlspace only Toto fits through
+  cracked: Rect[];  // cracked walls: solid until Milo smashes them with his hammer
   ladders: Ladder[];
-  planks: Rect[];   // stone slabs: slide out of their housings while the red button is pressed; solid only when fully out
-  housings: { rect: Rect; side: 1 | -1 }[]; // the carved blocks the slabs slide out of (side: which way the slab comes out)
-  button: Rect;     // pressed by anything standing on it
-  stone: Rect;      // heavy: only Milo can push it
-  door: Rect;       // locked: solid until a hero touches it with the key
-  key: Spot;
+  buttons: Rect[];  // pressed by anything standing on it (a hero or the stone cube)
+  switches: { rect: Rect; mount?: Rect; hang?: boolean }[]; // flipped by each new touch, or by Toto's coconut; mount = its stone bracket (hang: the lever hangs under it)
+  slabs: { rect: Rect; housing: Rect; side: 1 | -1; by: Control | Control[] }[];  // slide out of their housing while a control is on; solid only all the way out
+  gates: { rect: Rect; by: Control | Control[]; trap?: boolean }[];       // slide up (trap: swing open) while any of their controls is on; solid until far enough
+  stones: Rect[];   // stone cubes: heavy, only Milo can push them
+  movers: Mover[];  // moving stones
+  keys: Spot[];     // every key must be picked up before the chest opens (1 or 2: a one- or two-lock chest)
   stars: Spot[];
-  beam: Rect;       // the laser: touching it while it is on zaps you
-  lever: Rect;      // touching it switches the laser off for good
-  portal: Rect;     // both heroes inside = level done
+  chest: Rect;      // the treasure chest: both heroes beside it with every key = level done
   spawn: { milo: Spot; toto: Spot }; // feet centre
 }
 
-export const LEVEL1: LevelDef = {
-  id: "1",
-  name: "The Laser Gate",
-  hint: "Milo's stone can hold the red button down for good, and the planks stay out. Toto takes the high road: the key opens the door, and the lever behind it switches off the laser for Milo.",
-  ground: [
-    { x: -40, y: 760, w: 400, h: 200 },   // left bank
-    { x: 360, y: 800, w: 880, h: 160 },   // low middle
-    { x: 1240, y: 760, w: 400, h: 200 },  // right bank (portal)
-    { x: -40, y: -400, w: 40, h: 1400 },  // world edges
-    { x: 1600, y: -400, w: 40, h: 1400 },
-  ],
-  ledges: [
-    { x: 0, y: 440, w: 450, h: 28 },      // Milo's ledge, top left
-    { x: 558, y: 565, w: 452, h: 28 },    // middle ledge
-    { x: 1150, y: 440, w: 450, h: 28 },   // door ledge, top right
-  ],
-  blocks: [
-    { x: 458, y: 755, w: 45, h: 45 },     // crate
-    { x: 506, y: 708, w: 47, h: 92 },     // two crates
-    { x: 896, y: 505, w: 40, h: 60 },     // stone statue
-    { x: 947, y: 752, w: 36, h: 48 },     // laser turret
-  ],
-  ladders: [
-    { x: 66, top: 440, bottom: 760 },
-    { x: 791, top: 565, bottom: 800 },
-    { x: 1520, top: 440, bottom: 760 },
-  ],
-  planks: [
-    { x: 458, y: 492, w: 87, h: 16 },
-    { x: 1035, y: 492, w: 90, h: 16 },
-  ],
-  housings: [
-    { rect: { x: 412, y: 480, w: 46, h: 42 }, side: 1 },    // left slab slides out to the right
-    { rect: { x: 1125, y: 480, w: 46, h: 42 }, side: -1 },  // right slab slides out to the left
-  ],
-  button: { x: 363, y: 432, w: 37, h: 8 },
-  stone: { x: 238, y: 388, w: 52, h: 52 },
-  door: { x: 1340, y: 330, w: 85, h: 110 },
-  key: { x: 618, y: 514 },
-  stars: [{ x: 500, y: 390 }, { x: 643, y: 730 }, { x: 1210, y: 385 }],
-  beam: { x: 985, y: 762, w: 255, h: 16 },
-  lever: { x: 1262, y: 728, w: 34, h: 32 },
-  portal: { x: 1330, y: 670, w: 76, h: 90 },
-  spawn: { milo: { x: 166, y: 440 }, toto: { x: 187, y: 760 } },
-};
+/** A moving stone: a platform that slides between its start and `to` (its top-left there). With `by` it goes to `to`
+ *  while a control is on and back while it is off; without, it runs back and forth on its own. */
+export interface Mover { rect: Rect; to: { x: number; y: number }; by?: Control | Control[]; speed?: number }
 
-export const LEVELS = [LEVEL1];
+export const CELL = 40, TOP = 20, COLS = 40, ROWS = 22;
+
+interface GridLevel {
+  id: string; name: string; hint: string; chapter: LevelDef["chapter"]; grid: string[];
+  gates?: { by: Control | Control[] }[];
+  trapdoors?: { by: Control | Control[] }[];
+  slabs?: LevelDef["slabs"];
+  /** moving stones in blocks: start column and row (its top is the top of that row), width, end column and row */
+  movers?: { at: [number, number]; w: number; to: [number, number]; by?: Control | Control[]; speed?: number }[];
+}
+
+/** Turns a typed grid into the shapes the rules use. Solid blocks are merged into as few rectangles as possible. */
+export function fromGrid(d: GridLevel): LevelDef {
+  const g = d.grid;
+  if (g.length !== ROWS || g.some((r) => r.length !== COLS)) throw new Error(`level ${d.id}: the grid must be ${COLS} x ${ROWS}`);
+  const at = (c: number, r: number) => (r < 0 || r >= ROWS || c < 0 || c >= COLS ? "." : g[r][c]);
+  const cell = (c: number, r: number, w = 1, h = 1): Rect => ({ x: c * CELL, y: TOP + r * CELL, w: w * CELL, h: h * CELL });
+  const centre = (c: number, r: number): Spot => ({ x: c * CELL + CELL / 2, y: TOP + r * CELL + CELL / 2 });
+  const feet = (c: number, r: number): Spot => ({ x: c * CELL + CELL / 2, y: TOP + (r + 1) * CELL });
+  const find = (ch: string) => { const out: [number, number][] = []; g.forEach((row, r) => [...row].forEach((x, c) => { if (x === ch) out.push([c, r]); })); return out; };
+  /** Rectangles covering every block of `ch`: runs along each row, then runs stacked straight down are joined. */
+  const merge = (ch: string, joinRows = true): Rect[] => {
+    const runs: { c: number; w: number; r: number; h: number }[] = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (at(c, r) !== ch) continue;
+        let w = 1; while (at(c + w, r) === ch) w++;
+        const above = joinRows ? runs.find((q) => q.c === c && q.w === w && q.r + q.h === r) : undefined;
+        if (above) above.h++; else runs.push({ c, w, r, h: 1 });
+        c += w - 1;
+      }
+    }
+    return runs.map((q) => cell(q.c, q.r, q.w, q.h));
+  };
+  const ground = merge("#");
+  ground.push({ x: -40, y: -400, w: 40, h: 1400 }, { x: COLS * CELL, y: -400, w: 40, h: 1400 });   // the world's edges
+  // cracked walls: each column of C is one wall
+  const cracked: Rect[] = [];
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+    if (at(c, r) !== "C" || at(c, r - 1) === "C") continue;
+    let h = 1; while (at(c, r + h) === "C") h++;
+    cracked.push(cell(c, r, 1, h));
+  }
+  const gateRects = merge("G");
+  const trapRects = merge("D", false).map((r) => ({ ...r, h: 20 }));
+  if (trapRects.length !== (d.trapdoors ?? []).length) throw new Error(`level ${d.id}: ${trapRects.length} trapdoors in the grid, ${(d.trapdoors ?? []).length} in the list`);
+  if (trapRects.some((r) => r.w % (2 * CELL))) throw new Error(`level ${d.id}: trapdoors are 2, 4 or 6 blocks wide`);
+  if (gateRects.length !== (d.gates ?? []).length) throw new Error(`level ${d.id}: ${gateRects.length} gates in the grid, ${(d.gates ?? []).length} in the list`);
+  // ladders: a column of H, topped by the = block it climbs through (or open air)
+  const ladders: Ladder[] = [];
+  for (const ch of ["H", "R"]) for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+    if (at(c, r) !== ch || at(c, r - 1) === ch) continue;
+    let n = 1; while (at(c, r + n) === ch) n++;
+    const top = at(c, r - 1) === "=" ? TOP + (r - 1) * CELL : TOP + r * CELL;
+    ladders.push({ x: c * CELL + CELL / 2, top, bottom: TOP + (r + n) * CELL, ...(ch === "R" ? { rope: true } : {}) });
+  }
+  // switches: a lever 34 x 32 on the floor of its block, or hanging from the ceiling of it
+  const switches: LevelDef["switches"] = [];
+  g.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === "w") switches.push({ rect: { x: c * CELL + 3, y: TOP + (r + 1) * CELL - 32, w: 34, h: 32 } });
+    if (ch === "v") switches.push({ rect: { x: c * CELL + 3, y: TOP + r * CELL, w: 34, h: 32 }, hang: true });
+  }));
+  const one = (ch: string) => { const f = find(ch); if (f.length !== 1) throw new Error(`level ${d.id}: needs exactly one ${ch}`); return f[0]; };
+  const [mc, mr] = one("M"), [tc, tr] = one("T"), [xc, xr] = one("X");
+  const stones = find("o");
+  const keys = find("k");
+  if (keys.length < 1 || keys.length > 2) throw new Error(`level ${d.id}: 1 or 2 keys`);
+  return {
+    id: d.id, name: d.name, hint: d.hint, chapter: d.chapter, grid: g,
+    ground, ledges: merge("=", false), blocks: [], walls: [], cracked,
+    ladders,
+    buttons: find("b").map(([c, r]) => ({ x: c * CELL + 2, y: TOP + (r + 1) * CELL - 8, w: CELL - 4, h: 8 })),
+    switches,
+    slabs: d.slabs ?? [],
+    gates: [...gateRects.map((rect, i) => ({ rect, by: d.gates![i].by })), ...trapRects.map((rect, i) => ({ rect, by: d.trapdoors![i].by, trap: true }))],
+    stones: stones.map(([c, r]) => cell(c, r)),
+    movers: (d.movers ?? []).map((m) => ({ rect: { x: m.at[0] * CELL, y: TOP + m.at[1] * CELL, w: m.w * CELL, h: 20 }, to: { x: m.to[0] * CELL, y: TOP + m.to[1] * CELL }, by: m.by, speed: m.speed })),
+    keys: keys.map(([c, r]) => centre(c, r)),
+    stars: find("*").map(([c, r]) => centre(c, r)),
+    chest: { x: xc * CELL + CELL / 2 - 36, y: TOP + (xr + 1) * CELL - 54, w: 72, h: 54 },
+    spawn: { milo: feet(mc, mr), toto: feet(tc, tr) },
+  };
+}
+
+/** Chapter 1, the jungle meadow (levels 1-6). Chapters 2-4 come next. */
+export const LEVELS: LevelDef[] = [
+  // ---- chapter 1 ----
+  fromGrid({
+    id: "1", name: "Jungle Courtyard", chapter: 1,
+    hint: "Toto jumps two blocks high, Milo only one: Milo takes the ladder. Get the key on the high ledge, then jump off its far end to the chest.",
+    gates: [],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "................*.......................",
+      "........................................",
+      "...........................k............",
+      "............########=##############.....",
+      "....................H...#...............",
+      "....................H...#...............",
+      "....................H...#....*..........",
+      "*...................H...#...............",
+      "##..................H...#...............",
+      "##..M.T.#...........H...#........X......",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "2", name: "Button Gate", chapter: 1,
+    hint: "A gate stays open only while someone stands on its button. Toto stands on his to let Milo out; then Milo stands on his to let Toto out.",
+    gates: [{ by: [{ button: 1 }] }, { by: [{ button: 0 }] }],
+    grid: [
+      ".........#..............................",
+      ".........#..............................",
+      ".........#..............................",
+      ".........#..............................",
+      ".........#..............................",
+      ".........#..............................",
+      ".........#..............................",
+      "..*......G..........*...................",
+      ".........G..............................",
+      "....M....G....................b.........",
+      "###################################.....",
+      "..............#.........................",
+      "..............#.........................",
+      "..............#.........................",
+      "..............#.........................",
+      "..............#.........................",
+      "..............#...*.....................",
+      "..............G.........................",
+      "..............G...##....................",
+      ".....b...T....G...##...k......X.........",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "3", name: "Crawlspace Crossing", chapter: 1,
+    hint: "Only Toto fits under the wall. His switch opens the trapdoor under Milo. Down on the ground, Milo stands on the button so Toto can pass the gate; then Toto does the same for Milo.",
+    gates: [{ by: [{ button: 1 }] }, { by: [{ button: 0 }] }],
+    trapdoors: [{ by: [{ switch: 0 }] }],
+    grid: [
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####...........#...........",
+      ".............####.....k.....G..........*",
+      ".............####.....##....G.........##",
+      "...M..T........*...w..##....G....b.X..##",
+      "########DD#####################=########",
+      "............................#..H........",
+      "............................#..H........",
+      "................*...........G..H........",
+      "............................G..H........",
+      "........................b...G..H........",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "4", name: "The Long Launch", chapter: 1,
+    hint: "The gap is too wide to jump. Stand together: Milo (E) throws Toto across. Then Toto stands on the button so Milo can come round below.",
+    gates: [{ by: [{ button: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "..............*........................*",
+      "...................................k....",
+      "...................................##...",
+      "....M..T..............b.......X....##...",
+      "############=....#########=#############",
+      "............H....#........H.............",
+      "............H....#........H.............",
+      "............H....#........H.............",
+      "............H....#........H.............",
+      "............H.*..G........H.............",
+      "............H....G........H.............",
+      "............H....G........H.............",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "5", name: "Hammer Passage", chapter: 1,
+    hint: "Milo's hammer (E) breaks cracked walls. Toto stands on his button to open Milo's gate; Milo smashes through to the key, climbs up and breaks the wall in Toto's way.",
+    gates: [{ by: [{ button: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      ".........................C..............",
+      ".........................C..............",
+      "..................*......C..............",
+      ".........................C..............",
+      ".........................C..............",
+      "...T......b..............C........X.....",
+      "############################=###########",
+      "............#.......C.......H...........",
+      "............#.......C.......H...........",
+      "............#.......C.......H...........",
+      "............#.......C.......H...........",
+      "......*.....G.......C....*..H...........",
+      "............G.......C.......H...........",
+      "...M........G.......C...k...H...........",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "6", name: "Twin-Key Courtyard", chapter: 1,
+    hint: "The platform is too high for Milo alone. He stands on Toto's head and jumps up; Toto jumps up after him. Push the cube off onto the button, which holds the gate open. Toto crawls through the platform for a key.",
+    gates: [{ by: [{ button: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "......................#.................",
+      "......................#.................",
+      "......................#.................",
+      "......................#.................",
+      "......................#.................",
+      "......................#.................",
+      "................*.....#.................",
+      "......................#.................",
+      "......................#..............*..",
+      "...............o......G.................",
+      ".........#########....G.................",
+      "...M.T.....*.k.###b...G.....k.....X.....",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  // ---- chapter 2 ----
+  fromGrid({
+    id: "7", name: "High Switch", chapter: 2,
+    hint: "Toto can stand on Milo's head: from there he reaches the ledge with the key. Only a coconut from up there hits the high switch. A cube holds the second gate, and Milo needs Toto's head for the last step.",
+    gates: [{ by: [{ switch: 0 }] }, { by: [{ button: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "..............#...............#.........",
+      "..............#...............#.........",
+      "..............#...............#.........",
+      "..............#...............#.........",
+      "..............#...............#.........",
+      "..............#...............#.........",
+      "..........###.#...............#.........",
+      "...........v..#...............#.........",
+      "..............#...............#.........",
+      "........*.....#...............#.........",
+      "..............#...............#.........",
+      "..............#..........*....#........*",
+      "......k.......#...............#.........",
+      ".....#####....#.........###...#.........",
+      "..............G...............G......X..",
+      "..............G...............G...######",
+      "..T.M.........G...o.......b...G...######",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "8", name: "Moving Stone Walk", chapter: 2,
+    hint: "Both step onto the floating stone, then Toto's coconut flips the high switch and it carries you over. On the other side, one of you holds the button in the ditch while the other goes through the gate.",
+    gates: [{ by: [{ button: 0 }, { button: 1 }] }],
+    movers: [{ at: [12, 15], w: 3, to: [24, 15], by: [{ switch: 0 }], speed: 90 }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      ".................................#......",
+      ".................................#......",
+      ".................................#......",
+      ".................................#......",
+      ".................................#......",
+      "...............###...............#......",
+      "................v................#......",
+      ".................................#......",
+      ".*............................*..#......",
+      ".................................G......",
+      "....................k............G......",
+      "....M..T.........................G..b.X.",
+      "###########H...............H############",
+      "###########H...............H############",
+      "###########H...............H############",
+      "###########H...........*...H############",
+      "###########H...............H############",
+      "###########H........b......H############",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "9", name: "Cube Press", chapter: 2,
+    hint: "Toto stands on his button to open the trapdoor; Milo pushes the first cube through it onto the button below. The second cube goes off the end of the ledge.",
+    gates: [{ by: [{ button: 1 }] }, { by: [{ button: 2 }] }],
+    trapdoors: [{ by: [{ button: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "..............................#.........",
+      "..............................#.........",
+      "..............................#.........",
+      "..............................#.........",
+      "......*.......................#.........",
+      "..............................#.........",
+      "...M......o.........o.........#.........",
+      "##############DD#########.....#.........",
+      "....................#.........#.........",
+      "....................#.........#.........",
+      "....................#.........#.........",
+      "*...................#.........#......*..",
+      "....................G.........G.........",
+      "##..................G.........G.........",
+      "##..T..b......b.....G....b..k.G....X....",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "10", name: "Switchback Ruins", chapter: 2,
+    hint: "Toto crawls round to flip the switch that lets Milo out. Then Milo holds the button while Toto goes through the next gate and flips the switch beyond it.",
+    gates: [{ by: [{ button: 0 }, { switch: 0 }] }, { by: [{ switch: 1 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "..*.....................................",
+      "........................................",
+      "................X..........k............",
+      "########=#######################........",
+      "........R...........#...................",
+      "........R...........G............*......",
+      "........R...........G...................",
+      "............w.......G...................",
+      "......########################=#########",
+      "..........#...................H.........",
+      "..........G...................H.........",
+      "..........G...................H.........",
+      "..........G...........w...b...H.........",
+      "##=#################################=###",
+      "..H...........#.....................H...",
+      "..H...........#..........*..........H...",
+      "..H...........#.....................H...",
+      "..H.M..T............................H...",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "11", name: "Two Routes", chapter: 2,
+    hint: "Milo takes the low road, Toto the high one, and every gate on one road is opened from the other. Milo's cube holds a button first; later it is his step up.",
+    gates: [{ by: [{ button: 2 }] }, { by: [{ button: 1 }] }, { by: [{ button: 0 }] }, { by: [{ switch: 0 }] }],
+    grid: [
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.............",
+      "..........*..G............G.............",
+      ".............G............G.............",
+      "...T..b......G...k..w.....G.............",
+      "###################################.....",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............#............#.......*.....",
+      ".............#............#.............",
+      ".............#............#.............",
+      ".............G.........*..G....b.....X..",
+      ".............G............G..###########",
+      "...M.........G..o.....b...G..###########",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "12", name: "Canopy Relay", chapter: 2,
+    hint: "Toto goes first: from Milo's head to the ledge, then up the rope. His switch brings the moving stone up with Milo on it. One more coconut opens the last gate.",
+    gates: [{ by: [{ switch: 0 }] }],
+    movers: [{ at: [18, 19], w: 3, to: [18, 9], by: [{ switch: 1 }], speed: 110 }],
+    grid: [
+      "................................#.......",
+      "................................#.......",
+      "..........................###...#.......",
+      "...........................v....#.......",
+      "................................#.......",
+      "................................#.......",
+      "........................*.......G.......",
+      "................................G.......",
+      "..........w.....................G....X..",
+      "........#######=##...###################",
+      "...............R........................",
+      "...............R........................",
+      "...............R........................",
+      "..............*R........................",
+      "........................................",
+      ".............k..........................",
+      "...*........#####.......................",
+      "........................................",
+      "........................................",
+      ".....T..M...............................",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  // ---- chapter 3 ----
+  fromGrid({
+    id: "13", name: "Cracked Shortcut", chapter: 3,
+    hint: "One way out is cracked, the other is a crawlspace. Milo's cube opens Toto's gate on the ledge, and Toto's switch opens Milo's gate below. Milo needs Toto's gate too, so it must stay open.",
+    gates: [{ by: [{ button: 0 }] }, { by: [{ switch: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................#...............",
+      "........................#...............",
+      "........................#...............",
+      "........................#...............",
+      "........................#...............",
+      "........................#...............",
+      "........................#...............",
+      "....................*...G...............",
+      "........................G...............",
+      "................X.......G.....w.........",
+      "####=#################################=#",
+      "....H.......#..............C........#.H.",
+      "....H.......#..............C........#.H.",
+      "....H.......#..............C........#.H.",
+      ".*..H.......#..........*...C........#.H.",
+      "....H.......#..............C........G.H.",
+      "....H.......#..............C........G.H.",
+      ".k..H.........T..M.........C..o.k.b.G.H.",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "14", name: "Split Courtyard", chapter: 3,
+    hint: "You start on opposite sides of the wall. Toto's coconut opens Milo's trapdoor, Milo's cube opens Toto's gate, and so on, until the wall itself opens.",
+    gates: [{ by: [{ button: 0 }] }, { by: [{ button: 2 }] }, { by: [{ button: 1 }] }],
+    trapdoors: [{ by: [{ switch: 0 }] }],
+    grid: [
+      "....................#...................",
+      "....................#...................",
+      "....................#...................",
+      "....................#...................",
+      ".............#......#...................",
+      ".............#......#...................",
+      ".............#......#...................",
+      ".............#......#...................",
+      ".............#......#.....#.............",
+      "...k.......*.#......#.....#.............",
+      ".............#......#.....#.............",
+      ".M..o........#......#.....#..b........k.",
+      "######DD######......#.....##########=###",
+      ".............#......#..###....#.....H...",
+      ".............#......#...v.....#.....H...",
+      ".............#......#.........#.....H...",
+      ".............#....*.#.........#..*..H...",
+      ".............G......G.........G.....H...",
+      ".............G......G.........G.....H...",
+      "......b......G..X.b.G.T.......G.....H...",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "15", name: "Stone Lift", chapter: 3,
+    hint: "The lift rises while someone stands on a lift button: one below, one on top. Send Milo up with the cube first; the cube opens the last gate. Milo needs Toto's head for the last step.",
+    gates: [{ by: [{ button: 0 }] }],
+    movers: [{ at: [23, 20], w: 3, to: [23, 12], by: [{ button: 2 }, { button: 1 }], speed: 110 }],
+    grid: [
+      "........................................",
+      "...............................#........",
+      "...............................#........",
+      "...............................#........",
+      "...............................#........",
+      "...............................#........",
+      "...............................#.......*",
+      "...............................#........",
+      "............................*..#........",
+      "...............................G.....X..",
+      "...............................G..######",
+      "...........................b.b.G..######",
+      "..........................##############",
+      ".........*................##############",
+      "..........................##############",
+      "........k.................##############",
+      ".......####...............##############",
+      "..........................##############",
+      "..........................##############",
+      ".T.Mb..........o..........##############",
+      "#######################...##############",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "16", name: "Button and Switch", chapter: 3,
+    hint: "Toto works the gates from above. The high switch opens one gate and shuts the next, so it needs a second coconut at the right moment.",
+    gates: [{ by: [{ button: 0 }] }, { by: [{ switch: 0 }] }, { by: [{ switch: 0, not: true }] }],
+    trapdoors: [{ by: [{ button: 1 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "..........#...................#.........",
+      "..........#...................#.........",
+      "..........#.........###.......#.........",
+      "..........#..........v........#.........",
+      "..........#...................#.........",
+      "..........#...................#.........",
+      "..........#.....*.......k.....#.........",
+      "..........#...................#.........",
+      "..........#..b...T............#.........",
+      "..........################DD###.........",
+      "..........#.........#.........#.........",
+      "..........#.........#.........#.........",
+      "..........#.........#.........#.........",
+      "..........#.........#.........#.......*.",
+      "..........G....*....G.........G.........",
+      "..........G.........G.........G.........",
+      "...M......G.........G....k....G...X.b...",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "17", name: "Rope Route", chapter: 3,
+    hint: "Milo climbs the first rope to push the cube off the ledge. Behind the gate the two of you split up: Toto up the second rope, Milo through the cracked wall.",
+    gates: [{ by: [{ button: 1 }] }, { by: [{ button: 0 }] }, { by: [{ switch: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................#......#........",
+      "...............#........#......#........",
+      "...............#........#......#........",
+      "...............#........#......#........",
+      "...............#........#......#........",
+      "...............#........#......#........",
+      ".*.............#....*...G.k....#........",
+      "...............#........G......#........",
+      "........o......#........G..w...#........",
+      "######=####....###=##########..#........",
+      "......R........#..R.......C....#........",
+      "......R........#..R.......C....#........",
+      "......R........#..R.......C....#.......*",
+      "......R........#..R.......C....#........",
+      "......R........#..R.......C....#........",
+      "......R........G..R.......C....G.....X..",
+      "......R........G..R.......C....G..######",
+      "....M....T.b...G..........C.b..G..######",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "18", name: "Temple Relay", chapter: 3,
+    hint: "Toto fetches the key from the pit, then Milo throws him across. His switch raises the bridge so Milo can bring the cube over.",
+    gates: [{ by: [{ button: 0 }] }],
+    movers: [{ at: [11, 18], w: 4, to: [11, 15], by: [{ switch: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "..........................#.............",
+      "..........................#.............",
+      "..........................#.............",
+      "..........................#.......C.....",
+      "..........................#.......C.....",
+      "..........................#.......C.....",
+      "..........................#.......C.....",
+      "..........................#....k..C.....",
+      "..*.........*.............#....##.C.*...",
+      "..........................G.......C.....",
+      "..........................G.......C.....",
+      "...o..M.T...........w.b...G.......C...X.",
+      "##########=....#########################",
+      "##########H....#########################",
+      "##########H....#########################",
+      "##########H....#########################",
+      "##########H.k..#########################",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  // ---- chapter 4 ----
+  fromGrid({
+    id: "19", name: "Mirrored Halls", chapter: 4,
+    hint: "Milo's cube opens Toto's gate, and Toto's coconut opens Milo's. Then use both head steps: Toto from Milo's head to the left shelf, Milo from Toto's head to the right one.",
+    gates: [{ by: [{ switch: 0 }] }, { by: [{ button: 0 }] }],
+    grid: [
+      "...................#....................",
+      "...................#....................",
+      "...................#....................",
+      "...................#....................",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      "............#......#.......#............",
+      ".....*......#......#..###..#.....###....",
+      "............#......#...v...#.....C.#....",
+      "...k........#......#.......#.....C.#....",
+      "..####......#......#.*.....#.....Ck#..*.",
+      "............G......C.......G...#####....",
+      "............G......C.......G............",
+      ".M.....o..b.G...X..C.......G.........T..",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "20", name: "Moving Stone Vault", chapter: 4,
+    hint: "Toto's lever sends the first stone up with Milo; then Milo's button lifts Toto. Send the second stone away before you drop the cube, or it will be in the way.",
+    gates: [{ by: [{ button: 1 }] }],
+    movers: [{ at: [8, 20], w: 3, to: [8, 12], by: [{ switch: 1 }, { button: 0 }], speed: 110 }, { at: [21, 12], w: 3, to: [26, 12], by: [{ switch: 0 }], speed: 110 }],
+    grid: [
+      "........................................",
+      "........................................",
+      "...............................#........",
+      "...............................#........",
+      "...............................#........",
+      "...............................#........",
+      ".....................###.......#........",
+      "......................v........#........",
+      "...............................#......*.",
+      "...............................G........",
+      ".........................*.....G........",
+      ".............b...o.............G....X...",
+      "...*.......##########........###########",
+      "........................................",
+      "........................................",
+      "..w.k...................................",
+      ".#####..................................",
+      "........................................",
+      "........................................",
+      ".............M.T.....b..................",
+      "########...#############################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "21", name: "Precision Launch", chapter: 4,
+    hint: "Two throws: one over the gap, one up to the high ledge. Each time, Toto opens the way for Milo below. At the end, Milo needs Toto's head.",
+    gates: [{ by: [{ button: 0 }] }, { by: [{ switch: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      ".........................k..w...........",
+      "...........*............#######.........",
+      "........................#...............",
+      "........................#...............",
+      "..M..T...........b......#...............",
+      "#########=....######=##.#...............",
+      ".........H....#.....H...#...............",
+      ".........H....#.....H...#..............*",
+      ".........H....#.....H...#...............",
+      ".........H....#.....H...#...............",
+      ".........H.*..G.....H...G............X..",
+      ".........H....G.....H...G.........######",
+      ".........H....G.....H...G...k.....######",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "22", name: "Switch and Cube Vault", chapter: 4,
+    hint: "Two gates, two cubes. One is on the ledge, one is shut in the closet, tight in the corner: climb on top of it and push against the edge, and it slides out.",
+    gates: [{ by: [{ switch: 0 }] }, { by: [{ button: 0 }] }, { by: [{ button: 1 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      ".....#.......................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#...###.................#..#.......",
+      ".....#....v..................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#.......*...............#..#.......",
+      ".....#.......................#..#.......",
+      ".....#.......................#..#.......",
+      ".....#........k.o............#..#.......",
+      "..*..#.......#####......*....#..#.......",
+      ".....G.......................G..G.......",
+      ".....G.......................G..G.......",
+      "o....GT.M............b....b..Gk.G...X...",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "23", name: "Temple Ascent", chapter: 4,
+    hint: "Three steps, each higher. Milo goes up from Toto's head, then drops the cube so Toto can climb too. The last one is only for Toto: his lever brings the lift for Milo.",
+    gates: [{ by: [{ switch: 0 }] }],
+    movers: [{ at: [24, 15], w: 3, to: [24, 11], by: [{ switch: 1 }], speed: 110 }],
+    grid: [
+      ".................................#......",
+      ".................................#......",
+      ".................................#......",
+      "............................###..#......",
+      ".............................v...#......",
+      ".................................#......",
+      ".................................#......",
+      ".................................#......",
+      ".................................G.*....",
+      ".................................G......",
+      "...............................w.G...X..",
+      "...........................#############",
+      "........................................",
+      ".............................*..........",
+      "..............*......o...............k..",
+      "..................######...#############",
+      "..................######################",
+      "............k.....######################",
+      ".........###############################",
+      "..M..T...###############################",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "24", name: "Trapdoor Maze", chapter: 4,
+    hint: "There is no way back up, so think before you drop. Milo gets the far key while the trapdoor is still shut. Then the cube goes down first, and Milo after it.",
+    gates: [],
+    trapdoors: [{ by: [{ button: 1 }] }, { by: [{ switch: 0 }] }, { by: [{ button: 0 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "........................................",
+      "......................*.................",
+      "........................................",
+      "....M...o...........................k...",
+      "############DD##########################",
+      "..........#.........#.........#.........",
+      "..........#.........#.........#.........",
+      "..........#.........#.........#.........",
+      "..........#.......*.#.........#.........",
+      "..........#.........#.........#.........",
+      "..........#.b.......#..b.T....#.........",
+      "################DD#########DD###########",
+      ".....................C..........#.......",
+      ".....................C..........#.......",
+      ".....................C..*.......#.......",
+      ".....X...............C..........#.......",
+      "..#######............C..........#.......",
+      "..#######............C.............k..w.",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "25", name: "The Sealed Halls", chapter: 4,
+    hint: "Three halls, each sealed. Toto's cube opens the first. Only Milo, from Toto's head, can reach the cracked wall of the second. The third needs a coconut from the key ledge.",
+    gates: [{ by: [{ button: 0 }] }, { by: [{ switch: 0 }] }, { by: [{ switch: 1 }] }],
+    grid: [
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............#.......#.....",
+      ".............#............####....#.....",
+      ".............#............#.v.....#.....",
+      ".............#............#.......#.....",
+      ".....*.......#............#.......#.....",
+      ".............#.........*..#.......#.....",
+      ".............#............C.......#.....",
+      "...ko........#............C....k..#.....",
+      "..#####......#...*........C...###.#.....",
+      ".............G.......######.......G.....",
+      ".............G............G.......G.....",
+      "........Mb.T.G............G.w.....G...X.",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "26", name: "Guardian Stones", chapter: 4,
+    hint: "Three guardian stones. Milo gets up from Toto's head, then Toto needs the first stone as a step. The other two hold the gates.",
+    gates: [{ by: [{ button: 0 }] }, { by: [{ button: 1 }] }],
+    grid: [
+      "........................................",
+      "........................................",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#.....*.....#.....",
+      "......................#...........#.....",
+      "......................#...........#.....",
+      "......................#...k.o.....#.....",
+      "...............k......#...####....#.....",
+      "....................*.G...........G.....",
+      "......................G...........G.....",
+      "*...............o.b...G.......b...G...X.",
+      "..............##########################",
+      "##............##########################",
+      "##M.T.o.......##########################",
+      "########################################",
+      "########################################",
+    ],
+  }),
+  fromGrid({
+    id: "27", name: "The Lost Treasure", chapter: 4,
+    hint: "Everything you have learned, once more: the head step, the hammer, the rope, a coconut for the trapdoor, the cube, one big throw, and a stone that lifts Milo to the treasure.",
+    gates: [{ by: [{ button: 0 }] }],
+    trapdoors: [{ by: [{ switch: 0 }] }],
+    movers: [{ at: [30, 20], w: 3, to: [30, 9], by: [{ switch: 1 }], speed: 110 }],
+    grid: [
+      "............................#...........",
+      "............................#...........",
+      ".............#..............#...........",
+      ".............#..............#...........",
+      ".............#........###...#...........",
+      ".............#.........v....#...........",
+      ".............#..............#...........",
+      ".............#..............#...........",
+      ".............#....*.........#.....w..X..",
+      ".............#..............#....#####=#",
+      ".............#..........o...#.........R.",
+      ".............###=###DD#######.........R.",
+      ".............#..R...........#.........R.",
+      ".............#..R...........#..*......R.",
+      ".........*...#..R...........#...........",
+      ".............C..R...........#.......k...",
+      ".............C..R...........#......#####",
+      ".............C..R...........G...........",
+      "......########..R...........G...........",
+      "..M.T....k.###.......b......G...........",
+      "##############################...#######",
+      "########################################",
+    ],
+  }),
+];
+export const LEVEL1 = LEVELS[0];

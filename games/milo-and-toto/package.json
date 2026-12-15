@@ -1,6 +1,6 @@
 {
   "name": "milo-and-toto",
-  "version": "1.2.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "build": "vite build && node tools/postbuild.mjs && node tools/release-audit.mjs dist",
     "build:pages": "vite build --mode pages && node tools/release-audit.mjs dist-pages",
     "test": "tsx test/run.ts",
+    "art": "tsx tools/make-svg-art.ts",
     "typecheck": "tsc -p .",
     "package": "node tools/package.mjs",
     "checks": "tsx tools/darehop-checks.ts",
@@ -17,11 +18,12 @@
     "@fontsource/fredoka": "^5.3.1"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
+    "fflate": "^0.8.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
-    "fflate": "^0.8.3"
+    "vite": "^8.4.1"
   },
   "darehop": {
     "title": "Milo & Toto",
@@ -29,6 +31,10 @@
     "category": "Puzzle",
     "orientation": "landscape",
     "cover": "art/cover.png",
-    "switches": ["level", "autoplay", "speed"]
+    "switches": [
+      "level",
+      "autoplay",
+      "speed"
+    ]
   }
 }

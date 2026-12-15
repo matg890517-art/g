@@ -1,0 +1,184 @@
+{
+  "game": "Milo & Toto",
+  "made": "tools/make-svg-art.ts",
+  "pngScale": 3,
+  "note": "size and anchor are in on-screen pixels of the 1600x900 world, without the clear border pad; the PNG is (size + 2 pad) x pngScale",
+  "parts": [
+    {
+      "name": "sw-button-base",
+      "svg": "svg/sw-button-base.svg",
+      "png": "../src/art/sw-button-base.png",
+      "size": [
+        56,
+        24
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.375
+      ],
+      "nineSlice": null,
+      "usedIn": "level 1 red button (socket centre is the anchor)"
+    },
+    {
+      "name": "sw-button-lip",
+      "svg": "svg/sw-button-lip.svg",
+      "png": "../src/art/sw-button-lip.png",
+      "size": [
+        56,
+        24
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.375
+      ],
+      "nineSlice": null,
+      "usedIn": "drawn over the cap so it sinks into the socket"
+    },
+    {
+      "name": "sw-button-cap",
+      "svg": "svg/sw-button-cap.svg",
+      "png": "../src/art/sw-button-cap.png",
+      "size": [
+        34,
+        18
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.8888888888888888
+      ],
+      "nineSlice": null,
+      "usedIn": "button up"
+    },
+    {
+      "name": "sw-button-cap-on",
+      "svg": "svg/sw-button-cap-on.svg",
+      "png": "../src/art/sw-button-cap-on.png",
+      "size": [
+        34,
+        18
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.8888888888888888
+      ],
+      "nineSlice": null,
+      "usedIn": "button held down"
+    },
+    {
+      "name": "sw-lever-base",
+      "svg": "svg/sw-lever-base.svg",
+      "png": "../src/art/sw-lever-base.png",
+      "size": [
+        48,
+        24
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.4583333333333333
+      ],
+      "nineSlice": null,
+      "usedIn": "level 1 switches (the pivot is the anchor)"
+    },
+    {
+      "name": "sw-lever-arm",
+      "svg": "svg/sw-lever-arm.svg",
+      "png": "../src/art/sw-lever-arm.png",
+      "size": [
+        20,
+        50
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.9
+      ],
+      "nineSlice": null,
+      "usedIn": "swings over on every flip (left off, right on); hangs upside down under a bracket"
+    },
+    {
+      "name": "coconut",
+      "svg": "svg/coconut.svg",
+      "png": "../src/art/coconut.png",
+      "size": [
+        22,
+        22
+      ],
+      "pad": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "nineSlice": null,
+      "usedIn": "Toto's thrown coconut (flips switches)"
+    },
+    {
+      "name": "gate-panel",
+      "svg": "svg/gate-panel.svg",
+      "png": "../src/art/gate-panel.png",
+      "size": [
+        80,
+        120
+      ],
+      "pad": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "nineSlice": null,
+      "usedIn": "the locked gate, 2 block(s) wide; slides up under the lintel while its control is on"
+    },
+    {
+      "name": "gate-frame",
+      "svg": "svg/gate-frame.svg",
+      "png": "../src/art/gate-frame.png",
+      "size": [
+        96,
+        24
+      ],
+      "pad": 2,
+      "anchor": [
+        0.08333333333333333,
+        0.6666666666666666
+      ],
+      "nineSlice": null,
+      "usedIn": "lintel over the 2-block doorway (no side posts: an open gate is just a gap in the wall)"
+    },
+    {
+      "name": "gate-panel-narrow",
+      "svg": "svg/gate-panel-narrow.svg",
+      "png": "../src/art/gate-panel-narrow.png",
+      "size": [
+        40,
+        120
+      ],
+      "pad": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "nineSlice": null,
+      "usedIn": "the locked gate, 1 block(s) wide; slides up under the lintel while its control is on"
+    },
+    {
+      "name": "gate-frame-narrow",
+      "svg": "svg/gate-frame-narrow.svg",
+      "png": "../src/art/gate-frame-narrow.png",
+      "size": [
+        56,
+        24
+      ],
+      "pad": 2,
+      "anchor": [
+        0.14285714285714285,
+        0.6666666666666666
+      ],
+      "nineSlice": null,
+      "usedIn": "lintel over the 1-block doorway (no side posts: an open gate is just a gap in the wall)"
+    }
+  ]
+}

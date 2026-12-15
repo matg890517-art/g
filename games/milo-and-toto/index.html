@@ -17,28 +17,36 @@
     <section id="title" class="screen title" aria-labelledby="title-name">
       <div class="title-card">
         <h1 id="title-name">Milo <span>&amp;</span> Toto</h1>
-        <p class="title-sub">Level 1 · The Laser Gate</p>
+        <p class="title-sub">27 levels · The Lost Jungle Treasure</p>
         <div class="heroes"><img src="./src/art/milo-idle-1.png" alt="Milo the gorilla"><img src="./src/art/toto-idle-1.png" alt="Toto the monkey"></div>
         <button id="play" class="wood-btn" type="button" disabled>Loading…</button>
         <p id="best" class="best"></p>
         <div class="controls">
-          <div><b>Milo</b> big &amp; strong<br>A D walk · W jump / climb · S climb down</div>
-          <div><b>Toto</b> small &amp; quick<br>← → walk · ↑ jump / climb · ↓ climb down</div>
+          <div><b>Milo</b> big &amp; strong<br>A D walk · W jump / climb · S climb down<br>E smash a cracked wall · throw Toto</div>
+          <div><b>Toto</b> small &amp; quick<br>← → walk · ↑ jump / climb · ↓ crawl / climb down<br>walk into a cube to push it · Enter throw a coconut</div>
         </div>
       </div>
+    </section>
+
+    <section id="map" class="screen map" aria-labelledby="map-title" hidden>
+      <img id="map-bg" class="map-bg" alt="">
+      <h2 id="map-title" class="map-title">Pick a level</h2>
+      <div id="map-stones" class="map-stones"></div>
+      <div id="map-heroes" class="map-heroes" aria-hidden="true"><img src="./src/art/milo-idle-1.png" alt=""><img src="./src/art/toto-idle-1.png" alt=""></div>
+      <button id="map-back" class="plain-btn map-back" type="button">Title</button>
     </section>
 
     <section id="card" class="screen card-screen" hidden>
       <div class="card">
         <h2 id="card-title">Paused</h2>
-        <img id="card-duo" class="card-duo" src="./src/art/duo-cheer.png" alt="Toto cheering on Milo's head" hidden>
+        <img id="card-duo" class="card-duo" src="./src/art/celebrate-1.png" alt="Milo and Toto celebrating with a high five" hidden>
         <div id="card-stars" class="card-stars" hidden></div>
         <p id="card-text"></p>
         <div class="card-actions">
           <button id="card-main" class="wood-btn" type="button">Resume</button>
           <button id="card-restart" class="plain-btn" type="button">Restart</button>
           <button id="card-sound" class="plain-btn" type="button">Sound: on</button>
-          <button id="card-menu" class="plain-btn" type="button">Menu</button>
+          <button id="card-menu" class="plain-btn" type="button">Map</button>
         </div>
       </div>
     </section>

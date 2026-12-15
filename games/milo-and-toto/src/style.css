@@ -53,4 +53,24 @@ button:focus-visible { outline: 0.3cqw solid #fff; outline-offset: 0.2cqw; }
 
 .round-btn { position: absolute; top: 1.2cqw; right: 1.4cqw; width: 4cqw; height: 4cqw; border-radius: 50%;
   font-size: 1.5cqw; font-weight: 700; color: #fff7dc; background: rgba(30, 48, 40, 0.6); border: 0.25cqw solid #fff7dc; }
-.card-duo { display: block; height: 11cqw; margin: -0.5cqw auto 0.4cqw; }
+.card-duo { display: block; height: 14cqw; margin: -0.5cqw auto 0.4cqw; }
+
+/* ---- level map: the owner's painting, a button on each stone of the path ---- */
+.map { display: block; background: #173c3c; }
+.map-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-title { position: absolute; left: 0; right: 0; top: 1.4cqw; text-align: center; margin: 0; font-size: 3.4cqw; }
+.map-back { position: absolute; top: 1.6cqw; left: 1.6cqw; }
+.stone-btn { position: absolute; width: 3.6cqw; height: 2.6cqw; transform: translate(-50%, -50%); border-radius: 50%;
+  border: none; background: transparent; padding: 0; font-size: 1.5cqw; font-weight: 700; color: #6b4a26; }
+.stone-btn.open { color: #fff7dc; font-size: 1.7cqw; -webkit-text-stroke: 0.18cqw #7a4a10; paint-order: stroke fill; }
+.stone-btn.open:not(:disabled):hover { filter: brightness(1.15); transform: translate(-50%, -50%) scale(1.12); }
+.stone-btn.locked { opacity: 0.75; cursor: default; }
+.stone-btn .stars { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); display: flex; gap: 0.1cqw; margin-top: 0.2cqw; }
+.stone-btn .stars img { width: 1.5cqw; }
+.stone-btn .stars img.off { opacity: 0.35; filter: grayscale(1); }
+.map-heroes { position: absolute; display: flex; align-items: flex-end; gap: 0.2cqw; height: 6cqw; transform: translate(-50%, -100%); pointer-events: none;
+  animation: hop 1.6s ease-in-out infinite; }
+.map-heroes img { height: 100%; }
+.map-heroes img + img { height: 75%; }
+@keyframes hop { 0%, 100% { translate: 0 0; } 50% { translate: 0 -0.5cqw; } }
+@media (prefers-reduced-motion: reduce) { .map-heroes { animation: none; } }

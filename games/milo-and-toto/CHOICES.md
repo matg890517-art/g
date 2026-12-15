@@ -1,4 +1,4 @@
-# Choices made without a requirements doc (1.0.0–1.2.0)
+# Choices made without a requirements doc (1.0.0–5.0.0)
 
 - **Start.** The owner removed the old Milo & Toto from the catalog and asked for a new one as 1.0.0. The game is new code, built around the owner's level picture and sprite sheet. Only the DareHop shell (SDK hookup, saves, test switches, build checks) is reused from the old project.
 - **Art.** The sprites are cut from the owner's sheet with their white background removed. The background is the owner's level picture with the pieces that move or change taken out. So the ledges, crates, statue, ladders and portal are painted, and the game's solid shapes are placed exactly on them. Only the PNGs the game draws are shipped.
@@ -7,20 +7,43 @@
 - **Hero animations (1.2.0).** The owner asked to use each animation only if it is useful. A frame is used only when the hero really does that thing in level 1:
   - Used: standing (with a blink), Milo walking, Toto running, jump, landing, Milo pushing the stone, Toto lifting the key, both cheering at the win, and the shoulder-ride cheer on the win card.
   - Not used: Toto crawling and standing on the button, Milo's lever pull, wall smash and rock throw, and the carry, throw and shoulder-climb moves. Level 1 has no crawling, Milo never reaches the lever, there are no walls to break, and nobody carries or throws anyone, so these frames would show moves the game doesn't have. They are kept with the owner's sheets for later levels.
-  - The sheets have no climbing frames, so on ladders the standing pose sways a little.
+  - Climbing (2.1.0): the owner's climbing sheet gives each hero two 8-frame climbs. Played one after the other, they make a 16-frame loop. The back view is never mirrored.
+- **Code-drawn button, lever and gate (2.1.0).** The owner asked for these to be drawn as SVG, like simple puzzle parts, so they can move. `tools/make-svg-art.ts` draws them from one palette: stone, brass, red, green and moss from the owner's art, a 2 px dark-brown outline and light from the top-left. It writes `art/svg/*.svg`, `art/manifest.json` and `art/contact-sheet.png`, and renders each part at 3x to `src/art/*.png`. The game still ships PNG only. The style is our own jungle temple, not a copy of the reference game. The old key door became a sliding gate.
+- **Version 2.1.0.** The owner asked for "v2.1" after 1.2.0, so there is no 2.0.0.
 - **Screen.** A 1600 × 900 world, scaled to fit the window at 16:9 (landscape).
-- **Heroes.** Milo is big (jump about 58 px, walk 180 px/s) and is the only one heavy enough to push the stone. Toto is small (jump about 100 px, walk 220 px/s). Both climb ladders, and they pass through each other.
-- **What the objects do in level 1.** The picture shows them but not what they do, so I chose this:
-  - The red button brings out the two wooden planks while something stands on it. Milo's stone holds it down for good, or Milo can stand on it himself.
-  - The key is shared by the team. With it, either hero opens the padlocked door by walking into it.
-  - The laser kills on touch and is too long to jump over.
-  - Walking into the lever switches the laser off for good.
-  - The green portal is the exit: both heroes must stand in it.
-  - The statue on the middle ledge is solid. Toto can hop it, but it is too tall for Milo.
-  - The sign, plants and vines are decoration.
-- **Lever position.** In the picture the lever stands on the low ground inside the laser's reach. It is moved a little right, onto the portal bank, so that it can be reached from the far side and the laser can run all the way to the bank. A short laser would let Toto leap past it from the middle ledge.
-- **Losing.** Touching the laser ends the try ("Zapped!", Try again). Nothing else can hurt you.
+- **The full set of moves (2.2.0).** The owner gave the final list of blockers and objects. Level 1 now uses every one, and the laser and key are gone. Details the owner left open, chosen here:
+  - **One action key per hero.** It does what fits where the hero stands. Milo: throw Toto if carrying him, else smash a cracked wall in front, else pick Toto up when he is close. Toto: pull Milo up if he is just below, else throw a coconut. The keys are E (or Space) and Enter (or /), next to each hero's movement keys.
+  - **"Toto can hold Milo".** The owner chose: Toto pulls Milo up onto a ledge from below, up to about 2.75 blocks lower and 2 blocks to the side. Toto can never throw Milo.
+  - **Switches vs buttons.** Buttons are pressure plates: on while something heavy stands on them. Switches flip on every new touch, by either hero or by Toto's coconut. A coconut never presses a button.
+  - **The gate** slides up in 0.8 s while its switch is on and comes down in 0.6 s when it is off. It waits while anyone is under it.
+  - **Crawling.** Toto drops to all fours by himself under a one-block gap, or when ↓ is held. Milo is too big, even when carrying Toto.
+  - **Launch.** Milo's throw goes about 5.5 blocks across and 3 up from his shoulders: further and higher than Toto's own jump, so some ledges need it.
+  - **The chest.** The level ends when both heroes stand just left of the chest. It pops open (the owner's open-chest picture) while they cheer, and then the card plays the owner's celebration. The owner's double-lock chests and the earlier 8-frame chest-and-key ending are kept for later levels.
+  - **The switch over the gate ledge** hangs under a stone bracket so Toto can jump up to it. The high switch sits on a bracket above Toto's jump, so only a coconut thrown from the gate ledge reaches it.
+- **Sizes (2.2.0).** The owner's rule, with 1 block = 40 px: Milo is 2 blocks tall and jumps 1.8. Toto is 1.5 tall and jumps 2.5. Toto on all fours is 1 block. The stone cube is 1 block, cracked walls are 3 blocks tall (too high for either hero to jump) and the crawlspace is 1 block high. The right slab sits 2 blocks above the middle ledge, out of Milo's jump, so Toto has to pull him up.
+- **Losing.** There is nothing that can hurt the heroes. If you get stuck (say, Milo carried the stone off the button), R starts the level again.
 - **Score.** 100 for clearing the level + 25 per star, reported with the round end.
 - **Saves.** Key `milo-toto.v1`, best stars per level; merged on conflicts.
 - **Coins.** None.
 - **Sound.** Short sounds made in code. Silent while muted or paused.
+- **Chapter 1 (3.0.0).** The owner gave a 24-level plan, a map picture and four chapter backgrounds. The owner chose to have chapter 1 (levels 1–6) built and playtested first. Choices made here:
+  - **Level grid.** Levels are typed as grids of 40 px blocks over the chapter picture, so the rules and the drawing always match.
+  - **The hammer.** Milo always has it: the owner chose this, so it is not a pickup.
+  - **Keys.** Either hero picks one up by touching it, and keys are shared.
+  - **Opening the chest.** The chest opens with every key found and both heroes beside it, on either side.
+  - **Key pictures.** Two-key levels use the green and orange gem keys from the owner's sheet.
+  - **Unlocking.** Each level opens when the one before it is finished. `?unlock` opens all of them for testing.
+  - **The map.** The 27-stone map stays until the owner's 24-stone map arrives. Stones 7–27 say "coming soon".
+  - **The Temple Gate.** It resembles plan level 18 (Temple Relay), so it is kept as the rules test room.
+- **Chapters 2–4 (4.0.0).** Levels 7–24 follow the owner's plan names and object lists. Choices made here:
+  - **Moving stones** use the owner's floating stone tile. One moves while its button or switch is on and returns when it is off. Since 4.1.0, on the owner's word, none moves by itself. They stop rather than squash a hero.
+  - **Ropes** work like ladders and are drawn in code (no rope sprite in the owner's sheets).
+  - **High switches** hang under stone so only a coconut reaches them, which keeps Toto's coconut useful.
+  - **The map.** Only the first 24 of the 27 stones show until the owner's 24-stone map arrives.
+  - **Difficulty.** Every level is checked to be solvable with all stars, and that the obvious shortcuts fail. How hard they feel is left to the owner's playtest.
+- **27 levels and new hero actions (5.0.0).** The owner settled the actions: Toto never pulls Milo up, both heroes push cubes, one press throws Toto, and the heroes are solid to each other. This replaces the pull, the carry and the old level list above. Choices made here:
+  - **Every level is new.** Names from the owner's plan stay; Trapdoor Maze, The Sealed Halls and Guardian Stones are new names, and The Lost Treasure is now level 27.
+  - **Toto's push** is 60 px/s against Milo's 100.
+  - **The throw** works when Toto is within 1.5 blocks beside Milo on the same floor, or on his head. A cracked wall in front of Milo comes first.
+  - **Trapdoors** are drawn in code. They are the only new object.
+  - **The map** shows all 27 stones of the owner's picture, so no 24-stone map is needed.
