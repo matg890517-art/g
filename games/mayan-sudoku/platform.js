@@ -98,5 +98,23 @@ const mayanPlatform = (() => {
     gameplay(false);
   }
 
-  return {init, save, gameplay, roundStart, roundEnd, get playerId() { return playerId; }};
+  // Ads (SDK 1.2). DareHop plays, paces, pauses and mutes; older hosts and no SDK read as disabled.
+  const adsEnabled = () => connected && sdk.ads?.enabled === true && typeof sdk.ads.rewarded === 'function';
+  async function askAd(kind, placement) {
+    if (!adsEnabled()) return {rewarded: false, shown: false, status: 'disabled'};
+    try {
+      const result = await sdk.ads[kind](placement);
+      return {rewarded: result?.rewarded === true, shown: result?.shown === true, status: result?.status ?? 'error'};
+    } catch {
+      return {rewarded: false, shown: false, status: 'error'};
+    }
+  }
+
+  return {
+    init, save, gameplay, roundStart, roundEnd,
+    adBreak: placement => askAd('break', placement),
+    adRewarded: placement => askAd('rewarded', placement),
+    get adsEnabled() { return adsEnabled(); },
+    get playerId() { return playerId; }
+  };
 })();

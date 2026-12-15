@@ -1,3 +1,5 @@
+import {breakAfter, claimCoinAd, coinAdCoins, coinAdState, countdown, hintOffer, keepStricterLimit} from './offers.js';
+
 const $ = id => document.getElementById(id);
 const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const levels = {Easy: 42, Medium: 35, Hard: 29, Expert: 25};
@@ -89,6 +91,9 @@ function createState(level, date, first = false) {
 
 let appReady = false;
 let hostPaused = false;
+let adBusy = false;
+let sittingStart = 0;
+let justSolved = null;
 let hostNotice = '';
 function platformNotice(message) {
   hostNotice = message;
@@ -99,12 +104,12 @@ function platformNotice(message) {
 const remoteRecords = await mayanPlatform.init({
   pause() {
     hostPaused = true;
-    for (const id of ['landing', 'game-screen', 'modal']) $(id).inert = true;
+    syncInert();
     syncGameplay();
   },
   resume() {
     hostPaused = false;
-    for (const id of ['landing', 'game-screen', 'modal']) $(id).inert = false;
+    syncInert();
     syncGameplay();
   },
   player: () => platformNotice('Reload to switch to the current DareHop account.'),
@@ -113,7 +118,10 @@ const remoteRecords = await mayanPlatform.init({
 const localSaveKey = mayanPlatform.playerId ? saves + ':' + mayanPlatform.playerId : saves;
 let records = {};
 try { records = JSON.parse(localStorage.getItem(localSaveKey)) || {}; } catch {}
-if (remoteRecords) records = remoteRecords;
+if (remoteRecords) {
+  if (remoteRecords.shop && records.shop) keepStricterLimit(remoteRecords.shop, records.shop);
+  records = remoteRecords;
+}
 const stats = records.stats ?? {solved: 0, daily: 0, expert: 0, best: null};
 const settings = records.settings ??= {peers: true, conflicts: true};
 const shop = records.shop ??= {coinAdjustment: 0, reserveHints: 0, lastClaim: null};
@@ -227,7 +235,7 @@ function render() {
   $('undo').disabled = state.complete || !state.history.length;
   $('erase').disabled = state.complete || selected < 0 || Boolean(state.given[selected]) ||
     !(state.values[selected] || state.notes[selected]);
-  $('hint').disabled = state.complete || !availableHints;
+  $('hint').disabled = state.complete || !(availableHints || mayanPlatform.adsEnabled);
   $('notes').disabled = state.complete;
   $('pause').disabled = state.complete;
   keys.forEach((key, i) => { key.disabled = state.complete || blockedNumber(digits[i]); });
@@ -256,6 +264,7 @@ function edit(change, hint = false) {
   if (state.complete) {
     state.history = [];
     recordCompletion(state);
+    justSolved = state;
     mayanPlatform.roundEnd(81);
   }
   save();
@@ -310,11 +319,61 @@ function undo() {
 }
 function hint() {
   if ($('hint').disabled) return;
+  if (state.hints || shop.reserveHints) reveal(true);
+  else openHintOffer();
+}
+function reveal(useHint) {
   if (selected < 0 || state.values[selected] === state.solution[selected]) {
     selected = state.values.findIndex((n, i) => n !== state.solution[i]);
   }
   say('A correct number was revealed.');
-  edit(() => place(state.solution[selected]), true);
+  edit(() => place(state.solution[selected]), useHint);
+}
+function openHintOffer() {
+  updateTime();
+  const puzzle = state;
+  const {cost} = hintOffers.single;
+  const offer = hintOffer(puzzle, shop, mayanPlatform.adsEnabled);
+  openModal('hint', 'Out of Hints', '<div class="shop-summary"><img src="assets/coin.webp" alt="">' +
+    '<div><strong>' + coinFormat.format(coinBalance()) + ' coins</strong><small>This puzzle’s free hints are used</small></div></div>' +
+    '<div class="hint-offers"><button class="primary" id="hint-buy">Reveal a number · ' + cost + ' coins</button>' +
+    (offer.watch ? '<button class="primary" id="hint-watch">Watch ad · reveal a number</button>' : '') +
+    '</div><p class="shop-feedback" id="hint-feedback" role="status"></p>');
+  $('hint-buy').disabled = coinBalance() < cost;
+  $('hint-buy').onclick = () => {
+    if (adBusy || coinBalance() < cost) return;
+    shop.coinAdjustment -= cost;
+    shop.reserveHints++;
+    $('modal').close();
+    reveal(true);
+  };
+  if (offer.watch) $('hint-watch').onclick = () => watchForHint(puzzle);
+}
+async function watchForHint(puzzle) {
+  if (adBusy || !hintOffer(puzzle, shop, mayanPlatform.adsEnabled).watch) return;
+  const result = await duringAd(mayanPlatform.adRewarded('hint'));
+  if (state !== puzzle || puzzle.complete || $('game-screen').hidden) return;
+  if (!result.rewarded) {
+    $('hint-feedback').textContent = result.shown ? 'The ad was closed early, so no hint.' : 'No ad right now. Try again in a moment.';
+    return;
+  }
+  puzzle.adHints = (puzzle.adHints ?? 0) + 1;
+  $('modal').close();
+  reveal(false);
+}
+// One ad request at a time. Until it is answered, no button or key can change anything.
+async function duringAd(request) {
+  adBusy = true;
+  syncInert();
+  syncGameplay();
+  const result = await request;
+  adBusy = false;
+  syncInert();
+  syncGameplay();
+  return result;
+}
+function syncInert() {
+  for (const id of ['landing', 'game-screen', 'modal']) $(id).inert = hostPaused || adBusy;
 }
 function toggleNotes() {
   if (state.complete) return;
@@ -404,6 +463,7 @@ function showLanding(moveFocus = true) {
   $('continue-detail').textContent = unfinished
     ? unfinished + (unfinished === 1 ? ' game in progress' : ' games in progress')
     : games.length ? 'View completed puzzles' : 'No saved puzzle yet';
+  justSolved = null;
   $('landing').hidden = false;
   $('game-screen').hidden = true;
   syncGameplay();
@@ -452,6 +512,15 @@ function refreshShop() {
   for (const [key, offer] of Object.entries(hintOffers)) {
     $('shop-' + key).disabled = balance < offer.cost;
   }
+  refreshCoinAd();
+}
+function refreshCoinAd() {
+  if (!mayanPlatform.adsEnabled) return;
+  const {ready, left, waitMs} = coinAdState(shop, new Date());
+  $('shop-watch').disabled = !ready;
+  $('shop-watch').textContent = ready ? 'Watch ad · +' + coinAdCoins + ' coins'
+    : left ? 'Next ad in ' + countdown(waitMs) : 'Come back tomorrow';
+  $('shop-watch-left').textContent = left ? left + ' left today' : 'No more coin ads today';
 }
 
 $('coin-counter').onclick = () => {
@@ -464,6 +533,7 @@ $('coin-counter').onclick = () => {
   openModal('shop', 'Coin Shop', '<div class="shop-summary"><img src="assets/coin.webp" alt="">' +
     '<div><strong id="shop-balance"></strong><small id="shop-reserve"></small></div></div>' +
     '<h3>Daily Coins</h3><button class="primary" id="shop-claim"></button>' +
+    (mayanPlatform.adsEnabled ? '<button class="primary" id="shop-watch"></button><p id="shop-watch-left"></p>' : '') +
     '<p>Earn ' + coinsPerSolve + ' more coins for each puzzle you solve.</p>' +
     '<h3>Hint Shop</h3><p>Reserve hints are used after a puzzle’s free hints run out.</p>' +
     '<ul class="shop-offers">' + offers + '</ul><p class="shop-feedback" id="shop-feedback" role="status"></p>');
@@ -490,6 +560,24 @@ $('coin-counter').onclick = () => {
     };
   }
   refreshShop();
+  if (!mayanPlatform.adsEnabled) return;
+  const watch = $('shop-watch');
+  watch.onclick = async () => {
+    if (adBusy || !coinAdState(shop, new Date()).ready) return;
+    const result = await duringAd(mayanPlatform.adRewarded('coins'));
+    if (!result.rewarded) {
+      $('shop-feedback').textContent = result.shown ? 'The ad was closed early, so no coins.' : 'No ad right now. Try again in a moment.';
+      return;
+    }
+    const coins = claimCoinAd(shop, new Date());
+    shop.coinAdjustment += coins;
+    finishShopAction(coins + ' coins added.');
+  };
+  // The countdown ends with the popup.
+  const timer = setInterval(() => {
+    if (!$('modal').open || $('shop-watch') !== watch) clearInterval(timer);
+    else if (watch.disabled) refreshCoinAd();
+  }, 500);
 };
 
 $('relics').onclick = () => {
@@ -547,6 +635,8 @@ function switchTo(next) {
   mayanPlatform.roundEnd();
   showGame();
   state = next;
+  sittingStart = state.seconds;
+  justSolved = null;
   if (!games.includes(state)) {
     state.number = records.nextGameNumber++;
     games.push(state);
@@ -566,6 +656,12 @@ function switchTo(next) {
     window.scrollTo(0, 0);
     $('puzzle-controls').focus({preventScroll: true});
   }
+}
+// From a solved puzzle to the next one: a natural pause, so DareHop may play a break ad. The game always goes on.
+async function startPuzzle(level) {
+  if (adBusy) return;
+  if (justSolved === state && breakAfter(state.seconds - sittingStart)) await duringAd(mayanPlatform.adBreak('puzzle_end'));
+  switchTo(createState(level, null, level === 'Easy' && !games.some(puzzle => !puzzle.date)));
 }
 function openDaily() {
   const date = todayKey();
@@ -589,6 +685,7 @@ $('pause').onclick = () => {
     '<button class="primary" data-command="resume">Resume Game</button>');
 };
 $('modal').addEventListener('cancel', event => {
+  if (adBusy) return event.preventDefault();
   if (modalType !== 'delete-save') return;
   event.preventDefault();
   $('modal-body').querySelector('[data-command="cancel-delete"]').click();
@@ -600,10 +697,7 @@ $('modal').addEventListener('close', () => {
 $('modal-body').addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.level) {
-    const level = button.dataset.level;
-    switchTo(createState(level, null, level === 'Easy' && !games.some(puzzle => !puzzle.date)));
-  }
+  if (button.dataset.level) startPuzzle(button.dataset.level);
   if (button.dataset.game !== undefined) switchTo(games[Number(button.dataset.game)]);
   if (button.dataset.deleteGame !== undefined) confirmDelete(Number(button.dataset.deleteGame));
   if (button.dataset.confirmDelete !== undefined) deleteSave(Number(button.dataset.confirmDelete));
@@ -619,7 +713,7 @@ $('modal-body').addEventListener('click', event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if (hostPaused || $('modal').open || event.altKey) return;
+  if (hostPaused || adBusy || $('modal').open || event.altKey) return;
   if ($('game-screen').hidden) return;
   const key = event.key.toLowerCase();
   if ((event.metaKey || event.ctrlKey) && key === 'z') {
@@ -648,12 +742,12 @@ document.addEventListener('keydown', event => {
 });
 function syncGameplay() {
   if (!appReady) return;
-  mayanPlatform.gameplay(!$('game-screen').hidden && !hostPaused && !paused &&
+  mayanPlatform.gameplay(!$('game-screen').hidden && !hostPaused && !adBusy && !paused &&
     !$('modal').open && !document.hidden && !state.complete);
 }
 function updateTime() {
   const now = performance.now();
-  if (!$('game-screen').hidden && !hostPaused && state.started && !state.complete && !paused && !$('modal').open && !document.hidden) {
+  if (!$('game-screen').hidden && !hostPaused && !adBusy && state.started && !state.complete && !paused && !$('modal').open && !document.hidden) {
     state.seconds += Math.min((now - tick) / 1000, 1);
     clock();
     save();

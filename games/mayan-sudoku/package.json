@@ -1,11 +1,11 @@
 {
   "name": "mayan-sudoku",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build:pages": "node build-pages.mjs",
-    "test": "node --check game.js && node --check platform.js && node --test game.test.mjs",
+    "test": "node --check game.js && node --check platform.js && node --test game.test.mjs offers.test.mjs",
     "release": "npm test && node build-pages.mjs --release"
   },
   "darehop": {
