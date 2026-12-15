@@ -46,7 +46,8 @@
     let initialized = false;
     let openSession = null;
     let sessionCount = 0;
-    const status = { loading: 0, playing: false, paused: false };\n    let lastNaturalStop = false;
+    const status = { loading: 0, playing: false, paused: false };
+    let lastNaturalStop = false;
 
     const packages = () => {
       const g = gameState();
@@ -84,7 +85,8 @@
       const mode = ui.adMode();
       if (adActive || buying) return result('busy');
       if (mode === 'disabled') return result(mode);
-      if (!reward && !lastNaturalStop) return result('not_at_pause');\n      if (!reward && ui.pacing() && performance.now() < breakAfter) return result('too_soon');
+      if (!reward && !lastNaturalStop) return result('not_at_pause');
+      if (!reward && ui.pacing() && performance.now() < breakAfter) return result('too_soon');
       if (mode === 'no_fill' || mode === 'error') return result(mode);
 
       adActive = true;
