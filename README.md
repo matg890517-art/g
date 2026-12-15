@@ -12,7 +12,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 
 | Game | Folder | Version |
 |---|---|---|
-| Puffling Pop | `games/puffling-pop` | 1.3.0 |
+| Puffling Pop | `games/puffling-pop` | 1.3.1 |
 | Stretchbug | `games/stretchbug` | 1.4.0 |
 | Voxel Volley | `games/voxel-volley` | 0.25.0 |
 | Spin Rally | `games/spin-rally` | 0.15.0 |
