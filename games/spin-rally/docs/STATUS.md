@@ -1,5 +1,11 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.15.0 — 15 Dec 2026 (Coin ad)
+- "Watch ad · +30" in the Coin shop: 5 per local day, 10 minutes apart (`src/core/coin-ad.ts`; `coinAd` in `src/game.ts`). Paid through `earn` + `save`, so DareHop gets `coinsDelta`. Apart from the ad second chance.
+- The limit is in the save. Reset game data keeps it, and after a save conflict the stricter limit of both saves wins.
+- The shop can be opened from a lost match that is not settled yet: the ad pays there too, and closing the shop shows the lost match again.
+- Not checked in a browser: owner playtest.
+
 ## 0.14.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
 - Rewarded: "Watch an ad" second chance in lost Quick and Career matches, after the free one, once per match (`adChanceOffered` in `src/core/content.ts`, `adChance` in `src/game.ts`). Hidden where DareHop shows no ads.
 - Break: `breakAd` before the next match from a result screen (Next level, Replay, Play again, Next round), only after 20+ seconds of play. Not on Restart, Home or menus. A lost match is settled before the ad.

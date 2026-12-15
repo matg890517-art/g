@@ -10,7 +10,7 @@ One-finger table tennis in real 3D (Three.js + TypeScript + Vite) for DareHop. B
   - **Bug Squash:** squash bugs walking on the far half in 60 seconds; clearing a wave adds 5 seconds and brings one more bug.
 - **30 bats** (looks only): 1 free, 10 world prizes, 19 for Coins (50–1,500). **16 awards** (25 Coins each). **Settings:** sound and 5 swing sensitivities.
 - **Coins** are earned by playing; see [COIN_PACKS.md](COIN_PACKS.md).
-- **Help:** in Quick match and Career, one free **second chance** per match (takes back the point that lost the match), then 30, 60, 120 Coins. Where DareHop shows ads, one more per match for a watched ad. Arcade levels can't be lost, so they need no help.
+- **Help:** in Quick match and Career, one free **second chance** per match (takes back the point that lost the match), then 30, 60, 120 Coins. Where DareHop shows ads, one more per match for a watched ad. The Coin shop there also has "Watch ad · +30" Coins (5 a day, 10 minutes apart). Arcade levels can't be lost, so they need no help.
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md).
 
 ## Run it

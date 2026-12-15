@@ -3,6 +3,7 @@ import {
   AwardDef, AWARDS, AwardStat, BATS, bugCoins, CAREER_ROUNDS, careerWinCoins, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, levelReward,
   rankGain, rankLoss, RANK_START, SENSITIVITY, SENSITIVITY_DEFAULT, targetCoins, worldOf, WORLDS, isWorldFinal,
 } from './content';
+import { CoinAdSave } from './coin-ad';
 import { Difficulty } from './cpu';
 
 export interface CareerSave {
@@ -17,7 +18,7 @@ export interface CareerSave {
   bestOf: 1 | 3;
 }
 
-export interface SaveData {
+export interface SaveData extends CoinAdSave {
   v: 1;
   unlocked: number; // highest arcade level you may play
   cleared: number[]; // arcade levels won at least once
@@ -56,6 +57,9 @@ export function newSave(): SaveData {
     sensitivity: SENSITIVITY_DEFAULT,
     muted: false,
     seenHelp: false,
+    coinAdAt: 0,
+    coinAdDay: -1,
+    coinAdCount: 0,
   };
 }
 
@@ -103,6 +107,9 @@ export function loadSave(raw: unknown): SaveData {
   s.sensitivity = int(r.sensitivity, 0, SENSITIVITY.length - 1) ?? SENSITIVITY_DEFAULT;
   s.muted = !!r.muted;
   s.seenHelp = !!r.seenHelp;
+  s.coinAdAt = int(r.coinAdAt, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  s.coinAdDay = int(r.coinAdDay, -1, 1e6) ?? -1;
+  s.coinAdCount = int(r.coinAdCount, 0, 1e6) ?? 0;
   return s;
 }
 

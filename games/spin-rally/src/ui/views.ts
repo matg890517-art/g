@@ -3,6 +3,7 @@ import {
   AwardDef, AWARDS, BATS, BatDef, CAREER_ROUNDS, careerWinCoins, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, Opponent, rankGain, rankLoss,
   SENSITIVITY_NAMES, WORLDS, worldOf,
 } from '../core/content';
+import { COIN_AD_COINS, CoinAdState, waitText } from '../core/coin-ad';
 import { awardStat, type SaveData } from '../core/save';
 import type { MatchStats } from '../core/match';
 
@@ -464,7 +465,13 @@ export function classicDoneView(o: { won: boolean; you: number; cpu: number; gam
   </section></div>`;
 }
 
-export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean) {
+/** The Coin ad button's label and the line next to it: ready, counting down, or used up for today. */
+export const coinAdLabel = (st: CoinAdState) =>
+  st.ready ? `${v2Icon('play')} Watch ad · ${coinArt('ico')}+${COIN_AD_COINS}` : st.left ? `Next ad in ${waitText(st.waitMs)}` : 'Come back tomorrow';
+export const coinAdNote = (st: CoinAdState) => (st.left ? `${st.left} left today` : 'No more Coin ads today');
+
+/** `watch`: the Coin ad's state, or null where no ads are shown. */
+export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean, watch: CoinAdState | null) {
   let body: string;
   if (!canBuy) body = `<p>Coin packs are sold through your DareHop account. Sign in on DareHop to buy them.</p><p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
   else if (!packs) body = '<p>Loading…</p>';
@@ -476,6 +483,7 @@ export function coinsView(coins: number, packs: { id: string; title: string; cre
   </article>`).join('')}</div>`;
   return `<div class="screen start-screen quick-screen"><section class="quick-layout coin-shop">
     ${topbar('coins-close', 'Coin shop', coinChip(coins))}
+    ${watch ? `<div class="watch-coins"><button class="start-button start-primary" data-a="watch-coins" ${watch.ready ? '' : 'disabled'}><span>${coinAdLabel(watch)}</span></button><small role="status">${coinAdNote(watch)}</small></div>` : ''}
     ${body}
     <p class="design-note">Use Coins for cosmetic bats and match second chances.</p>
   </section></div>`;

@@ -25,6 +25,7 @@ Each package fits inside one Credit pack (Handful 99, Pouch 549, Chest 1,199, Va
 | Target challenge | half the targets hit (a 20-target run: 10) |
 | Bug Squash | half the bugs, rounded up (a 27-bug run: 14) |
 | Award | 25 each (16 awards: 400) |
+| Coin ad in the Coin shop (where DareHop shows ads) | 30 each, 10 minutes apart, 5 a day = at most 150 a day |
 
 | Spend | Coins |
 |---|---|

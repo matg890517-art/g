@@ -4,6 +4,7 @@ import {
   AwardDef, BATS, CAREER_ROUNDS, careerOpponent, COINS, LEVEL_COUNT, Opponent, RANK_START, rankLoss,
   adChanceOffered, BREAK_AD_MIN_SECONDS, secondChancePrice, SENSITIVITY, starTarget, ThemeId, worldOf, WORLDS,
 } from './core/content';
+import { claimCoinAd, coinAdState } from './core/coin-ad';
 import { arcadeCpu, classicCpu, CpuProfile, Difficulty } from './core/cpu';
 import { Match, MatchEvent, PointReason, Rules, Side } from './core/match';
 import { Rng, seedFrom } from './core/rng';
@@ -60,6 +61,7 @@ export class Game {
   private adChances = 0; // second chances from a watched ad this match
   /** An ad request is running: buttons wait for its answer. */
   private adBusy = false;
+  private coinAdTimer: ReturnType<typeof setInterval> | undefined;
   private screen = '';
   private pendingWorldReward: { batId: string; result: string } | null = null;
   private toastEl: HTMLElement;
@@ -609,12 +611,15 @@ export class Game {
   }
 
   private async openCoins() {
-    const coins = this.platform.coins(this.save);
-    this.popup(V.coinsView(coins, null, this.platform.canBuy));
+    const watch = () => (this.platform.adsEnabled && !this.autoplay ? coinAdState(this.save, new Date()) : null);
+    this.popup(V.coinsView(this.platform.coins(this.save), null, this.platform.canBuy, watch()));
+    // Counts down to the next Coin ad while the shop is open.
+    clearInterval(this.coinAdTimer);
+    if (watch()) this.coinAdTimer = setInterval(() => this.refreshCoinAd(), 500);
     if (!this.platform.canBuy) return;
     const shop = this.popEl.firstElementChild;
     const packs = await this.platform.packages();
-    if (this.popEl.firstElementChild === shop) this.popup(V.coinsView(this.platform.coins(this.save), packs, true));
+    if (this.popEl.firstElementChild === shop) this.popup(V.coinsView(this.platform.coins(this.save), packs, true, watch()));
   }
 
   private action(a: string, v: string | undefined, el: HTMLElement) {
@@ -653,6 +658,41 @@ export class Game {
     }
     this.adChances++;
     this.takeSecondChance();
+  }
+
+  /** Coin shop: Coins for an ad watched to the end, a few a day with a wait between them (core/coin-ad.ts). */
+  private async coinAd() {
+    if (this.adBusy || !this.platform.adsEnabled || !coinAdState(this.save, new Date()).ready) return;
+    this.adBusy = true;
+    const r = await this.platform.adRewarded('coins');
+    this.adBusy = false;
+    this.platform.event('ad_reward', { placement: 'coins', status: r.status });
+    if (!r.rewarded) {
+      this.refreshCoinAd(r.shown ? 'Ad closed early — no Coins' : 'No ad right now — try again in a moment');
+      return;
+    }
+    const coins = claimCoinAd(this.save, new Date());
+    if (coins > 0) {
+      this.platform.earn(this.save, coins);
+      void this.platform.save(this.save);
+      this.sound.coin();
+    }
+    const left = coinAdState(this.save, new Date());
+    this.refreshCoinAd(coins > 0 ? `+${coins} Coins! ${V.coinAdNote(left)}` : V.coinAdNote(left));
+  }
+
+  /** Brings the open shop's Coin ad button and balance up to date; stops the countdown once the shop is closed. */
+  private refreshCoinAd(note?: string) {
+    const row = this.popEl.querySelector('.watch-coins');
+    if (!row) { clearInterval(this.coinAdTimer); return; }
+    const b = row.querySelector('button')!;
+    if (note === undefined && !b.disabled) return; // ready: nothing to count, and a message stays
+    const st = coinAdState(this.save, new Date());
+    if (b.disabled === st.ready || !st.ready) b.querySelector('span')!.innerHTML = V.coinAdLabel(st);
+    b.disabled = !st.ready;
+    if (note !== undefined || st.ready) row.querySelector('small')!.textContent = note ?? V.coinAdNote(st);
+    const balance = this.popEl.querySelector('.topbar > .coins');
+    if (note !== undefined && balance) balance.outerHTML = V.coinChip(this.platform.coins(this.save));
   }
 
   private takeSecondChance() {
@@ -750,6 +790,7 @@ export class Game {
         break;
       }
       case 'watch-chance': void this.adChance(el); break;
+      case 'watch-coins': void this.coinAd(); break;
       case 'bat-filter':
         if (v === 'all' || v === 'coins' || v === 'world') { this.batFilter = v; this.show('bats'); }
         break;
@@ -821,7 +862,8 @@ export class Game {
 
   resetSave() {
     const coins = this.save.coins;
-    this.save = newSave();
+    const { coinAdAt, coinAdDay, coinAdCount } = this.save; // a reset gives no extra Coin ads
+    this.save = { ...newSave(), coinAdAt, coinAdDay, coinAdCount };
     if (!this.platform.dareHopCoins) this.save.coins = 0; else this.save.coins = coins;
     this.stage.setYourBat(BATS[0]);
     void this.platform.save(this.save);

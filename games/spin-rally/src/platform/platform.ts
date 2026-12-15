@@ -1,6 +1,7 @@
 // DareHop SDK 1.2 hookup (ads included) with a local fallback, saves with coinsDelta, the Coin wallet, pause and mute.
 // When session 7's shared shell arrives, this file is the one place to swap.
 import type { DareHopAdStatus, DareHopCoinPackage, DareHopSDK } from './sdk';
+import { mergeCoinAds } from '../core/coin-ad';
 import { loadSave, SaveData } from '../core/save';
 
 const SAVE_KEY = 'save';
@@ -83,11 +84,11 @@ export class Platform {
   /** Saves; Coins earned or spent since the last save go along as coinsDelta (DareHop Coins only). */
   save(data: SaveData): Promise<void> {
     const snapshot = JSON.parse(JSON.stringify(data)) as SaveData;
-    this.saving = this.saving.then(() => this.write(snapshot)).catch(() => undefined);
+    this.saving = this.saving.then(() => this.write(snapshot, data)).catch(() => undefined);
     return this.saving;
   }
 
-  private async write(data: SaveData) {
+  private async write(data: SaveData, live: SaveData) {
     if (!this.sdk) {
       try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch { /* private mode */ }
       return;
@@ -108,7 +109,14 @@ export class Platform {
         const err = e as { code?: string; details?: { currentRevision?: number } };
         if (err.code !== 'save_conflict') return;
         // Another tab or device saved: take its revision and write ours (this device's progress wins).
-        try { this.revision = (await this.sdk.storage.get(SAVE_KEY)).revision; } catch { return; }
+        // Only the Coin ad limit is taken over from it, so two tabs never give extra ads.
+        try {
+          const stored = await this.sdk.storage.get(SAVE_KEY);
+          this.revision = stored.revision;
+          const other = loadSave(stored.value);
+          mergeCoinAds(data, other);
+          mergeCoinAds(live, other);
+        } catch { return; }
       }
     }
   }
