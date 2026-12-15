@@ -7,6 +7,7 @@ import { getProgress } from '../save';
 import { PACK_COUNT, PACK_SIZE, levelInPack, levelsOfPack, packOf } from '../rules/levels';
 import { FONT, NAVY } from '../ui/theme';
 import { addBg, button, iconButton, label, slice } from '../ui/widgets';
+import { adBusy } from '../ads';
 import { coinPill, openCoinShop } from '../ui/coins-ui';
 
 /** Level Select with one page per pack (tabs Pack 1 / 2 / 3). A pack opens once the level before it is cleared. */
@@ -57,8 +58,8 @@ export class LevelSelect extends Phaser.Scene {
     const next = iconButton(this, W / 2 + arrowX, tabY, 'icon_next', () => go(pack + 1), 130);
     if (pack <= 1) prev.setAlpha(0.35);
     if (pack >= PACK_COUNT) next.setAlpha(0.35);
-    this.input.keyboard?.on('keydown-LEFT', () => go(pack - 1));
-    this.input.keyboard?.on('keydown-RIGHT', () => go(pack + 1));
+    this.input.keyboard?.on('keydown-LEFT', () => { if (!adBusy()) go(pack - 1); });
+    this.input.keyboard?.on('keydown-RIGHT', () => { if (!adBusy()) go(pack + 1); });
 
     const levels = levelsOfPack(pack);
     const page = this.add.container(0, 0);   // the grid and star tally; drag it sideways to change pack

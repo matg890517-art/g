@@ -20,6 +20,7 @@ Proposed extras implemented in this build (still marked proposed in the requirem
 | Buy | DareHop Coin packs (set in the developer console, Coins tab); DareHop shows its own purchase dialog |
 
 - Signed-in players with the `economy.balance.read` grant use DareHop Coins: the game keeps the change since the last save and sends it with the progress save (`coinsDelta`), with `expectedRevision` and a random `sid` in the save so a change is never counted twice (same as DareHop's Sky Hop; tested in `tests/coins.test.ts`). Buying needs `economy.exchange`.
+- **Ads (1.4.0, DareHop SDK 1.2, only where DareHop shows ads):** "Watch ad" beside the Hint gives one step per visit to a level (it counts as a Hint for the stars), "Watch ad · +30" in the Coins popup gives 30 Coins (5 a day, 10 minutes apart), and a break ad may play on Next or Retry after a level. Rewards need an ad watched to the end.
 - Guests, players outside DareHop, and games without the grant use device Coins (browser storage). When the same device later launches signed in, those Coins move to the DareHop account.
 - Ask DareHop ops for `economy.balance.read` and `economy.exchange`, and set the Coin packs in the developer console. Until then everyone plays with device Coins.
 - Not enough Coins opens the Coins popup (balance, how to earn, prices, packs or why they can't be bought). The Coin pill on Home, Level Select and Play opens it too.
@@ -112,7 +113,7 @@ npm run dev        # then open http://127.0.0.1:5177/
 
 All at once: http://127.0.0.1:5177/?unlock&level=12&autoplay&speed=4
 
-**On the playable test link** (claude.ai): the link may not pass URL switches through to the game. There, open **Settings** and tap the version number at the bottom **5 times** → `v1.3.9 · TEST MODE` (the same as `?unlock`: all levels open, free Undo/Hint, TEST bar with Solve). 5 taps again turns it off.
+**On the playable test link** (claude.ai): the link may not pass URL switches through to the game. There, open **Settings** and tap the version number at the bottom **5 times** → `v1.4.0 · TEST MODE` (the same as `?unlock`: all levels open, free Undo/Hint, TEST bar with Solve). 5 taps again turns it off.
 
 **Console** (browser developer tools, Console tab)
 
@@ -189,7 +190,7 @@ Then **Save draft**, or **Save and upload a build** to go to the upload page. Ow
 
 ## Upload steps (owner)
 
-1. Use `release/stretchbug-1.3.9-darehop.zip` (100 levels, Coins, stars, flower effects, live Home board, keeps the level on rotation, auto-restart on Stuck, swipe between packs, animated bug head, original music). Older zips (1.0.0-1.3.8) are superseded. Checks must say 6/6.
-2. On the upload page: **Version** `1.3.9`. **Build file** that zip.
+1. Use `release/stretchbug-1.4.0-darehop.zip` (100 levels, Coins, stars, flower effects, live Home board, keeps the level on rotation, auto-restart on Stuck, swipe between packs, animated bug head, original music). Older zips (1.0.0-1.3.10) are superseded. Checks must say 6/6.
+2. On the upload page: **Version** `1.4.0`. **Build file** that zip.
 3. Coins: ask DareHop ops to grant `economy.balance.read` and `economy.exchange` to Stretchbug, and add Coin packs on the game's **Coins** tab in the developer console (the packages in [COIN_PACKS.md](COIN_PACKS.md)). Without them the game still works with device Coins.
 4. Preview inside DareHop, then submit for review when the art is accepted.

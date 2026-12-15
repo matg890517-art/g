@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FlowerFx } from '../game/flowerFx';
+import { adBusy, breakAd, hintAdOffered, newVisit, watchForHint, type Visit } from '../ads';
 import { app } from '../app';
 import { musicDip, musicDuck, resumeAudio, sfx, startMusic } from '../audio';
 import { BugHead, HEAD_UNITS } from '../game/BugHead';
@@ -7,7 +8,7 @@ import { tester } from '../tester';
 import { BoardView } from '../game/BoardView';
 import { platform } from '../platform/darehop';
 import {
-  Dir, RunHelp, applySlide, applyUndo, dirFromDelta, freshState, parseLevel, slidePath, starsFor, starsReason, GameState,
+  Dir, RunHelp, applySlide, applyUndo, dirFromDelta, freshState, parseLevel, slidePath, starsFor, starsReason, takeHint, GameState,
 } from '../rules/engine';
 import { LEVEL_COUNT, levelById, levelInPack, packOf } from '../rules/levels';
 import { getProgress, onWin, saveProgress } from '../save';
@@ -35,6 +36,10 @@ export class Play extends Phaser.Scene {
   private levelId = 1;
   /** Help used on this visit to the level; decides the stars. */
   private help: RunHelp = { tries: 1, undoUsed: false, hintUsed: false };
+  /** Slides and ad hints of this visit; kept through a rotation, so it also tells whether an ad's level is still open. */
+  private visit: Visit = newVisit();
+  /** "Watch ad" beside the Coin Hint; null when not offered. */
+  private hintAdBtn: ReturnType<typeof button> | null = null;
   /** Level Complete's numbers once the level is won (kept in a snapshot so the card comes back after a rotation). */
   private lastWin: { stars: number; reward: number; prevBest: number } | null = null;
   private pauseOpen = false;
@@ -45,7 +50,7 @@ export class Play extends Phaser.Scene {
    */
   snapshot(paused = this.pauseOpen) {
     app.resume = {
-      levelId: this.levelId, state: this.state, help: { ...this.help }, hintStage: app.hintStage, paused, win: this.lastWin,
+      levelId: this.levelId, state: this.state, help: { ...this.help }, visit: this.visit, hintStage: app.hintStage, paused, win: this.lastWin,
     };
   }
 
@@ -63,7 +68,10 @@ export class Play extends Phaser.Scene {
     this.overlay = undefined;
     this.pauseOpen = false;
     this.help = { tries: 1, undoUsed: false, hintUsed: false };
+    this.visit = newVisit();
+    this.hintAdBtn = null;
     this.lastWin = null;
+    if (this.shop) { this.shop = undefined; musicDuck(1); }   // turning the device closed the Coins popup
     const resume = app.resume && app.resume.levelId === this.levelId ? app.resume : null;
     app.resume = null;
 
@@ -74,7 +82,7 @@ export class Play extends Phaser.Scene {
     const def = levelById(this.levelId);
     this.state = freshState(parseLevel(def.rows));
     if (resume) {
-      this.state = resume.state; this.help = resume.help; app.hintStage = resume.hintStage; this.lastWin = resume.win;
+      this.state = resume.state; this.help = resume.help; this.visit = resume.visit; app.hintStage = resume.hintStage; this.lastWin = resume.win;
     }
     this.board = new BoardView(this);
     const bb = boardBox(land);
@@ -127,6 +135,14 @@ export class Play extends Phaser.Scene {
     // Coin price tags on Undo and Hint (they cost Coins since 1.2)
     priceTag(this, this.undoBtn.x + bw / 2 - 30, this.undoBtn.y - bh / 2 + 6, PRICE.undo);
     priceTag(this, hintX + bw / 2 - 30, hintY - bh / 2 + 6, PRICE.hint);
+    if (hintAdOffered(this.visit, this.testing)) {
+      const b = button(this, {
+        x: hintX, y: land ? 965 : 1545, w: 230, h: 86, texture: 'btn_pill_cream_normal', pressed: 'btn_pill_cream_pressed',
+        icon: 'icon_hint', text: 'Watch ad', textSize: 32, onClick: () => void this.doHintAd(),
+      });
+      b.list.forEach((o) => { o.on?.('pointerdown', () => { this.onUi = true; }); o.on?.('pointerup', () => { this.onUi = false; }); });
+      this.hintAdBtn = b;
+    }
     this.hud = this.children.list.slice(hudStart);
 
     this.hudHint = null;
@@ -160,7 +176,7 @@ export class Play extends Phaser.Scene {
       if (resume.win) { this.uiLocked = true; platform.gameplay(false); void this.showWinCard(resume.win); }
       else if (this.state.stuck) void this.onStuck();
       else if (resume.paused) this.openPause();
-      else platform.gameplay(true);
+      else if (!adBusy()) platform.gameplay(true);   // turned during a hint ad: play goes on after the ad
       return;
     }
     platform.roundStart();
@@ -172,11 +188,13 @@ export class Play extends Phaser.Scene {
 
   onPlatformPause() {
     if (!this.scene.isActive()) return;
-    if (!this.overlay) this.openPause();
+    // An ad or the Coins popup already stops play: no Pause menu on top, so closing them starts play exactly once
+    if (!this.overlay && !this.shop && !adBusy()) this.openPause();
     platform.gameplay(false);
   }
 
   private onKey(e: KeyboardEvent) {
+    if (adBusy()) return;
     if (tester.on && !this.shop) {   // tester keys work on the Level Complete card too
       if (e.key === '[') { this.testGo(-1); return; }
       if (e.key === ']') { this.testGo(1); return; }
@@ -288,6 +306,7 @@ export class Play extends Phaser.Scene {
     this.swipeTip?.destroy();
     this.swipeTip = undefined;
     this.sliding = true;
+    this.visit.slides++;
     const ms = 80 * result.path.length;
     this.slideEndsAt = performance.now() + ms;
     for (let i = 0; i < result.path.length; i++) sfx.slide(i);
@@ -342,10 +361,49 @@ export class Play extends Phaser.Scene {
     if (this.sliding || this.uiLocked || this.overlay || this.shop) return;
     if (!tester.on && !wallet.spend(PRICE.hint, 'hint')) { this.openShop(`A Hint costs ${PRICE.hint} Coins.`); return; }
     void saveProgress();
-    this.help.hintUsed = true;
-    this.refreshHud();
+    await this.playHint();
+  }
+
+  /** No ads in tester mode or with ?autoplay. */
+  private get testing() { return tester.on || tester.autoplay; }
+  private adLock = (on: boolean) => { this.input.enabled = !on; };
+
+  /** "Watch ad" beside the Hint: one step per visit, only for an ad watched to the end; for the stars it is a Hint like a paid one. */
+  private async doHintAd() {
+    if (this.sliding || this.uiLocked || this.overlay || this.shop || this.state.won || this.state.stuck || adBusy()) return;
+    const v = this.visit;
+    this.buffered = null;
+    platform.gameplay(false);
+    const r = await watchForHint(v, this.levelId, () => this.visit === v, this.adLock);
+    if (!r) return;
+    // Turning the device as the ad ends rebuilds this level: wait for it, so the hint plays on the new board
+    for (let i = 0; i < 40 && (app.resume || !this.scene.isActive()); i++) await new Promise((done) => setTimeout(done, 50));
+    if (this.visit !== v) return;
+    if (!r.hint) { platform.gameplay(true); this.adNote(r.note); return; }
+    this.dropHintAd();
+    await this.playHint();
+  }
+
+  private dropHintAd() {
+    if (!this.hintAdBtn) return;
+    this.hud = this.hud.filter((o) => o !== this.hintAdBtn);
+    this.hintAdBtn.destroy();
+    this.hintAdBtn = null;
+  }
+
+  /** A short line under the board (landscape) or under the buttons (portrait). */
+  private adNote(t: string) {
+    this.swipeTip?.destroy();
+    this.swipeTip = undefined;
+    const land = this.scale.width >= this.scale.height;
+    const n = label(this, land ? 961 : 540, land ? 1046 : 1872, t, 34).setStroke('#fff8e6', 8).setDepth(15);
+    this.time.delayedCall(3500, () => n.destroy());
+  }
+
+  /** Shows the next hint step: replays 1/3, 2/3 or all of the solution from the start. */
+  private async playHint() {
     const def = levelById(this.levelId);
-    const stage = Math.min(3, app.hintStage + 1) as 1 | 2 | 3;
+    const stage = takeHint(this.help, app.hintStage);
     app.hintStage = stage;
     const n = Math.ceil((def.solution.length * stage) / 3);
     this.restartLevel(true, false);
@@ -464,7 +522,7 @@ export class Play extends Phaser.Scene {
     this.shop = openCoinShop(this, {
       reason, onClose: () => {
         this.shop = undefined;
-        if (wasPlaying) platform.gameplay(true);
+        if (wasPlaying && !this.overlay) platform.gameplay(true);
       },
     });
   }
@@ -576,16 +634,15 @@ export class Play extends Phaser.Scene {
       texture: 'btn_pill_lime_normal', pressed: 'btn_pill_lime_pressed',
       icon: 'icon_next', text: nextId ? 'Next' : 'Level Select', textSize: 46,
       onClick: () => {
-        this.closeOverlay();
-        if (nextId) { app.levelId = nextId; this.scene.start('Play'); }
-        else this.scene.start('LevelSelect');
+        if (nextId) void this.playAfterBreak(nextId);
+        else if (!adBusy()) { this.closeOverlay(); this.scene.start('LevelSelect'); }
       },
     });
     const b2 = button(this, {
       x: -140, y: 262, w: 250, h: 92,
       texture: 'btn_pill_cream_normal', pressed: 'btn_pill_cream_pressed',
       icon: 'icon_restart', text: 'Retry', textSize: 34,
-      onClick: () => { this.closeOverlay(); this.scene.start('Play'); },
+      onClick: () => void this.playAfterBreak(this.levelId),
     });
     const b3 = button(this, {
       x: 140, y: 262, w: 250, h: 92,
@@ -594,6 +651,16 @@ export class Play extends Phaser.Scene {
       onClick: () => { this.closeOverlay(); this.scene.start('Home'); },
     });
     card.add(b1); card.add(b2); card.add(b3);
+  }
+
+  /** Next or Retry on Level Complete: DareHop may play a break ad first; the level starts whatever the answer. */
+  private async playAfterBreak(id: number) {
+    const v = this.visit;
+    if (!(await breakAd(v, this.levelId, this.testing, this.adLock)) || this.visit !== v) return;
+    this.closeOverlay();
+    app.resume = null;
+    app.levelId = id;
+    this.scene.start('Play');
   }
 }
 
