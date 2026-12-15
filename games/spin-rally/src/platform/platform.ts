@@ -1,12 +1,18 @@
-// DareHop SDK 1.0 hookup with a local fallback, saves with coinsDelta, the Coin wallet, pause and mute.
+// DareHop SDK 1.2 hookup (ads included) with a local fallback, saves with coinsDelta, the Coin wallet, pause and mute.
 // When session 7's shared shell arrives, this file is the one place to swap.
-import type { DareHopCoinPackage, DareHopSDK } from './sdk';
+import type { DareHopAdStatus, DareHopCoinPackage, DareHopSDK } from './sdk';
+import { mergeCoinAds } from '../core/coin-ad';
 import { loadSave, SaveData } from '../core/save';
 
 const SAVE_KEY = 'save';
 const LOCAL_KEY = 'spin-rally:save';
 
 export type Env = 'portal' | 'preview' | 'debug' | 'local';
+
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult { shown: boolean; status: DareHopAdStatus }
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult { rewarded: boolean }
 
 export class Platform {
   env: Env = 'local';
@@ -78,11 +84,11 @@ export class Platform {
   /** Saves; Coins earned or spent since the last save go along as coinsDelta (DareHop Coins only). */
   save(data: SaveData): Promise<void> {
     const snapshot = JSON.parse(JSON.stringify(data)) as SaveData;
-    this.saving = this.saving.then(() => this.write(snapshot)).catch(() => undefined);
+    this.saving = this.saving.then(() => this.write(snapshot, data)).catch(() => undefined);
     return this.saving;
   }
 
-  private async write(data: SaveData) {
+  private async write(data: SaveData, live: SaveData) {
     if (!this.sdk) {
       try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch { /* private mode */ }
       return;
@@ -103,7 +109,14 @@ export class Platform {
         const err = e as { code?: string; details?: { currentRevision?: number } };
         if (err.code !== 'save_conflict') return;
         // Another tab or device saved: take its revision and write ours (this device's progress wins).
-        try { this.revision = (await this.sdk.storage.get(SAVE_KEY)).revision; } catch { return; }
+        // Only the Coin ad limit is taken over from it, so two tabs never give extra ads.
+        try {
+          const stored = await this.sdk.storage.get(SAVE_KEY);
+          this.revision = stored.revision;
+          const other = loadSave(stored.value);
+          mergeCoinAds(data, other);
+          mergeCoinAds(live, other);
+        } catch { return; }
       }
     }
   }
@@ -169,6 +182,31 @@ export class Platform {
       const r = await this.sdk.game.end(id, score === null ? {} : { score: Math.max(0, Math.floor(score)) });
       return r.note;
     } catch { return null; }
+  }
+
+  // ---------- ads (SDK 1.2) ----------
+  /** DareHop shows ads here: offer "Watch an ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.sdk?.ads;
+    return !!a && typeof a.rewarded === 'function' && a.enabled === true;
+  }
+
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: 'disabled' };
+    try {
+      const r = await this.sdk!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { shown: false, status: 'error' }; }
+  }
+
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: 'disabled' };
+    try {
+      const r = await this.sdk!.ads!.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { rewarded: false, shown: false, status: 'error' }; }
   }
 
   event(name: string, data?: Record<string, unknown>) {

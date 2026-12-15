@@ -25,10 +25,11 @@ Each package fits inside one Credit pack (Handful 99, Pouch 549, Chest 1,199, Va
 | Target challenge | half the targets hit (a 20-target run: 10) |
 | Bug Squash | half the bugs, rounded up (a 27-bug run: 14) |
 | Award | 25 each (16 awards: 400) |
+| Coin ad in the Coin shop (where DareHop shows ads) | 30 each, 10 minutes apart, 5 a day = at most 150 a day |
 
 | Spend | Coins |
 |---|---|
-| Second chance (Quick match, Career) | free once per match, then 30, 60, 120 … |
+| Second chance (Quick match, Career) | free once per match, then 30, 60, 120 … (where DareHop shows ads, one more per match for a watched ad; it does not raise the price) |
 | 19 Coin bats | 50, 60, 75, 90, 120, 140, 170, 200, 240, 280, 320, 380, 440, 500, 600, 750, 950, 1,200, 1,500 (8,065 for all) |
 
 - First clears of all 50 arcade levels pay 1,300 Coins (up to 1,950 with Perfects); all 16 awards 400; a first career season with 6 wins 321, and each later season about 60 more.

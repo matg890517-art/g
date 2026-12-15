@@ -1,5 +1,9 @@
 # Spin Rally — versions
 
+- 0.15.0 — 15 Dec 2026: Coin ad in the Coin shop: "Watch ad · +30" for an ad watched to the end, 5 a day, 10 minutes apart, with a countdown to the next one. The limit is kept in the save and survives Reset game data. Hidden where DareHop shows no ads. Not uploaded yet.
+
+- 0.14.0 — 15 Dec 2026: DareHop ads (SDK 1.2). Quick match and Career: after the free second chance, one more per match for an ad watched to the end, next to the Coin one (Coin prices unchanged). A break ad may play between matches, never after less than 20 seconds of play or on Restart; DareHop paces it. No ad buttons where DareHop shows no ads. Not uploaded yet.
+
 - 0.13.2 — 10 Dec 2026: corrected false paddle hits and mouse grip aiming, attached the net posts, integrated all 30 custom bats, and refined the menus.
 
 - 0.13.1 — 10 Dec 2026: rebuilt Career, Awards, Arcade selection, Bats, Settings, Coin Shop and Pause around the reference layouts, with beveled quadrilateral controls across the UI.
