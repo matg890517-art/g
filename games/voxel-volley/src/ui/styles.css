@@ -60,6 +60,8 @@
 }
 
 * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 34, 54, 0.55) transparent;
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -321,6 +323,10 @@ button {
 .hangar .topbar .b.ib {
   --bh: max(38px, calc(var(--s) * 6.5));
 }
+/* The plus fits the Coin pill; the whole pill is the button. */
+.topbar .coinpill .b.ib {
+  --bh: calc(var(--s) * 5.4 * 1.04);
+}
 
 /* Home (4-home.png): logo, PLAY and the two buttons stacked on the right half. */
 .home .menu {
@@ -422,6 +428,9 @@ button {
   .topbar .b.ib {
     --bh: calc(var(--s) * 12.5);
   }
+  .topbar .coinpill .b.ib {
+    --bh: calc(var(--s) * 10.5 * 1.04);
+  }
   .screen {
     padding: calc(var(--s) * 4 + var(--safe-t)) calc(var(--s) * 4 + var(--safe-r)) calc(var(--s) * 4 + var(--safe-b)) calc(var(--s) * 6 + var(--safe-l));
   }
@@ -468,13 +477,17 @@ button {
   padding: calc(var(--u) * 2);
 }
 .missions-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: calc(var(--u) * 3);
+  --cols: 5;
+  --gap: calc(var(--u) * 3);
+  /* Centred rows: the first worlds have only 2 or 3 missions. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
 }
 .mcard {
   --bh: calc(var(--u-card) * 37);
-  width: 100%;
+  width: calc((100% - var(--gap) * (var(--cols) - 1)) / var(--cols) - 0.1px);
   font-size: calc(var(--u-card) * 4.8);
   padding: 0;
 }
@@ -528,11 +541,11 @@ button {
 }
 /* World name above each world's missions. */
 .missions-grid .world-head {
-  grid-column: 1 / -1;
+  width: 100%;
   font-size: calc(var(--u-card) * 6);
   color: #fff;
   text-shadow: var(--txt-out);
-  text-align: left;
+  text-align: center;
   padding: calc(var(--u) * 1) calc(var(--u) * 1) 0;
 }
 @media (orientation: portrait) {
@@ -541,8 +554,8 @@ button {
     padding: calc(var(--u) * 3);
   }
   .missions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: calc(var(--u) * 3.5);
+    --cols: 2;
+    --gap: calc(var(--u) * 3.5);
   }
   .mcard {
     --bh: calc(var(--u-card) * 38);
@@ -643,7 +656,7 @@ button {
   gap: calc(var(--u) * 1.4);
 }
 .uprow .t {
-  font-size: calc(var(--u) * 4.9);
+  font-size: calc(var(--u) * 4.3);
   line-height: 1;
   text-shadow: var(--txt-out);
   white-space: nowrap;
@@ -660,10 +673,10 @@ button {
   height: auto;
 }
 .uprow .price {
-  --bh: calc(var(--u) * 13);
-  min-width: calc(var(--u) * 25);
+  --bh: calc(var(--u) * 12);
+  min-width: calc(var(--u) * 22);
   flex: none;
-  font-size: calc(var(--u) * 5.6);
+  font-size: calc(var(--u) * 5);
 }
 .uprow .price .ico {
   height: 1.25em;
@@ -1351,6 +1364,7 @@ button {
 }
 .coins-pop .popup .packs {
   flex: 0 1 auto;
+  padding: calc(var(--pu) * 1.2) 0; /* room for the tall font, so one line of text never scrolls */
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -1362,6 +1376,12 @@ button {
 .coins-pop .popup .btns .b {
   --bh: calc(var(--pu) * 12);
   font-size: calc(var(--pu) * 5);
+}
+/* A phone held sideways: the red close button is enough, the packs get the room. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .coins-pop .popup .btns {
+    display: none;
+  }
 }
 .popup p.coins-note {
   font-size: calc(var(--pu) * 3.8);
