@@ -47,3 +47,4 @@
   - **The throw** works when Toto is within 1.5 blocks beside Milo on the same floor, or on his head. A cracked wall in front of Milo comes first.
   - **Trapdoors** are drawn in code. They are the only new object.
   - **The map** shows all 27 stones of the owner's picture, so no 24-stone map is needed.
+- **Balance poses (5.1.0).** Each of the owner's paired pictures is cut into the upper and the lower hero, so both stay exactly where they stand, also off-centre or facing different ways. The steady pose lasts 0.5 s and the other four 0.3 s each. The upper hero's feet follow the lower one's head, so he dips with him. With reduced motion only the steady pose shows.
