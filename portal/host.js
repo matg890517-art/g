@@ -46,7 +46,7 @@
     let initialized = false;
     let openSession = null;
     let sessionCount = 0;
-    const status = { loading: 0, playing: false, paused: false };
+    const status = { loading: 0, playing: false, paused: false };\n    let lastNaturalStop = false;
 
     const packages = () => {
       const g = gameState();
@@ -84,7 +84,7 @@
       const mode = ui.adMode();
       if (adActive || buying) return result('busy');
       if (mode === 'disabled') return result(mode);
-      if (!reward && ui.pacing() && performance.now() < breakAfter) return result('too_soon');
+      if (!reward && !lastNaturalStop) return result('not_at_pause');\n      if (!reward && ui.pacing() && performance.now() < breakAfter) return result('too_soon');
       if (mode === 'no_fill' || mode === 'error') return result(mode);
 
       adActive = true;
@@ -152,7 +152,7 @@
       },
       'game.loading'(p) { status.loading = Math.max(0, Math.min(1, Number(p.progress) || 0)); ui.refresh(); return null; },
       'game.gameplayStart'() { status.playing = true; ui.refresh(); return null; },
-      'game.gameplayStop'() { status.playing = false; ui.refresh(); return null; },
+      'game.gameplayStop'() { status.playing = false; lastNaturalStop = true; ui.refresh(); return null; },
       'game.sessionStart'() {
         need('game.session');
         if (openSession) throw new Err('session_already_open', 'A round is already open', { sessionId: openSession });

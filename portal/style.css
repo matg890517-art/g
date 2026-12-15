@@ -145,12 +145,3 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .side-option{display:flex;gap:10px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);font-size:14px}
 body.compact-cards .card .cover{aspect-ratio:16/7}body.compact-cards .card .short{min-height:0}
 @media(prefers-reduced-motion:reduce){.side-panel,.side-scrim{transition:none}}
-
-/* Settings drawer keeps all existing player test controls in an accessible side panel */
-.side-settings-dialog{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(520px,94vw);max-width:min(520px,94vw);border-radius:18px 0 0 18px;padding:20px;transform:translateX(105%);transition:transform .24s ease;overflow:auto}
-.side-settings-dialog[open]{transform:translateX(0)}
-.side-settings-dialog::backdrop{background:#070511aa}
-.side-settings-dialog form{min-height:100%}
-.side-settings-dialog .row:first-child{position:sticky;top:-20px;background:var(--panel);padding:10px 0;z-index:1}
-@media(max-width:600px){.side-settings-dialog{width:100%;max-width:100%;border-radius:0;padding:14px}.side-settings-dialog .row:first-child{top:-14px}}
-@media(prefers-reduced-motion:reduce){.side-settings-dialog{transition:none}}
