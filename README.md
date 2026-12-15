@@ -16,12 +16,12 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Stretchbug | `games/stretchbug` | 1.4.0 |
 | Voxel Volley | `games/voxel-volley` | 0.25.0 |
 | Spin Rally | `games/spin-rally` | 0.15.0 |
-| Tumble Tanks | `games/tumble-tanks` | 0.8.0 |
-| Inkfist | `games/inkfist` | 1.6.0 |
+| Tumble Tanks | `games/tumble-tanks` | 0.8.1 |
+| Inkfist | `games/inkfist` | 1.6.1 |
 | Zigzag Pilot | `games/zigzag-pilot` | 1.3.0 |
 | Mallow Meadow | `games/mallow-meadow` | 1.5.0 |
 | Ludo | `games/ludo` | 1.1.0 |
-| 2048 | `games/2048` | 1.10.0 |
+| 2048 | `games/2048` | 1.10.1 |
 | Nuts & Bolts | `games/nuts-bolts` | 1.1.0 |
 | Mayan Sudoku | `games/mayan-sudoku` | 0.3.0 |
 | LOOPLINE | `games/loopline` | 0.7.0 |

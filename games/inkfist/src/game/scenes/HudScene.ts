@@ -46,6 +46,8 @@ export class HudScene extends Phaser.Scene {
   private touchLabels: Phaser.GameObjects.Text[] = [];
   private ended: RunEnd | null = null;
   private reloadOffered = false;
+  /** The reload question came while the player had the game paused. */
+  private reloadOverPause = false;
   /** Why the last ad gave no get-up (shown in the get-up popup). */
   private reviveNote = "";
 
@@ -58,6 +60,7 @@ export class HudScene extends Phaser.Scene {
     this.popupKind = "none";
     this.ended = null;
     this.reloadOffered = false;
+    this.reloadOverPause = false;
     this.reviveNote = "";
   }
 
@@ -72,7 +75,7 @@ export class HudScene extends Phaser.Scene {
     const onPause = () => this.hostPause(true);
     const onResume = () => this.hostPause(false);
     const onMute = () => this.applyMute();
-    const onPlayer = (reload: boolean) => { if (reload && !this.reloadOffered) { this.reloadOffered = true; this.openPopup("reload"); } };
+    const onPlayer = (reload: boolean) => { if (reload) this.offerReload(); };
     platform.onPause.push(onPause);
     platform.onResume.push(onResume);
     platform.onMute.push(onMute);
@@ -397,8 +400,27 @@ export class HudScene extends Phaser.Scene {
     this.popup = null;
     const was = this.popupKind;
     this.popupKind = "none";
+    if (was === "reload") { this.afterReload(); return; }
     if (was === "pause") this.play.setPaused(false);
     if (was === "shop" && this.prevPopup !== "none") this.openPopup(this.prevPopup);
+  }
+
+  /** The player signed in: asked once per stage, over whatever is on screen. */
+  private offerReload() {
+    if (this.reloadOffered) return;
+    this.reloadOffered = true;
+    this.reloadOverPause = this.popupKind === "pause";
+    this.openPopup("reload");
+  }
+
+  /** "Later": back to what the run waits for (result, cards, get-up or pause), else the fight goes on. */
+  private afterReload() {
+    const st = this.play.sim.status;
+    if (this.reloadOverPause && !this.ended && st === "play") { this.openPopup("pause"); return; }
+    this.play.setPaused(false);
+    if (this.ended) this.openPopup("result");
+    else if (st === "cards") this.openPopup("cards");
+    else if (st === "dead") this.openPopup("revive");
   }
 
   openPopup(kind: PopupKind) {
@@ -411,7 +433,7 @@ export class HudScene extends Phaser.Scene {
     mouse.attack = false;
     this.stick.id = -1;
     if (kind === "none") return;
-    if (kind === "pause") this.play.setPaused(true);
+    if (kind === "pause" || kind === "reload") this.play.setPaused(true);
     const W = this.scale.width, H = this.scale.height;
     const c = this.add.container(0, 0).setDepth(100);
     this.popup = c;

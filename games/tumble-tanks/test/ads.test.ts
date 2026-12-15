@@ -12,6 +12,7 @@ import { SW } from "../src/debug/switches";
 import { store } from "../src/game/app";
 import { adBusy, watchCoinAd } from "../src/game/ads";
 import { platform } from "../src/platform/platform";
+import { GarageScene } from "../src/scenes/GarageScene";
 import { HudScene } from "../src/scenes/HudScene";
 
 const T = new Date(2026, 11, 15, 12, 0);
@@ -226,5 +227,41 @@ describe("watching a Coin ad", () => {
       expect(coinAdState(store.data, new Date())).toMatchObject({ ready: true, left: 5 });
     }
     expect(store.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("garage keys", () => {
+  function garage(coinsShown: boolean) {
+    const keys: Record<string, () => void> = {};
+    const g: any = Object.create(GarageScene.prototype);
+    Object.assign(g, {
+      idx: 0, openCoins: false, coinsShown: false,
+      build: vi.fn(() => (g.coinsShown = false)),
+      scale: { on: vi.fn() }, events: { once: vi.fn() }, scene: { start: vi.fn() },
+      input: { keyboard: { on: (name: string, f: () => void) => (keys[name] = f) } },
+    });
+    g.create();
+    g.build.mockClear();
+    g.coinsShown = coinsShown;
+    return { g, keys };
+  }
+
+  it("left and right leave an open Get Coins popup alone; Esc closes it and stays in the garage", () => {
+    const { g, keys } = garage(true);
+    keys["keydown-LEFT"]();
+    keys["keydown-RIGHT"]();
+    expect(g.build).not.toHaveBeenCalled();
+    expect(g.idx).toBe(0);
+    keys["keydown-ESC"]();
+    expect(g.coinsShown).toBe(false);
+    expect(g.scene.start).not.toHaveBeenCalled();
+  });
+
+  it("without the popup they browse the tanks and go back to the map", () => {
+    const { g, keys } = garage(false);
+    keys["keydown-RIGHT"]();
+    expect(g.idx).toBe(1);
+    keys["keydown-ESC"]();
+    expect(g.scene.start).toHaveBeenCalledWith("map");
   });
 });
