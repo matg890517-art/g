@@ -38,6 +38,13 @@
     <iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
   </div>
 
+  <dialog id="ad" class="dlg" aria-labelledby="adTitle">
+    <h3 id="adTitle"></h3>
+    <p id="adPlacement"></p>
+    <p class="dim">Simulated ad · 3 seconds</p>
+    <form method="dialog"><button class="btn" value="dismissed">Dismiss early</button></form>
+  </dialog>
+
   <!-- Purchase dialog (FairPlay draws its own; the game never names a price) -->
   <dialog id="buy" class="dlg">
     <form method="dialog">
@@ -57,6 +64,19 @@
     <form method="dialog" id="settingsForm">
       <div class="row"><h3 class="grow">Test settings</h3><button class="btn" value="close">Close</button></div>
       <p class="dim">FairPlay test settings. No real money is used.</p>
+
+      <h4>Test ads · SDK 1.2</h4>
+      <div class="row">
+        <label>Outcome <select id="adMode">
+          <option value="viewed">Watch to end</option>
+          <option value="dismissed">Dismiss early</option>
+          <option value="no_fill">No fill</option>
+          <option value="error">Error</option>
+          <option value="disabled">Ads off</option>
+        </select></label>
+        <label><input type="checkbox" id="pacing" checked /> Pace break ads</label>
+      </div>
+      <p class="dim">First break after 1 minute, then 2 minutes after any ad. Reload after switching ads on or off to refresh game buttons.</p>
 
       <h4>Player</h4>
       <div class="row">
@@ -145,6 +165,21 @@
       logLines.push(`${t} ${kind.padEnd(5)} ${method} ${d}`);
       if (logLines.length > 80) logLines.shift();
       if ($('settings').open) $('log').textContent = logLines.slice().reverse().join('\n');
+    }
+
+    function showAd(reward, placement, mode) {
+      return new Promise((resolve) => {
+        const dlg = $('ad');
+        $('adTitle').textContent = reward ? 'Rewarded ad' : 'Break ad';
+        $('adPlacement').textContent = placement;
+        dlg.returnValue = 'dismissed';
+        dlg.showModal();
+        const timer = setTimeout(() => dlg.close(mode), mode === 'dismissed' ? 1000 : 3000);
+        dlg.addEventListener('close', () => {
+          clearTimeout(timer);
+          resolve(dlg.returnValue);
+        }, { once: true });
+      });
     }
 
     // ---------- purchase dialog ----------
@@ -242,7 +277,18 @@
       $('view').value = view; stage.className = 'stage ' + view;
       $('view').addEventListener('change', applySwitches);
 
-      host = PortalHost.create({ frame, game, ui: { refresh, log, confirmPurchase } });
+      for (const id of ['adMode', 'pacing']) {
+        const input = $(id);
+        const key = 'portal:' + id + ':' + slug;
+        const saved = localStorage.getItem(key);
+        if (id === 'pacing') input.checked = saved !== 'false';
+        else if (saved) input.value = saved;
+        input.addEventListener('change', () => localStorage.setItem(key, id === 'pacing' ? input.checked : input.value));
+      }
+      host = PortalHost.create({ frame, game, ui: {
+        refresh, log, confirmPurchase, showAd,
+        adMode: () => $('adMode').value, pacing: () => $('pacing').checked,
+      } });
       wireSettings();
       $('mute').addEventListener('click', () => host.setMuted(!(JSON.parse(localStorage.getItem('portal:settings') || '{}').muted === true)));
       $('pause').addEventListener('click', () => host.setPaused(!host.status.paused));

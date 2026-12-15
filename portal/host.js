@@ -2,7 +2,7 @@
 // The game's sdk.js runs in "host" mode inside our iframe (#host=<origin>) and sends every call here, so games
 // run their real DareHop code: player, saves with revisions, rounds, Coins, Coin packages, the purchase dialog,
 // pause / mute / sign-in events. Everything is kept in this browser's localStorage under "portal:".
-// Protocol: darehop-dev docs/SDK_Protocol.md (message format 1, host version 1.1, environment "preview").
+// Protocol: darehop-dev docs/SDK_Protocol.md (message format 1, host version 1.2, environment "preview").
 (function () {
   'use strict';
   const CHANNEL = 'darehop-sdk';
@@ -65,13 +65,52 @@
     function post(msg) { frame.contentWindow?.postMessage(Object.assign({ channel: CHANNEL, v: 1 }, msg), location.origin); }
     function event(name, data) { post({ kind: 'event', name, data }); ui.log('event', name, data); }
 
+    let breakAfter;
+    let adActive = false;
+    let buying = false;
+    const effectiveSettings = () => adActive ? { ...settings(), muted: true } : settings();
+    function resumeIfReady() {
+      if (!adActive && !buying && !status.paused && !document.hidden) event('resume', {});
+    }
+
+    async function ad(reward, { placement = 'default' }) {
+      if (typeof placement !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(placement)) {
+        throw new Err('invalid_request', 'Invalid ad placement');
+      }
+      function result(status) {
+        const shown = status === 'viewed' || status === 'dismissed';
+        return reward ? { rewarded: status === 'viewed', shown, status } : { shown, status };
+      }
+      const mode = ui.adMode();
+      if (adActive || buying) return result('busy');
+      if (mode === 'disabled') return result(mode);
+      if (!reward && ui.pacing() && performance.now() < breakAfter) return result('too_soon');
+      if (mode === 'no_fill' || mode === 'error') return result(mode);
+
+      adActive = true;
+      event('pause', { reason: 'ad' });
+      event('settings', effectiveSettings());
+      try {
+        const outcome = await ui.showAd(reward, placement, mode);
+        breakAfter = performance.now() + 120_000;
+        return result(outcome);
+      } finally {
+        adActive = false;
+        event('settings', settings());
+        resumeIfReady();
+      }
+    }
+
     const handlers = {
+      'ads.break': (p) => ad(false, p),
+      'ads.rewarded': (p) => ad(true, p),
       'core.init'() {
+        if (!initialized) breakAfter = performance.now() + 60_000;
         initialized = true;
-        return { protocol: 1, hostVersion: '1.1', environment: 'preview', capabilities: caps(), player: player(), settings: settings() };
+        return { protocol: 1, hostVersion: '1.2', environment: 'preview', capabilities: caps(), player: player(), settings: effectiveSettings(), ads: { enabled: ui.adMode() !== 'disabled' } };
       },
       'player.get'() { need('player.read'); return player(); },
-      'settings.get'() { return settings(); },
+      'settings.get'() { return effectiveSettings(); },
       'storage.get'(p) {
         need('storage.read');
         cloudGuard();
@@ -136,10 +175,13 @@
         need('economy.exchange'); needSignedIn();
         const pack = packages().find((x) => x.id === p.packageId);
         if (!pack) throw new Err('package_not_found', 'No such Coin package');
+        if (adActive || buying) throw new Err('busy', 'Another dialog is open');
+        buying = true;
         post({ kind: 'progress', id, state: 'waiting_for_player' });
         event('pause', { reason: 'dialog' });
-        const ok = await ui.confirmPurchase(pack, account().credits);
-        event('resume', {});
+        let ok;
+        try { ok = await ui.confirmPurchase(pack, account().credits); }
+        finally { buying = false; resumeIfReady(); }
         if (!ok) throw new Err('cancelled', 'The player closed the purchase dialog');
         const a = account();
         if (a.credits < pack.credits) throw new Err('insufficient_credits', 'Not enough Credits');
@@ -178,7 +220,7 @@
     // The tab hidden → pause, shown → resume (like the real portal).
     document.addEventListener('visibilitychange', () => {
       if (!initialized) return;
-      if (document.hidden) event('pause', { reason: 'hidden' }); else if (!status.paused) event('resume', {});
+      if (document.hidden) event('pause', { reason: 'hidden' }); else resumeIfReady();
     });
 
     return {
@@ -190,8 +232,8 @@
       defaultPacks: () => (game.coinPacks ?? []).map((p) => ({ ...p })),
       get initialized() { return initialized; },
       get openSession() { return openSession; },
-      setMuted(m) { const s = settings(); s.muted = m; ls.set('settings', s); if (initialized) event('settings', s); ui.refresh(); },
-      setPaused(p) { status.paused = p; if (initialized) event(p ? 'pause' : 'resume', p ? { reason: 'dialog' } : {}); ui.refresh(); },
+      setMuted(m) { const s = settings(); s.muted = m; ls.set('settings', s); if (initialized) event('settings', effectiveSettings()); ui.refresh(); },
+      setPaused(p) { status.paused = p; if (initialized) p ? event('pause', { reason: 'dialog' }) : resumeIfReady(); ui.refresh(); },
       setSignedIn(on) {
         const a = account(); a.signedIn = on; saveAccount(a);
         const storage = on ? 'cloud' : 'local';
