@@ -19,7 +19,8 @@ Normal play earns the same Coins: Fuel Cell ≈ clearing levels 1–9 (1,080), C
 - **Classic clear:** 40 + 20 × (level − 1) coins (level 1: 40, level 72: 1,460; all 72 levels: 54,000). A crash pays the new part of the best %.
 - **Big coins:** 5 each (Classic once per coin per level; Endless every coin).
 - **Endless:** 1 coin per new 10 m of best distance.
-- **Revive:** 50, doubling within a run. A run's revives add up to 150 (2), 350 (3), 750 (4), 1,550 (5), 3,150 (6).
+- **Coin ad:** 150 coins for an ad watched to the end in the Coins window, 10 minutes apart, 5 a day (750 a day at most: less than Fuel Cell, and about the pay of clearing level 36 once).
+- **Revive:** 50, doubling within a run; one more per run for a watched ad, which doesn't raise the price. A run's revives add up to 150 (2), 350 (3), 750 (4), 1,550 (5), 3,150 (6).
 - **Ships:** Comet 1,200, Orbiter 1,400, Flux 1,600, Prism 1,800, Eclipse 3,200 (all five: 9,200). Vanguard is free.
 
 ## JSON to copy

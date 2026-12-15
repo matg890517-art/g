@@ -11,7 +11,7 @@ import { RunController } from '../engine/controller';
 import { type Builder, makeEndless } from '../engine/gen';
 import { PlayInput } from '../engine/input';
 import { type Outcome, settleRun } from '../engine/outcome';
-import { collectBonus, payRevive, reviveCost } from '../engine/rules';
+import { canAdRevive, collectBonus, payRevive, reviveCost } from '../engine/rules';
 import { BOOST_S, REVERSE_S, STEEP_S, effectLen } from '../engine/constants';
 type Timed = 'reverse' | 'boost' | 'steep';
 import { type Mode, Run, type RunEvent } from '../engine/run';
@@ -31,6 +31,8 @@ import { test } from '../testtools';
 import { type Frame, frameOf } from './common';
 
 type C = Phaser.GameObjects.Container;
+/** A wide button on a result popup, with an optional price (coin + amount) or badge on its corner. */
+interface MainButton { color: string; label: string; icon?: string; onClick: () => void; disabled?: boolean; price?: number; badge?: string }
 /** Ship display scale: hull 180 px after the 0.5 build → 1.5 tiles (same size as 1.0.0). */
 // 1.0.2: 1.1 tiles wide (was 1.5): the owner found the pilot too big. Hit size is unchanged.
 const SHIP_SCALE = (1.1 * PX) / 180;
@@ -78,6 +80,10 @@ export class PlayScene extends Phaser.Scene {
   private keyUp = (e: KeyboardEvent) => this.onKey(e, false);
   private relayout = () => this.layout();
   private note = '';
+  /** 1.3: the small line of the open crash popup; says why a watched ad gave no revive. */
+  private crashLine: Phaser.GameObjects.Text | null = null;
+  /** 1.3: the scene takes no taps while an ad is asked for or playing. */
+  private adLock = (on: boolean) => { this.input.enabled = !on; };
   /** The running Play scene, for DareHop pause / resume. */
   static current: PlayScene | null = null;
 
@@ -1076,6 +1082,9 @@ export class PlayScene extends Phaser.Scene {
     const L = f.L, P = this.popupLayer;
     const restart = (mode: Mode = this.mode) => { this.endRound(false, false); this.scene.restart({ mode, level: this.level }); };
     const home = () => { this.endRound(false, false); this.scene.start('menu', { view: 'home' }); };
+    // 1.3: from a result popup to the next run a break ad may play first; the run starts whatever the answer.
+    const run = this.run;
+    const after = (go: () => void) => void app.ads.nextRun(run, test.noAds, this.adLock, () => { if (this.run === run && this.sys.isActive()) go(); });
     switch (kind) {
       case 'pause': {
         const R = L ? { x: 532, y: 244, w: 856, h: 648 } : { x: 92, y: 576, w: 896, h: 803 };
@@ -1103,7 +1112,7 @@ export class PlayScene extends Phaser.Scene {
         const { d } = popup(this, f, P, R, { color: 'coral', label: 'Crashed!', w: L ? 440 : 440, h: L ? 100 : 100, y: L ? 218 : 490 });
         const cx = L ? 960 : 540;
         txt(this, d, cx, L ? 316 : 590, `Classic  ·  Level ${this.level}`, L ? 38 : 40, { color: '#5fe6ff' });
-        txt(this, d, cx, L ? 372 : 647, 'This run', L ? 32 : 34, { semi: true, color: '#e2dcff' });
+        this.crashLine = txt(this, d, cx, L ? 372 : 647, 'This run', L ? 32 : 34, { semi: true, color: '#e2dcff' });
         txt(this, d, cx, L ? 456 : 739, `${o.r.pct}%`, L ? 140 : 140);
         this.bestPill(d, cx, L ? 584 : 888, L ? 360 : 412, L ? 64 : 72, o.r.newBest ? 'New best' : 'Best', `${o.r.best}%`, o.r.newBest, o.r.coins);
         const cost = reviveCost(this.run.revives);
@@ -1111,8 +1120,8 @@ export class PlayScene extends Phaser.Scene {
         const cp = this.run.canCheckpoint;
         this.resultButtons(d, L, cx, L ? 712 : 1038,
           cp ? { color: 'cyan', label: 'Checkpoint', icon: 'icon_place_checkpoint', badge: 'FREE', onClick: () => this.doRevive(true) }
-            : this.reviveButton(cost),
-          { color: 'purple', label: 'Retry', icon: 'icon_restart', onClick: () => restart() },
+            : this.reviveButtons(cost),
+          { color: 'purple', label: 'Retry', icon: 'icon_restart', onClick: () => after(() => restart()) },
           { color: 'coral', label: 'Practice', icon: 'icon_place_checkpoint', onClick: () => restart('practice') },
           { color: 'pink', label: 'Home', icon: 'icon_home', onClick: home });
         if (!rebuild && o.r.newBest) { audio.play('chime'); this.coinFx(app.save.coins - o.r.coins); }
@@ -1134,11 +1143,11 @@ export class PlayScene extends Phaser.Scene {
         txt(this, d, cx, L ? 608 : 981, 'Coins earned', L ? 30 : 32, { semi: true, color: '#e2dcff' });
         const next = () => {
           if (this.level >= LEVEL_COUNT) this.scene.start('menu', { view: 'select' });
-          else this.scene.restart({ mode: 'classic', level: this.level + 1 });
+          else after(() => this.scene.restart({ mode: 'classic', level: this.level + 1 }));
         };
         this.resultButtons(d, L, cx, L ? 728 : 1137,
           { color: 'cyan', label: 'Next  ›', onClick: next },
-          { color: 'purple', label: 'Retry', icon: 'icon_restart', onClick: () => restart() },
+          { color: 'purple', label: 'Retry', icon: 'icon_restart', onClick: () => after(() => restart()) },
           { color: 'pink', label: 'Home', icon: 'icon_home', onClick: home });
         if (!rebuild) this.coinFx(app.save.coins - o.r.coins);
         break;
@@ -1152,8 +1161,8 @@ export class PlayScene extends Phaser.Scene {
         txt(this, d, cx, L ? 544 : 902, 'You reached the end in Practice.', L ? 40 : 38);
         txt(this, d, cx, L ? 596 : 966, 'Now try it in Classic for real!', L ? 32 : 32, { semi: true, color: '#e2dcff' });
         this.resultButtons(d, L, cx, L ? 704 : 1116,
-          { color: 'cyan', label: 'Back to level', icon: 'icon_play', onClick: () => restart('classic') },
-          { color: 'coral', label: 'Practice again', icon: 'icon_place_checkpoint', onClick: () => restart('practice') },
+          { color: 'cyan', label: 'Back to level', icon: 'icon_play', onClick: () => after(() => restart('classic')) },
+          { color: 'coral', label: 'Practice again', icon: 'icon_place_checkpoint', onClick: () => after(() => restart('practice')) },
           { color: 'purple', label: 'Home', icon: 'icon_home', onClick: home });
         break;
       }
@@ -1164,13 +1173,13 @@ export class PlayScene extends Phaser.Scene {
         const cx = L ? 960 : 540;
         const tl = txt(this, d, cx + 22, L ? 360 : 640, 'Endless', L ? 40 : 40, { color: '#5fe6ff' });
         img(this, d, tl.x - tl.width / 2 - 26, tl.y, 'icon_infinity_endless', undefined, L ? 26 : 26).setTint(0x5fe6ff);
-        txt(this, d, cx, L ? 416 : 697, 'Distance', L ? 32 : 34, { semi: true, color: '#e2dcff' });
+        this.crashLine = txt(this, d, cx, L ? 416 : 697, 'Distance', L ? 32 : 34, { semi: true, color: '#e2dcff' });
         txt(this, d, cx, L ? 504 : 789, `${o.r.distance.toLocaleString('en-US')} m`, L ? 112 : 112);
         this.bestPill(d, cx, L ? 624 : 941, L ? 416 : 480, L ? 64 : 78, o.r.newBest ? 'New best' : 'Best', `${o.r.best.toLocaleString('en-US')} m`, o.r.newBest, o.r.coins);
         const cost = reviveCost(this.run.revives);
         this.resultButtons(d, L, cx, L ? 752 : 1094,
-          this.reviveButton(cost),
-          { color: 'purple', label: 'Retry', icon: 'icon_restart', onClick: () => restart() },
+          this.reviveButtons(cost),
+          { color: 'purple', label: 'Retry', icon: 'icon_restart', onClick: () => after(() => restart()) },
           { color: 'coral', label: 'Shop', icon: 'icon_shop_cart', onClick: () => { this.endRound(false, false); this.scene.start('menu', { view: 'shop' }); } },
           { color: 'pink', label: 'Home', icon: 'icon_home', onClick: home });
         if (!rebuild && o.r.newBest) { audio.play('chime'); this.coinFx(app.save.coins - o.r.coins); }
@@ -1182,13 +1191,22 @@ export class PlayScene extends Phaser.Scene {
   /**
    * Result buttons (1.0.5): one wide main button on top and equal buttons under it, icon and label
    * side by side, the same on every result popup. 1.0.6: two or three buttons in the row, and an
-   * optional price badge (coin + amount) on the main button's top-right corner.
+   * optional price badge (coin + amount) on the main button's top-right corner. 1.3: two main buttons share the row.
    */
   private resultButtons(d: C, L: boolean, cx: number, y: number,
-    main: { color: string; label: string; icon?: string; onClick: () => void; disabled?: boolean; price?: number; badge?: string },
+    mains: MainButton | MainButton[],
     ...row: { color: string; label: string; icon: string; onClick: () => void }[]) {
     const W = L ? 696 : 782, H1 = L ? 112 : 140, H2 = L ? 96 : 124, gap = L ? 24 : 28;
     const n = row.length, each = (W - gap * (n - 1)) / n, y2 = y + H1 / 2 + gap + H2 / 2;
+    const list = Array.isArray(mains) ? mains : [mains], wide = (W - gap * (list.length - 1)) / list.length;
+    list.forEach((main, k) => this.mainButton(d, L, cx - W / 2 + wide / 2 + k * (wide + gap), y, wide, H1, main));
+    row.forEach((r, k) => button(this, d, {
+      x: cx - W / 2 + each / 2 + k * (each + gap), y: y2, w: each, h: H2, color: r.color as never, label: r.label, icon: r.icon,
+      size: n === 3 ? (L ? 36 : 38) : (L ? 40 : 42), onClick: r.onClick,
+    }));
+  }
+
+  private mainButton(d: C, L: boolean, cx: number, y: number, W: number, H1: number, main: MainButton) {
     button(this, d, { x: cx, y, w: W, h: H1, color: main.color as never, label: main.label, icon: main.icon, size: L ? 50 : 52, disabled: main.disabled, onClick: main.onClick });
     if (main.price !== undefined) {
       const bw = L ? 150 : 168, bh = L ? 54 : 60, bx = cx + W / 2 - bw * 0.42, by = y - H1 / 2 + bh * 0.1;
@@ -1200,14 +1218,32 @@ export class PlayScene extends Phaser.Scene {
       t.setX(bx - tot / 2 + coin.displayWidth + 8 - 6);
     }
     if (main.badge) {
-      const bw = L ? 130 : 146, bh = L ? 54 : 60, bx = cx + W / 2 - bw * 0.42, by = y - H1 / 2 + bh * 0.1;
+      const long = main.badge.length > 4; // 'FREE', or 1.3 'WATCH AD'
+      const bw = (L ? 130 : 146) * (long ? 1.6 : 1), bh = L ? 54 : 60, bx = cx + W / 2 - (long ? bw / 2 - 12 : bw * 0.42), by = y - H1 / 2 + bh * 0.1;
       darkPill(this, d, bx, by, bw, bh, 'cyan');
-      txt(this, d, bx, by, main.badge, bh * 0.52, { color: '#7dff6a' });
+      txt(this, d, bx, by, main.badge, bh * 0.52, { color: '#7dff6a', maxW: bw * 0.82 });
     }
-    row.forEach((r, k) => button(this, d, {
-      x: cx - W / 2 + each / 2 + k * (each + gap), y: y2, w: each, h: H2, color: r.color as never, label: r.label, icon: r.icon,
-      size: n === 3 ? (L ? 36 : 38) : (L ? 40 : 42), onClick: r.onClick,
-    }));
+  }
+
+  /** 1.3: the Coin revive, and next to it once per run the same revive for a watched ad. */
+  private reviveButtons(cost: number): MainButton[] {
+    const coin = this.reviveButton(cost);
+    if (test.noAds || !canAdRevive(this.run, platform.adsEnabled)) return [coin];
+    return [{ color: 'cyan', label: 'Revive', icon: 'icon_play', badge: 'WATCH AD', onClick: () => this.adRevive() }, coin];
+  }
+
+  /** 1.3: flies on only after an ad watched to the end, and only if this crash is still on screen. */
+  private adRevive() {
+    const run = this.run;
+    const waiting = () => this.run === run && this.sys.isActive() && !!run.ship.crashed && (this.top() === 'crash' || this.top() === 'endless');
+    void app.ads.revive(run, waiting, this.adLock, () => this.flyOn(), (line) => {
+      const t = this.crashLine;
+      if (!t?.scene) return;
+      audio.play('deny');
+      t.setText(line).setColor('#ffd36a').setScale(1);
+      const room = frameOf(this).L ? 740 : 800;
+      if (t.width - 16 > room) t.setScale(room / (t.width - 16));
+    });
   }
 
   /** 1.0.6: pay for a revive and fly on from just before the crash. */
@@ -1227,6 +1263,11 @@ export class PlayScene extends Phaser.Scene {
       app.persist();
       platform.event('revive', { mode: this.mode, level: this.mode === 'endless' ? null : this.level, n: this.run.revives });
     }
+    this.flyOn();
+  }
+
+  /** The ship is back (a checkpoint, a paid revive or 1.3 a watched ad): close the result popup and go on. */
+  private flyOn() {
     this.warpCam = null;
     audio.play('pop');
     // Close the result popup and bring the ship back.

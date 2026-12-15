@@ -2,6 +2,7 @@
  * Keeps the SaveData and writes it through a storage backend (DareHop storage with revision
  * checks, or browser storage outside DareHop). Writes are queued: one in flight, the latest wins.
  */
+import { mergeCoinAds } from './rules';
 import { type SaveData, defaultSave, migrate } from './save';
 
 export const SAVE_KEY = 'zigzag-pilot:save';
@@ -85,8 +86,13 @@ export class Store {
         }
       } catch (e) {
         if ((e as { code?: string })?.code === 'save_conflict') {
-          // Another tab wrote in between: take its revision and write ours on top.
-          try { this.revision = (await this.backend.get(SAVE_KEY)).revision; this.dirty = true; } catch { /* give up this round */ }
+          // Another tab wrote in between: take its revision and write ours on top (1.3: with the stricter Coin ad limit).
+          try {
+            const theirs = await this.backend.get(SAVE_KEY);
+            this.revision = theirs.revision;
+            mergeCoinAds(this.data, migrate(theirs.value));
+            this.dirty = true;
+          } catch { /* give up this round */ }
         }
       }
     }

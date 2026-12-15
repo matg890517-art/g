@@ -1,9 +1,12 @@
 /** Shared app state: the save store, layout size and orientation, and helpers used by scenes. */
+import { AdFlow } from './adflow';
 import { audio } from './audio';
 import { Store } from './engine/store';
 import { platform } from './platform';
 
 export const app = {
+  /** 1.3: DareHop ads (one request at a time for the whole game). */
+  ads: new AdFlow(platform),
   store: null as unknown as Store,
   get save() { return this.store.data; },
   persist() { void this.store.save(); },
