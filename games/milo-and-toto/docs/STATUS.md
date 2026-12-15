@@ -1,6 +1,6 @@
 # Milo & Toto status
 
-- 2026-12-15 · **5.4.0:** a DareHop break ad between levels (`src/shell/break-ad.ts`, called from `afterBreak` in `src/main.ts`; tests in `test/ads.ts`). 207 tests pass and the type check is clean. The test-site build still ships without the SDK, so the ad can't be seen there: it needs a DareHop preview.
+- 2026-12-15 · **5.4.0:** a DareHop break ad between levels (`src/shell/break-ad.ts`, called from `afterBreak` in `src/main.ts`; tests in `test/ads.ts`). 207 tests pass and the type check is clean. The game's own pages build has no SDK, but the test site's builder adds it, so the ad can be tried in the test portal.
 
   Not checked: a real ad in a browser.
 - 2026-12-15 · **5.3.1:** ladder tops and the white box round the main button. 190 tests pass (new: both heroes climb every ladder, stand on top and climb down) and the type check is clean. Checked in the local browser: level 8's left ladder with Toto, and the pause card.
