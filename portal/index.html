@@ -8,11 +8,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="top">
-    <h1>FairPlay games</h1>
-    <span class="sub">FairPlay test builds. Test players, Credits, and Coins stay in this browser. No real money.</span>
-  </header>
-  <section class="traffic-panel" id="traffic">
+  <header class="top"><a class="brand" href="./"><span class="brand-mark">F ▶</span><span><b>FairPlay</b><small>GAME STUDIO</small></span></a><span class="sub">Test builds · Local test data · No real money</span><button class="btn" id="homeSettings">⚙ Settings</button></header><aside class="side-settings" id="sideSettings"><button class="side-scrim" id="sideScrim"></button><section class="side-panel"><div class="side-head"><h2>Quick settings</h2><button class="btn" id="closeSettings">Close</button></div><p>Portal preferences for this browser.</p><label class="side-option"><input id="compactCards" type="checkbox"> Compact game cards</label><label class="side-option"><input id="rememberSearch" type="checkbox"> Remember game search</label></section></aside><section class="welcome"><p class="eyebrow">DAREHOP ARCADE</p><h2>Pick a game. Jump right in.</h2><p>Browse and open any game in the FairPlay test player.</p><div class="browse-tools"><label class="search-box"><span>⌕</span><input id="gameSearch" type="search" placeholder="Search games..." aria-label="Search games"></label><label class="category-filter"><span>Genre</span><select id="categoryFilter"><option value="">All games</option></select></label><span id="resultCount" class="result-count"></span></div></section><section class="traffic-panel" id="traffic">
     <div class="row"><b class="grow">Your traffic on this site (this browser)</b><button class="btn" type="button" id="resetTraffic">Reset</button></div>
     <div class="nums" id="trafficNums"></div>
     <div class="nums" id="siteNums" style="margin-top:10px"></div>
@@ -61,6 +57,19 @@
         if (!filtered.length) grid.innerHTML = '<p class="empty">No games found. Try another search or genre.</p>';
       };
       search.addEventListener('input', render); category.addEventListener('change', render); render();
+      const side = document.getElementById('sideSettings');
+      const toggleSide = (open) => { side.classList.toggle('open', open); if(open) document.getElementById('closeSettings').focus(); };
+      document.getElementById('homeSettings').addEventListener('click', () => toggleSide(true));
+      document.getElementById('closeSettings').addEventListener('click', () => toggleSide(false));
+      document.getElementById('sideScrim').addEventListener('click', () => toggleSide(false));
+      document.addEventListener('keydown', (e) => { if(e.key === 'Escape') toggleSide(false); });
+      document.getElementById('compactCards').checked = localStorage.getItem('fairplay:compact') === 'true';
+      document.body.classList.toggle('compact-cards', document.getElementById('compactCards').checked);
+      document.getElementById('compactCards').addEventListener('change', (e) => { document.body.classList.toggle('compact-cards', e.target.checked); localStorage.setItem('fairplay:compact', e.target.checked); });
+      document.getElementById('rememberSearch').checked = localStorage.getItem('fairplay:remember') === 'true';
+      document.getElementById('rememberSearch').addEventListener('change', (e) => localStorage.setItem('fairplay:remember', e.target.checked));
+      if (document.getElementById('rememberSearch').checked) { search.value = localStorage.getItem('fairplay:search') || ''; render(); }
+      search.addEventListener('input', () => { if(document.getElementById('rememberSearch').checked) localStorage.setItem('fairplay:search', search.value); });
 
       document.getElementById('foot').textContent =
         `${data.games.length} games · site ${mb(data.siteBytes)} · built ${new Date(data.builtAt).toLocaleString()}`;
