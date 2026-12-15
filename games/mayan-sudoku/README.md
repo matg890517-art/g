@@ -7,7 +7,7 @@ A browser puzzle game with account saves in DareHop and browser-local progress f
 - Serve this folder or `dist-pages/` with a static HTTP server to play.
 
 Run `pnpm release` in this folder to make `release/mayan-sudoku-<version>-darehop.zip`.
-The release loads DareHop SDK 1.0 from the host. The Pages build uses the repository SDK for test-portal sessions.
+The release loads the DareHop SDK from the host (ads need SDK 1.2; on older hosts the ad buttons are hidden). The Pages build uses the repository SDK for test-portal sessions.
 
 ## DareHop listing
 
@@ -25,3 +25,4 @@ Mayan Sudoku · Puzzle · both orientations · desktop, mobile and tablet · Eng
 - 2026-12-10 · 0.1.1 · Enlarge menu icons and add difficulty indicators.
 - 2026-12-10 · 0.1.2 · Enlarge the New Puzzle icon and give difficulty emblems more space.
 - 2026-12-10 · 0.2.0 · Add DareHop sessions, pause/resume, revision-checked account saves, and a release ZIP.
+- 2026-12-15 · 0.3.0 · Add DareHop ads: one hint per puzzle for an ad, a Coin ad in the Coin Shop (+50, 5 a day, 10 minutes apart), and a break ad between a solved puzzle and the next one.

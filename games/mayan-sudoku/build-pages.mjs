@@ -5,7 +5,7 @@ const release = process.argv.includes('--release');
 const destination = new URL(release ? './dist/' : './dist-pages/', import.meta.url);
 rmSync(destination, { recursive: true, force: true });
 mkdirSync(destination, { recursive: true });
-for (const item of ['style.css', 'platform.js', 'game.js', 'assets']) {
+for (const item of ['style.css', 'platform.js', 'offers.js', 'game.js', 'assets']) {
   cpSync(new URL(item, import.meta.url), new URL(item, destination), { recursive: true });
 }
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');

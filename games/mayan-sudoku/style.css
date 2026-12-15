@@ -290,6 +290,9 @@ dialog button:focus-visible,.settings-list input:focus-visible{outline-color:#ff
 .shop-offers .primary{font-size:12px;min-height:42px;padding-inline:13px;white-space:nowrap}
 .shop-summary~.shop-feedback{color:#b4ecc8;font-weight:700;margin-bottom:0}
 .shop-feedback:empty{margin:0}
+.hint-offers{display:grid;gap:7px;margin-top:10px}
+.shop-summary~#shop-watch{margin-top:7px}
+.shop-summary~#shop-watch-left{margin-top:3px;text-align:center}
 
 /* Preserve the scale of decorated ends. Only the middle of each frame tiles. */
 .stone,.primary{
