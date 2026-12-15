@@ -1,8 +1,9 @@
 import { platform } from './platform/darehop';
 import { LEVEL_COUNT } from './rules/levels';
 import { wallet } from './coins';
+import { stricterCoinAds, type CoinAdLimit } from './coin-ad-limit';
 
-export interface Progress {
+export interface Progress extends CoinAdLimit {
   v: 1;
   unlocked: number;
   complete: Record<string, number>;
@@ -56,12 +57,16 @@ export function getProgress(): Progress { return cache; }
 /** Saves progress; the save also carries the player's Coin change when Coins live on DareHop. */
 export async function saveProgress(p: Progress = cache): Promise<void> {
   cache = p;
-  await platform.store.save(KEY, p, wallet);
+  // the newest progress wins, but the Coin ad limit of another tab or device still counts
+  await platform.store.save(KEY, p, wallet, (stored) => {
+    try { stricterCoinAds(p, (typeof stored === 'string' ? JSON.parse(stored) : stored) as Progress | null); } catch { /* unreadable */ }
+  });
 }
 
-/** Settings > Reset progress: levels and stars start over. Coins, sound/music/flowers settings and the How to Play flag stay. */
+/** Settings > Reset progress: levels and stars start over. Coins, the Coin ad limit, sound/music/flowers settings and the How to Play flag stay. */
 export async function resetProgress(): Promise<void> {
-  const keep = { sound: cache.sound, music: cache.music, coinGift: cache.coinGift, effects: cache.effects, howtoSeen: cache.howtoSeen };
+  const keep = { sound: cache.sound, music: cache.music, coinGift: cache.coinGift, effects: cache.effects, howtoSeen: cache.howtoSeen,
+    coinAdAt: cache.coinAdAt, coinAdDay: cache.coinAdDay, coinAdCount: cache.coinAdCount };
   cache = { ...defaultProgress(), ...keep };
   await saveProgress(cache);
 }

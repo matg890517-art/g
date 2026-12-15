@@ -102,8 +102,10 @@ export class Store {
    * last revision seen, so a second copy fails with save_conflict; and an object value gets a random `sid`. When a
    * write gets no answer, the next one conflicts, and if the stored save holds that `sid` the lost write did arrive
    * and its change is already counted (DareHop's own games do the same, docs/ECONOMY.md section 9).
+   *
+   * `onConflict` gets the save another tab or device stored, and may change `value` before it is written again.
    */
-  save(key: string, value: unknown, coins?: CoinChannel): Promise<void> {
+  save(key: string, value: unknown, coins?: CoinChannel, onConflict?: (stored: unknown) => void): Promise<void> {
     const run = async () => {
       for (let tries = 0; tries < 4; tries++) {
         const sent = coins ? coins.pending() : 0;
@@ -124,6 +126,7 @@ export class Store {
               for (const u of this.unanswered.get(key) ?? []) if (coins && u.sid === storedSid) coins.accepted(u.sent);
               this.unanswered.delete(key);
               this.revs.set(key, cur.revision);
+              onConflict?.(cur.value);
               if (coins) await coins.refresh();
             } catch {
               if (typeof err.details?.currentRevision === 'number') this.revs.set(key, err.details.currentRevision);

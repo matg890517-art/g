@@ -4,6 +4,7 @@ A paper-and-ink stickman brawler for DareHop. Punch, kick, lift and throw furnit
 
 Built with Phaser 4 + TypeScript + Vite; physics with Planck.js. The stickmen, their ragdolls, the HUD and all panels are drawn in code; stage backgrounds, props, pickups and ability icons are ChatGPT art (`public/art/`, WebP, see "Art" below). Sounds are made in code with WebAudio. Font: Baloo 2 (SIL Open Font License), bundled from `@fontsource/baloo-2`.
 
+- Ads (DareHop SDK 1.2, only where DareHop shows them): one get-up per stage and Coins (50, 5 a day) for a watched ad, and a break ad between stages.
 - Version: see `package.json` (semver). Changes: [CHANGELOG.md](CHANGELOG.md).
 - Coin packages for the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Choices Claude made without the requirements doc: [CHOICES.md](CHOICES.md)

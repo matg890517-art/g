@@ -79,12 +79,14 @@ export function button(scene: Phaser.Scene, opts: BtnOpts) {
     if (opts.iconTint !== undefined) ic.setTint(opts.iconTint);
     face.add(ic);
   }
+  let caption: Phaser.GameObjects.Text | undefined;
   if (opts.text) {
     const tx = wide && opts.icon ? h * 0.2 : 0;
     const ty = wide || !opts.icon ? -3 : h * 0.27;
-    face.add(scene.add.text(tx, ty, opts.text, {
+    caption = scene.add.text(tx, ty, opts.text, {
       fontFamily: FONT, fontSize: `${opts.textSize ?? 36}px`, color: opts.textColor ?? NAVY, fontStyle: '800',
-    }).setOrigin(0.5));
+    }).setOrigin(0.5);
+    face.add(caption);
   }
   const hit = scene.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
   c.add(hit);
@@ -99,6 +101,7 @@ export function button(scene: Phaser.Scene, opts: BtnOpts) {
       if (on) hit.setInteractive({ useHandCursor: true });
       c.setAlpha(on ? 1 : 0.5);
     },
+    setText(t: string) { if (caption && caption.text !== t) caption.setText(t); },
   });
 }
 

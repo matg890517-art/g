@@ -24,7 +24,7 @@ Who does what:
 
 ## 2. DareHop — the platform
 
-**State:** a working MVP (README status 14 Nov 2026). Built: publishing, discovery, player accounts, cloud saves, the game SDK, the Credit and Coin economy. Buying Credits is still simulated. Not built yet: real payments, refunds, an ad API, CDN delivery.
+**State:** a working MVP (README status 14 Nov 2026). Built: publishing, discovery, player accounts, cloud saves, the game SDK, the Credit and Coin economy. Buying Credits is still simulated. Not built yet: real payments, refunds, CDN delivery. Game ads (SDK 1.2) are built on the darehop branch `feat/game-ads-sdk` and not live yet.
 
 **Three web apps:**
 - **Player portal:** the public site where players find and play games.
@@ -115,7 +115,7 @@ money → (Credit pack) → Credits → (developer's Coin package) → Coins in 
 
 **Coin packs per game:** every game with coins ships `COIN_PACKS.md`, a suggested set of 3–4 Coin packages ready to type into the Coins tab (section 6).
 
-**No ads:** DareHop has no ad API. "Watch an ad" features from reference games become free once-per-match uses, Coins, or nothing.
+**Ads:** Ads only through DareHop: `DareHop.ads.break(placement)` at a natural pause (level end) and `DareHop.ads.rewarded(placement)` when the player chose to watch one (SDK 1.2, darehop branch `feat/game-ads-sdk`, not on the live sites yet). DareHop plays the ad over the game, paces it (none in the first minute, then at most one every 2 minutes) and pauses and mutes the game. Show "Watch an ad" buttons only when `DareHop.ads.enabled`; give the reward only when `rewarded` is true; the reward stays in the game (a hint, a revive, game Coins), never Credits. No ad code of the game's own. On hosts without ads the calls answer "no ad", so the buttons stay hidden. Example: Tipsy Tower 1.2.0.
 
 ---
 
@@ -185,7 +185,7 @@ Use numbers, not adjectives.
 - **Reference material never ships.** Art, sounds, fonts, levels, code, names and physics numbers from a reference are for study only. Rules and numbers are our own design, tuned by playtest.
 - **No look-alikes of famous brands** (no names, logos or trademark-style art).
 - **Fonts:** free licences only (SIL OFL: Baloo 2, Fredoka, Quicksand…).
-- **No ads, no outbound links, no gambling** in games on DareHop.
+- **No ads of the game's own** (only `DareHop.ads`), **no outbound links, no gambling** in games on DareHop.
 - **No fake players.** Bots are labelled as computer players; no fake stats.
 - **Fair randomness** unless the owner agreed otherwise.
 - **ChatGPT art:**
@@ -292,6 +292,6 @@ Studied only: Blocky Blast, Carrom (reference analyses in the project).
   - taxes and VAT;
   - payout schedule;
   - legal review.
-- **Ads:** DareHop has no ad API yet.
+- **Ads:** SDK 1.2 (`DareHop.ads`) waits on the darehop branch `feat/game-ads-sdk`; still open there: impression counts per game for the revenue share, an ops switch per game, Google's approval of H5 games ads.
 - **Game domain and CDN:** a separate game domain over HTTPS and CDN delivery of builds are planned (roadmap stage 1).
 - **Per-game decisions still open:** Clockwork Workshop's score formula and Coins (decided after its levels exist), Mallow Meadow's placeholders and Coin package prices, and Zigzag Pilot's build choices C1–C12.

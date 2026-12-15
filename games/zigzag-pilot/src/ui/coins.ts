@@ -2,15 +2,17 @@
  * 1.2 Coins window (owner: "the connection with darehop (coin pack enable)"). Shows the balance and
  * where the coins are kept, and the Coin packages DareHop sells for this game (prices are set in
  * the developer console; the game only sends a package id and DareHop shows its own dialog).
- * Every outcome is said in words.
+ * Every outcome is said in words. 1.3: above the packages, a Coin ad (where DareHop shows ads).
  */
 import Phaser from 'phaser';
 import { app } from '../app';
 import { audio } from '../audio';
+import { COIN_AD_COINS, clock, coinAdState } from '../engine/rules';
 import { type CoinPack, type CoinsError, platform } from '../platform';
 import type { Frame } from '../scenes/common';
 import { button, hslice, img, txt } from './kit';
 import { popup } from './popups';
+import { test } from '../testtools';
 
 type C = Phaser.GameObjects.Container;
 
@@ -31,10 +33,54 @@ const RETRY: CoinsError[] = ['slow', 'network', 'error'];
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
+/**
+ * 1.3 the Coin ad: "Watch ad · +150" with "5 left today", then a live countdown to the next one, or
+ * "Come back tomorrow". Redrawn only when its text changes.
+ */
+function coinAdRow(sc: Phaser.Scene, d: C, x: number, y: number, w: number, h: number) {
+  const row = sc.add.container(0, 0);
+  d.add(row);
+  hslice(sc, row, 'settings_row_panel', x + w / 2, y + h / 2, w, h, 80);
+  img(sc, row, x + h * 0.55, y + h / 2, 'icon_coin', undefined, h * 0.56);
+  const part = sc.add.container(0, 0);
+  row.add(part);
+  let line = '', shown = '';
+  const draw = () => {
+    if (!part.scene) return;
+    const st = coinAdState(app.save, new Date());
+    const label = st.ready ? `Watch ad  ·  +${COIN_AD_COINS}` : st.left ? `Next ad in ${clock(st.waitMs)}` : 'Come back tomorrow';
+    const sub = line || (st.left ? `${st.left} left today` : 'No more Coin ads today');
+    if (shown === label + sub) return;
+    shown = label + sub;
+    part.removeAll(true);
+    const bw = w * 0.44, tx = x + h * 1.05, room = w - h * 1.05 - bw - 44;
+    txt(sc, part, tx, y + h * 0.33, 'Free Coins', h * 0.3, { ox: 0, color: '#ffe27a', maxW: room });
+    txt(sc, part, tx, y + h * 0.69, sub, h * 0.2, { ox: 0, semi: true, color: line ? '#ffd36a' : '#cfc8ff', maxW: room });
+    button(sc, part, { x: x + w - bw / 2 - 18, y: y + h / 2, w: bw, h: h * 0.72, color: st.ready ? 'cyan' : 'grey', label, icon: st.ready ? 'icon_play' : undefined, size: h * 0.27, disabled: !st.ready, onClick: () => void watch() });
+  };
+  const watch = async () => {
+    const r = await app.ads.coins(() => app.save, (on) => { sc.input.enabled = !on; });
+    if (!r) return;
+    if (r.coins) {
+      app.persist();
+      sc.game.events.emit('coins', app.save.coins);
+      audio.play('buy');
+    } else audio.play('deny');
+    line = r.line;
+    draw();
+    sc.time.delayedCall(4000, () => { line = ''; draw(); });
+  };
+  draw();
+  const timer = sc.time.addEvent({ delay: 250, loop: true, callback: draw });
+  row.once('destroy', () => timer.remove());
+}
+
 /** Opens the Coins window. onClose runs when it closes (after a purchase too). */
 export function coinsPopup(sc: Phaser.Scene, f: Frame, parent: C, onClose: () => void) {
   const L = f.L;
-  const R = L ? { x: 500, y: 214, w: 920, h: 660 } : { x: 70, y: 560, w: 940, h: 900 };
+  // 1.3: with ads the window is taller by the Coin ad's row.
+  const adH = platform.adsEnabled && !test.noAds ? (L ? 100 : 132) : 0, extra = adH ? adH + (L ? 24 : 28) : 0;
+  const R = L ? { x: 500, y: 214 - extra / 2, w: 920, h: 660 + extra } : { x: 70, y: 560 - extra / 2, w: 940, h: 900 + extra };
   let closed = false;
   const { layer, d } = popup(sc, f, parent, R, { color: 'violet', label: 'Coins', icon: 'icon_coin', w: L ? 380 : 380, h: L ? 100 : 92, y: R.y + 4 },
     { x: R.x + R.w - 18, y: R.y + 26, d: 92, fn: () => close() });
@@ -63,7 +109,9 @@ export function coinsPopup(sc: Phaser.Scene, f: Frame, parent: C, onClose: () =>
   // The packs area (redrawn for each state).
   const area = sc.add.container(0, 0);
   d.add(area);
-  const top = balY + (L ? 100 : 112), bottom = R.y + R.h - (L ? 40 : 46);
+  const adTop = balY + (L ? 100 : 112);
+  if (adH) coinAdRow(sc, d, R.x + 40, adTop, R.w - 80, adH);
+  const top = adTop + extra, bottom = R.y + R.h - (L ? 40 : 46);
   let busy = false;
 
   const message = (text: string, retry: boolean) => {

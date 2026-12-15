@@ -925,6 +925,8 @@ html, body { touch-action: manipulation; }
 .quick-stats dd { margin: 0; color: #ffe63c; font-size: 1.48em; }
 .quick-coins { display: flex; justify-content: center; align-items: center; gap: .35em; margin: 0; font-size: clamp(15px, 2.75cqw, 40px); font-weight: 900; }
 .quick-coins .coins { font-size: inherit; }
+/* Second chance for Coins and for a watched ad, side by side so the result keeps its height. */
+.chance-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
 #ui .quick-layout .result-actions .start-button { font-size: clamp(12px, 2.6cqw, 34px); }
 @media (max-width: 560px) {
   .world-banner { min-height: 49px; }
@@ -1116,6 +1118,9 @@ html, body { touch-action: manipulation; }
 .settings-option strong { font-size: clamp(13px, 2.65cqw, 34px); }
 .settings-options .seg button { white-space: normal; }
 .settings-board footer { grid-column: 1 / -1; }
+.watch-coins { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3em 1em; margin: 8px 0; font-size: clamp(13px, 2cqw, 28px); font-weight: 800; }
+#ui .watch-coins .start-button { font-size: clamp(16px, 2.7cqw, 35px); padding: .35em 1.2em; min-height: 44px; min-width: 12em; }
+#ui .watch-coins .start-button:disabled { filter: grayscale(1); opacity: .7; cursor: default; }
 .coin-shop .packs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1cqw; }
 .coin-shop .coin-pack { display: grid; justify-items: center; gap: .7cqw; padding: .85cqw; }
 .coin-pack .orange-label { width: 87%; }

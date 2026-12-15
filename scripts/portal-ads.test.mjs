@@ -31,6 +31,8 @@ function preview() {
 test('break pacing, overlapping requests and dismissed rewards', async () => {
   const { call, advance, end, events } = preview();
   assert.equal((await call('core.init')).result.ads.enabled, true);
+  assert.equal((await call('ads.break')).result.status, 'not_at_pause'); // only after gameplayStop
+  await call('game.gameplayStop');
   advance(59999);
   assert.equal((await call('ads.break')).result.status, 'too_soon');
   advance(1);

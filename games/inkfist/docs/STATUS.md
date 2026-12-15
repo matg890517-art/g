@@ -4,6 +4,14 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.6.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
+- **Get-up ad:** "Watch ad · Get up" in the "You're down!" popup, after the free one, once per stage (`reviveAdOffered` in `PlayScene`, `adRevive` in `HudScene`). Counted apart from paid get-ups, so the price stays 100, 200, 400…
+- **Coin ad:** "Watch ad · +50 Coins" in the Coins popup of the menu and of a stage: 5 per local day, 10 minutes apart (`src/core/coinAd.ts`, `src/game/watchCoins.ts`). The limit is in the save (still v3); merged saves keep the stricter one. Where ads are on, "Get Coins" also shows for players without DareHop Coins.
+- **Break ad:** `goOn` in `HudScene`, from the result to the next run, after 20+ seconds of fighting. Not on Restart, Skip or Stage map. Coins, gear and the save are done before it.
+- No ads with `?autoplay`, `?god` or `?speed`. Analytics: `ad_reward`, `ad_break`.
+- Pause handling: the platform remembers whether DareHop has paused the game, so a resume that arrives while the next stage loads is not missed; `gameplayStart` / `gameplayStop` are sent once per change.
+- Not checked in a browser: owner playtest (test portal: Settings → Test ads).
+
 ## 1.4.0 — 8 Dec 2026 (features from the reference list)
 - Session in OpenCode (local, `main`, not pushed). The owner compared Inkfist with the reverse-requirements doc and picked: axe, high kick in the combo, 2 new abilities, more talents, a gear system; plus a jump like the reference's (watched in the Poki game: a running leap with the front knee up and the back leg trailing, then upright with both arms over the head on the way down).
 - **J punches, K kicks** (owner's request, same day): J / click / ✊ = punch chain jab, cross, uppercut (or the held prop / sword / axe / bow); K / Z / 🦶 = kick chain **low kick** (new), **high kick** (new, head height), spin kick; S + K = sweep (S + J is just a punch now). Each button keeps its own combo; switching starts the other from its first move. K kicks even with a weapon in hand.

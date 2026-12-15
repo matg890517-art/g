@@ -65,6 +65,9 @@ export interface Game {
   /** Achievements: an undo was used in this game; move count when the last second chance was used. */
   usedUndo: boolean;
   chanceAt: number | null;
+  /** DareHop ads (rewards.ts): free second chances and free undos from watched ads in this game. */
+  chanceRewards: number;
+  undoRewards: number;
   /** Rush only: clock left in ms (null in other modes). */
   timeLeft: number | null;
 }
@@ -123,7 +126,7 @@ export function newGame(n: number, seed: number = newSeed()): Game {
   const g: Game = {
     n, cells: new Array(n * n).fill(null), score: 0, moves: 0, over: false, won: false,
     keepPlaying: false, undos: START_UNDOS, maxTile: 0, rng: seed >>> 0, history: [], nextId: 1,
-    undosBought: 0, chances: 0, endBonusPaid: 0, usedUndo: false, chanceAt: null, timeLeft: null,
+    undosBought: 0, chances: 0, endBonusPaid: 0, usedUndo: false, chanceAt: null, chanceRewards: 0, undoRewards: 0, timeLeft: null,
   };
   spawn(g);
   spawn(g);
@@ -332,6 +335,7 @@ export interface SavedGame {
   undos: number; maxTile: number; rng: number; history: Snapshot[];
   undosBought?: number; chances?: number; endBonusPaid?: number;
   usedUndo?: boolean; chanceAt?: number | null; timeLeft?: number | null;
+  chanceRewards?: number; undoRewards?: number;
 }
 
 export function toSaved(g: Game): SavedGame {
@@ -340,6 +344,7 @@ export function toSaved(g: Game): SavedGame {
     keepPlaying: g.keepPlaying, undos: g.undos, maxTile: g.maxTile, rng: g.rng, history: g.history.slice(),
     undosBought: g.undosBought, chances: g.chances, endBonusPaid: g.endBonusPaid,
     usedUndo: g.usedUndo, chanceAt: g.chanceAt, timeLeft: g.timeLeft,
+    chanceRewards: g.chanceRewards, undoRewards: g.undoRewards,
   };
 }
 
@@ -367,6 +372,8 @@ export function fromSaved(s: unknown): Game | null {
     endBonusPaid: num(o.endBonusPaid) ? Math.floor(o.endBonusPaid!) : 0,
     usedUndo: o.usedUndo === true,
     chanceAt: num(o.chanceAt) ? Math.floor(o.chanceAt!) : null,
+    chanceRewards: num(o.chanceRewards) ? Math.floor(o.chanceRewards!) : 0,
+    undoRewards: num(o.undoRewards) ? Math.floor(o.undoRewards!) : 0,
     timeLeft: num(o.timeLeft) ? Math.floor(o.timeLeft!) : null,
   };
   if (!g.cells.some(Boolean)) return null;

@@ -6,6 +6,16 @@ Classic 2048 for DareHop with our own look (glazed ceramic tiles; Light and Dark
 
 Developer console (test site): https://dev.test.darehop.com/console/games/ccec238d-2f89-4e20-817b-d795b3332343 — **Live · 1.8.0** (first release Dec 7, 2026), Coins enabled. Test site: https://matg890517-art.github.io/g/play.html?g=2048
 
+## 1.10.0 — 15 Dec 2026 (coin ad)
+- The owner asked for an ad for Coins in every game: "Watch an ad: +30 coins" in the Coins popup, 5 a day, 10 minutes apart. Rules in `src/coinAd.ts`, button in `showCoins` (`src/main.ts`); limit in the save, stricter one kept on a save conflict (`platform.onConflict`).
+- Not seen in a browser yet: the popup with both ad buttons on a phone, portrait and landscape (it scrolls if it is too tall).
+
+## 1.9.0 — 14 Dec 2026 (DareHop ads, SDK 1.2)
+- Break ad between games; rewarded "free second chance" (once per game) and "+1 undo" (up to 3 per game) in Classic. Rules in `src/rewards.ts`, calls in `src/platform.ts`, screens in `src/main.ts`.
+- Checked in the browser (dev server, SDK debug mode): the break ad pauses with reason "ad" and the new game starts after it; a quick restart has no ad; both rewards given only for a watched ad, paid prices unchanged, no Coins spent; "closed early" note in portrait; with ads off no buttons; no console errors.
+- Needs the darehop branch `feat/game-ads-sdk` (not on the live sites): there the buttons stay hidden and no ad plays.
+- 54 tests (8 new in `tests/rewards.test.ts`), tsc clean.
+
 ## Coin packages (live on dev.test.darehop.com since 2026-12-07)
 Entered on the test console's Coins tab at the owner's request (owner's Windows Chrome): "Coin packages saved". Not yet checked: buying a pack in the live game as a signed-in player.
 

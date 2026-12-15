@@ -103,6 +103,19 @@ export function secondChancePrice(used: number): number {
   return used === 0 ? 0 : COINS.secondChanceBase * 2 ** (used - 1);
 }
 
+/** Ad second chances per match, on top of the free one. */
+export const AD_CHANCES = 1;
+/** A break ad may follow a match only after this many seconds of play (never after a quick one). */
+export const BREAK_AD_MIN_SECONDS = 20;
+
+/**
+ * Whether "Watch ad" stands next to the paid second chance: only after the free one, once per match. It is counted
+ * apart from `used`, so watching an ad never makes the Coin price go up.
+ */
+export function adChanceOffered(used: number, adUsed: number, adsEnabled: boolean): boolean {
+  return adsEnabled && secondChancePrice(used) > 0 && adUsed < AD_CHANCES;
+}
+
 /** Target challenge: 1 Coin for every 2 targets. */
 export const targetCoins = (score: number) => Math.floor(score / 2);
 /** Bug Squash: 1 Coin for every 2 bugs, rounded up. */

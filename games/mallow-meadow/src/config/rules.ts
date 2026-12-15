@@ -34,7 +34,8 @@ export const BLOCKER_TYPES = ["Biscuit", "Licorice", "Marshmallow", "Chocolate",
 export const ECONOMY = {
   lives: false,
   premiumCurrency: false,
-  ads: false,
+  /** DareHop ads (owner, Dec 15, 2026): numbers in AD_RULES. */
+  ads: true,
   realMoney: false,
   extraMoves: { moves: 5, priceCoins: 300 },
   /** The first second chance each day is free. */
@@ -111,6 +112,18 @@ export const COIN_RULES = {
   perStar: 10,
   firstClearBonus: 20,
 };
+
+/** DareHop ads (owner, Dec 15, 2026). Every reward needs an ad watched to the end. */
+export const AD_RULES = {
+  /** "+5 moves" from an ad, per level attempt; offered once the free daily chance is used. */
+  movesPerLevel: 1,
+  /** A break ad may follow a level only after this many moves (the shortest level has 18). */
+  breakMinMoves: 5,
+  /** Coin ad in the Coins window: as much as a 3-star first clear. */
+  coins: 50,
+  coinsPerDay: 5,
+  coinsWaitMs: 10 * 60_000,
+} as const;
 
 /** Collectible spawning (provisional): at most this many collectibles on the board at once. */
 export const MAX_COLLECTIBLES_ON_BOARD = 2;

@@ -20,6 +20,7 @@ Coins per Credit: 2.53 → 2.81 → 3.15 → 3.50.
 | Finish a level for the first time | 20 |
 | Finish it again | 5 |
 | First time with 3 stars (match the shortest route) | +10 |
+| Watch an ad in the Coins popup (where DareHop shows ads) | 30, up to 5 a day, 10 minutes apart |
 
 All 80 levels once, with 3 stars each: 80 × 30 = **2,400 Coins**.
 

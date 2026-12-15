@@ -10,7 +10,8 @@ import { solve } from "./core/solver";
 import type { Dir } from "./core/rules";
 import { World } from "./render/world";
 import { SPR } from "./ui/sprites";
-import { Game, type Progress } from "./game";
+import { mergeProgress, newProgress, type Progress } from "./core/progress";
+import { Game } from "./game";
 
 function webglOk() {
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
@@ -35,17 +36,8 @@ async function main() {
     save: {
       key: "tipsy-tower:progress",
       version: 1,
-      defaults: () => ({ unlocked: 1, stars: {}, best: {}, fails: {}, sound: true }),
-      merge: (r, l) => {
-        const ids = (a: object, b: object) => [...new Set([...Object.keys(a), ...Object.keys(b)])];
-        return {
-          unlocked: Math.max(r.unlocked, l.unlocked),
-          stars: Object.fromEntries(ids(r.stars, l.stars).map((k) => [k, Math.max(r.stars[k] ?? 0, l.stars[k] ?? 0)])),
-          best: Object.fromEntries(ids(r.best, l.best).map((k) => [k, Math.min(r.best[k] ?? Infinity, l.best[k] ?? Infinity)])),
-          fails: { ...r.fails, ...l.fails },
-          sound: l.sound,
-        };
-      },
+      defaults: newProgress,
+      merge: mergeProgress,
     },
   });
   const flat = shell.switches.flatBg;

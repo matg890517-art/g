@@ -53,7 +53,7 @@ Stage 2 and stage 4 must be able to work from this doc alone, without asking que
 8. **Win, lose, end** — conditions, placings, what is shown.
 9. **Screens and popups** — flow list; table *screen → contents → buttons*; layout for landscape and portrait; **every state** the designs need (buttons, pieces, panels, empty/locked/disabled).
 10. **Feedback** — table *event → animation → time → sound*.
-11. **Economy** (if any) — earn/spend table, prices; no real ads on DareHop. The build turns it into `COIN_PACKS.md` (section 6).
+11. **Economy** (if any) — earn/spend table, prices; ads only through `DareHop.ads` (break ad at a natural pause, rewarded ad the player chooses). The build turns it into `COIN_PACKS.md` (section 6).
 12. **Settings, saving, DareHop** — what is saved when; SDK rounds, pause/mute, analytics events; build target.
 13. **Test cases** — numbered *setup → action → expected*; the build must pass all of them. Also list the **test switches** the game needs (section 6, Test tools) and how `?autoplay` plays this game (planned route, solver or computer player).
 14. **Choices to confirm** — every rule that has common variants: our pick vs the alternative. The owner answers these before stage 2.
@@ -215,7 +215,7 @@ Claude uploads in the signed-in browser, sets the Coin packages from `COIN_PACKS
 - **Reference material never ships.** Art, sounds, fonts, levels, code, names and copied numbers from a reference are for study only. The build uses our art, our or generated sounds, our levels. Rules and numbers are our own design, tuned by playtest.
 - **No look-alikes of famous brands** (e.g. Ludo King): no names, logos or trademark-style art.
 - **Fonts:** free licences only (SIL OFL, e.g. Quicksand, Baloo). Many reference fonts (Avenir…) are commercial.
-- **No ads on DareHop.** DareHop has no ad API; "watch an ad" flows from references become free once-per-match, coins, or nothing. A labelled demo ad may run outside DareHop for testing.
+- **Ads only through DareHop** (`DareHop.ads.break` / `ads.rewarded`, SDK 1.2): no ad code of the game's own; "watch an ad" buttons only when `DareHop.ads.enabled`, rewards only when `rewarded` is true. Without ads on the host they stay hidden.
 - **No fake players.** Bots are labelled as computer players; no fake rematch refusals or fake stats.
 - **Fair randomness** unless the doc says otherwise and the owner agreed.
 - **Test tools in every game** (from v1.0; model: Zigzag Pilot's `__zp`, `?autoplay`, `?speed`). The owner must be able to open and check any level, round or mode quickly, without playing through the game.

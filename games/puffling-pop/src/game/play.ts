@@ -11,6 +11,7 @@ import { randomSeed } from "../logic/rng";
 import { switches } from "../platform/switches";
 import { platform } from "../platform/platform";
 import { store } from "./save";
+import { ads, adMiss } from "./ads";
 import { sfx } from "./audio";
 import { BUBBLE_TEX, FONT, UI } from "./art";
 import { drawBackdrop } from "./backdrop";
@@ -69,6 +70,8 @@ export class PlayScene extends Phaser.Scene {
   private ended = false;
   /** A level from the ?edit editor: no save, no Coins, no DareHop round; ends back in the editor. */
   private testDef: LevelDef | null = null;
+  /** Why the last "Watch ad" gave no shots, shown in the out-of-shots popup. */
+  private loseNote = "";
   /** Fish shots already in run.shotsLeft but not shown until the fish is caught on screen. */
   private pendingBonus = 0;
   private rainbowB!: Phaser.GameObjects.Container;
@@ -89,6 +92,7 @@ export class PlayScene extends Phaser.Scene {
     this.hintPath = null;
     this.ended = false;
     this.roundOpen = false;
+    this.loseNote = "";
   }
 
   create(): void {
@@ -152,6 +156,8 @@ export class PlayScene extends Phaser.Scene {
     } else {
       this.scheduleAuto();
     }
+    // DareHop paused the game while the level was loading (a break ad, a hidden tab).
+    if (platform.paused) this.openPause();
   }
 
   // ---------------------------------------------------------------- layout
@@ -540,6 +546,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private trySwap(): void {
+    if (ads.busy) return; // the Space key; taps are off during an ad anyway
     if (!this.canAim() && !(switches.autoplay && !this.busy)) return;
     if (this.run.state !== "play" || this.busy) return;
     if (this.run.current === RAINBOW) {
@@ -879,7 +886,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.testDef) return; // editor test: not a DareHop round
     this.roundOpen = true;
     void platform.roundStart();
-    platform.gameplayStart();
+    if (!platform.paused) platform.gameplayStart();
   }
 
   private endRound(): void {
@@ -983,12 +990,46 @@ export class PlayScene extends Phaser.Scene {
     const last = this.levelId >= LEVELS.length;
     const chapter = chapterOf(this.levelId).id;
     const next = new Button(this, 0, p.ph / 2 - u * 2.5, u * 5, u * 1.3, last ? "Levels" : "Next", () => {
-      if (last) this.scene.start("levels", { chapter }); else this.scene.restart({ level: this.levelId + 1 });
+      if (last) this.scene.start("levels", { chapter }); else void this.goOn(() => this.scene.restart({ level: this.levelId + 1 }));
     }, { color: UI.green, icon: last ? "list" : "next" });
-    const replay = new Button(this, -u * 1.3, p.ph / 2 - u * 1.0, u * 2.2, u * 1.0, "", () => this.scene.restart({ level: this.levelId }), { color: UI.blue, icon: "restart" });
+    const replay = new Button(this, -u * 1.3, p.ph / 2 - u * 1.0, u * 2.2, u * 1.0, "", () => void this.goOn(() => this.scene.restart({ level: this.levelId })), { color: UI.blue, icon: "restart" });
     const levels = new Button(this, u * 1.3, p.ph / 2 - u * 1.0, u * 2.2, u * 1.0, "", () => this.scene.start("levels", { chapter }), { color: UI.blue, icon: "list" });
     p.body.add([next, replay, levels]);
     if (switches.autoplay) this.time.delayedCall(1400, () => { if (!last) this.scene.restart({ level: this.levelId + 1 }); });
+  }
+
+  /**
+   * From a finished try to the next one (Next, play again, Try again): a natural pause, so DareHop may play a break
+   * ad first. Goes on whatever the answer. Results and fails are saved before this.
+   */
+  private async goOn(then: () => void): Promise<void> {
+    if (ads.busy) return;
+    const run = this.run;
+    if (ads.breakDue(run)) {
+      await ads.levelBreak(run);
+      if (this.run !== run || !this.scene.isActive()) return;
+    }
+    then();
+  }
+
+  /** "Watch ad: +5 shots" in the out-of-shots popup. */
+  private async watchForShots(): Promise<void> {
+    const run = this.run;
+    const r = await ads.extraShots(run);
+    if (!r || this.run !== run || !this.scene.isActive()) return;
+    if (run.state === "play") this.playOn();
+    else { this.loseNote = adMiss(r, "shots"); this.openLose(); }
+  }
+
+  /** The try goes on after +5 shots (free, bought or from an ad). */
+  private playOn(): void {
+    this.loseNote = "";
+    this.closePopup();
+    this.setMama("idle");
+    this.refreshHud();
+    if (platform.paused) { this.openPause(); return; }
+    platform.gameplayStart();
+    this.scheduleAuto();
   }
 
   private openLose(): void {
@@ -996,37 +1037,43 @@ export class PlayScene extends Phaser.Scene {
     this.popupKind = "lose";
     const u = popupUnit(this);
     const fails = (store.p.fails[this.levelId] ?? 0) + 1; // this try counts once the player leaves it
-    const p = (this.popup = openPopup(this, "Out of shots!", 8.4, 10.4));
+    const ad = ads.shotsOffered(this.run);
+    const dy = ad ? u * 0.8 : 0; // everything under the ad button moves down
+    const p = (this.popup = openPopup(this, "Out of shots!", 8.4, ad ? 12 : 10.4));
     const left = this.run.creaturesLeft;
     p.body.add(new Mama(this, 0, -p.ph / 2 + u * 3.35, u * 2.5).setMood("sad"));
-    p.body.add(text(this, 0, -p.ph / 2 + u * 4.0, `${left} puffling${left === 1 ? "" : "s"} still trapped`, u * 0.5, "#24324a", 700));
+    const line = text(this, 0, -p.ph / 2 + u * 4.0, this.loseNote || `${left} puffling${left === 1 ? "" : "s"} still trapped`, u * 0.5, "#24324a", 700);
+    fitText(line, p.pw * 0.9);
+    p.body.add(line);
+    if (ad) p.body.add(new Button(this, 0, -u * 0.95, u * 6.6, u * 1.25, `Watch ad: +${HELP.reviveShots} shots`, () => void this.watchForShots(), { color: UI.orange, icon: "play", textSize: u * 0.5 }));
     const price = this.run.revivePrice;
     const free = price === 0;
     const enough = store.coins >= price;
-    const revive = new Button(this, 0, -u * 0.2, u * 6.6, u * 1.35, free ? `+${HELP.reviveShots} shots, free` : `+${HELP.reviveShots} shots, ${price}`, () => {
-      if (!free && !store.spend(price)) { openCoinsPopup(this, () => this.refreshHud()); return; }
+    const revive = new Button(this, 0, dy - u * 0.2, u * 6.6, u * 1.35, free ? `+${HELP.reviveShots} shots, free` : `+${HELP.reviveShots} shots, ${price}`, () => {
+      if (!free && !store.spend(price)) {
+        // Closing it shows this popup again with the new balance.
+        openCoinsPopup(this, () => this.refreshHud(), { onClose: () => { if (this.popupKind === "lose") this.openLose(); } });
+        return;
+      }
       if (!free) store.save();
       this.run.revive();
       platform.event("revive", { level: this.levelId, price });
-      this.closePopup();
-      this.setMama("idle");
-      this.refreshHud();
-      platform.gameplayStart();
-      this.scheduleAuto();
+      this.playOn();
     }, { color: free || enough ? UI.green : UI.grey, icon: "plus", textSize: u * 0.5 });
     if (!free) {
       const coin = this.add.image(revive.x + (revive.label?.x ?? 0) + (revive.label?.width ?? 0) / 2 + u * 0.4, revive.y, "coin").setDisplaySize(u * 0.6, u * 0.6);
       p.body.add([revive, coin]);
-      if (!enough) p.body.add(text(this, 0, u * 0.75, `You have ${store.coins} coins: tap to get more`, u * 0.32, "#5b6475", 600));
+      if (!enough) p.body.add(text(this, 0, dy + u * 0.75, `You have ${store.coins} coins: tap to get more`, u * 0.32, "#5b6475", 600));
     } else p.body.add(revive);
-    const retry = new Button(this, 0, u * 1.7, u * 5, u * 1.15, "Try again", () => {
+    const retry = new Button(this, 0, dy + u * 1.7, u * 5, u * 1.15, "Try again", () => {
+      if (ads.busy) return;
       store.fail(this.levelId);
       this.endRound();
-      this.scene.restart({ level: this.levelId });
+      void this.goOn(() => this.scene.restart({ level: this.levelId }));
     }, { color: UI.blue, icon: "restart", textSize: u * 0.48 });
     p.body.add(retry);
     if (fails >= HELP.skipAfterFails) {
-      const skip = new Button(this, 0, u * 3.15, u * 4.2, u * 0.95, "Skip level", () => {
+      const skip = new Button(this, 0, dy + u * 3.15, u * 4.2, u * 0.95, "Skip level", () => {
         store.skip(this.levelId);
         platform.event("skip", { level: this.levelId });
         this.endRound();
@@ -1034,7 +1081,7 @@ export class PlayScene extends Phaser.Scene {
       }, { color: UI.orange, textSize: u * 0.42 });
       p.body.add(skip);
     } else {
-      p.body.add(text(this, 0, u * 3.15, `Skip opens after ${HELP.skipAfterFails} tries (${fails}/${HELP.skipAfterFails})`, u * 0.3, "#8a93a3", 600));
+      p.body.add(text(this, 0, dy + u * 3.15, `Skip opens after ${HELP.skipAfterFails} tries (${fails}/${HELP.skipAfterFails})`, u * 0.3, "#8a93a3", 600));
     }
     if (switches.autoplay) this.time.delayedCall(900, () => {
       if (this.run.revivePrice === 0 && this.run.revivesUsed < 3) { this.run.revive(); this.closePopup(); this.refreshHud(); this.scheduleAuto(); }
@@ -1103,7 +1150,7 @@ export class PlayScene extends Phaser.Scene {
   private useHint(): void {
     if (this.busy || this.popup || this.run.state !== "play") return;
     const price = this.run.hintPrice;
-    if (price > 0 && !store.spend(price)) { openCoinsPopup(this, () => this.refreshHud()); return; }
+    if (price > 0 && !store.spend(price)) { openCoinsPopup(this, () => this.refreshHud(), { noAds: !!this.testDef }); return; }
     if (price > 0) store.save();
     this.run.hintsUsed++;
     platform.event("hint", { level: this.levelId, price });

@@ -2,7 +2,7 @@
 
 > Copied from the claude.ai project "Game EcoSystem" (claude/stretchbug-review.md) on 2026-12-08. This repo copy is now the source of truth; newer versions are in `../CHANGELOG.md`.
 
-Updated: 2026-12-07 · Build then: **stretchbug-1.3.9-darehop.zip** (6/6 DareHop checks, 41/41 tests) · **Live on DareHop test: 1.3.9** · In the repo: 1.3.10 (switches in preview hosts; see CHANGELOG).
+Updated: 2026-12-07 · Build then: **stretchbug-1.3.9-darehop.zip** (6/6 DareHop checks, 41/41 tests) · **Live on DareHop test: 1.3.9** · In the repo: 1.4.0 (DareHop ads; see CHANGELOG).
 Game: our Longcat-style slide-to-fill puzzle (reference study: project doc claude/longcat-reference-analysis.md). Phaser 4 + TS + Vite.
 
 Links:
@@ -44,6 +44,11 @@ Claude's own choices: `CHOICES.md`.
 - **Declined:** cosmetics; Daily Puzzle.
 
 ## Versions
+- 1.4.0 (15 Dec): DareHop ads (owner asked for ads in every game). Code: `src/ads.ts`, `src/coin-ad-limit.ts`; tests `tests/ads.test.ts`.
+  - Break ad: Next and Retry on Level Complete after 5 or more slides; never on Stuck, Restart, Home or Level Select, nor in tester mode or `?autoplay`.
+  - "Watch ad" beside the Hint: one step per visit to a level; the stars treat it as a paid Hint.
+  - "Watch ad · +30" in the Coins popup: 5 a day, 10 minutes apart; the limit is in the progress save and Reset progress keeps it.
+  - Not checked in a browser: owner playtest (test portal: Settings → Test ads), both orientations.
 - 1.3.9: Coins popup status line no longer covers the third pack button (`src/ui/coins-ui.ts`); "Purchase cancelled." only when the player declines DareHop's dialog.
 - 1.3.8: packs asked for fresh each time the popup opens; busy servers / lost connections retried once; every outcome in words with Try again (`packsError()` in `src/coins.ts`). Platform causes: no packs or frozen → empty list; missing grant → `capability_denied`; build not live → "session expired".
 - 1.3.7: music accepted; test tools; `CHOICES.md`; README "Testing levels and rounds".

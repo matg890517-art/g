@@ -1,5 +1,5 @@
 /**
- * DareHop SDK 1.0 integration, the same shape as Ludo's: init first, revision-checked storage,
+ * DareHop SDK 1.2 integration, the same shape as Ludo's: init first, revision-checked storage,
  * pause / resume / settings events, rounds, gameplay markers, analytics. Outside DareHop (SDK
  * missing or in "none" mode) saves fall back to browser storage and the rest does nothing.
  */
@@ -50,6 +50,9 @@ class SdkBackend implements Backend {
 }
 
 type Fn<T> = (v: T) => void;
+
+/** How an ad request ended. `shown`: an ad covered the game; `rewarded`: the player watched it to the end. */
+export interface AdResult { shown: boolean; status: string; rewarded: boolean }
 
 class Platform {
   muted = false;
@@ -184,6 +187,24 @@ class Platform {
       const r = await this.d!.economy.buyPackage(id);
       return { coins: r.coins, total: r.coinsTotal };
     } catch (e) { return { error: codeOf(e) }; }
+  }
+
+  // ---------- 1.3 ads (DareHop plays them over the game, paces break ads, and pauses and mutes us meanwhile) ----------
+  /** DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.d?.ads;
+    return !!a && typeof a.rewarded === 'function' && a.enabled === true;
+  }
+  /** A break ad between two runs; DareHop decides whether one plays. Never throws. */
+  adBreak(placement: string): Promise<AdResult> { return this.ad('break', placement); }
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  adRewarded(placement: string): Promise<AdResult> { return this.ad('rewarded', placement); }
+  private async ad(kind: 'break' | 'rewarded', placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: 'disabled' };
+    try {
+      const r: { shown?: boolean; status?: string; rewarded?: boolean } = await this.d!.ads![kind](placement);
+      return { rewarded: kind === 'rewarded' && r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { rewarded: false, shown: false, status: 'error' }; }
   }
 
   event(name: string, data?: Record<string, unknown>) {

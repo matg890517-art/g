@@ -4,6 +4,8 @@ import { BOOSTERS, PLAYER_TANKS } from "../data/tanks";
 import { SW } from "../debug/switches";
 import { store } from "../game/app";
 import { platform } from "../platform/platform";
+import { adBusy, adsOn, coinsOffered } from "../game/ads";
+import { addWatchCoins } from "../ui/watchCoins";
 import { button, C, dim, iconButton, panel, popIn, text, uiScale } from "../ui/kit";
 import { ICON, size } from "../art/art";
 import { tankPicture } from "../art/tankRig";
@@ -12,6 +14,8 @@ import { sfx } from "../audio/sfx";
 export class GarageScene extends Phaser.Scene {
   private idx = 0;
   private openCoins = false;
+  /** The Get Coins popup is open. */
+  private coinsShown = false;
   constructor() {
     super("garage");
   }
@@ -22,20 +26,31 @@ export class GarageScene extends Phaser.Scene {
   create(): void {
     platform.gameplayStop();
     this.build();
-    this.scale.on("resize", this.build, this);
-    this.events.once("shutdown", () => this.scale.off("resize", this.build, this));
+    this.scale.on("resize", this.onResize, this);
+    this.events.once("shutdown", () => this.scale.off("resize", this.onResize, this));
     this.input.keyboard?.on("keydown-LEFT", () => this.browse(-1));
     this.input.keyboard?.on("keydown-RIGHT", () => this.browse(1));
-    this.input.keyboard?.on("keydown-ESC", () => this.scene.start("map"));
-    if (this.openCoins && platform.shopEnabled) this.coins();
+    this.input.keyboard?.on("keydown-ESC", () => {
+      if (!adBusy()) this.scene.start("map");
+    });
+    if (this.openCoins && coinsOffered()) this.coins();
+  }
+
+  /** Turning the phone (also during an ad) keeps the Get Coins popup open. */
+  private onResize(): void {
+    const shown = this.coinsShown;
+    this.build();
+    if (shown) this.coins();
   }
 
   private browse(d: number): void {
+    if (adBusy()) return;
     this.idx = (this.idx + d + PLAYER_TANKS.length) % PLAYER_TANKS.length;
     this.build();
   }
 
   private build(): void {
+    this.coinsShown = false;
     this.tweens.killAll();
     this.children.removeAll(true);
     const W = this.scale.width;
@@ -55,7 +70,7 @@ export class GarageScene extends Phaser.Scene {
     iconButton(this, 44 * sc, 44 * sc, "ui/back_badge", () => this.scene.start("map"), 30 * sc);
     this.add.image(W - 150 * sc, 44 * sc, "ui/coin").setDisplaySize(34 * sc, 35 * sc);
     text(this, W - 104 * sc, 44 * sc, `${store.coins}`, { size: Math.round(26 * sc), color: "#ffe066" });
-    if (platform.shopEnabled) iconButton(this, W - 40 * sc, 44 * sc, "+", () => this.coins(), 18 * sc);
+    if (coinsOffered()) iconButton(this, W - 40 * sc, 44 * sc, "+", () => this.coins(), 18 * sc);
 
     const t = PLAYER_TANKS[this.idx];
     const owned = store.data.tanks.includes(t.id) || SW.unlock;
@@ -124,14 +139,18 @@ export class GarageScene extends Phaser.Scene {
     const H = this.scale.height;
     const sc = uiScale(this);
     const d = dim(this);
-    const root = panel(this, 460, 440, "Get Coins", "gold").setScale(sc).setPosition(W / 2, H / 2);
+    const ad = adsOn();
+    const off = ad ? 50 : 0; // the Coin ad stands above the packages
+    this.coinsShown = true;
+    const root = panel(this, 460, 440 + off * 2, "Get Coins", "gold").setScale(sc).setPosition(W / 2, H / 2);
     const close = () => {
       d.destroy();
       root.destroy(true);
       this.build();
     };
-    root.add(iconButton(this, 200, -190, "ui/close_badge", close, 26));
-    const status = text(this, 0, 150, "Loading…", { size: 20, color: "#1a2240", stroke: 0 });
+    root.add(iconButton(this, 200, -190 - off, "ui/close_badge", close, 26));
+    if (ad) addWatchCoins(this, root, -142, () => undefined); // the balance behind is redrawn on close
+    const status = text(this, 0, 150 + off, "Loading…", { size: 20, color: "#1a2240", stroke: 0 });
     root.add(status);
     popIn(this, root, sc);
     void platform.getPackages().then((pk) => {
@@ -139,7 +158,7 @@ export class GarageScene extends Phaser.Scene {
       status.setText(pk.length ? "" : "Coin packs are not available right now.");
       pk.slice(0, 4).forEach((p, i) =>
         root.add(
-          button(this, 0, -90 + i * 66, { w: 360, h: 56, label: `${p.title} · ${p.coins}`, icon: "ui/coin", color: "gold", size: 20 }, async () => {
+          button(this, 0, -90 + off + i * 66, { w: 360, h: 56, label: `${p.title} · ${p.coins}`, icon: "ui/coin", color: "gold", size: 20 }, async () => {
             const total = await platform.buyPackage(p.id);
             if (total !== null) {
               store.setServerBalance(total);

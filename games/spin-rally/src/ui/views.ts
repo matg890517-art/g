@@ -3,6 +3,7 @@ import {
   AwardDef, AWARDS, BATS, BatDef, CAREER_ROUNDS, careerWinCoins, COINS, LEVEL_COUNT, LEVELS_PER_WORLD, Opponent, rankGain, rankLoss,
   SENSITIVITY_NAMES, WORLDS, worldOf,
 } from '../core/content';
+import { COIN_AD_COINS, CoinAdState, waitText } from '../core/coin-ad';
 import { awardStat, type SaveData } from '../core/save';
 import type { MatchStats } from '../core/match';
 
@@ -210,11 +211,11 @@ const rankMove = (before: number, after: number) =>
   `<div class="rank-move">Rank <b>#${before}</b> → <b class="${after < before ? 'up' : after > before ? 'down' : ''}">#${after}</b></div>`;
 
 export function careerDoneView(o: {
-  won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; chancePrice: number | null; canAfford: boolean;
+  won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; chancePrice: number | null; canAfford: boolean; adChance: boolean;
   opp: Opponent; coins: number; rankBefore: number; rankAfter: number; round: number; seasonDone: boolean; results: ('W' | 'L')[]; awards: AwardDef[];
 }) {
   const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu} in games` : `${o.you} – ${o.cpu}`;
-  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford);
+  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance);
   return arcadeResultScreen(o.won ? 'Victory!' : `${esc(o.opp.name)} wins`, `
     <p class="result-subtitle">Career · Round ${o.round}</p>
     <div class="career-final">
@@ -433,11 +434,14 @@ export function worldRewardView(level: number, bat: BatDef) {
     </footer>`, 'world-reward');
 }
 
-function chanceBtn(price: number, canAfford: boolean) {
-  return `<button class="btn green" data-a="second-chance" ${canAfford || price === 0 ? '' : 'data-need="1"'}>Second chance<small>${price === 0 ? 'Free this match — take back the last point' : `${fmt(price)} Coins — take back the last point`}</small></button>`;
+/** The second chance; with `ad`, the same for a watched ad stands next to the Coin one. */
+export function chanceBtn(price: number, canAfford: boolean, ad: boolean) {
+  const pay = `<button class="btn green" data-a="second-chance" ${canAfford || price === 0 ? '' : 'data-need="1"'}>Second chance<small>${price === 0 ? 'Free this match — take back the last point' : `${fmt(price)} Coins — take back the last point`}</small></button>`;
+  if (!ad) return pay;
+  return `<div class="chance-row">${pay}<button class="btn" data-a="watch-chance">Second chance<small>Watch an ad — take back the last point</small></button></div>`;
 }
 
-export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; stats: MatchStats }) {
+export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; adChance: boolean; stats: MatchStats }) {
   const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu}` : `${o.you} – ${o.cpu}`;
   const stat = (label: string, count: number) => `<div><dt>${label}</dt><dd>${fmt(count)}</dd></div>`;
   return `<div class="screen start-screen quick-screen"><section class="quick-layout">
@@ -450,7 +454,7 @@ export function classicDoneView(o: { won: boolean; you: number; cpu: number; gam
         <h1>${o.won ? 'Victory!' : 'CPU wins'}</h1>
         <div class="quick-score"><span>You</span><strong>${score}<small>${o.bestOf > 1 ? 'Games' : 'Points'}</small></strong><span>CPU</span></div>
         <dl class="quick-stats">${stat('Longest rally', o.stats.longestRally)}${stat('Aces', o.stats.aces)}${stat('Mistakes', o.stats.mistakes)}</dl>
-        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford)}
+        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance)}
       </div>
     </div>
     <footer class="result-actions">
@@ -461,7 +465,13 @@ export function classicDoneView(o: { won: boolean; you: number; cpu: number; gam
   </section></div>`;
 }
 
-export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean) {
+/** The Coin ad button's label and the line next to it: ready, counting down, or used up for today. */
+export const coinAdLabel = (st: CoinAdState) =>
+  st.ready ? `${v2Icon('play')} Watch ad · ${coinArt('ico')}+${COIN_AD_COINS}` : st.left ? `Next ad in ${waitText(st.waitMs)}` : 'Come back tomorrow';
+export const coinAdNote = (st: CoinAdState) => (st.left ? `${st.left} left today` : 'No more Coin ads today');
+
+/** `watch`: the Coin ad's state, or null where no ads are shown. */
+export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean, watch: CoinAdState | null) {
   let body: string;
   if (!canBuy) body = `<p>Coin packs are sold through your DareHop account. Sign in on DareHop to buy them.</p><p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
   else if (!packs) body = '<p>Loading…</p>';
@@ -473,6 +483,7 @@ export function coinsView(coins: number, packs: { id: string; title: string; cre
   </article>`).join('')}</div>`;
   return `<div class="screen start-screen quick-screen"><section class="quick-layout coin-shop">
     ${topbar('coins-close', 'Coin shop', coinChip(coins))}
+    ${watch ? `<div class="watch-coins"><button class="start-button start-primary" data-a="watch-coins" ${watch.ready ? '' : 'disabled'}><span>${coinAdLabel(watch)}</span></button><small role="status">${coinAdNote(watch)}</small></div>` : ''}
     ${body}
     <p class="design-note">Use Coins for cosmetic bats and match second chances.</p>
   </section></div>`;

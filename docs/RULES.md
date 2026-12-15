@@ -10,7 +10,7 @@ BUILD CHECKS (must pass 6/6 with DareHop's checks.ts)
 Phaser fixes: window.top → window, remove the phaser.io URL, drop new Function.
 
 REVIEW CHECKLIST
-Plays without errors · pauses AND mutes when DareHop asks · works on the devices claimed · store page matches the game · content fits the age rating · no gambling, no outbound links, no ads.
+Plays without errors · pauses AND mutes when DareHop asks · works on the devices claimed · store page matches the game · content fits the age rating · no gambling, no outbound links, no ads of its own (ads only through DareHop's SDK).
 
 COIN ECOSYSTEM
 - Credits: one balance per player for all of DareHop. Bought with money only, never earned by playing. Games never see Credits.
@@ -21,7 +21,7 @@ COIN ECOSYSTEM
 - Guests have no DareHop Coins: keep their coins in the game save.
 - A game needs two ops grants to use Coins: economy.balance.read and economy.exchange. Without them, use in-game coins kept in the save.
 - Revenue share 50:50 with outside developers; our own games get 0% (all to the platform). Real payments and refunds are not built yet.
-- No ads: DareHop has no ad API. "Watch an ad" features become free once-per-match uses, Coins, or nothing.
+- Ads only through DareHop: `DareHop.ads.break(placement)` at a natural pause (level end) and `DareHop.ads.rewarded(placement)` when the player chose to watch one (SDK 1.2, darehop branch `feat/game-ads-sdk`, not on the live sites yet). DareHop plays the ad over the game, paces it (none in the first minute, then at most one every 2 minutes) and pauses and mutes the game. Show "Watch an ad" buttons only when `DareHop.ads.enabled`; give the reward only when `rewarded` is true; the reward stays in the game (a hint, a revive, game Coins), never Credits. No ad code of the game's own. On hosts without ads the calls answer "no ad", so the buttons stay hidden. Example: Tipsy Tower 1.2.0.
 - Typical coin uses in our games: extra undo, hint, revive, second chance, with prices that double within a game or run.
 
 COIN PACKS (every game with coins, from v1.0)

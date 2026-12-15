@@ -12,6 +12,7 @@ import { TH } from "./state";
 import { hash, rng } from "./core";
 import { BLOCKER, Board, MODES, SHAPES, daily, level, makeTray, type Cell, type ModeId, type Piece, type TrayKind } from "./engine";
 import { setSheetImage, sheetUrls } from "./ui";
+import { canWatchForReplace } from "./offers";
 
 // ---------- Layout (design px on the 941×1672 game stage) ----------
 var BX = 134, BY = 505, BW = 674, BH = 652;            // inner board area of bg-game.webp
@@ -59,6 +60,10 @@ interface Run {
   ended: boolean;
   won: boolean;
   replaces: number;
+  /** Replaces given for a watched ad in this run. */
+  adReplaces: number;
+  /** Seconds of active play. */
+  seconds: number;
   stash: Piece | null;
   drag: Drag | null;
   anims: { r: number; c: number; color: number; t0: number }[];
@@ -164,6 +169,7 @@ TH.startGame = function (mode: ModeId, opts: { level?: number; tutorial?: boolea
     mode, M, n: M.n, board: new Board(M.n), score: 0, shown: 0, combo: 0,
     gap: 0, sets: 0, placed: 0, lines: 0, bestCombo: 0, milestone: 0,
     revived: false, over: false, ended: false, won: false, replaces: M.replaces,
+    adReplaces: 0, seconds: 0,
     stash: null, drag: null, anims: [], parts: [], placeFx: [], blockers: 0,
     level: null, daily: null, time: M.time || 0, lastTick: 0, startedAt: Date.now(),
     rnd: Math.random, best: P.best[mode] || 0, env: "", tray: [], on: false,
@@ -491,6 +497,7 @@ function gameOver(why) {
 // ---------- Replace / revive ----------
 TH.replacePieces = function () {
   if (!G?.on || G.over || (G.tutorial != null && G.tutorial !== 2)) return;
+  if (canWatchForReplace(G)) { TH.screens.replaceOffer(); return; }
   if (G.replaces <= 0) { TH.sfx.bad(); TH.toast("No Replaces left", 1100); return; }
   if (!G.tray.some(Boolean)) return;
   var fresh = makeTray(G.board, G.rnd, G.M, G.M.zen ? "zen" : "smart");
@@ -599,8 +606,9 @@ function hud(force = false) {
     lm.innerHTML = "<span></span>"; lm.firstChild.textContent = label; lm.style.fontSize = "30px";
     var fs = 30; while ((lm.firstElementChild as HTMLElement).offsetWidth > 330 && fs > 18) { fs--; lm.style.fontSize = fs + "px"; }
   }
-  setText("gReplaces", M.replaces === Infinity ? "∞" : String(G.replaces));
-  document.querySelector(".g-replace").classList.toggle("off", G.replaces <= 0);
+  const adOffered = canWatchForReplace(G);
+  setText("gReplaces", M.replaces === Infinity ? "∞" : adOffered ? "Ad" : String(G.replaces));
+  document.querySelector(".g-replace").classList.toggle("off", G.replaces <= 0 && !adOffered);
   document.getElementById("gStashBag").classList.toggle("off", !!G.stash);
 }
 TH.gameHud = hud;
@@ -753,6 +761,7 @@ function loop(delta: number) {
   if (!G?.on) { TH.sdk.gameplay(false); return; }
   var running = !G.over && !TH.popupOpen() && !TH.paused && !document.hidden;
   TH.sdk.gameplay(running && G.tutorial == null);
+  if (running) G.seconds += dt;
   if (G.mode === "rush" && running) {
     G.time -= dt;
     if (Math.ceil(G.time) !== G.lastTick) { G.lastTick = Math.ceil(G.time); if (G.time <= 10 && G.time > 0) TH.sfx.tick(); }

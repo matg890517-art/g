@@ -3,6 +3,7 @@
  * SaveData passed in and return what happened, so the UI can show it.
  */
 import { BONUS_COINS, LEVEL_COUNT } from './constants';
+import type { Run } from './run';
 import type { SaveData } from './save';
 import { shipDef, type ShipId } from './ships';
 
@@ -80,6 +81,72 @@ export function payRevive(s: SaveData, used: number): boolean {
   if (s.coins < c) return false;
   s.coins -= c;
   return true;
+}
+
+// ---------------- 1.3 ads ----------------
+
+/** Revives from a watched ad, per run. */
+export const AD_REVIVES = 1;
+/**
+ * The ad revive stands next to the Coin revive: once per run, not in Practice, and only when no free checkpoint
+ * continue is waiting. It is counted apart from paid revives, so it never changes the Coin price.
+ */
+export const canAdRevive = (run: Run, adsEnabled: boolean) =>
+  adsEnabled && run.mode !== 'practice' && !!run.ship.crashed && !run.canCheckpoint && run.adRevives < AD_REVIVES;
+
+/**
+ * A break ad may follow a crashed run only after this many seconds of flying. The levels last 10 to 42 s, and most
+ * crashes come in the first seconds, followed by a quick Retry that must stay quick.
+ */
+export const BREAK_AD_MIN_S = 15;
+/** A break ad fits after this run: the portal was reached, or it was not a short one. */
+export const breakAdFits = (run: Run) => run.ship.finished || (!!run.ship.crashed && run.flown >= BREAK_AD_MIN_S);
+
+/** Coins for one ad watched to the end, in the Coins window: three first revives, or one clear of level 6 or 7. */
+export const COIN_AD_COINS = 150;
+/** Coin ads per local day. */
+export const COIN_AD_PER_DAY = 5;
+/** Wait between two Coin ads. */
+export const COIN_AD_WAIT_MS = 10 * 60_000;
+
+type CoinAdSave = Pick<SaveData, 'coins' | 'coinAdAt' | 'coinAdDay' | 'coinAdCount'>;
+
+/** Local calendar day number (days since 1970-01-01 in the player's time zone). */
+export const dayNumber = (d: Date) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000);
+
+/** ready: an ad may be watched now; left: ads left today; waitMs: until the next one (0 when ready or used up). */
+export interface CoinAdState { ready: boolean; left: number; waitMs: number }
+
+export function coinAdState(s: CoinAdSave, now: Date): CoinAdState {
+  // A clock set back never gives more: only a later day starts a new count, and the wait stays.
+  const left = dayNumber(now) > s.coinAdDay ? COIN_AD_PER_DAY : Math.max(0, COIN_AD_PER_DAY - s.coinAdCount);
+  const waitMs = left > 0 ? Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime())) : 0;
+  return { ready: left > 0 && waitMs === 0, left, waitMs };
+}
+
+/** After a Coin ad watched to the end: pays it and records it. Returns the coins paid (0 when the limit is reached). */
+export function claimCoinAd(s: CoinAdSave, now: Date): number {
+  if (!coinAdState(s, now).ready) return 0;
+  const today = dayNumber(now);
+  s.coinAdCount = today > s.coinAdDay ? 1 : s.coinAdCount + 1;
+  s.coinAdDay = Math.max(today, s.coinAdDay);
+  s.coinAdAt = now.getTime();
+  s.coins += COIN_AD_COINS;
+  return COIN_AD_COINS;
+}
+
+/** Two tabs or devices: `s` takes the stricter Coin ad limit of both. */
+export function mergeCoinAds(s: CoinAdSave, o: CoinAdSave) {
+  const day = Math.max(s.coinAdDay, o.coinAdDay);
+  s.coinAdCount = Math.max(s.coinAdDay === day ? s.coinAdCount : 0, o.coinAdDay === day ? o.coinAdCount : 0);
+  s.coinAdDay = day;
+  s.coinAdAt = Math.max(s.coinAdAt, o.coinAdAt);
+}
+
+/** A wait as m:ss, rounded up so it never shows 0:00 while the button still waits. */
+export function clock(ms: number): string {
+  const t = Math.ceil(ms / 1000);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 }
 
 /**

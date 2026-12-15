@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
 import { PRICE, REWARD, packsError, wallet } from '../coins';
+import { watchForCoins } from '../ads';
+import { coinAdLabel, coinAdState } from '../coin-ad-limit';
+import { platform } from '../platform/darehop';
+import { getProgress } from '../save';
+import { tester } from '../tester';
 import { musicDuck, sfx } from '../audio';
 import { FONT, NAVY } from './theme';
 import { button, label, slice } from './widgets';
@@ -64,12 +69,15 @@ export function priceTag(scene: Phaser.Scene, x: number, y: number, price: numbe
  */
 export function openCoinShop(scene: Phaser.Scene, opts: { reason?: string; onClose?: () => void } = {}) {
   const W = scene.scale.width, H = scene.scale.height;
-  const cx = W / 2, cy = H / 2;
+  // With a Coin ad row the popup is 110 px taller; it starts higher so it still fits a landscape screen.
+  const ad = platform.adsEnabled && !tester.on && !tester.autoplay;
+  const extra = ad ? 110 : 0;
+  const cx = W / 2, cy = H / 2 - (ad ? 95 : 0);
   const c = scene.add.container(0, 0).setDepth(100);
-  const shade = scene.add.image(cx, cy, 'dim').setDisplaySize(W + 4, H + 4).setInteractive(); // swallows taps below
+  const shade = scene.add.image(cx, H / 2, 'dim').setDisplaySize(W + 4, H + 4).setInteractive(); // swallows taps below
   c.add(shade);
   // 1.3.9: taller (same top edge) so three packs and the status line fit inside, below each other
-  c.add(slice(scene, cx, cy + 75, 'popup_frame', 780, 810));
+  c.add(slice(scene, cx, cy + 75 + extra / 2, 'popup_frame', 780, 810 + extra));
   c.add(slice(scene, cx, cy - 318, 'hud_panel_wide', 360, 112));
   c.add(label(scene, cx, cy - 322, 'Coins', 56));
   c.add(fit(scene.add.image(cx - 110, cy - 200, 'icon_coin'), 104));
@@ -86,9 +94,10 @@ export function openCoinShop(scene: Phaser.Scene, opts: { reason?: string; onClo
   if (opts.reason) { text(y, opts.reason, 36, '#a2273a').setFontStyle('800'); y += 62; }
   text(y + 12, `Earn Coins by clearing levels:\n1 star ${REWARD[1]}  ·  2 stars ${REWARD[2]}  ·  3 stars ${REWARD[3]}`, 32);
   text(y + 96, `Undo ${PRICE.undo}  ·  Hint ${PRICE.hint} (each step)`, 32);
-  const status = text(cy + 420, '', 32);
+  const status = text(cy + 420 + extra, '', 32);
   const statusUnder = (bottom: number) => status.setY(Math.max(bottom + 44, cy + 300));   // always below the buttons
-  const buyTop = y + 170;
+  const buyTop = y + 170 + extra;
+  let busy = false;   // a purchase is waiting for DareHop
 
   musicDuck(0.4);
   const close = () => { off(); c.destroy(true); musicDuck(1); opts.onClose?.(); };
@@ -99,6 +108,33 @@ export function openCoinShop(scene: Phaser.Scene, opts: { reason?: string; onClo
     onClick: close,
   });
   c.add(x);
+
+  if (ad) {
+    const rowY = y + 172;
+    const left = label(scene, cx + 100, rowY - 3, '', 30).setOrigin(0, 0.5);
+    const watch = button(scene, {
+      x: cx - 120, y: rowY, w: 400, h: 86, texture: 'btn_pill_cream_normal', pressed: 'btn_pill_cream_pressed', icon: 'icon_coin',
+      text: ' ', textSize: 32, onClick: async () => {
+        if (busy) return;
+        const r = await watchForCoins((on) => { scene.input.enabled = !on; });
+        if (!r || !c.active) return;   // a turned device closed the popup; the Coins are in the wallet
+        if (r.coins) sfx.coin();
+        status.setText(r.note);
+        refresh();
+      },
+    });
+    c.add([left, watch]);
+    let ready: boolean | null = null;
+    const refresh = () => {
+      const st = coinAdState(getProgress()), l = coinAdLabel(st);
+      watch.setText(l.label);
+      if (left.text !== l.note) left.setText(l.note);
+      if (st.ready !== ready) { ready = st.ready; watch.setEnabled(ready); }
+    };
+    refresh();
+    const tick = scene.time.addEvent({ delay: 500, loop: true, callback: refresh });   // the countdown
+    c.once('destroy', () => tick.remove());
+  }
 
   if (!wallet.canBuy) {
     text(buyTop + 60, wallet.buyNote, 32);
@@ -119,7 +155,6 @@ export function openCoinShop(scene: Phaser.Scene, opts: { reason?: string; onClo
       }
       statusUnder(buyTop + (retry ? 196 : 80));
     };
-    let busy = false;
     const load = async () => {
       clear();
       area.push(text(buyTop + 40, 'Loading Coin packs…', 32));

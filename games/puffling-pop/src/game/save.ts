@@ -1,8 +1,9 @@
 import { platform } from "../platform/platform";
 import { switches } from "../platform/switches";
+import { claimCoinAd, mergeCoinAds, type CoinAdSave } from "../logic/coin-ad";
 import { LEVELS } from "../levels/levels";
 
-export interface Progress {
+export interface Progress extends CoinAdSave {
   v: 1;
   /** Best stars per level id (a skipped level has 0 and is listed in `skipped`). */
   stars: Record<number, number>;
@@ -23,11 +24,16 @@ export const START_COINS = 50;
 export const EARN = { perNewStar: 10, replayWin: 5 } as const;
 
 function fresh(): Progress {
-  return { v: 1, stars: {}, best: {}, skipped: [], fails: {}, coins: 0, starter: false, tips: [], sound: true };
+  return { v: 1, stars: {}, best: {}, skipped: [], fails: {}, coins: 0, starter: false, tips: [], sound: true, coinAdAt: 0, coinAdDay: 0, coinAdCount: 0 };
 }
 
 class Store {
   p: Progress = fresh();
+
+  constructor() {
+    // Another tab or device saved in between: ours is written over it, but the stricter Coin ad limit stays.
+    platform.onConflict = (stored) => { if (stored && typeof stored === "object") mergeCoinAds(this.p, stored as Partial<Progress>); };
+  }
 
   async load(): Promise<void> {
     const loaded = await platform.load<Progress>();
@@ -87,6 +93,13 @@ class Store {
     this.addCoins(earned);
     this.save();
     return earned;
+  }
+
+  /** After a Coin ad watched to the end: adds the Coins and saves; 0 when the limit is reached. */
+  claimCoinAd(now: Date): number {
+    const n = claimCoinAd(this.p, now);
+    if (n) { this.addCoins(n); this.save(); }
+    return n;
   }
 
   fail(id: number): number {

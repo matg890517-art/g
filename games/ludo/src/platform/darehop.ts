@@ -1,6 +1,6 @@
 // The one place the game talks to the DareHop SDK 1.0 (docs/sdk.md in the darehop repo):
 // loading progress, rounds, gameplay start/stop, revision-checked saves, pause / resume / mute
-// events and analytics. Without the SDK (page opened on its own and not on localhost) every call
+// events, analytics and the break ad (SDK 1.2). Without the SDK (page opened on its own and not on localhost) every call
 // is a no-op and saves fall back to browser storage.
 
 /// <reference path="./darehop-sdk.d.ts" />
@@ -99,6 +99,26 @@ export const platform = {
     if (!ready || !d || on === playing) return;
     playing = on;
     try { if (on) d.game.gameplayStart(); else d.game.gameplayStop(); } catch { /* ignore */ }
+  },
+
+  /** DareHop shows ads here. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = ready ? sdk()?.ads : undefined;
+    return !!a && typeof a.break === 'function' && a.enabled === true;
+  },
+
+  /**
+   * A break ad at a natural pause. DareHop decides whether one plays, and pauses and mutes the game meanwhile.
+   * Never throws.
+   */
+  async adBreak(placement: string): Promise<{ shown: boolean; status: string }> {
+    if (!platform.adsEnabled) return { shown: false, status: 'disabled' };
+    try {
+      const r = await sdk()!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch {
+      return { shown: false, status: 'error' };
+    }
   },
 
   event(name: string, data?: Record<string, unknown>) {

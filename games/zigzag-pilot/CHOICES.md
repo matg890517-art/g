@@ -274,3 +274,18 @@ Owner, Dec 6: "update 2 things: * the connection with darehop(coin pack enable) 
 
 ### Not changed
 Levels, physics, revive prices, coin rewards, ship prices, save format (one optional field).
+
+---
+
+## 1.3.0: DareHop ads
+
+Owner, Dec 15: ads in every game (a break ad, a rewarded ad for help, a Coin ad).
+
+### My choices
+- **Break ad minimum:** a cleared level, or at least 15 s flown in the run (all its lives together). Levels last 10 to 42 s and most crashes come in the first seconds; an ad there would break the quick Retry. DareHop also keeps 2 minutes between break ads.
+- **Not from:** Restart in Pause, Home, Shop, the crash window's Practice button, or the automatic return to Classic after the third Practice crash.
+- **Ad revive:** beside the Coin revive, also when the player has too few coins (then next to Get Coins). With a free checkpoint continue waiting, only that one is offered.
+- **Coin ad 150:** coins are worth less here than in our other games (a level pays 40 to 1,460). 150 is one clear of level 6 or 7, or the first revive of three runs.
+
+### Not changed
+Physics, revive and ship prices, coin rewards. The save has three optional new fields.

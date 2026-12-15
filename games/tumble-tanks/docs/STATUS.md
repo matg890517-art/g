@@ -4,6 +4,13 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.8.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
+- **Repair ad:** "Watch ad · Repair" in the Wrecked popup, after the free repair, once per level (`reviveOffer` in `src/core/economy.ts`, `adRevive` in `HudScene`). It does not raise the Coin price. Like any repair it costs the "no repair" star, which the free one has already cost.
+- **Coin ad:** "Watch ad · +25 Coins" in both Get Coins popups (garage and battle): 5 per local day, 10 minutes apart (`src/core/coinAd.ts`, `src/ui/watchCoins.ts`). The limit is in the save; merged saves keep the stricter one. Where ads are on, the + and Get Coins buttons also show for players who can't buy packages.
+- **Break ad:** `nextLevel` in `HudScene`, on Next and Retry only, after 20+ seconds of fighting. Not on Restart, Skip or Map. Everything is saved before it.
+- No ads while a test switch that changes play is on (`SW.active`, the "TEST" tag). Analytics: `ad_reward`, `ad_break`.
+- Not checked in a browser: owner playtest (test portal: Settings → Test ads).
+
 ## 0.7.0 — 9 Dec 2026 (owner's fixes: aim buttons on touch, camera too close)
 - **Aim buttons:** two round ▲ ▼ buttons in a column above the fire button raise and lower the cannon, the same as W / S (same speed and −10° to +45° limits). They show wherever the other on-screen controls show (touch, and mouse on desktop). Level 1: the touch hint says "The hill aims your cannon. The ▲ ▼ buttons raise and lower it!"; the W and S key caps now sit beside these buttons.
 - **Camera:** about 42 m of the level across in landscape (was 31) and 27 m in portrait (was 20); the height limit is 22 m (was 16), so tall screens zoom out too. Enemies still wake at 24 m, so they now come into view a little before they start fighting.

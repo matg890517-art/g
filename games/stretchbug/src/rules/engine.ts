@@ -164,6 +164,12 @@ export interface RunHelp {
   hintUsed: boolean;
 }
 
+/** One more hint step, paid with Coins or with a watched ad: both count as a Hint for the stars. Returns the step to show. */
+export function takeHint(h: RunHelp, stage: number): 1 | 2 | 3 {
+  h.hintUsed = true;
+  return Math.min(3, stage + 1) as 1 | 2 | 3;
+}
+
 /** Tries allowed for 3 stars. */
 export const STAR_TRIES = 3;
 

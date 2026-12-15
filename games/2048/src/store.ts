@@ -32,6 +32,10 @@ export interface SaveData {
   totals: Totals;
   /** Unlocked achievement ids → unlock time (ms). */
   ach: Record<string, number>;
+  /** Coin ads (coinAd.ts): time of the last one (ms), its local day number, and how many that day. */
+  coinAdAt: number;
+  coinAdDay: number;
+  coinAdCount: number;
 }
 
 export type Theme = "light" | "dark";
@@ -50,6 +54,7 @@ export function emptySave(): SaveData {
   return {
     v: 1, muted: false, seenHowTo: false, coins: 0, lastSize: 4, tab: "classic", theme: "light", music: true, stats, games,
     rush, totals: { games: 0, moves: 0, tiles2048: 0, coinsEarned: 0 }, ach: {},
+    coinAdAt: 0, coinAdDay: 0, coinAdCount: 0,
   };
 }
 
@@ -78,6 +83,9 @@ export function normalizeSave(raw: unknown): SaveData {
   const t = o.totals as Partial<Totals> | undefined;
   if (t) s.totals = { games: nonNeg(t.games), moves: nonNeg(t.moves), tiles2048: nonNeg(t.tiles2048), coinsEarned: nonNeg(t.coinsEarned) };
   if (o.ach && typeof o.ach === "object") for (const [k, v] of Object.entries(o.ach)) if (typeof v === "number") s.ach[k] = v;
+  s.coinAdAt = nonNeg(o.coinAdAt);
+  s.coinAdDay = nonNeg(o.coinAdDay);
+  s.coinAdCount = nonNeg(o.coinAdCount);
   return s;
 }
 

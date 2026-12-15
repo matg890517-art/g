@@ -27,8 +27,9 @@ There is no fourth "Vault" package: the popup shows 3 packages, and the Chest al
 | Welcome gift | +50 (once) |
 | Clear a level | +5 / +10 / +15 for 1 / 2 / 3 stars; a replay pays only the difference |
 | Everything playing can earn | 1,500 (100 levels × 15) + 50 |
+| Coin ad in the Coins popup (where DareHop shows ads) | +30 each, 10 minutes apart, 5 a day = at most 150 a day |
 | Undo, one slide back | −10 |
-| Hint, one step (⅓ of the solution) | −25 |
+| Hint, one step (⅓ of the solution) | −25 (where DareHop shows ads, one step per visit to a level for a watched ad; the price stays the same) |
 | Full Hint (all 3 steps) | −75 |
 
 **Playing still finishes the game:**

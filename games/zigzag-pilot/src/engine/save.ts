@@ -21,6 +21,10 @@ export interface SaveData {
   howToSeen: boolean;
   /** 1.2: the coins kept in this save were handed over to DareHop Coins (done once). */
   coinsMoved?: boolean;
+  /** 1.3 Coin ads: when the last one paid (ms, 0 = never), its local day number, and how many paid that day. */
+  coinAdAt: number;
+  coinAdDay: number;
+  coinAdCount: number;
 }
 
 export function defaultSave(): SaveData {
@@ -28,6 +32,7 @@ export function defaultSave(): SaveData {
     v: SAVE_VERSION, coins: 0, sound: true, music: true,
     levels: Array.from({ length: LEVEL_COUNT }, () => ({ cleared: false, best: 0, earned: 0 })),
     owned: ['vanguard'], equipped: 'vanguard', endlessBest: 0, howToSeen: false,
+    coinAdAt: 0, coinAdDay: -1, coinAdCount: 0,
   };
 }
 
@@ -61,6 +66,9 @@ export function migrate(raw: unknown): SaveData {
     equipped: owned.includes(r.equipped as ShipId) ? (r.equipped as ShipId) : 'vanguard',
     endlessBest: int(r.endlessBest, 0, 1e9, 0),
     howToSeen: r.howToSeen === true,
+    coinAdAt: int(r.coinAdAt, 0, Number.MAX_SAFE_INTEGER, 0),
+    coinAdDay: int(r.coinAdDay, -1, 1e9, -1),
+    coinAdCount: int(r.coinAdCount, 0, 1e6, 0),
     ...(r.coinsMoved === true ? { coinsMoved: true } : {}),
   };
 }

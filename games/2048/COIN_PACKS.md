@@ -20,6 +20,7 @@ the game reads them with `DareHop.economy.getPackages()`, so changing them needs
   20% more.
 - Earning, for scale: a normal 4×4 game ≈ 50–150 coins (the smallest pack ≈ one game of play); a game that reaches
   2048 ≈ 250–300 (57 from merges, 135 from first 512/1024/2048, ~100 from the score).
+- Coin ad in the Coins popup (1.10.0): 30 coins for an ad watched to the end, 5 a day (150 at most), 10 minutes apart.
 - Every pack fits the 549-Credit pack or less (DareHop Credit packs: 99 / 549 / 1,199 / 2,599).
 
 ## 3. Copy for the Coins tab

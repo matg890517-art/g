@@ -19,9 +19,10 @@ Each price is exactly the Credits in one DareHop Credit pack: Handful ($0.99) = 
 | --- | --- |
 | Welcome gift | +50 (once) |
 | Win a level | +5 |
+| Watch an ad in the Diamond Shop | +25 (10 minutes apart, 5 a day: 125 at most, less than Pocket of Diamonds) |
 | Undo, Unscrew, +1 Hole | −50 |
 | Hammer | −100 |
-| +1 min (Time level) / +5 moves (Move level) | −75 |
+| +1 min (Time level) / +5 moves (Move level) | −75, or once per attempt a watched ad |
 
 Every package is a multiple of 50 and 75, so it spends evenly. Every level can be won without buying.
 

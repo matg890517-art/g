@@ -3,6 +3,8 @@
 
 import Phaser from 'phaser';
 import { audio } from '../audio';
+import { platform } from '../platform/darehop';
+import { beforeNextMatch } from '../platform/nextmatch';
 import { COLOUR_KEYS, COLOUR_NAMES, type Seat } from '../rules/board';
 import type { MatchState } from '../rules/engine';
 import { placeName, text } from '../ui/theme';
@@ -51,12 +53,20 @@ export class Result extends BaseScene {
     this.home = button(this, 0, 0, { w: 440, h: 150, colour: 'blue', label: 'Home', icon: 'icon_home', iconSize: 78, fontSize: 60, onClick: () => this.go('Home') });
     this.again = button(this, 0, 0, {
       w: 480, h: 150, colour: 'green', label: 'Play Again', icon: 'icon_play', iconSize: 74, fontSize: 58,
-      onClick: () => this.go('Decide', { config: { mode: s.mode, playerCount: s.playerCount, kinds: s.kinds, names: s.names } }),
+      onClick: () => void this.playAgain(),
     });
     this.ready();
     audio.music(null);
     if (humanWon) { audio.play('win'); this.confetti(); } else audio.play('gentle');
     this.time.delayedCall(2200, () => audio.music('home'));
+  }
+
+  /** Play Again: perhaps a break ad, then always the next match. No taps while an ad is asked for or playing. */
+  private async playAgain() {
+    const s = this.s;
+    await beforeNextMatch(platform, s, () => { this.input.enabled = false; });
+    if (this.s !== s || !this.scene.isActive()) return;
+    this.go('Decide', { config: { mode: s.mode, playerCount: s.playerCount, kinds: s.kinds, names: s.names } });
   }
 
   private card(seat: Seat, place: number) {

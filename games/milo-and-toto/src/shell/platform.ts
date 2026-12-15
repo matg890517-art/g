@@ -1,8 +1,8 @@
-// DareHop SDK 1.0 hookup with a local fallback.
+// DareHop SDK 1.2 hookup with a local fallback.
 // SHARED-SHELL SLOT: session 7's darehop-game-shell.zip can replace this file; the rest of the game
 // only uses the methods below (init, loading, gameplay, round, load/save, coins, events).
 /// <reference path="./sdk.d.ts" />
-import type { DareHopSDK, DareHopCoinPackage } from "./sdk.d";
+import type { DareHopAdStatus, DareHopSDK, DareHopCoinPackage } from "./sdk.d";
 
 export type Env = "portal" | "preview" | "debug" | "local";
 
@@ -14,6 +14,8 @@ class Platform {
   signedIn = false;
   caps: string[] = [];
   muted = false;
+  /** DareHop has paused the game (hidden tab, a dialog or an ad). */
+  paused = false;
   private playing = false;
   private session: string | null = null;
   private pauseL: Listener[] = [];
@@ -31,8 +33,8 @@ class Platform {
         this.signedIn = info.player.status === "signed_in";
         this.caps = info.capabilities;
         this.muted = info.settings.muted;
-        dh.on("pause", () => this.pauseL.forEach((f) => f()));
-        dh.on("resume", () => this.resumeL.forEach((f) => f()));
+        dh.on("pause", () => { this.paused = true; this.pauseL.forEach((f) => f()); });
+        dh.on("resume", () => { this.paused = false; this.resumeL.forEach((f) => f()); });
         dh.on("settings", (s) => { this.muted = s.muted; this.muteL.forEach((f) => f(s.muted)); });
         dh.on("player", () => this.playerL.forEach((f) => f()));
         return;
@@ -49,7 +51,8 @@ class Platform {
 
   loading(p: number) { try { (window as unknown as { DareHop?: DareHopSDK }).DareHop?.game.loading(p); } catch { /* fire and forget */ } }
 
-  gameplayStart() { if (!this.playing) { this.playing = true; this.sdk?.game.gameplayStart(); } }
+  /** Not while DareHop pauses the game: the game starts play again when it resumes. */
+  gameplayStart() { if (!this.playing && !this.paused) { this.playing = true; this.sdk?.game.gameplayStart(); } }
   gameplayStop() { if (this.playing) { this.playing = false; this.sdk?.game.gameplayStop(); } }
 
   async roundStart() {
@@ -118,6 +121,14 @@ class Platform {
   async buy(id: string): Promise<{ ok: boolean; coinsTotal?: number; reason?: string }> {
     if (!this.canBuy) return { ok: false, reason: "not_available" };
     try { const r = await this.sdk!.economy.buyPackage(id); return { ok: true, coinsTotal: r.coinsTotal }; } catch (e) { return { ok: false, reason: (e as { code?: string }).code }; }
+  }
+
+  // ---------- ads (SDK 1.2) ----------
+  /** A break ad at a natural pause. DareHop decides whether one plays, and pauses and mutes the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<{ shown: boolean; status: DareHopAdStatus }> {
+    const a = this.sdk?.ads;
+    if (!a || a.enabled !== true || typeof a.break !== "function") return { shown: false, status: "disabled" };
+    try { const r = await a.break(placement); return { shown: r?.shown === true, status: r?.status ?? "error" }; } catch { return { shown: false, status: "error" }; }
   }
 
   event(name: string, data?: Record<string, unknown>) { try { void this.sdk?.analytics.event(name, data); } catch { /* ignore */ } }

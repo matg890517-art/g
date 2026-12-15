@@ -8,6 +8,7 @@
 import { TH, type CoinPackage } from "./state";
 import { RECORD_MODES } from "./engine";
 import { SPRITES } from "./atlas";
+import { coinAdLabel, coinAdState, nextRun, watchForCoins, watchForReplace } from "./offers";
 const P = TH.profile;
 const S: Record<string, any> = TH.screens = { current: "menu" };
 
@@ -99,6 +100,7 @@ function coinChip() {
 S.coins = async function () {
   const popup = TH.openPopup({ frame: "pop-howto", title: "DareHop Coins", close: true, closeTop: 0.04, pad: [14, 26, 24, 26] });
   popup.inner.appendChild(coinChip());
+  if (TH.sdk.adsEnabled) popup.inner.appendChild(coinAdRow(popup));
   const status = TH.el("p", "note coin-store-status", "Loading Coin packages…");
   status.setAttribute("aria-live", "polite");
   popup.inner.appendChild(status);
@@ -132,6 +134,48 @@ S.coins = async function () {
     list.appendChild(button);
   }
   popup.inner.appendChild(list);
+};
+
+/** "Watch ad · +50 Coins" in the Coins popup: ready, counting down to the next one, or used up for today. */
+function coinAdRow(popup) {
+  const row = TH.el("div", "watch-row");
+  const note = TH.el("span", "note");
+  note.setAttribute("aria-live", "polite");
+  const button = TH.gb("", async () => {
+    const message = await watchForCoins();
+    show();
+    if (message) note.textContent = message;
+  }, "gold watch");
+  function show() {
+    const state = coinAdState(P.coinAd, new Date());
+    button.textContent = coinAdLabel(state);
+    button.disabled = !state.ready;
+    button.classList.toggle("off", !state.ready);
+    note.textContent = state.left ? state.left + " left today" : "No more Coin ads today";
+  }
+  show();
+  // Only the countdown needs the timer; it ends with the popup.
+  const timer = setInterval(() => {
+    if (!popup.isOpen()) clearInterval(timer);
+    else if (button.disabled) show();
+  }, 500);
+  row.append(button, note);
+  return row;
+}
+
+/** Adventure, no Replaces left: one more for an ad. */
+S.replaceOffer = function () {
+  const run = TH.game;
+  const popup = TH.openPopup({ frame: "pop-howto", title: "Replace", titleIcon: "refresh", close: true, closeTop: 0.04, pad: [40, 26, 24, 26] });
+  popup.inner.appendChild(TH.el("div", "note", "No Replaces left on this level."));
+  const button = TH.gb(TH.icon("play") + "Watch ad · new pieces", async () => {
+    const message = await watchForReplace(run, () => popup.close(true));
+    if (message) status.textContent = message;
+  }, "gold");
+  button.style.margin = "34px 0 24px";
+  const status = TH.el("div", "note", "Once per level try.");
+  status.setAttribute("aria-live", "polite");
+  popup.inner.append(button, status);
 };
 
 // ---------- Menu layout ----------
@@ -334,7 +378,7 @@ function gameOverCard(why, canRevive) {
   p.inner.appendChild(TH.el("div", "note", note));
   var btns = TH.el("div", "row-btns");
   btns.appendChild(TH.rb("home", function () { finish(function () { S.home(); }); }, "Home"));
-  btns.appendChild(TH.rb("refresh", function () { finish(function () { S.restart(); }); }, "Restart"));
+  btns.appendChild(TH.rb("refresh", function () { finish(function () { void nextRun(S.restart); }); }, "Restart"));
   if (canRevive) {
     var cont = TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () {
       p.close(true);
@@ -345,7 +389,7 @@ function gameOverCard(why, canRevive) {
     btns.appendChild(cont);
     p.inner.appendChild(TH.el("div", "note", "▶ Continue once: clears the middle rows"));
   } else {
-    btns.appendChild(TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () { S.restart(); }));
+    btns.appendChild(TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () { void nextRun(S.restart); }));
   }
   p.inner.appendChild(btns);
 }
@@ -390,8 +434,8 @@ S.levelComplete = function () {
   p.inner.appendChild(line);
   var btns = TH.el("div", "row-btns");
   btns.appendChild(TH.rb("home", function () { S.home(); }, "Map"));
-  btns.appendChild(TH.rb("refresh", function () { S.play("adventure", { level: def.id }); }, "Retry"));
-  if (def.id < TH.LEVELS) btns.appendChild(TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () { S.play("adventure", { level: def.id + 1 }); }));
+  btns.appendChild(TH.rb("refresh", function () { void nextRun(function () { S.play("adventure", { level: def.id }); }); }, "Retry"));
+  if (def.id < TH.LEVELS) btns.appendChild(TH.gb(TH.icon("play").replace("<svg", '<svg style="fill:#fffbe8"'), function () { void nextRun(function () { S.play("adventure", { level: def.id + 1 }); }); }));
   p.inner.appendChild(btns);
   var hb = TH.harborOf(def.id + 1);
   if (def.id + 1 === hb.from && def.id < TH.LEVELS) setTimeout(function () { TH.toast("New harbor unlocked!<small>" + hb.name + " · new theme in Themes</small>", 2600); }, 600);

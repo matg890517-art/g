@@ -8,6 +8,7 @@ import { CRASH_REVEAL_SECONDS } from './crash.ts';
 import { createStage, type ViewAction } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
+import { createLevelBreak } from './level-break.ts';
 import { Traffic } from './traffic.ts';
 import { levels, rewards, type Model } from './levels.ts';
 import { highestUnlocked, markComplete, readProgress } from './progress.ts';
@@ -65,6 +66,8 @@ async function boot() {
   }, muted => { hostMuted = muted; syncSound(); });
   platform.loading(0.2);
   let stage: ReturnType<typeof createStage>;
+  const levelBreak = createLevelBreak(() => platform.adBreak('level_end'), () => onPauseChange());
+  levelBreak.hostPause(hostPaused);
   const params = new URLSearchParams(location.search);
   const testTools = platform.environment !== 'portal';
   const testUnlock = testTools && params.has('unlock');
@@ -94,6 +97,7 @@ async function boot() {
   const vehicleHelp = button('vehicle-help');
   let tutorialLevel: number | undefined;
   let roundOpen = false;
+  let playedSeconds = 0;
   let lastScreen = '';
   let lastQueue = -1;
   const running = () => !introPending && !onMap && !hostPaused && !userPaused && !lesson.open && !garage.open && !document.hidden && traffic.state === 'playing';
@@ -194,7 +198,8 @@ async function boot() {
       if (isPaused) el('detail').textContent = remotePause ? 'Resume in DareHop to continue.' : '';
       if (screenChanged && !action.hidden) action.focus({ preventScroll: true });
     }
-    const navEnabled = !introPending && !hostPaused && !userPaused && !lesson.open && !garage.open;
+    action.disabled = levelBreak.busy;
+    const navEnabled = !levelBreak.busy && !introPending && !hostPaused && !userPaused && !lesson.open && !garage.open;
     for (const control of [mapToggle, garageButton, restart, vehicleHelp, button('sound')]) control.disabled = !navEnabled;
     launch.disabled = !playable || !traffic.ready;
     skinPrevious.disabled = skinNext.disabled = !playable || traffic.queue.length < traffic.level.queue.length;
@@ -212,6 +217,7 @@ async function boot() {
       save();
     }
     if (traffic.state !== 'playing') {
+      if (roundOpen) playedSeconds = traffic.time;
       closeRound(traffic.level.queue.length - traffic.queue.length - traffic.entering.length);
     }
   }
@@ -618,14 +624,18 @@ async function boot() {
     sync();
   });
   action.addEventListener('click', () => {
-    if (hostPaused) return;
+    if (hostPaused || levelBreak.busy) return;
     if (traffic.state === 'playing') {
       userPaused = false;
       sync();
       launch.focus({ preventScroll: true });
     } else {
       const level = traffic.level.id;
-      startLevel(traffic.state === 'complete' && level < levels.length ? level + 1 : level);
+      const next = traffic.state === 'complete' && level < levels.length ? level + 1 : level;
+      const round = transition;
+      void levelBreak.next(autoplay ? 0 : playedSeconds, () => {
+        if (round === transition) void startLevel(next);
+      });
     }
   });
   overlay.addEventListener('click', event => {
@@ -684,7 +694,10 @@ async function boot() {
       if (!event.repeat) request();
     }
   });
-  onPauseChange = sync;
+  onPauseChange = () => {
+    levelBreak.hostPause(hostPaused);
+    sync();
+  };
   document.addEventListener('visibilitychange', sync);
   if (testTools) {
     Object.defineProperty(window, '__loopline', {

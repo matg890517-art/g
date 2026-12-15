@@ -3,6 +3,7 @@ import "@fontsource/fredoka/600.css";
 import "@fontsource/fredoka/700.css";
 import "./style.css";
 import { platform } from "./shell/platform";
+import { breakAd } from "./shell/break-ad";
 import { readSwitches } from "./shell/switches";
 import { LEVELS } from "./game/level";
 import { World, DT, noInput, type Input } from "./game/sim";
@@ -254,10 +255,20 @@ playBtn.onclick = () => { unlock(); void platform.roundStart(); startLevel(curre
 levelsBtn.onclick = () => { unlock(); showMap(); };
 $("card-main").onclick = () => {
   if (mode === "paused") resume();
-  else if (mode === "won") { void platform.roundStart(); if (levelIndex + 1 < LEVELS.length) startLevel(levelIndex + 1); else restart(); }
+  else if (mode === "won") void afterBreak(levelIndex + 1 < LEVELS.length ? levelIndex + 1 : levelIndex);
   else restart();
 };
-$("card-restart").onclick = () => { if (mode === "won") void platform.roundStart(); restart(); };
+$("card-restart").onclick = () => { if (mode === "won") void afterBreak(levelIndex); else restart(); };
+/** From a finished level to the next one (or the same again): a natural pause, so DareHop may play a break ad first. */
+async function afterBreak(next: number) {
+  const at = world;
+  if (!(await breakAd({ level: at.level.id, frames: at.s.frame, autoplay: switches.autoplay, lock: (on) => { cardEl.inert = on; } }))) return;
+  if (mode !== "won" || world !== at) return;
+  keys.clear();                                        // a key let go during the ad is not held down in the next level
+  void platform.roundStart();
+  startLevel(next);
+  if (platform.paused) { hostPaused = true; pause(); } // still paused by DareHop: play starts when it resumes
+}
 $("card-menu").onclick = () => showMap();
 $("map-back").onclick = () => toTitle();
 $<HTMLImageElement>("map-bg").src = mapUrl;
@@ -268,13 +279,14 @@ $("how-back").onclick = () => showHow(false);
 showSound();
 
 // ---------- boot ----------
+/** DareHop paused a level in play: it goes on by itself when DareHop resumes. */
+let hostPaused = false;
 async function boot() {
   platform.loading(0);
   await platform.init();
   setMuted(platform.muted);
   showSound();
   platform.onMute((m) => { setMuted(m); showSound(); });
-  let hostPaused = false;
   platform.onPause(() => { hold(true); if (mode === "play") { hostPaused = true; pause(); } });
   platform.onResume(() => { hold(false); if (hostPaused) { hostPaused = false; resume(); } });
   platform.onPlayer(() => {
