@@ -6,6 +6,10 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.25.2 — 15 Dec 2026 (smaller menus; owner: start, Coins and level map buttons and text too big)
+
+- Own units in `src/ui/styles.css`: `--s-menu` (Home, Missions, Hangar top bar), `--u-card` (mission cards), `--pu-coins` (Coins popup), with px floors for phones. 0.25.2: seen in a browser at 1280×800, 390×844 and 844×390; centred mission rows, plus button and scrollbars fixed.
+
 ## 0.25.0 — 15 Dec 2026 (Coin ad; owner: "50 coin", daily 5 or 10, 10-minute wait)
 - "Watch ad · +50" in the Coins popup: 5 a day, 10 minutes apart, for an ad watched to the end. Numbers: `COIN_AD_COINS`, `COIN_AD_PER_DAY`, `COIN_AD_WAIT_MS` in `src/core/economy.ts`. Hidden where DareHop shows no ads. Separate from the ad repair.
 - The limit is in the save and uses the device clock: a clock set back gives nothing, one set forward can cheat it; so can a guest who clears the browser data.
