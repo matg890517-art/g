@@ -55,7 +55,16 @@ export interface DareHopInit {
   capabilities: DareHopCapability[];
   player: DareHopPlayer;
   settings: DareHopSettings;
+  /** Whether this portal shows ads (SDK 1.2). Missing on older hosts: then there are no ads. */
+  ads?: { enabled: boolean };
 }
+
+/**
+ * How an ad request ended (SDK 1.2): "viewed" (played to the end), "dismissed" (closed early), "too_soon"
+ * (DareHop's pacing skipped it), "no_fill" (no ad available), "disabled" (this portal shows no ads), "busy"
+ * (another ad of this game is running), "error" (failed or took too long).
+ */
+export type DareHopAdStatus = "viewed" | "dismissed" | "too_soon" | "no_fill" | "disabled" | "busy" | "error";
 
 /** One stored save. `revision` is 0 when nothing is stored and grows by 1 on every write. */
 export interface DareHopSave<T = unknown> { key: string; value: T | null; revision: number }
@@ -80,7 +89,7 @@ export interface DareHopCoinPackage { id: string; title: string; credits: number
 /** Host events and their data. */
 export interface DareHopEvents {
   /** Pause gameplay and sound. */
-  pause: { reason: "hidden" | "dialog" };
+  pause: { reason: "hidden" | "dialog" | "ad" };
   /** You may continue. */
   resume: Record<string, never>;
   /** A setting changed. */
@@ -156,6 +165,19 @@ export interface DareHopSDK {
     buyPackage(packageId: string): Promise<{ packageId: string; coins: number; coinsTotal: number; creditsSpent: number }>;
   };
 
+  /**
+   * Ads, shown by DareHop over the game (SDK 1.2; missing in older SDK files). The game never loads an ad network.
+   * DareHop paces them, pauses and mutes the game while one plays, and resumes it after. The calls never reject.
+   */
+  ads?: {
+    /** Whether this portal shows ads (false before init). */
+    readonly enabled: boolean;
+    /** A break ad at a natural pause (level end). DareHop may skip it ("too_soon"). */
+    break(placement?: string): Promise<{ shown: boolean; status: DareHopAdStatus }>;
+    /** A rewarded ad the player chose to watch. Give the reward only when `rewarded` is true. */
+    rewarded(placement?: string): Promise<{ rewarded: boolean; shown: boolean; status: DareHopAdStatus }>;
+  };
+
   rewards: {
     /** @deprecated Reward tables are gone; this always rejects with "not_supported". Send earned Coins as `coinsDelta` with `storage.set`. */
     claim(rewardId: string, sessionId: string): Promise<never>;
@@ -177,8 +199,8 @@ export interface DareHopSDK {
   save: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<{ ok: true }> };
   /** @deprecated Use analytics.event(). */
   event(name: string, data?: Record<string, unknown>): void;
-  /** @deprecated Ads are not available yet; always resolves { shown: false }. */
-  ad(o?: { kind?: "interstitial" | "rewarded" }): Promise<{ shown: false }>;
+  /** @deprecated Use ads.break() / ads.rewarded(). */
+  ad(o?: { kind?: "interstitial" | "rewarded" }): Promise<{ shown: boolean }>;
   /** @deprecated Credits can no longer buy game items directly; always rejects with not_supported. Use economy.buyPackage(). */
   spend(o: { amount: number; itemId: string }): Promise<never>;
 

@@ -1,4 +1,4 @@
-# 2048 for DareHop (v1.8.0)
+# 2048 for DareHop (v1.9.0)
 
 Classic 2048 rules with our own look: glazed ceramic tiles on a sea-teal table, drawn as SVG
 from code. Four board sizes (3×3 hard, 4×4 classic, 5×5 and 6×6 relaxed), undo, sounds,
@@ -17,7 +17,7 @@ npm install
 npm run dev          # http://localhost:5173 (DareHop SDK debug mode, saves under dh:debug:)
 npm test             # 46 tests: the doc's 11 test cases + rules, saves, controls, bot benchmark
 npm run build        # type-check + build to dist/
-npm run package      # build + release/2048-1.8.0-darehop.zip (upload this to DareHop)
+npm run package      # build + release/2048-1.9.0-darehop.zip (upload this to DareHop)
 ```
 
 Local test hook (localhost only): `window.__g2048` exposes the game, the save and `move(dir)`.
@@ -166,6 +166,22 @@ save that got no answer is recognised on the next conflict). "Get coins" in the 
 Guests (DareHop drops their `coinsDelta`) and the playtest page keep coins in the game's own save.
 Analytics: `coins_spent` (item, price), `package_bought`.
 
+## Ads (v1.9, SDK 1.2)
+
+DareHop plays the ads over the game and paces them (none in the first minute, then at most one every 2 minutes);
+it pauses and mutes the game meanwhile. The game only asks (`src/rewards.ts` has the rules, `src/platform.ts` the calls):
+
+| Ad | When | What the player gets |
+|---|---|---|
+| Break (`ads.break("game_end")`) | Try again / Play again / New game, after a game of 10+ moves | Nothing; the next game starts after it |
+| Rewarded (`ads.rewarded("second_chance")`) | Classic, "No moves left", once per game | A free second chance (clears tiles like the paid one; the paid price doesn't go up) |
+| Rewarded (`ads.rewarded("undo")`) | Classic, free undos used up, from the Coins popup the Undo button opens; up to 3 per game | One undo, used at once |
+
+Rewards only for an ad watched to the end; closed early or no ad gives a short note. The buttons only show when
+`DareHop.ads.enabled` (never on older DareHop sites, the playtest page or without the SDK). Names avoid `ad-`
+(ad blockers hide such elements). Locally `npm run dev` plays the SDK's 1.5 s pretend ad; add `?darehop_ads=nofill`,
+`dismiss` or `off` for the other outcomes. Analytics: `ad_break` (status), `ad_reward` (item, status).
+
 ## Testing levels and rounds
 
 2048 has no levels, so it has no URL switches (`?unlock`, `?level` …). `pnpm test` runs the rules, coin, Rush and
@@ -177,7 +193,7 @@ Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 
 ## Upload
 
-1. `npm run package` → `release/2048-1.8.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
+1. `npm run package` → `release/2048-1.9.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
 2. Fill the first submit form (table above) and press **Save and upload a build** (or open the game → **Versions** later) → upload the zip.
 3. Wait for the six automatic checks (structure, size, sdk, network, forbidden, manifest).
    Checked locally with DareHop's `checks.ts`: 6/6 pass.

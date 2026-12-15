@@ -4,6 +4,17 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.2.1 — 14 Dec 2026 (ad button visible with ad blockers)
+- Found on the local DareHop in the owner's Chrome: an ad blocker hid `.ad-hint` and `#ad-note` inside the game frame (renamed `watch-hint` / `reward-note` showed). Renamed; `test/ads.test.ts` fails on any `ad-` class or id.
+- With a blocker that also blocks the ad itself, the button shows and the player gets "No ad right now"; the game goes on.
+
+## 1.2.0 — 13 Dec 2026 (DareHop ads; first game on SDK 1.2)
+- Break ad: Next on the win popup asks `DareHop.ads.break("level_end")` before the next level (`game.ts` `breakAd`). DareHop decides whether one plays and pauses/mutes the game through its pause event (reason "ad"), which the shell already handles.
+- Rewarded ad: "Watch an ad: free hint" in the Need more Coins popup, shown only when `DareHop.ads.enabled` (`adHint`). Watched to the end → the next solver move, free; it doesn't count as a used hint (the Coin price stays). Closed early or no ad → a short note, no hint.
+- Shell: `platform.adsEnabled / adBreak / adRewarded` never throw and answer "no ad" on hosts or SDK files without ads and in the local fallback. `dev/sdk.js` = darehop `feat/game-ads-sdk` SDK 1.2.
+- Needs the darehop branch `feat/game-ads-sdk` (not live): on today's DareHop sites the buttons stay hidden and no ad plays.
+- Checks: `pnpm test` 115 (5 new in `test/ads.test.ts`), tsc clean.
+
 ## 1.1.0 — 9 Dec 2026 (80 levels, owner's art, fall fix; waiting for owner play)
 - 80 levels = 4 worlds of 20 (Sky Temple, Frozen Steps, Twin Gardens, Starlight Summit; `src/core/worlds.ts`). Levels 25–80 taken from the owner's `tipsy-tower-1.1.0-80-levels-source.zip` (only `levels.ts` + its tests; the rest of that zip matched 1.0.0).
 - Art from the owner's sheets in `art/` (UI kit, block sheet; 4 screen mock-ups as the layout reference). `tools/cut-sprites.mjs` cuts them into WebP sprites in `src/assets/`. Title (no 3D board), level select pages, HUD, d-pad, popups, Shop (Coin packages) and Settings follow the mock-ups.

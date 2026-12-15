@@ -4,9 +4,9 @@
  *
  * It answers the same calls with the same rules as the real SDK, so the game code has one path:
  * saves go to localStorage with real revisions and save_conflict, one round at a time, no Coins
- * economy (the player counts as a guest, so Coins stay in the save).
+ * economy (the player counts as a guest, so Coins stay in the save), and no ads.
  */
-import type { DareHopCapability, DareHopErrorCode, DareHopInit, DareHopSettings } from "./sdk-types";
+import type { DareHopAdStatus, DareHopCapability, DareHopErrorCode, DareHopInit, DareHopSettings } from "./sdk-types";
 
 /** The part of the SDK the shell uses. Both the real `window.DareHop` and LocalSdk fit it. */
 export interface SdkLike {
@@ -30,6 +30,12 @@ export interface SdkLike {
     buyPackage(id: string): Promise<{ packageId: string; coins: number; coinsTotal: number; creditsSpent: number }>;
   };
   analytics: { event(name: string, data?: Record<string, unknown>): Promise<unknown> };
+  /** SDK 1.2 ads, shown by DareHop. Missing on older SDK files and in the local fallback (no ads there). */
+  ads?: {
+    readonly enabled: boolean;
+    break(placement?: string): Promise<{ shown: boolean; status: DareHopAdStatus }>;
+    rewarded(placement?: string): Promise<{ rewarded: boolean; shown: boolean; status: DareHopAdStatus }>;
+  };
   on(name: string, fn: (data: any) => void): () => void;
 }
 

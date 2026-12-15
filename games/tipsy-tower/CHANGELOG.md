@@ -1,5 +1,9 @@
 # Tipsy Tower — versions
 
+- 1.2.1 — 14 Dec 2026: the "Watch an ad: free hint" button and its note were hidden by ad blockers (they hide names starting with `ad-`), so blocker users never saw the offer. Renamed to `watch-hint` / `reward-note`; a test keeps `ad-` names out. 116 tests.
+
+- 1.2.0 — 13 Dec 2026: DareHop ads (SDK 1.2). A break ad may play when the player presses Next after a win (DareHop decides; none in the first minute, then at most one every 2 minutes), and "Watch an ad: free hint" in the Need more Coins popup (only when DareHop shows ads; the hint comes only for an ad watched to the end, and doesn't raise the hint price). No ads in the editor, with `?autoplay`, on older DareHop hosts or without the SDK. `dev/sdk.js` is the SDK 1.2 file (debug mode plays a 1.5 s pretend ad). 115 tests.
+
 - 1.1.0 — 9 Dec 2026: 80 levels in 4 worlds of 20 (levels 25–80 from the owner's 1.1.0 source; a test checks every new switch, bridge, ice field and split pad changes the route). Owner's UI kit and block art (sprites cut by `tools/cut-sprites.mjs`), sky scenery, title / level select / HUD / popups after the mock-ups, Shop and Settings. Fix: a falling tower no longer passes through tiles (drops through its empty cells, or tips over the held tile's edge first). 110 tests. Waiting for owner play.
 
 - 1.0.0 — 8 Dec 2026: v1.0 scope done. Levels 16–24 (every switch, bridge, ice field and split pad must change the route), `?edit` level editor, 0.9 saves open level 16. 52 tests, DareHop checks 6/6. Waiting for owner play.

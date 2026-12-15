@@ -41,6 +41,9 @@
  *   DareHop.economy.getCoins() -> { coins }  (this game's Coins; needs the economy.balance.read grant)
  *   DareHop.economy.getPackages() -> { packages }  (Coin packages: fixed Credits for fixed Coins)
  *   DareHop.economy.buyPackage(packageId) -> { packageId, coins, coinsTotal, creditsSpent }  (the player confirms in a DareHop dialog)
+ *   DareHop.ads.enabled -> whether this portal shows ads (known after init)
+ *   DareHop.ads.break(placement) -> { shown, status }  (between levels; DareHop paces it, pauses and mutes the game; never rejects)
+ *   DareHop.ads.rewarded(placement) -> { rewarded, shown, status }  (the player chose to watch; reward only if rewarded; never rejects)
  *   DareHop.on(name, fn) -> (pause, resume, settings, player)
  */
 (function () {
@@ -53,7 +56,7 @@
   // Message format number on every message (the `v` field; docs/SDK_Protocol.md §2).
   var PROTOCOL = 1;
   // Internal build number of this script, sent at init so a host can refuse an SDK newer than itself.
-  var VERSION = "1.1";
+  var VERSION = "1.2";
   // Default time a request may take, in ms (protocol §4).
   var TIMEOUT_MS = 30000;
   // Error codes worth retrying after a delay (protocol §9).
@@ -63,9 +66,12 @@
   // Every method this SDK knows.
   var METHODS = ["core.init", "player.get", "storage.get", "storage.set", "storage.remove", "game.loading",
     "game.gameplayStart", "game.gameplayStop", "game.sessionStart", "game.sessionEnd", "settings.get",
-    "analytics.event", "diagnostics.error", "economy.getCoins", "economy.getPackages", "economy.buyPackage"];
+    "analytics.event", "diagnostics.error", "economy.getCoins", "economy.getPackages", "economy.buyPackage",
+    "ads.break", "ads.rewarded"];
   // Largest save value, serialized (matches the server).
   var MAX_SAVE = 64 * 1024;
+  // An ad placement name: 1 to 32 letters, digits, "_" or "-" (the host checks the same).
+  var AD_PLACEMENT = /^[A-Za-z0-9_-]{1,32}$/;
 
   // The host page's origin, passed by the portal as #host=<origin>; null when opened directly.
   var hostOrigin = new URLSearchParams(location.hash.slice(1)).get("host");
@@ -197,6 +203,41 @@
     { id: "small", title: "Small pack", credits: 10, coins: 1000 },
     { id: "large", title: "Large pack", credits: 50, coins: 6000 },
   ];
+  // Debug ads: how a pretend ad ends (?darehop_ads=off | nofill | dismiss; anything else plays it to the end)
+  // and how long it covers the game. A debug ad is never paced, so every call plays one.
+  var debugAds = query.get("darehop_ads") || "on";
+  var DEBUG_AD_MS = 1500;
+  // Whether a debug ad is playing (a second request meanwhile answers "busy", as on DareHop).
+  var debugAdBusy = false;
+
+  /**
+   * Plays a pretend ad in debug mode: the same pause / mute / resume events a real host sends, then the result.
+   * @param {string} kind "break" or "rewarded".
+   * @param {string} placement The placement name.
+   * @returns {Promise<Object>} The method's result.
+   */
+  function debugAd(kind, placement) {
+    var r = function (status, shown) {
+      return kind === "break" ? { shown: shown, status: status } : { rewarded: status === "viewed" && shown, shown: shown, status: status };
+    };
+    if (debugAds === "off") { debugLog("ads." + kind + " " + placement + ": disabled (?darehop_ads=off)"); return Promise.resolve(r("disabled", false)); }
+    if (debugAdBusy) return Promise.resolve(r("busy", false));
+    if (debugAds === "nofill") { debugLog("ads." + kind + " " + placement + ": no ad (?darehop_ads=nofill)"); return Promise.resolve(r("no_fill", false)); }
+    debugAdBusy = true;
+    debugLog("ads." + kind + " " + placement + ": pretend ad for " + DEBUG_AD_MS / 1000 + " s (on DareHop, break ads are paced: none in the first minute, then one every 2 minutes at most)");
+    // The player's own settings, restored when the ad ends.
+    var own = settings || { muted: false, language: "en" };
+    dispatch("pause", { reason: "ad" });
+    dispatch("settings", { muted: true, language: own.language });
+    return new Promise(function (resolve) {
+      setTimeout(function () {
+        debugAdBusy = false;
+        dispatch("settings", own);
+        dispatch("resume", {});
+        resolve(r(debugAds === "dismiss" ? "dismissed" : "viewed", true));
+      }, DEBUG_AD_MS);
+    });
+  }
 
   /** @returns {Storage|null} localStorage, or null when blocked. */
   function ls() { try { return window.localStorage; } catch (e) { return null; } }
@@ -249,6 +290,7 @@
             "economy.balance.read", "economy.exchange"],
           player: { id: "p_debug", status: debugSigned ? "signed_in" : "guest", storage: debugSigned ? "cloud" : "local" },
           settings: settings || { muted: false, language: "en" },
+          ads: { enabled: debugAds !== "off" },
         });
       case "player.get": return Promise.resolve(player);
       case "settings.get": return Promise.resolve(settings);
@@ -319,6 +361,12 @@
         debugLog("buyPackage " + pack.id + ": +" + pack.coins + " Coins (debug mode: no Credits are spent)");
         return Promise.resolve({ packageId: pack.id, coins: pack.coins, coinsTotal: total, creditsSpent: pack.credits });
       }
+      // Ads in debug mode: a pretend ad with the host's events (see debugAd).
+      case "ads.break": case "ads.rewarded": {
+        var place = p.placement === undefined ? "default" : p.placement;
+        if (typeof place !== "string" || !AD_PLACEMENT.test(place)) return bad("placement must be 1 to 32 letters, digits, _ or -");
+        return debugAd(method === "ads.break" ? "break" : "rewarded", place);
+      }
     }
     return fail("unknown_method", "Unknown method " + method);
   }
@@ -340,6 +388,24 @@
    * @returns {Promise<*>} Resolves with the result, or null on any failure.
    */
   function quiet(method, params) { return call(method, params).catch(function () { return null; }); }
+
+  /**
+   * An ad call that never rejects: a failure becomes a result saying no ad played, so a game needs no try/catch
+   * around an ad. A host without ads (not_supported) reads as "disabled"; a mistake in the call is also logged.
+   * @param {string} method "ads.break" or "ads.rewarded".
+   * @param {string} [placement] The placement name.
+   * @param {function(string): Object} empty Builds the "no ad" result for a status.
+   * @returns {Promise<Object>}
+   */
+  function adCall(method, placement, empty) {
+    var p = {};
+    if (placement !== undefined && placement !== null) p.placement = String(placement);
+    return call(method, p).then(null, function (err) {
+      var code = err && err.code;
+      if (code === "invalid_request" || code === "not_initialized") (console.warn || console.error).call(console, "DareHop SDK: " + method + ": " + err.message);
+      return empty(code === "not_supported" || code === "unknown_method" ? "disabled" : "error");
+    });
+  }
 
   /**
    * Reports uncaught errors and unhandled rejections once the SDK is ready.
@@ -493,6 +559,27 @@
       buyPackage: function (packageId) { return call("economy.buyPackage", { packageId: String(packageId) }); },
     }),
 
+    ads: Object.freeze({
+      /** @returns {boolean} Whether this portal shows ads (false before init and on hosts without ads). Hide "watch an ad" buttons when false. */
+      get enabled() { return !!(ready && ready.ads && ready.ads.enabled); },
+      /**
+       * A break ad: call it at a natural pause (level end, game over, before a restart), after gameplayStop().
+       * DareHop decides whether an ad plays now (none in the first minute, then at most one every 2 minutes),
+       * pauses and mutes the game while it plays (pause event reason "ad"), and resumes it after.
+       * Continue the game when the promise settles. Never rejects.
+       * @param {string} [placement] Where in the game, for reports: 1 to 32 letters, digits, _ or - (e.g. "level_end").
+       * @returns {Promise<{shown: boolean, status: string}>}
+       */
+      "break": function (placement) { return adCall("ads.break", placement, function (s) { return { shown: false, status: s }; }); },
+      /**
+       * A rewarded ad: only after the player chose to watch one for a reward (a "Watch an ad for a hint" button).
+       * Give the reward only when `rewarded` is true. DareHop pauses and mutes the game while the ad plays. Never rejects.
+       * @param {string} [placement] Where in the game, for reports (e.g. "extra_life").
+       * @returns {Promise<{rewarded: boolean, shown: boolean, status: string}>}
+       */
+      rewarded: function (placement) { return adCall("ads.rewarded", placement, function (s) { return { rewarded: false, shown: false, status: s }; }); },
+    }),
+
     rewards: Object.freeze({
       /**
        * @deprecated Reward tables are gone. Add the Coins the player earned to `coinsDelta` on your next
@@ -594,8 +681,14 @@
   });
   /** @deprecated Use analytics.event(name, data). */
   api.event = function (name, data) { api.analytics.event(name, data); };
-  /** @deprecated Ads are not available yet; always { shown: false }. */
-  api.ad = function () { return Promise.resolve({ shown: false }); };
+  /**
+   * @deprecated Use ads.break(placement) or ads.rewarded(placement). { kind: "rewarded" } plays a rewarded ad and
+   * resolves { shown: true } only when the player watched it to the end; anything else is a paced break ad.
+   */
+  api.ad = function (o) {
+    if (o && o.kind === "rewarded") return api.ads.rewarded().then(function (r) { return { shown: r.rewarded }; });
+    return api.ads["break"]().then(function (r) { return { shown: r.shown }; });
+  };
   /** @deprecated Credits can no longer buy game items directly. Game Coins replace them: see economy.buyPackage(). */
   api.spend = function () { return fail("not_supported", "spend is no longer available: DareHop Credits cannot buy game items directly"); };
 

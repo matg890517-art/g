@@ -24,12 +24,13 @@ import num8Url from "./assets/svg/sheet/tile-8-numbered.svg?url";
 import num2048Url from "./assets/svg/sheet/tile-2048-numbered.svg?url";
 import coinUrl from "./assets/svg/coin.svg?url";
 import coinStackUrl from "./assets/svg/coin-stack.svg?url";
+import { breakDue, canWatchForChance, canWatchForUndo, rewardChance, rewardUndo } from "./rewards";
 import { BOARD_FACTOR, MILESTONE_MAX, boardNote, chancePrice, endBonus, milestoneFor, mergeCoins, milestonesReached, undoPrice } from "./coins";
 
 /** A CSS url() that is safe inside a double-quoted HTML attribute (data URIs carry quotes). */
 const cssUrl = (u: string) => `url(&quot;${u.replace(/"/g, "%22")}&quot;)`;
 
-export const VERSION = "1.8.0";
+export const VERSION = "1.9.0";
 
 // ---------- icons (inlined so they take the text colour) ----------
 const iconFiles = import.meta.glob("./assets/svg/icons/*.svg", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -452,7 +453,7 @@ function doUndo() {
   if (!canUndo(game)) {
     if (!buyUndoOk()) return;
     const price = undoPrice(game.undosBought);
-    if (!spend(price)) { showCoins(`An extra undo costs ${price} coins. You have ${fmt(coinBalance())}.`); return; }
+    if (!spend(price)) { showCoins(`An extra undo costs ${price} coins. You have ${fmt(coinBalance())}.`, "undo"); return; }
     game.undosBought += 1;
     game.undos += 1;
     platform.event("coins_spent", { item: "undo", price, size });
@@ -478,12 +479,31 @@ function askNewGame() {
   } else startNewGame();
 }
 
+/** Waiting for DareHop's answer to an ad request: no other ad request and no new game meanwhile. */
+let adBusy = false;
+
 function startNewGame() {
-  if (!game) return;
+  if (!game || adBusy) return;
   clearCheer();
   endRound();
   platform.event("restart", { size, score: game.score });
   closeEnd();
+  // A break ad between games (DareHop paces it and pauses the game while it plays).
+  if (breakDue(game) && platform.adsEnabled) {
+    adBusy = true;
+    void platform.adBreak("game_end").then((r) => {
+      adBusy = false;
+      platform.event("ad_break", { placement: "game_end", status: r.status });
+      if (screen === "game") beginNewGame();
+    });
+    return;
+  }
+  beginNewGame();
+}
+
+/** The new game itself, after any break ad. */
+function beginNewGame() {
+  if (!game) return;
   game = freshGame(mode, size);
   bestAtStart = bestFor(mode, size);
   bestToastShown = false;
@@ -718,6 +738,9 @@ function showOver(now = false) {
     (due ? `<p class="coin-why">${coinImg}+${fmt(due)} coins: 1 for every 200 points${game.chances && game.endBonusPaid > due ? " since your second chance" : ""}${boardNote(size)}</p>` : "") +
     `<button class="btn pri wide${short}" data-a="chance"><span class="ic">${icon("chance")}</span>Second chance<span class="price">${coinImg}${fmt(cp)}</span></button>` +
     `<p class="hint">Clears the ${game.n <= 3 ? "2" : "3"} smallest tiles so you can keep going.</p>` +
+    (platform.adsEnabled && canWatchForChance(game, mode)
+      ? `<button class="btn sec wide watch-chance" data-a="watch-chance"><span class="ic">${icon("play")}</span>Watch an ad: free second chance</button><p class="reward-note" hidden></p>`
+      : "") +
     `<div class="row">${undoBtn}<button class="btn sec" data-a="boards" aria-label="Boards"><span class="ic">${icon("grid")}</span><span class="t">Boards</span></button><button class="btn sec" data-a="new">Try again</button></div>`,
   now, now ? undefined : () => { sound.gameOver(); if (due) coinFly(due, $("end").querySelector(".coin-why img")?.getBoundingClientRect() ?? null); });
   if (!due) updateCoins();
@@ -729,7 +752,30 @@ function doChance() {
   const price = chancePrice(game.chances);
   if (!spend(price)) { showCoins(`A second chance costs ${fmt(price)} coins. You have ${fmt(coinBalance())}.`); return; }
   platform.event("coins_spent", { item: "second_chance", price, size });
-  const cleared = secondChance(game);
+  playOn(secondChance(game));
+}
+
+/** "Watch an ad: free second chance": the same clearing as the paid one when the ad was watched to the end. */
+async function watchForChance(btn: HTMLButtonElement | null) {
+  if (!game || !game.over || adBusy || paused || modalOpen || !canWatchForChance(game, mode)) return;
+  adBusy = true;
+  if (btn) btn.disabled = true;
+  const r = await platform.adRewarded("second_chance");
+  adBusy = false;
+  platform.event("ad_reward", { item: "second_chance", status: r.status, size });
+  if (!game || !game.over) return;
+  if (!r.rewarded) {
+    if (btn) btn.disabled = false;
+    const note = $("end").querySelector<HTMLElement>(".reward-note");
+    if (note) { note.textContent = rewardMiss(r, "second chance"); note.hidden = false; }
+    return;
+  }
+  playOn(rewardChance(game));
+}
+
+/** After a second chance (paid or watched): show the cleared board and start a new DareHop round. */
+function playOn(cleared: number[]) {
+  if (!game) return;
   closeEnd();
   board.render(game);
   for (const i of cleared) {
@@ -750,7 +796,33 @@ $("end").addEventListener("click", (e) => {
   if (a === "undo") doUndo();
   if (a === "boards") goHome();
   if (a === "chance") doChance();
+  if (a === "watch-chance") void watchForChance((e.target as HTMLElement).closest("button"));
 });
+
+/** "Watch an ad: +1 undo" in the coins popup: a free undo, used at once, when the ad was watched to the end. */
+async function watchForUndo(btn: HTMLButtonElement) {
+  if (!game || adBusy || !canWatchForUndo(game, mode)) return;
+  adBusy = true;
+  btn.disabled = true;
+  const r = await platform.adRewarded("undo");
+  adBusy = false;
+  platform.event("ad_reward", { item: "undo", status: r.status, size });
+  if (!game) return;
+  if (!r.rewarded) {
+    btn.disabled = false;
+    const note = document.getElementById("watch-undo-note");
+    if (note) { note.textContent = rewardMiss(r, "undo"); note.hidden = false; }
+    return;
+  }
+  rewardUndo(game);
+  modalClose?.();
+  doUndo();
+}
+/** The note under a "Watch an ad" button when no reward came. */
+function rewardMiss(r: { shown: boolean }, what: string): string {
+  return r.shown ? `The ad was closed early, so no ${what}.` : "No ad right now. Try again later.";
+}
+
 
 // ---------- coins ----------
 /** Coins the player has now: DareHop's balance when signed in with Coins, else the save's. */
@@ -843,17 +915,21 @@ function packsUnavailable(): string {
 const coinRulesPage = () => Math.max(0, RULE_PAGES.findIndex((p) => p.id === "help"));
 
 /** The Coins popup: balance, where coins are kept, coin packs, and a link to how coins work. */
-function showCoins(note = "") {
+function showCoins(note = "", wanted: "undo" | "" = "") {
   const live = platform.coinsOn && platform.packsOn;
+  const watch = wanted === "undo" && !!game && platform.adsEnabled && canWatchForUndo(game, mode);
   modal(`<h2>Coins</h2>` +
     `<div class="wallet"><img src="${coinUrl}" alt=""><b id="wallet-n">${fmt(coinBalance())}</b></div>` +
     `<p class="coin-source" data-source="${platform.coinSource}">${COIN_SOURCE[platform.coinSource]}</p>` +
     (note ? `<p class="note" id="coin-note">${note}</p>` : `<p class="note" id="coin-note" hidden></p>`) +
+    (watch ? `<button class="btn pri wide watch-undo" id="watch-undo"><span class="ic">${icon("play")}</span>Watch an ad: +1 undo</button><p class="reward-note" id="watch-undo-note" hidden></p>` : "") +
     `<h3>Get coins</h3>` +
     `<div class="packs" id="packs">${live ? `<p class="packs-empty">Loading coin packs…</p>` : `<p class="packs-empty">${packsUnavailable()}</p>`}</div>` +
     `<button class="link-btn" id="coin-rules">How to earn and spend coins</button>`,
   [{ label: "Done", kind: "pri" }]);
   document.getElementById("coin-rules")!.onclick = () => { sound.tap(); showHowTo(false, coinRulesPage()); };
+  const wb = document.getElementById("watch-undo") as HTMLButtonElement | null;
+  if (wb) wb.onclick = () => { sound.tap(); void watchForUndo(wb); };
   if (live) void fillPacks();
 }
 

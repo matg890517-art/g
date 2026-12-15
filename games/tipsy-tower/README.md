@@ -126,6 +126,8 @@ Level text format (`src/core/parse.ts`): `.` sky, `o` floor, `@` start, `G` goal
 
 First clear +20, replay +5, first 3 stars +10 · hints after the free one cost 30, 60, 120 … · Packages: [COIN_PACKS.md](COIN_PACKS.md) · Help rule: one free hint per level then Coins (doubling); skip a level free after 5 fails; no revive (a fall restarts the level and Undo takes back the move); undo always free.
 
+**Ads (SDK 1.2):** a break ad may play between levels (after Next; DareHop paces it), and the Need more Coins popup offers "Watch an ad: free hint" when DareHop shows ads. Rewards only for an ad watched to the end. Locally, `pnpm dev` plays DareHop's 1.5 s pretend ad (debug mode); add `?darehop_ads=nofill`, `dismiss` or `off` to try the other outcomes.
+
 ## Files
 
 `src/core/` rules, solver, level text format the 80 levels and the 4 worlds (no Three.js) · `src/editor/` the `?edit` level editor · `src/render/` Three.js world, palette, code-drawn textures, tweens · `src/ui/` HTML overlay, CSS, SVG icons · `src/game.ts` controller · `src/main.ts` boot + `__blox` · `src/darehop/` shared shell · `scripts/levels.ts` (solve/check levels), `scripts/reach.ts` (where the tower can get), `scripts/gen.ts` (level search) · `tools/make-art.ts`, `tools/cover-shots.mjs` (icons, contact sheet, covers) · `art/` exported art + manifest

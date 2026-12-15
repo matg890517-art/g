@@ -33,6 +33,8 @@ export class Game {
   queued: Move | null = null;
   won = false;
   tipShown = false;
+  /** An ad request is running (Next or the free-hint ad). */
+  adBusy = false;
   /** Set while a level from the ?edit editor is played: no save, no Coins, no DareHop round. */
   test: { onExit: () => void } | null = null;
   private autoWait = 0;
@@ -57,6 +59,7 @@ export class Game {
       replay: () => g.replay(),
       levelsFromGame: () => g.leaveLevel(() => (g.test ? g.exitTest() : g.openLevels())),
       buy: (id) => void g.buy(id),
+      adHint: () => void g.adHint(),
       closeCoins: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); },
       shop: () => void g.openCoins(true),
       settings: (on) => g.ui.popup(on ? "settings" : null),
@@ -159,9 +162,20 @@ export class Game {
   next() {
     if (this.test) { this.leaveLevel(() => this.exitTest()); return; }
     if (this.levelNo >= LEVELS.length) { this.leaveLevel(() => this.openLevels()); return; }
+    if (this.adBusy) return;
     this.ui.popup(null);
     this.busy = true;
-    this.world.outro(() => this.startLevel(this.levelNo + 1));
+    void this.breakAd().then(() => this.world.outro(() => this.startLevel(this.levelNo + 1)));
+  }
+
+  /**
+   * Between levels, a natural pause: DareHop may play a break ad. It decides (none in the first minute, then at
+   * most one every 2 minutes) and pauses and mutes the game while it plays. Not in the editor or with ?autoplay.
+   */
+  private async breakAd() {
+    if (this.test || this.shell.switches.autoplay) return;
+    this.adBusy = true;
+    try { await this.shell.platform.adBreak("level_end"); } finally { this.adBusy = false; }
   }
 
   refreshHud() {
@@ -295,7 +309,11 @@ export class Game {
     const path = solve(this.level, this.state);
     if (!path) { this.ui.toast("No way from here. Undo or restart.", 1800); return; }
     if (!this.test && !this.help.useHint((n, why) => this.shell.save.spend(n, why))) { void this.openCoins(); return; }
-    const m = path[0];
+    this.showHintMove(path[0]);
+  }
+
+  /** Shows one solver move on the board (a paid, free or ad hint). */
+  private showHintMove(m: Move) {
     if (this.state.p.t === "cubes" && m.cube !== undefined && m.cube !== this.state.p.active) { this.state = swap(this.state); this.world.setActive(this.state.p); }
     this.world.showHint(m, this.state);
     this.refreshHud();
@@ -308,7 +326,26 @@ export class Game {
     const packs = await this.shell.save.packages();
     const earn = `Earn ${COINS.firstClear} Coins for each new level and ${COINS.threeStars} more for 3 stars.`;
     if (shop) this.ui.coins("Shop", packs.length ? "Coins pay for hints when a level gets tricky." : `Coins pay for hints. ${earn}`, packs);
-    else this.ui.coins("Need more Coins", packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. ${earn}`, packs);
+    else this.ui.coins("Need more Coins", packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. ${earn}`, packs, this.shell.platform.adsEnabled && !this.test);
+  }
+
+  /**
+   * "Watch an ad: free hint" (Need more Coins popup): DareHop plays a rewarded ad; watched to the end, the player
+   * gets the next move for free. It doesn't count as a used hint, so the Coin price stays the same.
+   */
+  async adHint() {
+    if (this.adBusy || this.screen !== "game" || this.won || this.test) return;
+    this.adBusy = true;
+    this.ui.setAdHint("wait");
+    let r;
+    try { r = await this.shell.platform.adRewarded("hint"); } finally { this.adBusy = false; }
+    this.shell.platform.event("ad_hint", { level: this.levelNo, status: r.status });
+    if (!r.rewarded) { this.ui.setAdHint({ note: r.shown ? "The ad was closed early, so no hint." : "No ad right now. Try again later." }); return; }
+    this.ui.popup(null);
+    this.shell.platform.setMenuPause(false);
+    const path = solve(this.level, this.state);
+    if (!path) { this.ui.toast("No way from here. Undo or restart.", 1800); return; }
+    this.showHintMove(path[0]);
   }
 
   async buy(id: string) {
