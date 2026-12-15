@@ -4,6 +4,7 @@ import { LEVELS, type LevelDef } from "../src/game/level";
 import { TEMPLE as LEVEL1 } from "./fixtures/temple-gate";
 import { World, KINDS, G, BLOCK, GATE_OPEN, GATE_PASS, noInput, type State, type Input, type Hero } from "../src/game/sim";
 import { play, SOLVES } from "../src/game/bot";
+import { adTests } from "./ads";
 
 let pass = 0, fail = 0;
 function check(name: string, ok: boolean, info = "") {
@@ -253,6 +254,9 @@ console.log("Two heroes:");
   put(m, 540, 620); w.s.switchOn[0] = true; run(w, 120);
   check("a moving stone carries a hero standing on it", cx(m) > 640 && feet(m) === 620);
 }
+
+console.log("Break ad:");
+await adTests(check);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

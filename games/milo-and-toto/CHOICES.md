@@ -24,6 +24,7 @@
 - **Losing.** There is nothing that can hurt the heroes. If you get stuck (say, Milo carried the stone off the button), R starts the level again.
 - **Score.** 100 for clearing the level + 25 per star, reported with the round end.
 - **Saves.** Key `milo-toto.v1`, best stars per level; merged on conflicts.
+- **Ads (5.4.0).** The owner asked for DareHop ads in every game. Here only a break ad between levels, because there are no Coins and the hint on the pause card is free. It may come after at least 20 seconds of play in the level: the recorded perfect solves of the first levels take 12 to 21 seconds, so anything shorter is a very quick replay.
 - **Coins.** None.
 - **Sound.** Short sounds made in code. Silent while muted or paused.
 - **Chapter 1 (3.0.0).** The owner gave a 24-level plan, a map picture and four chapter backgrounds. The owner chose to have chapter 1 (levels 1–6) built and playtested first. Choices made here:
