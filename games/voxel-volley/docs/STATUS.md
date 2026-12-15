@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.25.0 — 15 Dec 2026 (Coin ad; owner: "50 coin", daily 5 or 10, 10-minute wait)
+- "Watch ad · +50" in the Coins popup: 5 a day, 10 minutes apart, for an ad watched to the end. Numbers: `COIN_AD_COINS`, `COIN_AD_PER_DAY`, `COIN_AD_WAIT_MS` in `src/core/economy.ts`. Hidden where DareHop shows no ads. Separate from the ad repair.
+- The limit is in the save and uses the device clock: a clock set back gives nothing, one set forward can cheat it; so can a guest who clears the browser data.
+- Open: 5 or 10 a day, after the owner's playtest. Not checked in a browser.
+
 ## 0.24.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
 - Rewarded: "Watch ad · repair" in the Tank down popup, after the free repair, once per battle (`repairOffer` in `src/core/economy.ts`, `adRepair` in `src/app.ts`). Only for an ad watched to the end; the Coin price is unchanged. Hidden where DareHop shows no ads.
 - Break: `nextBattle` asks for one on Next mission / Play again / Retry, only after a battle of 3+ shots. Not on Restart from Pause, Skip, Missions or `?autoplay`. DareHop paces it.

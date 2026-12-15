@@ -8,6 +8,10 @@ import {
   CHEST_REWARDS,
   chestState,
   claimChest,
+  claimCoinAd,
+  clock,
+  COIN_AD_COINS,
+  coinAdState,
   dayNumber,
   doubling,
   HINT_PRICE,
@@ -894,6 +898,7 @@ export class App {
       box.append(this.ribbon(notEnough ? "NEED COINS" : "COINS"), el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt coin-val">${fmt(this.save.coins)}</span>`));
       box.append(iconBtn("close", "red", () => wrap.remove(), "close"));
       box.append(el("p", "coins-note", "Win missions for 70–160 Coins, plus a free daily chest."));
+      if (this.platform.adsEnabled) box.append(this.coinAdOffer());
       const packs = el("div", "packs");
       box.append(packs);
       const btns = el("div", "btns");
@@ -902,6 +907,53 @@ export class App {
       void this.fillPacks(packs);
     }, () => wrap.remove());
     wrap.classList.add("coins-pop");
+  }
+
+  /** "Watch ad · +50" in the Coins popup: ready, counting down to the next one, or used up for today. */
+  private coinAdOffer(): HTMLElement {
+    const row = el("div", "watch-coins");
+    const note = el("p", "coins-note");
+    const b = btn("", "orange", "wide", () => void this.coinAd(note, show));
+    const label = b.querySelector(".in")!;
+    const show = () => {
+      const st = coinAdState(this.save.data, new Date());
+      b.classList.toggle("dis", !st.ready);
+      const html = st.ready ? `${icon("play")}Watch ad · ${coinIcon()}+${COIN_AD_COINS}` : st.left ? `Next ad in ${clock(st.waitMs)}` : "Come back tomorrow";
+      if (b.dataset.v !== html) {
+        b.dataset.v = html;
+        label.innerHTML = html;
+      }
+      note.textContent = st.left ? `${st.left} left today` : "No more Coin ads today";
+    };
+    show();
+    // Only the countdown needs the timer; it ends with the popup.
+    const timer = setInterval(() => {
+      if (!row.isConnected) clearInterval(timer);
+      else if (b.classList.contains("dis")) show();
+    }, 500);
+    row.append(b, note);
+    return row;
+  }
+
+  /** Coins only for an ad watched to the end, at most COIN_AD_PER_DAY a day and COIN_AD_WAIT_MS apart. */
+  private async coinAd(note: HTMLElement, show: () => void) {
+    if (this.adBusy || !coinAdState(this.save.data, new Date()).ready) return;
+    this.setAdBusy(true);
+    const r = await this.platform.adRewarded("coins");
+    this.setAdBusy(false);
+    this.platform.event("ad_reward", { placement: "coins", status: r.status });
+    if (!r.rewarded) {
+      note.textContent = r.shown ? "The ad was closed early, so no Coins." : "No ad right now. Try again in a moment.";
+      return;
+    }
+    const coins = claimCoinAd(this.save.data, new Date());
+    if (coins > 0) {
+      this.save.addCoins(coins);
+      void this.save.save();
+      this.sfx.coin();
+      this.toast(`+${coins} Coins`);
+    }
+    show();
   }
 
   private async fillPacks(box: HTMLElement) {

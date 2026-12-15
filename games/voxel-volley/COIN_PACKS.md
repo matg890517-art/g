@@ -22,6 +22,7 @@ Each package fits inside one Credit pack (Handful 99 · Pouch 549 · Chest 1,199
 | Lose a mission | 10 |
 | First pass through the 25 missions (about 2 stars each) | about 3,500 |
 | Daily chest, 7 days in a row (a missed day starts over) | 30 · 40 · 50 · 60 · 80 · 100 · 200 = 560 a week |
+| Coin ad in the Coins popup (where DareHop shows ads) | 50 each, 10 minutes apart, 5 a day = at most 250 a day |
 
 | Spend | Coins |
 |---|---|
