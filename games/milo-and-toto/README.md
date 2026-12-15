@@ -2,14 +2,14 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pushes stone cubes too (slower) and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
 
-Version 5.2.0 has 27 levels in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
+Version 5.3.1 has 27 levels in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
 
 - **Chapter 1, the jungle meadow:** 1 Jungle Courtyard, 2 Button Gate, 3 Crawlspace Crossing, 4 The Long Launch, 5 Hammer Passage, 6 Twin-Key Courtyard. One idea at a time.
 - **Chapter 2, the canopy:** 7 High Switch, 8 Moving Stone Walk, 9 Cube Press, 10 Switchback Ruins, 11 Two Routes, 12 Canopy Relay. Brings hanging switches, moving stones and split routes.
 - **Chapter 3, the ruins:** 13 Cracked Shortcut, 14 Split Courtyard, 15 Stone Lift, 16 Button and Switch, 17 Rope Route, 18 Temple Relay. Brings lifts and longer chains.
 - **Chapter 4, the golden temple:** 19 Mirrored Halls, 20 Moving Stone Vault, 21 Precision Launch, 22 Switch and Cube Vault, 23 Temple Ascent, 24 Trapdoor Maze, 25 The Sealed Halls, 26 Guardian Stones, 27 The Lost Treasure. Everything together.
 
-The heroes are solid to each other, and each can stand on the other's head. Milo can't jump a 2-block step, so he jumps from Toto's head, and then Toto jumps up by himself.
+The heroes are solid to each other, and each can stand on the other's head. Milo can't jump a 2-block step, so he jumps from Toto's head, and then Toto jumps up by himself. Milo is heavy: while he stands on Toto's head, Toto can't walk, jump or crawl. Milo can carry Toto.
 
 The level map shows one stone per level along the owner's path; finishing a level opens the next one.
 
@@ -73,4 +73,4 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `resetSave()`, `state()` (th
 
 The button, switches, gates (2-block and 1-block) and coconut are drawn in code; the ladder is the owner's picture (`src/art/ladder-top.png` and `ladder-mid.png`). Drawn parts: `pnpm art` runs `tools/make-svg-art.ts`. It writes `art/svg/`, `art/manifest.json` and `art/contact-sheet.png` for review, and the 3x PNGs in `src/art/` that the game uses. Change the script, not its output.
 
-`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.2.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.
+`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.3.1-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.

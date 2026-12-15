@@ -56,7 +56,10 @@ button { font-family: inherit; cursor: pointer; }
 .card-stars { display: flex; justify-content: center; gap: 0.5cqw; }
 .card-stars img { width: 4.2cqw; }
 .card-stars img:nth-child(2) { translate: 0 -0.8cqw; }
-button:focus-visible { outline: 0.3cqw solid #fff; outline-offset: 0.2cqw; }
+/* chosen with the keyboard: the button itself lights up, no box round it */
+button:focus-visible { outline: none; }
+.img-btn:focus-visible { filter: brightness(1.12) drop-shadow(0 0 0.45cqw #ffd84a); }
+.stone-btn:focus-visible { box-shadow: 0 0 0.9cqw 0.35cqw #ffd84a; }
 
 .pause-btn { position: absolute; top: 0.6cqw; right: 0.8cqw; }
 .card-duo { display: block; height: 9cqw; }

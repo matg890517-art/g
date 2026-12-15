@@ -215,6 +215,32 @@ console.log("Two heroes:");
   check("the heroes don't walk through each other", m.x + m.w <= t.x + 0.01 && m.pushing);
   put(m, 430, 820); put(t, 430, 820 - m.h); run(w, 60, () => press(0, { right: true }));
   check("Toto rides along on Milo's head", feet(t) === 820 - m.h && Math.abs(cx(t) - cx(m)) < 3 && cx(m) > 530);
+  // a ladder's top is firm ground, also without a ledge over it
+  for (const l of LEVELS) l.ladders.forEach((d, i) => {
+    if (d.rope) return;
+    for (const who of [0, 1] as const) {
+      const p = new World(l), q = p.s.heroes[who], other = p.s.heroes[1 - who];
+      if (Math.abs(cx(other) - d.x) < 80) put(other, cx(other) + (cx(other) < 800 ? 200 : -200), feet(other));
+      put(q, d.x, d.bottom); run(p, 240, () => press(who, { up: true })); run(p, 30);
+      const up = q.grounded && q.climb < 0 && feet(q) === d.top;
+      run(p, 20, () => press(who, { down: true }));
+      check(`${l.id}. ladder ${i + 1}: ${who ? "Toto" : "Milo"} climbs up, stands on top, and can climb down`, up && q.climb === i && feet(q) > d.top + 20, `feet ${feet(q)} top ${d.top}`);
+    }
+  });
+  // Milo is too heavy for Toto to carry about
+  for (const [what, k] of [["walk left", { left: true }], ["walk right", { right: true }], ["jump", { up: true }], ["crawl", { down: true }]] as [string, Partial<Input>][]) {
+    const p = new World(step(1)), [pm, pt] = p.s.heroes;
+    put(pt, 430, 820); put(pm, 430, 820 - pt.h); run(p, 5);
+    const x = pt.x, y = pt.y; let moved = false;
+    for (let i = 0; i < 60; i++) { p.step(press(1, k)); moved ||= pt.x !== x || pt.y !== y; }
+    check(`Toto can't ${what} while Milo stands on his head`, !moved && pm.x === 430 - pm.w / 2 && feet(pm) === pt.y);
+  }
+  {
+    const p = new World(step(1)), [pm, pt] = p.s.heroes;
+    put(pt, 430, 820); put(pm, 430, 820 - pt.h);
+    run(p, 60, () => press(0, { right: true })); const x = pt.x; run(p, 30, () => press(1, { left: true }));
+    check("and he walks again once Milo is off", feet(pm) === 820 && pt.x < x - 60);
+  }
   // letting go of a rope halfway through a ledge must not throw him along it
   const r = new World(L("17")), h = r.s.heroes[0], rope = L("17").ladders[0];
   let jump = 0;

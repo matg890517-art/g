@@ -1,5 +1,19 @@
 # Milo & Toto changelog
 
+## 5.3.1 · Ladder tops, no white box (2026-12-15)
+
+- Fixed: at the two ladders of level 8 a hero fell back down at the top. A ladder's top now carries a hero everywhere.
+- The button chosen with the keyboard glows softly; the white box round it is gone.
+
+## 5.3.0 · New wall blocks (2026-12-14)
+
+- Every level is built from the owner's twelve new wall blocks: grass tops, corners with hanging moss, mossy sides, four plain blocks and a darker base block. The game picks each one by which of its sides are open.
+
+## 5.2.1 · Toto under Milo (2026-12-14)
+
+- Toto keeps his normal size when Milo stands on his head. The crouching pictures were drawn about 30% too big.
+- Toto stays where he is while Milo stands on his head: he can't walk, jump, crawl or climb, only throw a coconut. Milo can still carry Toto.
+
 ## 5.2.0 · New title screen, HUD and menus from the owner's art (2026-12-14)
 
 - **Title screen:** the owner's jungle picture, the Milo & Toto logo, and START and LEVELS buttons. START goes to the first unfinished level; LEVELS opens the map. Small buttons open "How to play" and switch the sound.

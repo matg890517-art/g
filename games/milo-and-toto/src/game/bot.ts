@@ -242,7 +242,7 @@ export const SOLVES: Record<string, [Cmd[], Cmd[]]> = {
     [{ until: (s) => s.keys[0] && s.stars[0] && standsAt(0, 280)(s) }, { go: 940 }, { until: (s) => feet(s, 0) > 400 }, { until: gateUp(2) }, { go: 1120 }, { until: landed(1, 820) }, { go: 1400 }, { go: 1530 }, { go: 980 }, { jump: true }, { until: broken(0) }, { go: 377 }, { until: landed(0, 740) }, { go: 330 }],
   ],
   "25": [ // cube from the ledge; Milo from Toto's head through the cracked wall; switch; coconut from the key ledge
-    [{ go: 315 }, { until: landed(1, 660) }, { go: 470 }, { until: gateUp(0) }, { go: 700 }, { jump: true }, ...overToto(840, 1), { go: 940 }, { jump: true }, { go: 1018 }, { face: 1 }, { act: true }, { go: 1165 }, { until: gateUp(1) }, { go: 1470 }],
+    [{ go: 315 }, { until: landed(1, 660) }, { go: 470 }, { until: gateUp(0) }, { go: 700 }, { jump: true }, { until: (s) => s.heroes[0].grounded }, { hop: -1, frames: 24 }, ...overToto(840, 1), { go: 940 }, { jump: true }, { go: 1018 }, { face: 1 }, { act: true }, { go: 1165 }, { until: gateUp(1) }, { go: 1470 }],
     [...overMilo(280, -1), { go: 220 }, { jump: true }, { hop: -1, frames: 30 }, { hold: 1, until: (s) => s.stones[0].y > 640 }, { go: 40 }, { hold: 1, until: (s) => s.stones[0].x >= 358 }, { until: gateUp(0) }, { hop: 1, frames: 34 }, { go: 823 }, { until: gateUp(2) },
       ...overMilo(1200, 1), { go: 1260 }, { face: -1 }, { act: true }, { until: gateUp(1) }, { until: (s) => cx(s, 0) > 1440 }, { go: 1420 }],
   ],
