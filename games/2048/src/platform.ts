@@ -7,6 +7,8 @@
  *   without piling up requests (the newest state always wins)
  * - rounds: game.start / game.end with the score, gameplayStart / gameplayStop
  * - analytics events
+ * - ads (SDK 1.2): DareHop.ads.break / ads.rewarded. DareHop plays the ad over the game, paces it and pauses
+ *   and mutes the game meanwhile (pause reason "ad"). Hosts and SDK files without ads answer "disabled".
  * - Coins (signed-in players; grant economy.balance.read): the balance is DareHop's; coins earned
  *   or spent are added up and sent with the next save as coinsDelta, once each. Guests and the
  *   local fallback keep coins in the game's own save instead (main.ts).
@@ -27,6 +29,10 @@ function quiet(fn: () => unknown): void {
 const LOCAL_KEY = "2048:save";
 
 export interface PlatformInfo { mode: "darehop" | "local"; muted: boolean }
+/** DareHop's answer to an ad request (SDK 1.2); never thrown. */
+export interface AdResult { shown: boolean; status: string }
+export interface RewardedResult extends AdResult { rewarded: boolean }
+
 export interface CoinPackage { id: string; title: string; credits: number; coins: number }
 
 class Platform {
@@ -55,6 +61,8 @@ class Platform {
   private unsure: { wid: string; delta: number } | null = null; // a save that got no answer
   /** Called when DareHop's balance changes (after a save or a purchase). */
   onCoins: () => void = () => {};
+  /** Called with the stored save when another tab or device wrote in between, before this one is written over it. */
+  onConflict: (stored: unknown) => void = () => {};
   signedIn = false;
   /** DareHop's environment ("portal" = real players, "preview" = console preview or the test portal, "debug"); null without the SDK. */
   environment: string | null = null;
@@ -169,11 +177,17 @@ class Platform {
                   this.onCoins();
                 }
                 this.revision = cur?.revision ?? this.revision;
+                this.onConflict(cur?.value);
               } catch { /* keep going */ }
               this.unsure = null;
             } else {
               // Another tab or device wrote in between: this device's newest state wins.
               this.revision = Number(e.details?.currentRevision ?? this.revision);
+              try {
+                const cur = await this.dh.storage.get(key);
+                this.revision = cur?.revision ?? this.revision;
+                this.onConflict(cur?.value);
+              } catch { /* keep going */ }
             }
             continue;
           }
@@ -256,6 +270,30 @@ class Platform {
     if (on === this.playing) return;
     this.playing = on;
     quiet(() => (on ? this.dh?.game.gameplayStart() : this.dh?.game.gameplayStop()));
+  }
+
+  /** True when DareHop will show ads in this launch (SDK 1.2 and the portal has ads on). */
+  get adsEnabled(): boolean {
+    const a = this.dh?.ads;
+    return !!(a && typeof a.break === "function" && typeof a.rewarded === "function" && a.enabled);
+  }
+
+  /** A break ad at a natural pause; DareHop decides whether one plays. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: "disabled" };
+    try {
+      const r = await this.dh.ads.break(placement);
+      return { shown: !!r?.shown, status: String(r?.status ?? "error") };
+    } catch { return { shown: false, status: "error" }; }
+  }
+
+  /** A rewarded ad the player asked for; give the reward only when rewarded is true. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const r = await this.dh.ads.rewarded(placement);
+      return { rewarded: !!r?.rewarded, shown: !!r?.shown, status: String(r?.status ?? "error") };
+    } catch { return { rewarded: false, shown: false, status: "error" }; }
   }
 
   event(name: string, data?: Record<string, unknown>): void {

@@ -209,6 +209,17 @@ body.no-dpad #dpad { display: none; }
 .pack { width: 100%; justify-content: space-between; }
 .pack .price { position: static; transform: none; font-size: 18px; background: rgba(255,255,255,.6); border: 0; }
 .pack .price img { width: 22px; height: 22px; }
+/* Coins popup: message, ad offers and packs; scrolls between the title and Close when the screen is too short. */
+.coins-body { width: 100%; max-height: calc(100dvh - 285px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 12px; }
+.coins-body > * { flex: none; }
+/* "Watch an ad" offers: free hint (red) and Coins (teal). Names avoid ad-*: ad blockers hide those. */
+.offers { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.offers:not(:has(.offer:not(.hidden))) { display: none; }
+.offer { flex: 1; min-width: 0; }
+.offer .btn { width: 100%; padding: 0 12px; line-height: 1.1; }
+.offer .btn:disabled { opacity: .6; }
+.pop .reward-note { margin: 4px 0 0; font-size: 14px; }
+#coins-pop.modal[inert] .offers { opacity: .6; }
 .sound-row { min-width: 220px; }
 
 /* portrait: actions in a row above, d-pad centred at the bottom */
@@ -241,6 +252,7 @@ body.no-dpad #dpad { display: none; }
   .pop .foot .btn:not(.sq) { min-width: 0; padding: 0 14px; font-size: 17px; }
   .pop .foot .btn .label { display: none; }
   .ribbon { font-size: 24px; padding: 6px 26px; }
+  .offer .btn { font-size: 17px; padding: 0 8px; }
   .win-stars img { width: 58px; } .win-stars img:nth-child(2) { width: 78px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -272,4 +284,12 @@ body.no-dpad #dpad { display: none; }
   .win-stars img { width: 46px; } .win-stars img:nth-child(2) { width: 62px; transform: translateY(-8px); }
   .ribbon { font-size: 22px; padding: 4px 26px; }
   .coins-line { font-size: 20px; }
+  #coins-pop .frame-small { width: min(640px, 94vw); padding-top: 38px; padding-bottom: 34px; gap: 6px; }
+  .coins-body { max-height: calc(100dvh - 205px); gap: 8px; }
+  .offers { flex-direction: row; }
+  .offer .btn { font-size: 17px; min-height: 48px; }
+  #packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pack { min-height: 48px; font-size: 16px; padding: 0 14px; }
+  #coins-pop .foot { padding: 6px 10px; }
+  #coins-pop .foot .btn { min-height: 46px; }
 }
