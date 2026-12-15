@@ -128,6 +128,51 @@ export class View {
     return cv;
   }
 
+    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = [];
+  }
+
+  /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
+  private terrainFor(l: LevelDef): HTMLCanvasElement {
+    if (this.terrain?.id === l.id) return this.terrain.canvas;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d")!, a = this.art;
+    const solid = (col: number, row: number) => row >= 0 && row < ROWS && col >= 0 && col < COLS && "#=".includes(l.grid[row][col]);
+    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+      if (!solid(q, r)) continue;
+      c.drawImage(a["wall-brick"], q * CELL - 1, TOP + r * CELL - 1, CELL + 2, CELL + 2);
+      if (!solid(q, r - 1) || !solid(q - 1, r) || !solid(q + 1, r)) continue;
+      if (r > 0 && solid(q, r - 1) && solid(q, r - 2)) { c.fillStyle = "rgba(40,24,10,0.10)"; c.fillRect(q * CELL, TOP + r * CELL, CELL, CELL); }   // deeper inside: a little darker
+    }
+    const mh = CELL * a["moss-top"].height / a["moss-top"].width;
+    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+      if (solid(q, r) && !solid(q, r - 1)) c.drawImage(a["moss-top"], q * CELL - 3, TOP + r * CELL - mh * 0.35, CELL + 6, mh);
+    }
+    for (const ld of l.ladders) {
+      if (!ld.rope) {
+        // the owner's wooden ladder: its top (caps and first rung) pokes above the ledge, then the middle piece (one rung) repeats
+        // down to the floor, cut off there rather than squashed, so it keeps its shape at any height
+        const top = a["ladder-top"], mid = a["ladder-mid"], lw = top.width / 3, x = ld.x - lw / 2, y0 = ld.top - 14;
+        c.drawImage(top, x, y0, lw, top.height / 3);
+        c.save(); c.beginPath(); c.rect(x - 2, y0, lw + 4, ld.bottom - y0); c.clip();
+        for (let y = y0 + top.height / 3; y < ld.bottom; y += mid.height / 3 - 0.5) c.drawImage(mid, x, y, lw, mid.height / 3);
+        c.restore();
+        continue;
+      }
+      // a rope: a twisted brown line tied round the block it hangs from, with a knot at the end
+      const y0 = ld.top - 4, y1 = ld.bottom - 10;
+      c.lineCap = "round";
+      c.strokeStyle = "#4a2e17"; c.lineWidth = 9; c.beginPath(); c.moveTo(ld.x, y0); c.lineTo(ld.x, y1); c.stroke();
+      c.strokeStyle = "#c8955a"; c.lineWidth = 6; c.beginPath(); c.moveTo(ld.x, y0); c.lineTo(ld.x, y1); c.stroke();
+      c.strokeStyle = "#8a5a2e"; c.lineWidth = 2;
+      for (let y = y0 + 4; y < y1 - 2; y += 7) { c.beginPath(); c.moveTo(ld.x - 3, y); c.lineTo(ld.x + 3, y + 4); c.stroke(); }
+      c.fillStyle = "#c8955a"; c.strokeStyle = "#4a2e17"; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(ld.x, y1 + 3, 7, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(ld.x, ld.top + 6, 9, 5, 0, 0, Math.PI * 2); c.fill(); c.stroke();   // tied on
+    }
+    this.terrain = { id: l.id, canvas: cv };
+    return cv;
+  }
+
   /** Draws `name` scaled by `scale`, centred on x, with y its centre or its bottom. */
   private sprite(name: string, x: number, y: number, scale: number, anchor: "centre" | "bottom" = "centre", alpha = 1) {
     const im = this.art[name], w = im.width * scale, h = im.height * scale, c = this.ctx;
@@ -419,6 +464,8 @@ export class View {
     }
     c.save();
     c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : feet);
+    c.save();
+    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : h.y + h.h + 2);
     c.scale(k * (back ? 1 : h.face), k);
     c.drawImage(img, -anchorX, -img.height);
     c.restore();
