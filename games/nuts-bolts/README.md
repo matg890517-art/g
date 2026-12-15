@@ -28,7 +28,7 @@ The game is plain ES modules: Vite only serves it and copies `index.html`, `styl
 and `vendor/` into the build as they are (`vite-ignore`), so nothing is bundled.
 
 Outside DareHop the game runs on its own and saves to `localStorage` (`nuts-bolts:save`); the Diamond
-Shop then says to open the game on DareHop. The game has no ads.
+Shop then says to open the game on DareHop, and no ads are offered.
 
 ## Testing every level
 
@@ -43,7 +43,7 @@ Shop then says to open the game on DareHop. The game has no ads.
 ## Release on DareHop
 
 ```bash
-pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.0.9-darehop.zip (6/6 checks)
+pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.1.0-darehop.zip (6/6 checks)
 ```
 
 The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `vendor/` (about 2.9 MB unpacked,
@@ -76,7 +76,7 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
    are multiples of the game's prices: Undo, Unscrew, +1 Hole 50, +1 min / +5 moves 75, Hammer 100 (a win
    pays 5, new players get 50 once). Prices live in DareHop, not in the game: change them any time, and
    recheck them if ops changes the Credit rate or the Credit packs.
-3. Upload `release/nuts-bolts-1.0.9-darehop.zip`, wait for the checks, submit for review.
+3. Upload `release/nuts-bolts-1.1.0-darehop.zip`, wait for the checks, submit for review.
 4. Ops console (:3002) → review and approve, and grant `economy.balance.read` and `economy.exchange`
    (without them every player uses the game's own diamonds, and the shop shows no packs).
 
@@ -130,7 +130,7 @@ Four loops, picked from the team's `jumper3d_bgm_10` MIDI pack (Dec 2026), edite
 |---|---|
 | Q1 | Physics is evaluated from the start; every generated plank starts with 2+ screws, so nothing moves until the first move |
 | Q2 | Fixed: the depth rule applies to every plank–screw pair |
-| Q3 | Removed: the game has no ads at all |
+| Q3 | Changed in 1.1.0: no ad code of our own; DareHop's ads through the SDK (see DareHop ads below) |
 | Q4 | Removed: no drill-locked hole; the Drill slot is the "+1 Hole" booster |
 | Q5 | Fixed: Hammer hits the topmost plank |
 | Q6 | Changed: an armed booster can be put away (X on the banner, or tap it again); it is only used up when it acts |
@@ -283,7 +283,8 @@ node tools/checklevels.mjs           # independent check: hidden screws, clearan
 | `game.start()` / `end(id, { score })` | One round per level attempt; score = level number when won |
 | `game.gameplayStart/Stop()` | Playing only after the first tap, with no popup open and the level not over (T16) |
 | `economy.getCoins/getPackages/buyPackage` | Diamonds are DareHop game Coins; the shop lists the console's packages |
-| `analytics.event` | `level_start`, `level_complete`, `level_fail`, `level_quit`, `booster_popup`, `booster_buy`, `booster_use`, `coin_purchase` |
+| `ads.break`, `ads.rewarded` | See DareHop ads below |
+| `analytics.event` | `level_start`, `level_complete`, `level_fail`, `level_quit`, `booster_popup`, `booster_buy`, `booster_use`, `coin_purchase`, `ad_break`, `ad_reward` |
 | `on("pause"/"resume"/"settings"/"player")` | Freeze and silence; mute/language; reload prompt |
 
 **Diamond Shop.** Diamonds are this game's DareHop Coins. A signed-in player whose game has the
@@ -291,4 +292,15 @@ node tools/checklevels.mjs           # independent check: hidden screws, clearan
 with their Credit price; buying goes through `economy.buyPackage()` (DareHop shows its own dialog), the
 diamonds are added only when DareHop confirms, and a save follows. Errors show as a toast. A guest sees
 "Sign in to DareHop to buy diamonds" instead of packs. New players with DareHop Coins get the 50-diamond
-welcome gift once, in their first save. There are no ads.
+welcome gift once, in their first save.
+
+**DareHop ads** (1.1.0, `src/offers.js`). DareHop plays the ads and pauses and mutes the game meanwhile; the
+game holds no ad network code. Nothing is offered on hosts without ads or without the SDK.
+
+| Ad | Where | Limits |
+|---|---|---|
+| Break | Next (Win popup), Retry (Failed popup) | Only after 20 s or more of play in that level; DareHop keeps at least 2 minutes between them. The next level always starts |
+| Continue | **Watch ad · +1:00** / **+5** in Out of Time / Out of Moves, next to the 75-diamond one | Once per attempt, from the first time; the price stays 75 |
+| Diamonds | **Watch ad · +25** in the Diamond Shop | 10 minutes apart, 5 per local day, kept in the save |
+
+A reward comes only for an ad watched to the end.

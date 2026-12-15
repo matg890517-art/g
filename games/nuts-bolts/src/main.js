@@ -6,6 +6,7 @@ import { LEVELS } from './levels.js';
 import { Renderer, loadImages, drawPreview, images, drawImg, viewBox } from './render.js';
 import { Board } from './board.js';
 import { Session, BOOSTERS, BOOSTER_NAMES } from './game.js';
+import { COIN_AD_COINS, canWatchContinue, clock, coinAdState, createOffers } from './offers.js';
 import { levelMode, limitOf, threeStarTarget, CONTINUE } from './modes.js';
 
 const M = window.Matter;
@@ -20,6 +21,8 @@ let save = null, session = null, screen = 'loading', landscape = false, scale = 
 let modal = null;            // { onClose, back }
 let hostPaused = false;
 let curLevel = 1;
+// Ads: while one is asked for or playing, no button of the game answers (keys: see the keydown handler).
+const offers = createOffers(platform, on => { stage.inert = on; });
 
 // ================================================================== layout
 function layout() {
@@ -289,8 +292,15 @@ function onFail(reason = 'time') {
 }
 
 function nextLevel() {
+  if (offers.busy) return;
   if (curLevel + 1 > COUNT) { closeModal(true); endSession(false); show('end'); return; }
-  startLevel(curLevel + 1);
+  afterBreak(curLevel + 1);
+}
+// From the Win / Failed popup to a level: a natural pause, so DareHop may play a break ad first. Diamonds
+// and progress are already saved.
+function afterBreak(n) {
+  const s = session;
+  offers.nextLevel(s, () => { if (session === s) startLevel(n); });
 }
 
 function goHome() { closeModal(true); endSession(false); show('home'); }
@@ -325,7 +335,7 @@ function openModal(html, opts = {}) {
   applyI18n(wrap);
   fitModal();
   const x = wrap.querySelector('.pop-close');
-  if (x) x.addEventListener('click', () => { click(); closeModal(); });
+  if (x) x.addEventListener('click', () => { if (offers.busy) return; click(); closeModal(); });
   updatePlaying();
   return wrap;
 }
@@ -355,7 +365,7 @@ function closeModal(silent) {
   updatePlaying();
   if (!silent) { if (m.onClose) m.onClose(); else if (m.back) m.back(); }
 }
-$('#modal .dim').addEventListener('click', () => { if (modal && modal.dimClose) closeModal(); });
+$('#modal .dim').addEventListener('click', () => { if (modal && modal.dimClose && !offers.busy) closeModal(); });
 
 const corners = '<i class="cs"></i><i class="cs"></i><i class="cs"></i><i class="cs"></i>';
 const title = key => `<div class="plate pop-title"><i class="nail"></i><span data-i18n="${key}"></span><i class="nail"></i></div>`;
@@ -374,7 +384,7 @@ function wireToggles(root) {
     click();
   });
 }
-const on = (root, sel, fn) => { const el = root.querySelector(sel); if (el) el.addEventListener('click', () => { click(); fn(); }); };
+const on = (root, sel, fn) => { const el = root.querySelector(sel); if (el) el.addEventListener('click', () => { if (offers.busy) return; click(); fn(); }); };
 
 // ---- pause (REQ-PROG-6)
 function openPause() {
@@ -432,9 +442,12 @@ function openShop(back) {
   const w = openModal(`<div class="pop">${corners}${title('diamonds')}${closeBtn}
     <div class="icon-hero"><img src="${UI}diamond.png" alt=""></div>
     <div class="cost ol"><img src="${UI}diamond.png" alt=""><span class="dia-n">${shortNum(platform.coins())}</span></div>
+    ${platform.adsEnabled ? `<div class="watch-offer"><button class="btn orange md" data-k="watch"></button><p class="note"></p></div>` : ''}
     ${packs.map(p => `<div class="pack"><span class="amt"><img src="${UI}diamond.png" alt="">${p.coins.toLocaleString()}</span><button class="btn green sm" data-pack="${p.id}">${p.credits}&nbsp;<span data-i18n="credits"></span></button></div>`).join('')}
     ${packs.length ? '' : `<p class="note" data-pm="${why}"></p>`}</div>`, { back });
+  if (platform.adsEnabled) wireDiamondAd(w.querySelector('.watch-offer'));
   for (const b of w.querySelectorAll('[data-pack]')) b.addEventListener('click', async () => {
+    if (offers.busy) return;
     click();
     for (const x of w.querySelectorAll('[data-pack]')) x.disabled = true;
     const msg = await platform.buyPackage(b.dataset.pack);
@@ -442,6 +455,33 @@ function openShop(back) {
     if (msg) toast(tm(msg));
     refreshDiamonds(msg && msg.startsWith('pm.bought'));
     const n = w.querySelector('.cost .dia-n'); if (n) n.textContent = shortNum(platform.coins());
+  });
+}
+
+// The diamond ad: "Watch ad · +25" with "5 left today", then a live countdown to the next one, or "Come
+// back tomorrow". Diamonds only for an ad watched to the end; limits in src/offers.js.
+function wireDiamondAd(row) {
+  const b = row.querySelector('button'), note = row.querySelector('.note');
+  let shown = '', line = null;                                   // line: why the last ad gave nothing
+  const show = () => {
+    const st = coinAdState(save, new Date());
+    b.disabled = !st.ready;
+    const html = st.ready ? `<img class="bi" src="${UI}ib_play.png" alt=""><span>${t('watchAd')} · +${COIN_AD_COINS}</span><img class="bi" src="${UI}diamond.png" alt="">`
+      : `<span>${st.left ? t('adNext').replace('{t}', clock(st.waitMs)) : t('adTomorrow')}</span>`;
+    if (html !== shown) { shown = html; b.innerHTML = html; }
+    const text = line ? t(line) : st.left ? t('adLeft').replace('{n}', st.left) : t('adUsedUp');
+    if (note.textContent !== text) note.textContent = text;
+  };
+  show();
+  const timer = setInterval(() => { if (!row.isConnected) clearInterval(timer); else if (b.disabled) show(); }, 500);
+  b.addEventListener('click', async () => {
+    if (offers.busy) return;
+    click();
+    const r = await offers.diamonds(() => save);
+    if (!r) return;
+    line = r.line;
+    if (r.coins) { earn(r.coins); platform.commit(); toast(tm('pm.bought|' + r.coins)); }
+    if (row.isConnected) { show(); fitModal(); }
   });
 }
 
@@ -460,21 +500,33 @@ function openIntro() {
   on(w, '[data-k=go]', () => closeModal(true));
 }
 
-// ---- out of time / out of moves: continue for diamonds (no free uses), or fail
+// ---- out of time / out of moves: continue for diamonds, or once per attempt for a watched ad, or fail
 function openContinue(kind) {
   if (!session || session.ended) return;
   const C = CONTINUE[kind], move = kind === 'move';
   const w = openModal(`<div class="pop">${corners}${title(move ? 'outOfMoves' : 'outOfTime')}${closeBtn}
     <div class="icon-hero">${move ? `<div class="mode-ico move"><img src="${UI}screw.png" alt=""></div>` : `<img src="${UI}stopwatch.png" alt="" style="width:96px">`}</div>
     <p class="desc" data-i18n="${move ? 'addMoves' : 'addTime'}"></p>${costPill(C.cost)}
-    <div class="row"><button class="btn green md" data-k="buy"><span>${move ? '+5' : '+1:00'}</span></button></div></div>`, { onClose: () => onFail(move ? 'moves' : 'time') });
+    <div class="row"><button class="btn green md" data-k="buy"><span>${move ? '+5' : '+1:00'}</span></button></div>
+    ${canWatchContinue(session, platform.adsEnabled) ? `<div class="row"><button class="btn orange md" data-k="watch"><img class="bi" src="${UI}ib_play.png" alt=""><span>${t('watchAd')} · ${move ? '+5' : '+1:00'}</span></button></div>` : ''}</div>`, { onClose: () => onFail(move ? 'moves' : 'time') });
   on(w, '[data-k=buy]', () => {
     if (platform.coins() < C.cost) { openShop(() => openContinue(kind)); return; }
     spend(C.cost);
     platform.event('booster_use', { booster: move ? 'moves' : 'time', level: curLevel });
-    if (move) session.addMoves(C.add); else session.addTime(C.add);
+    goOn();
+  });
+  const s = session, m = modal;
+  const goOn = () => {
+    if (move) s.addMoves(C.add); else s.addTime(C.add);
     closeModal(true);
     updatePlaying();
+  };
+  on(w, '[data-k=watch]', async () => {
+    const line = await offers.continueLevel(s, goOn, () => session === s && modal === m);
+    if (!line || modal !== m) return;
+    const d = w.querySelector('.desc');                          // no ad, or closed early: the offer stays
+    d.dataset.i18n = line; d.textContent = t(line);
+    fitModal();
   });
 }
 function openOutOfTime() { openContinue('time'); }
@@ -518,8 +570,9 @@ function openFail(reason = 'time') {
     <div class="row"><button class="btn blue md" data-k="home"><img class="bi" src="${UI}ib_home.png" alt=""><span data-i18n="home"></span></button>
       <button class="btn green md" data-k="retry"><img class="bi" src="${UI}ib_restart.png" alt=""><span data-i18n="retry"></span></button></div></div>`);
   on(w, '[data-k=home]', goHome);
-  on(w, '[data-k=retry]', () => startLevel(curLevel));            // REQ-END-3
-  modal.next = () => startLevel(curLevel);
+  const retry = () => { if (!offers.busy) afterBreak(curLevel); };
+  on(w, '[data-k=retry]', retry);                                 // REQ-END-3
+  modal.next = retry;
 }
 
 // ---- settings (home gear)
@@ -655,6 +708,7 @@ $('#btn-levels-back').addEventListener('click', () => { click(); show('home'); }
 $('#btn-end-home').addEventListener('click', () => { click(); show('home'); });
 for (const b of $$('[data-shop]')) b.addEventListener('click', () => { click(); openShop(); });
 addEventListener('keydown', e => {
+  if (offers.busy) return;                                       // an ad is asked for or playing
   if (e.key === 'Escape') {
     if (modal) { if (modal.next) return; closeModal(); }       // Win / Fail can't be dismissed
     else if (screen === 'game') openPause();
