@@ -31,7 +31,9 @@ export class GarageScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-LEFT", () => this.browse(-1));
     this.input.keyboard?.on("keydown-RIGHT", () => this.browse(1));
     this.input.keyboard?.on("keydown-ESC", () => {
-      if (!adBusy()) this.scene.start("map");
+      if (adBusy()) return;
+      if (this.coinsShown) this.build(); // closes Get Coins
+      else this.scene.start("map");
     });
     if (this.openCoins && coinsOffered()) this.coins();
   }
@@ -44,7 +46,7 @@ export class GarageScene extends Phaser.Scene {
   }
 
   private browse(d: number): void {
-    if (adBusy()) return;
+    if (adBusy() || this.coinsShown) return;
     this.idx = (this.idx + d + PLAYER_TANKS.length) % PLAYER_TANKS.length;
     this.build();
   }

@@ -262,3 +262,35 @@ describe("watching a Coin ad", () => {
     }
   });
 });
+
+describe("the reload question after signing in", () => {
+  function asked(popupKind: string, status: string, ended: unknown = null) {
+    const play = { sim: { status }, paused: popupKind === "pause", setPaused(p: boolean) { this.paused = p; } };
+    const hud: any = Object.create(HudScene.prototype);
+    Object.assign(hud, { play, popupKind, popup: null, ended, reloadOffered: false, reloadOverPause: false });
+    hud.openPopup = vi.fn((kind: string) => {
+      hud.popupKind = kind;
+      if (kind === "pause" || kind === "reload") play.setPaused(true);
+    });
+    hud.offerReload();
+    expect(hud.popupKind).toBe("reload");
+    expect(play.paused).toBe(true);
+    hud.closePopup(); // "Later"
+    return { hud, play };
+  }
+
+  it.each([
+    ["revive", "dead", null, "revive", false],
+    ["shop", "dead", null, "revive", false],
+    ["cards", "cards", null, "cards", false],
+    ["result", "won", {}, "result", false],
+    ["pause", "play", null, "pause", true],
+    ["none", "play", null, "none", false],
+  ])("Later over %s (%s) goes back to what the run waits for", (kind, status, ended, back, paused) => {
+    const { hud, play } = asked(kind, status, ended);
+    expect(hud.popupKind).toBe(back);
+    expect(play.paused).toBe(paused);
+    hud.offerReload(); // only once
+    expect(hud.popupKind).toBe(back);
+  });
+});

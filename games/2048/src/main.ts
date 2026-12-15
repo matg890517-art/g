@@ -860,7 +860,11 @@ async function watchForCoins(btn: HTMLButtonElement) {
   if (wallet) wallet.textContent = fmt(coinBalance());
   const note = document.getElementById("coin-note");
   if (note) { note.textContent = `+${r.coins} coins! You have ${fmt(coinBalance())} now.`; note.hidden = false; }
-  // "No moves left" behind the popup: its second chance may be affordable now.
+  refreshChance();
+}
+
+/** Coins arrived while a game's end card is behind the popup: its second chance may be affordable now. Rush's card has none. */
+function refreshChance() {
   if (game) $("end").querySelector("[data-a=chance]")?.classList.toggle("short", coinBalance() < chancePrice(game.chances));
 }
 
@@ -1005,7 +1009,7 @@ async function fillPacks() {
     const msg = await platform.buy(decodeURIComponent(b.dataset.pack!));
     box.querySelectorAll("button").forEach((x) => (x.disabled = false));
     const note = document.getElementById("coin-note");
-    if (msg === null) { sound.spend(); updateCoins(); const w = document.getElementById("wallet-n"); if (w) w.textContent = fmt(coinBalance()); if (game && game.over) showOver(true); }
+    if (msg === null) { sound.spend(); updateCoins(); const w = document.getElementById("wallet-n"); if (w) w.textContent = fmt(coinBalance()); refreshChance(); }
     if (note && msg) { note.textContent = msg; note.hidden = false; }
   };
 }

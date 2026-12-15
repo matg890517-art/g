@@ -4,6 +4,9 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.6.1 — 15 Dec 2026 (fix: reload question)
+- "Later" dropped the popup under the reload question, so the run waited for a choice that was not on screen. `afterReload` in `HudScene` brings it back; tests in `test/ads.test.ts`.
+
 ## 1.6.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
 - **Get-up ad:** "Watch ad · Get up" in the "You're down!" popup, after the free one, once per stage (`reviveAdOffered` in `PlayScene`, `adRevive` in `HudScene`). Counted apart from paid get-ups, so the price stays 100, 200, 400…
 - **Coin ad:** "Watch ad · +50 Coins" in the Coins popup of the menu and of a stage: 5 per local day, 10 minutes apart (`src/core/coinAd.ts`, `src/game/watchCoins.ts`). The limit is in the save (still v3); merged saves keep the stricter one. Where ads are on, "Get Coins" also shows for players without DareHop Coins.

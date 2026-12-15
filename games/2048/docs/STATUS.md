@@ -6,6 +6,9 @@ Classic 2048 for DareHop with our own look (glazed ceramic tiles; Light and Dark
 
 Developer console (test site): https://dev.test.darehop.com/console/games/ccec238d-2f89-4e20-817b-d795b3332343 — **Live · 1.8.0** (first release Dec 7, 2026), Coins enabled. Test site: https://matg890517-art.github.io/g/play.html?g=2048
 
+## 1.10.1 — 15 Dec 2026 (fix: Rush end screen)
+- Buying Coins after a Rush game showed the Classic end screen (`fillPacks` called `showOver`). Now `refreshChance` in `src/main.ts` only updates the second chance button, for packs and the Coin ad. Checked by reading: `main.ts` cannot run in the unit tests.
+
 ## 1.10.0 — 15 Dec 2026 (coin ad)
 - The owner asked for an ad for Coins in every game: "Watch an ad: +30 coins" in the Coins popup, 5 a day, 10 minutes apart. Rules in `src/coinAd.ts`, button in `showCoins` (`src/main.ts`); limit in the save, stricter one kept on a save conflict (`platform.onConflict`).
 - Not seen in a browser yet: the popup with both ad buttons on a phone, portrait and landscape (it scrolls if it is too tall).

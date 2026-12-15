@@ -4,6 +4,9 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.8.1 — 15 Dec 2026 (fix: garage keys)
+- ← and → redrew the garage and so closed Get Coins; they are ignored while it is open, and Esc closes it (`GarageScene`). Tests in `test/ads.test.ts`.
+
 ## 0.8.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
 - **Repair ad:** "Watch ad · Repair" in the Wrecked popup, after the free repair, once per level (`reviveOffer` in `src/core/economy.ts`, `adRevive` in `HudScene`). It does not raise the Coin price. Like any repair it costs the "no repair" star, which the free one has already cost.
 - **Coin ad:** "Watch ad · +25 Coins" in both Get Coins popups (garage and battle): 5 per local day, 10 minutes apart (`src/core/coinAd.ts`, `src/ui/watchCoins.ts`). The limit is in the save; merged saves keep the stricter one. Where ads are on, the + and Get Coins buttons also show for players who can't buy packages.
