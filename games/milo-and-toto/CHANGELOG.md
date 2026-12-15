@@ -1,5 +1,9 @@
 # Milo & Toto changelog
 
+## 5.3.0 · New wall blocks (2026-12-14)
+
+- Every level is built from the owner's twelve new wall blocks: grass tops, corners with hanging moss, mossy sides, four plain blocks and a darker base block. The game picks each one by which of its sides are open.
+
 ## 5.2.1 · Toto under Milo (2026-12-14)
 
 - Toto keeps his normal size when Milo stands on his head. The crouching pictures were drawn about 30% too big.

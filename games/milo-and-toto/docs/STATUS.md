@@ -1,5 +1,6 @@
 # Milo & Toto status
 
+- 2026-12-14 · **5.3.0:** the owner's new wall blocks in all levels. 158 tests pass and the type check is clean. Checked in the local browser: levels 1, 4, 11, 17 and 26.
 - 2026-12-14 · **5.2.1:** Toto keeps his size and stays still while Milo stands on his head. 158 tests pass, all 27 levels included (the recorded solve of level 25 changed, the level did not), and the type check is clean. Checked in the local browser: the size in both loops and on landing, and Toto's four movement keys under Milo.
 - 2026-12-14 · **5.2.0:** new title screen, HUD, menus and cards from the owner's sheets, and much smaller picture files. 153 tests pass and the type check is clean. Checked in the local browser: title, how to play, map, HUD, pause card, win card, last-level card, and the title in portrait.
 

@@ -89,27 +89,40 @@ export class View {
     this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = []; this.duo = null; this.duoT = 0; this.sink = [0, 0];
   }
 
-  /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
+  /** The level's stone, drawn once: the owner's wall blocks, each chosen by which of its sides are open, then the ladders. */
   private terrainFor(l: LevelDef): HTMLCanvasElement {
     if (this.terrain?.id === l.id) return this.terrain.canvas;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const c = cv.getContext("2d")!, a = this.art;
-    const solid = (col: number, row: number) => row >= 0 && row < ROWS && col >= 0 && col < COLS && "#=".includes(l.grid[row][col]);
+    const c = cv.getContext("2d")!;
+    const solid = (q: number, r: number) => r >= ROWS || q < 0 || q >= COLS || (r >= 0 && "#=".includes(l.grid[r][q]));   // beyond the screen's sides and floor the stone goes on
+    const shut = (q: number, r: number) => solid(q, r) || (r >= 0 && "CG".includes(l.grid[r][q]));                       // no moss against a gate or a cracked wall
+    const pick = (q: number, r: number): string => {
+      const left = !shut(q - 1, r), right = !shut(q + 1, r), below = solid(q, r + 1), n = (q * 7 + r * 13 + q * r * 3) % 11;
+      if (r > 0 && !solid(q, r - 1)) {                                    // grass on top; on a corner it hangs down the side
+        if (left && right) return "top";
+        if (left) return below ? "top-left" : "top-l";
+        if (right) return below ? "top-right" : "top-r";
+        return "top";
+      }
+      if (r === ROWS - 1 || !below) return "base";
+      if (left && right) return n < 2 ? "left" : n < 4 ? "right" : String(1 + (n % 4));   // a wall one block wide: moss here and there
+      if (left) return "left";
+      if (right) return "right";
+      return String(1 + (n % 4));
+    };
+    c.fillStyle = "#5b3210";                                              // mortar behind the blocks' round corners
     for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
-      if (!solid(q, r)) continue;
-      c.drawImage(a["wall-brick"], q * CELL - 1, TOP + r * CELL - 1, CELL + 2, CELL + 2);
-      if (!solid(q, r - 1) || !solid(q - 1, r) || !solid(q + 1, r)) continue;
-      if (r > 0 && solid(q, r - 1) && solid(q, r - 2)) { c.fillStyle = "rgba(40,24,10,0.10)"; c.fillRect(q * CELL, TOP + r * CELL, CELL, CELL); }   // deeper inside: a little darker
+      if (solid(q, r)) c.fillRect(q * CELL + (solid(q - 1, r) ? 0 : 3), TOP + r * CELL + (solid(q, r - 1) ? 0 : 5), CELL - (solid(q - 1, r) ? 0 : 3) - (solid(q + 1, r) ? 0 : 3), CELL - (solid(q, r - 1) ? 0 : 5) - (solid(q, r + 1) ? 0 : 3));
     }
-    const mh = CELL * a["moss-top"].height / a["moss-top"].width;
+    // a picture is 50 px for a 40 px block: its moss hangs over the edge
     for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
-      if (solid(q, r) && !solid(q, r - 1)) c.drawImage(a["moss-top"], q * CELL - 3, TOP + r * CELL - mh * 0.35, CELL + 6, mh);
+      if (solid(q, r)) c.drawImage(this.art[`block-${pick(q, r)}`], q * CELL - 5, TOP + r * CELL - 5, 50, 50);
     }
     for (const ld of l.ladders) {
       if (!ld.rope) {
         // the owner's wooden ladder: its top (caps and first rung) pokes above the ledge, then the middle piece (one rung) repeats
         // down to the floor, cut off there rather than squashed, so it keeps its shape at any height
-        const top = a["ladder-top"], mid = a["ladder-mid"], lw = top.width / 3, x = ld.x - lw / 2, y0 = ld.top - 14;
+        const top = this.art["ladder-top"], mid = this.art["ladder-mid"], lw = top.width / 3, x = ld.x - lw / 2, y0 = ld.top - 14;
         c.drawImage(top, x, y0, lw, top.height / 3);
         c.save(); c.beginPath(); c.rect(x - 2, y0, lw + 4, ld.bottom - y0); c.clip();
         for (let y = y0 + top.height / 3; y < ld.bottom; y += mid.height / 3 - 0.5) c.drawImage(mid, x, y, lw, mid.height / 3);
@@ -160,9 +173,6 @@ export class View {
     c.clearRect(0, 0, W, H);
     c.drawImage(a[`bg-ch${l.chapter}`] ?? a["bg-ch1"], 0, 0, W, H);
     c.drawImage(this.terrainFor(l), 0, 0);
-
-    // ---- plain stone walls (the owner's brick tile) ----
-    for (const r of l.walls) this.tiles(r);
 
     // ---- stone slabs sliding out of their housings ----
     l.slabs.forEach((sl, i) => {
@@ -359,13 +369,6 @@ export class View {
     const im = this.art[two ? "chest2-open" : "chest-open"], iw = im.width * k * pop, ih = im.height * k * pop;
     c.drawImage(im, cx - iw / 2, floor - ih, iw, ih);
     if (!reduceMotion && Math.floor(e * 5) !== Math.floor((e - dt) * 5)) this.burst(cx + Math.sin(e * 7) * 18, ch.y - 4, "#fff3a0", 4);   // a few rising sparkles
-  }
-
-  /** A wall filled with the owner's brick tile, in near-square tiles. */
-  private tiles(r: { x: number; y: number; w: number; h: number }) {
-    const cols = Math.max(1, Math.round(r.w / BLOCK)), rows = Math.max(1, Math.round(r.h / BLOCK));
-    const tw = r.w / cols, th = r.h / rows;
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) this.ctx.drawImage(this.art["wall-brick"], r.x + i * tw - 1, r.y + j * th - 1, tw + 2, th + 2);
   }
 
   private stone(w: World, dt: number) {
