@@ -284,6 +284,11 @@ export class World {
       if (h.vy > 0) { h.y = r.y - h.h; h.vy = 0; h.grounded = true; }
       else if (h.vy < 0) { h.y = r.y + r.h; h.vy = 0; }
     }
+    // the top of a ladder carries a hero who comes from above, also where no ledge covers it (you climb through it from below)
+    if (h.vy > 0) {
+      const d = l.ladders.find((q) => !q.rope && y0 + h.h <= q.top + 0.01 && h.y + h.h >= q.top && h.x < q.x + BLOCK / 2 && h.x + h.w > q.x - BLOCK / 2);
+      if (d) { h.y = d.top - h.h; h.vy = 0; h.grounded = true; }
+    }
     const o = this.bodyFor({ ...h, y: y0 });
     if (o && hit(h, o)) {
       if (h.y + h.h / 2 < o.y + o.h / 2) { h.y = o.y - h.h; h.vy = 0; h.grounded = true; }   // landed on his head

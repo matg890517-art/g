@@ -1,5 +1,10 @@
 # Milo & Toto changelog
 
+## 5.3.1 · Ladder tops, no white box (2026-12-15)
+
+- Fixed: at the two ladders of level 8 a hero fell back down at the top. A ladder's top now carries a hero everywhere.
+- The button chosen with the keyboard glows softly; the white box round it is gone.
+
 ## 5.3.0 · New wall blocks (2026-12-14)
 
 - Every level is built from the owner's twelve new wall blocks: grass tops, corners with hanging moss, mossy sides, four plain blocks and a darker base block. The game picks each one by which of its sides are open.

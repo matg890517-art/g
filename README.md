@@ -26,7 +26,7 @@ The play page is a **fake DareHop**: the game's real SDK talks to the portal (`p
 | Mayan Sudoku | `games/mayan-sudoku` | 0.2.0 |
 | LOOPLINE | `games/loopline` | 0.6.10 |
 | Tile Harbor | `games/tile-harbor` | 1.1.2 |
-| Milo & Toto | `games/milo-and-toto` | 5.3.0 |
+| Milo & Toto | `games/milo-and-toto` | 5.3.1 |
 
 See the [LOOPLINE prototype documentation](games/loopline/README.md) for controls, assets and verification.
 
