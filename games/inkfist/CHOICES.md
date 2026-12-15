@@ -18,7 +18,7 @@ The requirements doc is a reverse-requirements study ("Stickman Archero Fight â€
 11. **Locked arenas:** some waves close bamboo fences left and right until the wave is down. The portal opens when every enemy of the stage is down.
 12. **No pits, no fall deaths** in v1.0.
 
-## Help instead of ads (week rule)
+## Help (week rule; ads joined it in 1.6, see 86)
 13. **One free get-up per stage**, then 100 Coins doubling within the stage (100, 200, 400â€¦). Get-up: half health, 2 s safe, nearby enemies knocked away, enemy arrows cleared.
 14. **Skip a stage free after 5 failed runs** on it (button on the "Run over" screen). Never sold. The boss stage can't be skipped (it is the last).
 15. **Coins found in a run are kept** whether the run is won, ended, restarted or left from the pause menu.
@@ -115,3 +115,4 @@ Studied in the reference pack: the Spine animation list, the attack/prop/ability
 83. **Bag of 24.** A find with a full bag is broken down at once and its Coins are added, so a clear never loses its reward. An empty slot wears a new piece straight away.
 84. **Save v3** adds `gear`. A v2 save keeps its stage numbers (only v1 moves them) and starts with an empty bag. After a save conflict both bags are merged and a piece keeps its higher level.
 85. **New jump modelled on the reference** (watched in the Poki game): rising is a running leap (front knee driven up to the chest, back leg trailing, arms pumping), falling is upright with both arms over the head and the legs hanging down. Same jump height and timing as before; look only.
+86. **Ads (1.6.0, owner: ads in every game):** a watched ad gives one get-up per stage, only after the free one, because it is help Coins already buy; it never raises the price. The Coin ad pays 50, less than one stage replay (about 75) and half a paid get-up, 5 a day and 10 minutes apart, so playing stays the better way to earn. Break ads only from a result to the next run, after 20+ seconds of fighting. No ad for gear or Dojo talents. No file, class or id starts with `ad-`: ad blockers hide them.

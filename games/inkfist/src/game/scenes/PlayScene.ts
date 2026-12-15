@@ -13,6 +13,7 @@ import { SW, runGear, runTalents } from "../switches";
 import { rollGear, type GearItem } from "../../core/gear";
 import { AXE_GRIP, AXE_SIZE } from "../drawn";
 import { sfx } from "../audio";
+import { AD_REVIVES, adsOn } from "../ads";
 import { FONT } from "../ui";
 
 const WORLD = { ox: 0, oy: 0, k: PX };
@@ -33,6 +34,7 @@ export class PlayScene extends Phaser.Scene {
   paused = false;
   hostPaused = false;
   paidRevives = 0;
+  adRevives = 0; // get-ups from a watched ad (they never raise the Coin price)
   ended: RunEnd | null = null;
   private acc = 0;
   private dyn!: Phaser.GameObjects.Graphics;
@@ -82,6 +84,8 @@ export class PlayScene extends Phaser.Scene {
     this.bot = SW.autoplay ? new Bot() : null;
     this.paused = false;
     this.paidRevives = 0;
+    this.adRevives = 0;
+    this.hostPaused = platform.paused; // a resume sent while the stage loads is not missed
     this.ended = null;
     this.acc = 0;
     this.lastStatus = "play";
@@ -136,7 +140,7 @@ export class PlayScene extends Phaser.Scene {
     this.camX = X(hp.x);
 
     platform.roundStart();
-    platform.gameplayStart();
+    if (!this.hostPaused) platform.gameplayStart();
     platform.event("stage_start", { stage: this.stageIndex + 1 });
     this.scene.launch("hud", { play: this });
     this.scene.bringToTop("hud");
@@ -258,6 +262,17 @@ export class PlayScene extends Phaser.Scene {
     }
     this.sim.revive();
     return true;
+  }
+
+  /** "Watch ad" stands next to the Coin get-up: only after the free one, once per stage. */
+  reviveAdOffered(): boolean {
+    return adsOn() && this.sim.status === "dead" && this.reviveCost() > 0 && this.adRevives < AD_REVIVES;
+  }
+
+  /** The get-up for an ad watched to the end. */
+  reviveByAd() {
+    this.adRevives++;
+    this.sim.revive();
   }
 
   giveUp() {

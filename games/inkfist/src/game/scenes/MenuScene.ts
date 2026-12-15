@@ -8,7 +8,8 @@ import { button, coinIcon, dimmer, isTouch, panel, txt, type Button } from "../u
 import { platform } from "../platform";
 import { SW } from "../switches";
 import { sfx } from "../audio";
-import { fillShop } from "./HudScene";
+import { buildShop } from "./HudScene";
+import { adsOn } from "../ads";
 import { art } from "../art";
 
 export function stageUnlocked(n: number): boolean {
@@ -20,6 +21,7 @@ export function stageUnlocked(n: number): boolean {
 export class MenuScene extends Phaser.Scene {
   private hero!: Phaser.GameObjects.Graphics;
   private popup: Phaser.GameObjects.Container | null = null;
+  private shopOpen = false;
   private muteBtn!: Button;
   private t0 = 0;
   /** The gear piece open in the Gear screen (its save id). */
@@ -34,17 +36,26 @@ export class MenuScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(COL.paper);
     this.build();
-    this.scale.on("resize", this.rebuild, this);
-    this.events.once("shutdown", () => this.scale.off("resize", this.rebuild, this));
+    this.shopOpen = false;
+    this.scale.on("resize", this.onResize, this);
+    this.events.once("shutdown", () => this.scale.off("resize", this.onResize, this));
     this.input.on("pointerdown", () => sfx.unlock());
     const onMute = () => this.applyMute();
     platform.onMute.push(onMute);
     this.events.once("shutdown", () => (platform.onMute = platform.onMute.filter((f) => f !== onMute)));
   }
 
+  /** Turning the phone (also during an ad) keeps the Coins popup open. */
+  private onResize() {
+    const shop = this.shopOpen;
+    this.rebuild();
+    if (shop) this.openShop();
+  }
+
   private rebuild() {
     this.children.removeAll(true);
     this.popup = null;
+    this.shopOpen = false;
     this.build();
   }
 
@@ -112,7 +123,7 @@ export class MenuScene extends Phaser.Scene {
     if (art.pickups) this.add.image(30 * sc, by, "coin").setDisplaySize(30 * sc, 30 * sc);
     else coinIcon(this, 30 * sc, by, 13 * sc);
     txt(this, 50 * sc, by, String(platform.coins()), 26 * sc, "#efe6d2", "800").setOrigin(0, 0.5);
-    if (platform.economy) button(this, 200 * sc, by, 150 * sc, 50 * sc, "Get Coins", () => this.openShop(), { size: 20 * sc });
+    if (platform.economy || adsOn()) button(this, 200 * sc, by, 150 * sc, 50 * sc, "Get Coins", () => this.openShop(), { size: 20 * sc });
     this.muteBtn = button(this, W - 40 * sc, by, 56 * sc, 50 * sc, "♪", () => { platform.save.muted = !platform.save.muted; platform.persist(); this.applyMute(); }, { size: 24 * sc });
     const dw = 130 * sc;
     const canTrain = TALENTS.some((t) => { const c = talentCost(t.id, platform.save.talents[t.id] ?? 0); return c !== null && c <= platform.coins(); });
@@ -144,14 +155,9 @@ export class MenuScene extends Phaser.Scene {
     const sc = Math.max(0.7, Math.min(1.3, Math.min(W, H) / 560));
     const c = this.add.container(0, 0).setDepth(100);
     this.popup = c;
+    this.shopOpen = true;
     c.add(dimmer(this, W, H));
-    const pw = Math.min(W - 30, 480 * sc), ph = 440 * sc;
-    c.add(panel(this, W / 2, H / 2, pw, ph));
-    c.add(txt(this, W / 2, H / 2 - ph / 2 + 46 * sc, "Coins", 36 * sc, "#1d1b22", "800").setOrigin(0.5));
-    const info = txt(this, W / 2, H / 2 - ph / 2 + 92 * sc, "Loading…", 18 * sc, "#4a4550", "600").setOrigin(0.5).setWordWrapWidth(pw - 50);
-    c.add(info);
-    c.add(button(this, W / 2, H / 2 + ph / 2 - 44 * sc, 200 * sc, 50 * sc, "Back", () => this.rebuild()));
-    fillShop(this, c, info, W / 2, H / 2 - ph / 2 + 140 * sc, pw, sc, () => {});
+    buildShop(this, c, W, H, sc, () => this.rebuild());
   }
 
   /** The Dojo: Coins buy permanent talents (8 of them); they apply from the next run. Two columns when the screen is wide. */

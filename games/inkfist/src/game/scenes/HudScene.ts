@@ -7,6 +7,8 @@ import { touch, mouse, clearTouch, takeTap, clearTaps } from "../controls";
 import { platform } from "../platform";
 import { sfx } from "../audio";
 import { SW } from "../switches";
+import { adBusy, adsOn, BREAK_AD_MIN_SECONDS, runAd } from "../ads";
+import { addWatchCoins, WATCH_COINS_H } from "../watchCoins";
 import { art } from "../art";
 import { GEAR, gearDef } from "../../core/gear";
 
@@ -44,6 +46,8 @@ export class HudScene extends Phaser.Scene {
   private touchLabels: Phaser.GameObjects.Text[] = [];
   private ended: RunEnd | null = null;
   private reloadOffered = false;
+  /** Why the last ad gave no get-up (shown in the get-up popup). */
+  private reviveNote = "";
 
   constructor() {
     super("hud");
@@ -54,6 +58,7 @@ export class HudScene extends Phaser.Scene {
     this.popupKind = "none";
     this.ended = null;
     this.reloadOffered = false;
+    this.reviveNote = "";
   }
 
   create() {
@@ -83,6 +88,8 @@ export class HudScene extends Phaser.Scene {
       clearTouch();
       mouse.attack = false;
     });
+
+    this.hostPause(platform.paused); // DareHop may have paused or resumed while the stage loaded
 
     // mouse: left click = attack, right click = grab (only when not over a button)
     this.input.on("pointerdown", (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
@@ -115,12 +122,13 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- layout
 
   private rebuild() {
-    const kind = this.popupKind;
+    const kind = this.popupKind, under = this.prevPopup;
     this.children.removeAll(true);
     this.popup = null;
     this.popupKind = "none";
     this.build();
     if (kind !== "none") this.openPopup(kind);
+    this.prevPopup = under; // Back from the shop still finds the get-up popup after the phone was turned
   }
 
   private build() {
@@ -337,6 +345,7 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- keys for popups
 
   private keys() {
+    if (adBusy()) { clearTaps(); return; }
     const press = (code: string) => takeTap(code);
     const esc = press("Escape") || press("KeyP");
     const n1 = press("Digit1"), n2 = press("Digit2"), n3 = press("Digit3");
@@ -468,25 +477,62 @@ export class HudScene extends Phaser.Scene {
   }
 
   private buildRevive(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
-    const pw = Math.min(W - 30, 460 * sc), ph = 330 * sc;
+    const ad = this.play.reviveAdOffered();
+    const off = ad ? 66 * sc : 0; // room for the ad button above the Coin one
+    const pw = Math.min(W - 30, 460 * sc), ph = 330 * sc + off;
     c.add(panel(this, W / 2, H / 2, pw, ph));
     c.add(txt(this, W / 2, H / 2 - ph / 2 + 50 * sc, "You're down!", 38 * sc, "#d6402f", "800").setOrigin(0.5));
     const cost = this.play.reviveCost();
     const coins = platform.coins();
-    c.add(txt(this, W / 2, H / 2 - ph / 2 + 100 * sc, cost === 0 ? "One free get-up this run." : `You have ${coins} Coins.`, 20 * sc, "#4a4550", "600").setOrigin(0.5));
+    c.add(txt(this, W / 2, H / 2 - ph / 2 + 100 * sc, this.reviveNote ? this.reviveNote : cost === 0 ? "One free get-up this run." : `You have ${coins} Coins.`, 20 * sc, "#4a4550", "600").setOrigin(0.5));
     const bw = Math.min(pw - 40, 340 * sc), bh = 58 * sc;
     const label = cost === 0 ? "Get up (free)" : `Get up · ${cost} Coins`;
-    const b = button(this, W / 2, H / 2 + 10 * sc, bw, bh, label, () => this.tryRevive(), { fill: 0xfde7a8 });
+    if (ad) c.add(button(this, W / 2, H / 2 - ph / 2 + 165 * sc, bw, bh, "Watch ad · Get up", () => void this.adRevive(), { fill: 0xfde7a8 }));
+    const b = button(this, W / 2, H / 2 + 10 * sc + off / 2, bw, bh, label, () => this.tryRevive(), { fill: 0xfde7a8 });
     c.add(b);
     if (cost > coins) {
       b.setEnabled(false);
-      if (platform.canBuy) c.add(button(this, W / 2, H / 2 + 76 * sc, bw, bh * 0.85, "Get Coins", () => this.openPopup("shop")));
+      if (platform.canBuy || adsOn()) c.add(button(this, W / 2, H / 2 + 76 * sc + off / 2, bw, bh * 0.85, "Get Coins", () => this.openPopup("shop")));
     }
     c.add(button(this, W / 2, H / 2 + ph / 2 - 48 * sc, bw, bh * 0.85, "End run (keep loot)", () => { this.closePopup(); this.play.giveUp(); }));
   }
 
   private tryRevive() {
     if (this.play.revive()) this.closePopup();
+  }
+
+  /** "Watch ad · Get up": only for an ad watched to the end, once per stage. */
+  private async adRevive() {
+    const play = this.play, sim = play.sim;
+    if (!play.reviveAdOffered()) return;
+    const r = await runAd(this, () => platform.adRewarded("get_up"));
+    if (!r) return;
+    platform.event("ad_reward", { placement: "get_up", stage: play.stageIndex + 1, status: r.status });
+    // the run this ad was for must still be waiting for its get-up
+    if (play.sim !== sim || sim.status !== "dead") return;
+    if (!r.rewarded) {
+      this.reviveNote = r.shown ? "The ad was closed early, so no get-up." : "No ad right now. Try again in a moment.";
+      if (this.popupKind === "revive") this.openPopup("revive");
+      return;
+    }
+    this.reviveNote = "";
+    play.reviveByAd();
+    this.closePopup();
+  }
+
+  /**
+   * From the result to the next run: a natural pause, so DareHop may play a break ad first (it paces them). Coins, gear
+   * and the save are done by then. Not after a very short run; the game goes on whatever the answer is.
+   */
+  private async goOn(stage: number) {
+    const play = this.play, sim = play.sim;
+    if (adsOn() && sim.time >= BREAK_AD_MIN_SECONDS) {
+      const r = await runAd(this, () => platform.adBreak("stage_end"));
+      if (!r) return;
+      if (r.shown) platform.event("ad_break", { placement: "stage_end", stage: play.stageIndex + 1, status: r.status });
+      if (play.sim !== sim) return;
+    }
+    play.restartAt(stage);
   }
 
   private buildPause(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
@@ -530,26 +576,19 @@ export class HudScene extends Phaser.Scene {
     let by = H / 2 + ph / 2 - 40 * sc - bh / 2 - (bh + 12 * sc) * 2;
     const add = (label: string, fn: () => void, fill?: number) => { c.add(button(this, W / 2, by, bw, bh, label, fn, { fill })); by += bh + 12 * sc; };
     if (e.won) {
-      if (!last) add("Next stage", () => this.play.restartAt(n), 0xfde7a8);
-      else add("Play the hall again", () => this.play.restartAt(this.play.stageIndex), 0xfde7a8);
+      if (!last) add("Next stage", () => void this.goOn(n), 0xfde7a8);
+      else add("Play the hall again", () => void this.goOn(this.play.stageIndex), 0xfde7a8);
       add("Stage map", () => this.play.toMenu());
-      if (!last) add("Play again", () => this.play.restartAt(this.play.stageIndex));
+      if (!last) add("Play again", () => void this.goOn(this.play.stageIndex));
     } else {
-      add("Try again", () => this.play.restartAt(this.play.stageIndex), 0xfde7a8);
+      add("Try again", () => void this.goOn(this.play.stageIndex), 0xfde7a8);
       add("Stage map", () => this.play.toMenu());
       if (e.canSkip) add("Skip this stage (free)", () => this.play.skipStage());
     }
   }
 
   private buildShop(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
-    const pw = Math.min(W - 30, 480 * sc), ph = 440 * sc;
-    c.add(panel(this, W / 2, H / 2, pw, ph));
-    c.add(txt(this, W / 2, H / 2 - ph / 2 + 46 * sc, "Coins", 36 * sc, "#1d1b22", "800").setOrigin(0.5));
-    const info = txt(this, W / 2, H / 2 - ph / 2 + 92 * sc, "Loading…", 18 * sc, "#4a4550", "600").setOrigin(0.5);
-    info.setWordWrapWidth(pw - 50);
-    c.add(info);
-    c.add(button(this, W / 2, H / 2 + ph / 2 - 44 * sc, 200 * sc, 50 * sc, "Back", () => this.closePopup()));
-    fillShop(this, c, info, W / 2, H / 2 - ph / 2 + 140 * sc, pw, sc, () => {});
+    buildShop(this, c, W, H, sc, () => this.closePopup());
   }
 
   private buildReload(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
@@ -561,6 +600,22 @@ export class HudScene extends Phaser.Scene {
     c.add(button(this, W / 2 - 90 * sc, H / 2 + 60 * sc, 160 * sc, 52 * sc, "Reload", () => location.reload(), { fill: 0xfde7a8 }));
     c.add(button(this, W / 2 + 90 * sc, H / 2 + 60 * sc, 160 * sc, 52 * sc, "Later", () => this.closePopup()));
   }
+}
+
+/** The Coins popup of the menu and of a stage: the Coin ad (where DareHop shows ads) above the packages. */
+export function buildShop(scene: Phaser.Scene, c: Phaser.GameObjects.Container, W: number, H: number, scale: number, back: () => void) {
+  const ad = adsOn();
+  const units = 440 + (ad ? WATCH_COINS_H : 0);
+  const sc = ad ? Math.min(scale, (H - 12) / units) : scale; // the taller popup still fits a low phone screen
+  const pw = Math.min(W - 30, 480 * sc), ph = units * sc, T = H / 2 - ph / 2;
+  c.add(panel(scene, W / 2, H / 2, pw, ph));
+  c.add(txt(scene, W / 2, T + 46 * sc, "Coins", 36 * sc, "#1d1b22", "800").setOrigin(0.5));
+  const info = txt(scene, W / 2, T + 92 * sc, "Loading…", 18 * sc, "#4a4550", "600").setOrigin(0.5);
+  info.setWordWrapWidth(pw - 50);
+  c.add(info);
+  if (ad) addWatchCoins(scene, c, W / 2, T + 146 * sc, pw, sc, () => info.setText(`You have ${platform.coins()} Coins`));
+  c.add(button(scene, W / 2, T + ph - 44 * sc, 200 * sc, 50 * sc, "Back", back));
+  fillShop(scene, c, info, W / 2, T + (units - 300) * sc, pw, sc, () => {});
 }
 
 /** Lists the Coin packages DareHop returns (prices are never in the game). */

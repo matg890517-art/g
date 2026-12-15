@@ -1,13 +1,19 @@
 /**
- * DareHop SDK 1.0 hookup with a local fallback (the game runs without DareHop, saves in the browser).
+ * DareHop SDK 1.2 hookup (ads included) with a local fallback (the game runs without DareHop, saves in the browser).
  * Coins: guests keep Coins in the save; signed-in players with the economy grant use DareHop Coins
  * (balance from economy.getCoins, changes sent as coinsDelta with every save, never twice).
  */
-import type { DareHopSDK, DareHopCoinPackage } from "./darehop-sdk";
+import type { DareHopAdStatus, DareHopSDK, DareHopCoinPackage } from "./darehop-sdk";
+import { mergeCoinAds, type CoinAdSave } from "../core/coinAd";
 import { TALENTS, talentCost, talentMax, type TalentDef, type TalentLevels } from "../core/data";
 import { addGear, freshGear, gearDef, mergeGear, sanitizeGear, scrapValue, upgradeCost, type GearItem, type GearSave } from "../core/gear";
 
-export interface SaveData {
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult { shown: boolean; status: DareHopAdStatus }
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult { rewarded: boolean }
+
+export interface SaveData extends CoinAdSave {
   v: 3;
   coins: number; // Coins kept in the save (guests and games without the economy grant)
   best: number; // highest stage number cleared (0 = none)
@@ -28,7 +34,7 @@ const V1_STAGE = [0, 1, 2, 4, 7];
 const fromV1 = (n: number) => V1_STAGE[n] ?? n;
 
 export function freshSave(): SaveData {
-  return { v: 3, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, gear: freshGear(), muted: false, saveId: "" };
+  return { v: 3, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, gear: freshGear(), muted: false, coinAdAt: 0, coinAdDay: -1, coinAdCount: 0, saveId: "" };
 }
 
 export function sanitize(v: any): SaveData {
@@ -49,6 +55,10 @@ export function sanitize(v: any): SaveData {
   }
   s.gear = sanitizeGear(v.gear);
   s.muted = !!v.muted;
+  const whole = (x: unknown, def: number) => (typeof x === "number" && Number.isFinite(x) ? Math.max(def, Math.floor(x)) : def);
+  s.coinAdAt = whole(v.coinAdAt, 0);
+  s.coinAdDay = whole(v.coinAdDay, -1);
+  s.coinAdCount = whole(v.coinAdCount, 0);
   s.saveId = typeof v.saveId === "string" ? v.saveId : "";
   return s;
 }
@@ -61,6 +71,9 @@ class Platform {
   caps = new Set<string>();
   signedIn = false;
   hostMuted = false;
+  /** DareHop has paused the game (a dialog, an ad, the tab hidden). */
+  paused = false;
+  private playing = false;
   private rev = 0;
   private pendingDelta = 0; // Coins earned − spent not yet sent (economy mode)
   private serverCoins = 0;
@@ -97,8 +110,8 @@ class Platform {
         this.caps = new Set(info.capabilities);
         this.signedIn = info.player.status === "signed_in";
         this.hostMuted = !!info.settings?.muted;
-        sdk.on("pause", () => this.onPause.forEach((f) => f()));
-        sdk.on("resume", () => this.onResume.forEach((f) => f()));
+        sdk.on("pause", () => { this.paused = true; this.onPause.forEach((f) => f()); });
+        sdk.on("resume", () => { this.paused = false; this.onResume.forEach((f) => f()); });
         sdk.on("settings", (s) => { this.hostMuted = !!s.muted; this.onMute.forEach((f) => f(this.hostMuted)); });
         sdk.on("player", (p) => this.onPlayer.forEach((f) => f(!!p.reloadRecommended)));
       } catch (e) {
@@ -265,9 +278,33 @@ class Platform {
     this.sessionId = null;
     try { return (await this.sdk.game.end(id, { score: Math.max(0, Math.floor(score)) })).note; } catch { return null; }
   }
-  gameplayStart() { try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
-  gameplayStop() { try { this.sdk?.game.gameplayStop(); } catch { /* ignore */ } }
+  /** Sent once per change, so the game can call them freely. */
+  gameplayStart() { if (this.playing) return; this.playing = true; try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
+  gameplayStop() { if (!this.playing) return; this.playing = false; try { this.sdk?.game.gameplayStop(); } catch { /* ignore */ } }
   event(name: string, data?: Record<string, unknown>) { try { this.sdk?.analytics.event(name, data); } catch { /* ignore */ } }
+
+  // ---- ads (SDK 1.2)
+  /** DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.sdk?.ads;
+    return !!a && typeof a.rewarded === "function" && a.enabled === true;
+  }
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch { return { shown: false, status: "error" }; }
+  }
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk!.ads!.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch { return { rewarded: false, shown: false, status: "error" }; }
+  }
 
   // ---- coin packages (prices come from DareHop, never from the game)
   async packages(): Promise<DareHopCoinPackage[]> {
@@ -306,6 +343,7 @@ export function mergeSaves(a: SaveData, b: SaveData): SaveData {
     talents,
     gear: mergeGear(a.gear, b.gear),
     muted: a.muted,
+    ...mergeCoinAds(a, b),
     saveId: a.saveId,
   };
 }
