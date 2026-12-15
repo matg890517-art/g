@@ -1,0 +1,264 @@
+// DareHop ads (1.6). The real scenes, rules and platform; only Phaser's drawing and the SDK are fakes.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("phaser", () => ({ default: { Scene: class {} } }));
+
+import { claimCoinAd, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, coinAdState, coinAdTexts } from "../src/core/coinAd";
+import { HERO } from "../src/core/data";
+import { Sim } from "../src/core/sim";
+import { adBusy, AD_REVIVES, BREAK_AD_MIN_SECONDS, watchCoinAd } from "../src/game/ads";
+import { freshSave, mergeSaves, platform, sanitize } from "../src/game/platform";
+import { HudScene } from "../src/game/scenes/HudScene";
+import { PlayScene } from "../src/game/scenes/PlayScene";
+import { SW } from "../src/game/switches";
+
+const T = new Date(2026, 11, 15, 12, 0);
+const after = (ms: number) => new Date(T.getTime() + ms);
+const VIEWED = { rewarded: true, shown: true, status: "viewed" };
+const DISMISSED = { rewarded: false, shown: true, status: "dismissed" };
+const NO_FILL = { rewarded: false, shown: false, status: "no_fill" };
+
+/** Starts the real platform on a fake DareHop with ads, one stored save and (signed in) DareHop Coins. */
+async function host(answer: unknown, o: { enabled?: boolean; ads?: boolean } = {}) {
+  const on: Record<string, (d?: unknown) => void> = {};
+  const store = { value: null as any, revision: 0, coins: 100 };
+  const reply = async () => (answer instanceof Error ? Promise.reject(answer) : answer);
+  const ads = { enabled: o.enabled ?? true, rewarded: vi.fn(reply), break: vi.fn(reply) };
+  const sdk = {
+    mode: "host", on: (name: string, f: () => void) => { on[name] = f; },
+    init: async () => ({ environment: "portal", capabilities: ["economy.balance.read"], player: { status: "signed_in" }, settings: { muted: false } }),
+    game: { gameplayStart: vi.fn(), gameplayStop: vi.fn() },
+    analytics: { event: vi.fn() },
+    economy: { getCoins: async () => ({ coins: store.coins }) },
+    storage: {
+      get: async () => ({ value: store.value, revision: store.revision }),
+      set: vi.fn(async (_k: string, value: unknown, opts: { expectedRevision: number; coinsDelta?: number }) => {
+        if (opts.expectedRevision !== store.revision) throw Object.assign(new Error("x"), { code: "save_conflict" });
+        store.value = JSON.parse(JSON.stringify(value));
+        store.coins += opts.coinsDelta ?? 0;
+        return { revision: ++store.revision, coins: store.coins };
+      }),
+    },
+    ...(o.ads === false ? {} : { ads }),
+  };
+  vi.stubGlobal("window", { DareHop: sdk });
+  await platform.init();
+  return { ads, sdk, store, on };
+}
+
+beforeEach(() => {
+  platform.gameplayStop();
+  platform.paused = false;
+  platform.save = freshSave();
+  Object.assign(SW, { autoplay: false, god: false, speed: 1 });
+});
+
+/** The real HudScene and PlayScene over a real stage, without drawing. The free get-up is used and the hero is down again. */
+function stage() {
+  const sim = new Sim(0, { seed: 1 });
+  const down = () => { sim.status = "dead"; sim.hero.hp = 0; };
+  const play = Object.create(PlayScene.prototype) as PlayScene;
+  Object.assign(play, { sim, stageIndex: 0, paused: false, hostPaused: false, paidRevives: 0, adRevives: 0, ended: null, restartAt: vi.fn() });
+  down();
+  expect(play.reviveAdOffered()).toBe(false); // the free one comes first
+  play.revive();
+  down();
+  const hud = Object.create(HudScene.prototype);
+  Object.assign(hud, { play, input: { enabled: true }, popupKind: "revive", reviveNote: "", openPopup: vi.fn(), closePopup: vi.fn() });
+  return { sim, play, hud, down };
+}
+
+describe("watch an ad: get up", () => {
+  it("gets up once; the Coin price stays the same and no second ad is offered", async () => {
+    const { ads } = await host(VIEWED);
+    const { sim, play, hud, down } = stage();
+    expect(play.reviveAdOffered()).toBe(true);
+    await hud.adRevive();
+    expect(ads.rewarded).toHaveBeenCalledExactlyOnceWith("get_up");
+    expect(sim.status).toBe("play");
+    expect(hud.closePopup).toHaveBeenCalledOnce();
+    expect(play.adRevives).toBe(AD_REVIVES);
+    down();
+    expect(play.reviveCost()).toBe(HERO.reviveCostCoins);
+    expect(play.reviveAdOffered()).toBe(false);
+    await hud.adRevive();
+    expect(ads.rewarded).toHaveBeenCalledOnce();
+    expect(play.revive()).toBe(true); // paid with Coins
+    down();
+    expect(play.reviveCost()).toBe(HERO.reviveCostCoins * 2);
+  });
+  it("closed early, no ad or a failed call: still down, nothing used up, and the popup says why", async () => {
+    for (const [answer, words] of [[DISMISSED, /closed early/], [NO_FILL, /No ad right now/], [new Error("x"), /No ad right now/]] as const) {
+      await host(answer);
+      const { sim, play, hud } = stage();
+      await hud.adRevive();
+      expect(sim.status).toBe("dead");
+      expect(play.reviveAdOffered()).toBe(true);
+      expect(hud.reviveNote).toMatch(words);
+      expect(hud.openPopup).toHaveBeenCalledExactlyOnceWith("revive");
+    }
+  });
+  it("double tap: one request; taps and keys wait; a run left meanwhile gets nothing", async () => {
+    const { ads } = await host(VIEWED);
+    let answer!: (r: unknown) => void;
+    ads.rewarded.mockImplementation(() => new Promise((res) => { answer = res; }));
+    const { sim, play, hud } = stage();
+    hud.tryRevive = vi.fn();
+    const first = hud.adRevive();
+    void hud.adRevive();
+    expect(ads.rewarded).toHaveBeenCalledOnce();
+    expect(hud.input.enabled).toBe(false);
+    expect(adBusy()).toBe(true);
+    hud.keys();
+    expect(hud.tryRevive).not.toHaveBeenCalled();
+    play.sim = new Sim(0, { seed: 2 });
+    answer(VIEWED);
+    await first;
+    expect(sim.status).toBe("dead");
+    expect(play.adRevives).toBe(0);
+    expect(hud.input.enabled).toBe(true);
+  });
+  it("none on older hosts, with ads off or in test modes", async () => {
+    const { play } = stage();
+    await host(VIEWED, { enabled: false });
+    expect(play.reviveAdOffered()).toBe(false);
+    await host(VIEWED, { ads: false });
+    expect(play.reviveAdOffered()).toBe(false);
+    expect(await platform.adRewarded("get_up")).toEqual({ rewarded: false, shown: false, status: "disabled" });
+    await host(VIEWED);
+    expect(play.reviveAdOffered()).toBe(true);
+    for (const sw of [{ autoplay: true }, { god: true }, { speed: 4 }]) {
+      Object.assign(SW, { autoplay: false, god: false, speed: 1 }, sw);
+      expect(play.reviveAdOffered()).toBe(false);
+    }
+  });
+});
+
+describe("break ad between stages", () => {
+  it("asked once, and the next run always starts", async () => {
+    for (const answer of [...["viewed", "dismissed", "too_soon", "no_fill", "busy"].map((status) => ({ shown: status === "viewed", status })), new Error("x")]) {
+      const { ads } = await host(answer);
+      const { sim, play, hud } = stage();
+      sim.time = BREAK_AD_MIN_SECONDS;
+      const first = hud.goOn(1);
+      void hud.goOn(1); // double tap
+      await first;
+      expect(ads.break).toHaveBeenCalledExactlyOnceWith("stage_end");
+      expect(play.restartAt).toHaveBeenCalledExactlyOnceWith(1);
+    }
+  });
+  it("none after a very short run or with ?autoplay", async () => {
+    const { ads } = await host({ shown: true, status: "viewed" });
+    const short = stage();
+    short.sim.time = BREAK_AD_MIN_SECONDS - 1;
+    await short.hud.goOn(0);
+    expect(short.play.restartAt).toHaveBeenCalledOnce();
+    SW.autoplay = true;
+    const auto = stage();
+    auto.sim.time = 60;
+    await auto.hud.goOn(0);
+    expect(auto.play.restartAt).toHaveBeenCalledOnce();
+    expect(ads.break).not.toHaveBeenCalled();
+  });
+});
+
+describe("DareHop's pause and resume around an ad", () => {
+  it("while the hero is down: the fight stays stopped and no gameplayStart is sent", async () => {
+    const { sdk, on } = await host(VIEWED);
+    const { play, hud } = stage();
+    platform.onPause = [() => hud.hostPause(true)];
+    platform.onResume = [() => hud.hostPause(false)];
+    on.pause();
+    expect([platform.paused, play.hostPaused]).toEqual([true, true]);
+    on.resume();
+    expect([platform.paused, play.hostPaused]).toEqual([false, false]);
+    expect(play.sim.status).toBe("dead");
+    expect(sdk.game.gameplayStart).not.toHaveBeenCalled();
+    platform.onPause = [];
+    platform.onResume = [];
+  });
+  it("gameplayStart is sent once when the resume comes after the get-up", async () => {
+    const { sdk } = await host(VIEWED);
+    const { play, hud } = stage();
+    hud.hostPause(true);
+    play.reviveByAd();
+    hud.hostPause(false);
+    platform.gameplayStart(); // PlayScene sees the new status on its next frame
+    expect(sdk.game.gameplayStart).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Coin ad limits", () => {
+  it("50 Coins, 5 a day, 10 minutes", () => {
+    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([50, 5, 600_000]);
+  });
+  it("a new player and older saves can watch one; the limit holds after a reload", () => {
+    const { coinAdAt: _a, coinAdDay: _d, coinAdCount: _c, ...old } = freshSave();
+    for (const s of [freshSave(), sanitize(old), sanitize({ ...old, v: 2 }), sanitize(null)]) expect(coinAdState(s, T)).toEqual({ ready: true, left: 5, waitMs: 0 });
+    const s = freshSave();
+    claimCoinAd(s, T);
+    expect(coinAdState(sanitize(JSON.parse(JSON.stringify(s))), T)).toEqual({ ready: false, left: 4, waitMs: COIN_AD_WAIT_MS });
+  });
+  it("waits 10 minutes, 5 a day, then again the next day (midnight does not skip the wait)", () => {
+    const s = freshSave();
+    expect(claimCoinAd(s, T)).toBe(50);
+    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS - 1))).toBe(0);
+    let got = 50;
+    for (let i = 1; i < 20; i++) got += claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
+    expect(got).toBe(250);
+    expect(coinAdState(s, after(6 * 3600_000))).toEqual({ ready: false, left: 0, waitMs: 0 });
+    expect(coinAdState(s, new Date(2026, 11, 16, 0, 1))).toEqual({ ready: true, left: 5, waitMs: 0 });
+    const late = freshSave();
+    claimCoinAd(late, new Date(2026, 11, 15, 23, 58));
+    expect(coinAdState(late, new Date(2026, 11, 16, 0, 1))).toEqual({ ready: false, left: 5, waitMs: 7 * 60_000 });
+  });
+  it("a clock set back gives nothing", () => {
+    const s = freshSave();
+    for (let i = 0; i < 5; i++) claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
+    expect(claimCoinAd(s, new Date(2026, 11, 14, 12, 0))).toBe(0);
+    const one = freshSave();
+    claimCoinAd(one, T);
+    expect(claimCoinAd(one, after(-3600_000))).toBe(0);
+  });
+  it("merging two saves keeps the stricter limit", () => {
+    const a = freshSave();
+    const b = freshSave();
+    claimCoinAd(a, T);
+    claimCoinAd(a, after(COIN_AD_WAIT_MS));
+    claimCoinAd(b, after(-86400_000));
+    for (const m of [mergeSaves(a, b), mergeSaves(b, a)]) expect(coinAdState(m, after(COIN_AD_WAIT_MS))).toMatchObject({ ready: false, left: 3 });
+  });
+  it("button texts", () => {
+    expect(coinAdTexts({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad · +50 Coins", note: "5 left today" });
+    expect(coinAdTexts({ ready: false, left: 4, waitMs: 598_001 })).toEqual({ label: "Next ad in 9:59", note: "4 left today" });
+    expect(coinAdTexts({ ready: false, left: 0, waitMs: 0 })).toEqual({ label: "Come back tomorrow", note: "No more Coin ads today" });
+  });
+});
+
+describe("watching a Coin ad", () => {
+  it("pays once and sends the Coins with the save; a double tap or a tap during the wait asks for no ad", async () => {
+    const { ads, store, sdk } = await host(VIEWED);
+    const scene = { input: { enabled: true } };
+    const first = watchCoinAd(scene);
+    expect(await watchCoinAd(scene)).toBeNull();
+    expect(await first).toEqual({ coins: 50, note: "+50 Coins! 4 left today" });
+    expect(await watchCoinAd(scene)).toBeNull();
+    await platform.persist();
+    expect(ads.rewarded).toHaveBeenCalledExactlyOnceWith("coins");
+    expect(sdk.storage.set.mock.calls[0][2].coinsDelta).toBe(50);
+    expect(store.coins).toBe(150);
+    expect(platform.coins()).toBe(150);
+    expect(store.value.coinAdCount).toBe(1);
+  });
+  it("closed early or no ad: no Coins and the try is not used up", async () => {
+    for (const [answer, words] of [[DISMISSED, /closed early/], [NO_FILL, /No ad right now/]] as const) {
+      const { sdk } = await host(answer);
+      const r = await watchCoinAd({ input: { enabled: true } });
+      expect(r?.coins).toBe(0);
+      expect(r?.note).toMatch(words);
+      expect(platform.coins()).toBe(100);
+      expect(coinAdState(platform.save, new Date())).toMatchObject({ ready: true, left: 5 });
+      expect(sdk.storage.set).not.toHaveBeenCalled();
+    }
+  });
+});

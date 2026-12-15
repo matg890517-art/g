@@ -30,6 +30,7 @@ Earn (from `src/core/data/*.json` and bot runs at seeds 1–10, no talents):
 | Stage clear bonus | 50 first time, 15 after |
 | One full stage, first clear (stage 1 → 7) | ≈ 80, 90, 105, 105, 115, 130, 140 |
 | One replay of a stage | ≈ 45–105 (about 75 on average) |
+| Coin ad in the Coins popup (where DareHop shows ads) | 50 each, 10 minutes apart, 5 a day = at most 250 a day |
 
 A first playthrough of all 7 stages earns about 770 Coins. Coins found in a run are kept even when the run ends.
 
@@ -37,7 +38,7 @@ Spend:
 
 | Item | Price |
 |---|---|
-| Get-up (revive) at 0 HP | first one each stage free; then 100, 200, 400… Coins, doubling within the stage |
+| Get-up (revive) at 0 HP | first one each stage free; then 100, 200, 400… Coins, doubling within the stage (where DareHop shows ads, one more per stage for a watched ad; it does not raise the price) |
 | Dojo talent, each of 4 (Sturdy Paper +8% health, Heavy Ink +6% damage, Herbal Kits +15% kit healing, Steady Stance +2.5% block) | levels 1–8 cost 30, 60, 100, 150, 210, 280, 360, 450 (1,640 per talent, 6,560 for all four maxed) |
 
 The smallest package (250) buys the most common purchase 2–3 times: a talent level early on (30–100) or a paid get-up (100). It equals about 3 replays of a stage. Maxing every talent from play alone takes about 75 replays after the first playthrough; buying saves time, but every stage can be finished without talents or buying (the bot clears all 7 with none, and after 5 failed tries a stage can be skipped for free).
