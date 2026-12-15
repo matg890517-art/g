@@ -26,6 +26,7 @@ export interface UIHandlers {
   levelsFromGame(): void;
   buy(id: string): void;
   adHint(): void;
+  coinAd(): void;
   closeCoins(): void;
   shop(): void;
   settings(on: boolean): void;
@@ -135,10 +136,20 @@ export class UI {
       <div class="modal hidden" id="coins-pop"><div class="pop">
         <div class="frame-small">
           <h2 id="coins-title">Shop</h2>
-          <p id="coins-msg"></p>
-          <div id="packs"></div>
-          <button class="btn red watch-hint hidden" data-a="watch-hint">${ICONS.hint}<span>Watch an ad: free hint</span></button>
-          <p class="reward-note hidden" id="reward-note"></p>
+          <div class="coins-body">
+            <p id="coins-msg"></p>
+            <div class="offers">
+              <div class="offer hidden" id="offer-hint">
+                <button class="btn red" data-a="watch-hint">${ICONS.hint}<span>Watch an ad: free hint</span></button>
+                <p class="reward-note hidden" id="reward-note"></p>
+              </div>
+              <div class="offer hidden" id="offer-coins">
+                <button class="btn" data-a="watch-coins">${img(SPR.coin)}<span></span></button>
+                <p class="reward-note"></p>
+              </div>
+            </div>
+            <div id="packs"></div>
+          </div>
         </div>
         <div class="row foot"><button class="btn" data-a="close-coins">${ICONS.close}<span>Close</span></button></div>
       </div></div>
@@ -160,7 +171,7 @@ export class UI {
       const map: Record<string, () => void> = {
         play: this.on.play, levels: this.on.openLevels, home: this.on.backToTitle, pause: this.on.pause, resume: this.on.resume,
         undo: this.on.undo, restart: this.on.restart, "restart-p": this.on.restart, hint: this.on.hint, swap: this.on.swap, skip: this.on.skip,
-        sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins, "watch-hint": this.on.adHint,
+        sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins, "watch-hint": this.on.adHint, "watch-coins": this.on.coinAd,
         shop: this.on.shop, settings: () => this.on.settings(true), "close-settings": () => this.on.settings(false),
         "page-prev": () => this.setPage(this.page - 1), "page-next": () => this.setPage(this.page + 1),
       };
@@ -237,12 +248,22 @@ export class UI {
   /** The ad button: "off" hidden, "ready" to press, "wait" while DareHop plays it, or a short note why no hint came. */
   setAdHint(state: "off" | "ready" | "wait" | { note: string }) {
     const b = this.q('[data-a="watch-hint"]') as HTMLButtonElement, note = this.q("#reward-note");
-    b.classList.toggle("hidden", state === "off");
+    this.q("#offer-hint").classList.toggle("hidden", state === "off");
     b.disabled = state === "wait";
     const text = typeof state === "object" ? state.note : "";
     note.textContent = text;
     note.classList.toggle("hidden", !text);
   }
+  /** The Coin ad button: null hides it; greyed while it counts down or is used up for today. */
+  setCoinAd(o: { ready: boolean; label: string; note: string } | null) {
+    this.q("#offer-coins").classList.toggle("hidden", !o);
+    if (!o) return;
+    (this.q("#offer-coins button") as HTMLButtonElement).disabled = !o.ready;
+    this.q("#offer-coins button span").textContent = o.label;
+    this.q("#offer-coins .reward-note").textContent = o.note;
+  }
+  /** While an ad loads or plays over the Coins popup, the popup takes no taps. */
+  setCoinsBusy(on: boolean) { this.q("#coins-pop").inert = on; }
   testBadge() { if (!document.getElementById("test-badge")) this.root.appendChild(h(`<div id="test-badge">TEST</div>`)); }
 
   /** HUD heights in px, so the 3D view can frame the board between them. */

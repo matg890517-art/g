@@ -3,6 +3,7 @@
  * The calls must never throw, and must answer "no ad" on older SDK files and in the local fallback.
  */
 import { describe, expect, it } from "vitest";
+// @ts-ignore no Node types in this game (without this line tsc, and so the release build, fails)
 import { readFileSync } from "node:fs";
 import { LocalSdk, memoryStore } from "../src/darehop/local-sdk";
 import { Platform } from "../src/darehop/platform";

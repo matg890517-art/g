@@ -4,6 +4,11 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.3.0 — 15 Dec 2026 (Coin ad)
+- "Watch an ad: +30 Coins" in the Shop and Need more Coins popups (`core/coin-ad.ts`, `game.ts` `coinAd`): 5 a day, 10 minutes apart, limit in the save (`core/progress.ts` merges two saves to the stricter one).
+- The Coins popup now scrolls on short screens and lists the ads before the packs. Not seen on a screen yet (no browser run): phone portrait and landscape with both ads and 4 packs.
+- Checks: `pnpm test` 126 (`test/coin-ad.test.ts` new), tsc clean.
+
 ## 1.2.1 — 14 Dec 2026 (ad button visible with ad blockers)
 - Found on the local DareHop in the owner's Chrome: an ad blocker hid `.ad-hint` and `#ad-note` inside the game frame (renamed `watch-hint` / `reward-note` showed). Renamed; `test/ads.test.ts` fails on any `ad-` class or id.
 - With a blocker that also blocks the ad itself, the button shows and the player gets "No ad right now"; the game goes on.

@@ -1,5 +1,7 @@
 # Tipsy Tower — versions
 
+- 1.3.0 — 15 Dec 2026: Coin ad in the Shop and the Need more Coins popup: "Watch an ad: +30 Coins", 5 a day and 10 minutes apart, with a countdown; the limit is in the save and the stricter one wins when two saves merge. The free-hint ad stays above it (red button). The popup scrolls on short screens, shows the ads before the packs, and takes no taps or keys while an ad loads or plays. `dev/sdk.js` refreshed. 126 tests.
+
 - 1.2.1 — 14 Dec 2026: the "Watch an ad: free hint" button and its note were hidden by ad blockers (they hide names starting with `ad-`), so blocker users never saw the offer. Renamed to `watch-hint` / `reward-note`; a test keeps `ad-` names out. 116 tests.
 
 - 1.2.0 — 13 Dec 2026: DareHop ads (SDK 1.2). A break ad may play when the player presses Next after a win (DareHop decides; none in the first minute, then at most one every 2 minutes), and "Watch an ad: free hint" in the Need more Coins popup (only when DareHop shows ads; the hint comes only for an ad watched to the end, and doesn't raise the hint price). No ads in the editor, with `?autoplay`, on older DareHop hosts or without the SDK. `dev/sdk.js` is the SDK 1.2 file (debug mode plays a 1.5 s pretend ad). 115 tests.

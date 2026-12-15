@@ -2,21 +2,15 @@
  * game.ts — Tipsy Tower's controller: screens, input, moves, undo, hints, falls, wins, Coins,
  * saves, rounds and the test tools. Rules come from src/core, drawing from src/render and src/ui.
  */
+import { claimCoinAd, coinAdState, coinAdText } from "./core/coin-ad";
 import { LEVELS } from "./core/levels";
 import { move, startState, starsFor, swap, type Dir, type Level, type Move, type State } from "./core/rules";
+import type { Progress } from "./core/progress";
 import { solve } from "./core/solver";
 import { worldsFor } from "./core/worlds";
 import { LevelHelp, canSkip, DEFAULT_HELP, type Shell, Sfx } from "./darehop";
 import { World } from "./render/world";
 import { UI } from "./ui/ui";
-
-export interface Progress {
-  unlocked: number;                    // highest level that can be played
-  stars: Record<string, number>;       // best stars per level id
-  best: Record<string, number>;        // fewest moves per level id
-  fails: Record<string, number>;       // falls + restarts since the last clear (skip after 5)
-  sound: boolean;
-}
 
 export const HELP = { ...DEFAULT_HELP, hintBase: 30 };
 export const COINS = { firstClear: 20, replay: 5, threeStars: 10 };
@@ -33,11 +27,12 @@ export class Game {
   queued: Move | null = null;
   won = false;
   tipShown = false;
-  /** An ad request is running (Next or the free-hint ad). */
+  /** An ad request is running (Next, the free-hint ad or the Coin ad): no other ad and no keys meanwhile. */
   adBusy = false;
   /** Set while a level from the ?edit editor is played: no save, no Coins, no DareHop round. */
   test: { onExit: () => void } | null = null;
   private autoWait = 0;
+  private coinAdTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(private shell: Shell<Progress>, public world: World, private sfx: Sfx) {
     const g = this;
@@ -60,6 +55,7 @@ export class Game {
       levelsFromGame: () => g.leaveLevel(() => (g.test ? g.exitTest() : g.openLevels())),
       buy: (id) => void g.buy(id),
       adHint: () => void g.adHint(),
+      coinAd: () => void g.coinAd(),
       closeCoins: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); },
       shop: () => void g.openCoins(true),
       settings: (on) => g.ui.popup(on ? "settings" : null),
@@ -190,6 +186,7 @@ export class Game {
   private bindInput() {
     const keys: Record<string, Dir> = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", KeyW: "U", KeyS: "D", KeyA: "L", KeyD: "R" };
     addEventListener("keydown", (e) => {
+      if (this.adBusy) return;
       if (this.screen !== "game") {
         if (this.ui.popupOpen) { if (e.code === "Escape") { this.ui.popup(null); this.shell.platform.setMenuPause(false); } return; }
         if (this.screen === "title" && (e.code === "Enter" || e.code === "Space")) this.startLevel(this.firstUnfinished());
@@ -327,7 +324,49 @@ export class Game {
     const earn = `Earn ${COINS.firstClear} Coins for each new level and ${COINS.threeStars} more for 3 stars.`;
     if (shop) this.ui.coins("Shop", packs.length ? "Coins pay for hints when a level gets tricky." : `Coins pay for hints. ${earn}`, packs);
     else this.ui.coins("Need more Coins", packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. ${earn}`, packs, this.shell.platform.adsEnabled && !this.test);
+    this.offerCoinAd();
   }
+
+  /** "Watch an ad: +30 Coins" in every Coins popup while DareHop shows ads; not in the editor or with ?autoplay. */
+  private offerCoinAd() {
+    clearInterval(this.coinAdTimer);
+    if (!this.shell.platform.adsEnabled || this.test || this.shell.switches.autoplay) { this.ui.setCoinAd(null); return; }
+    this.showCoinAd();
+    // The countdown; it ends with the popup.
+    this.coinAdTimer = setInterval(() => {
+      if (!this.ui.isOpen("coins")) clearInterval(this.coinAdTimer);
+      else if (!this.adBusy && !this.coinAdShown) this.showCoinAd();
+    }, 500);
+  }
+  /** The button already says "Watch an ad" (nothing to count down, and its note may hold a message). */
+  private coinAdShown = false;
+  private showCoinAd(note?: string) {
+    const st = coinAdState(this.data, new Date()), text = coinAdText(st);
+    this.coinAdShown = st.ready;
+    this.ui.setCoinAd({ ready: st.ready, label: text.label, note: note ?? text.note });
+  }
+
+  /** The Coin ad: Coins only when it was watched to the end, 5 a day and 10 minutes apart (core/coin-ad.ts). */
+  async coinAd() {
+    if (this.adBusy || this.test || !coinAdState(this.data, new Date()).ready) return;
+    this.setPopupAd(true);
+    let r;
+    try { r = await this.shell.platform.adRewarded("coins"); } finally { this.setPopupAd(false); }
+    this.shell.platform.event("ad_coins", { status: r.status });
+    if (!r.rewarded) { this.showCoinAd(r.shown ? "The ad was closed early, so no Coins." : "No ad right now. Try again later."); return; }
+    let coins = 0;
+    this.shell.save.update((d) => { coins = claimCoinAd(d, new Date()); });
+    if (coins) {
+      this.shell.save.earn(coins, "coin_ad");
+      void this.shell.save.flush();
+      this.ui.toast(`+${coins} Coins!`);
+      this.sfx.play({ f: 988, t: 0.06 }, { f: 1319, t: 0.1 });
+    }
+    this.showCoinAd();
+  }
+
+  /** While an ad asked for in the Coins popup loads or plays, the popup takes no taps and keys do nothing. */
+  private setPopupAd(on: boolean) { this.adBusy = on; this.ui.setCoinsBusy(on); }
 
   /**
    * "Watch an ad: free hint" (Need more Coins popup): DareHop plays a rewarded ad; watched to the end, the player
@@ -335,10 +374,10 @@ export class Game {
    */
   async adHint() {
     if (this.adBusy || this.screen !== "game" || this.won || this.test) return;
-    this.adBusy = true;
+    this.setPopupAd(true);
     this.ui.setAdHint("wait");
     let r;
-    try { r = await this.shell.platform.adRewarded("hint"); } finally { this.adBusy = false; }
+    try { r = await this.shell.platform.adRewarded("hint"); } finally { this.setPopupAd(false); }
     this.shell.platform.event("ad_hint", { level: this.levelNo, status: r.status });
     if (!r.rewarded) { this.ui.setAdHint({ note: r.shown ? "The ad was closed early, so no hint." : "No ad right now. Try again later." }); return; }
     this.ui.popup(null);
