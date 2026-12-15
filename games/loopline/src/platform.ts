@@ -6,10 +6,17 @@ type GameApi = {
   end(id: string, result: { score?: number }): Promise<unknown>;
 };
 
+/** SDK 1.2; missing on older hosts. The calls never reject. */
+interface AdsApi {
+  enabled: boolean;
+  break(placement: string): Promise<{ shown: boolean; status: string }>;
+}
+
 interface SDK {
   mode: string;
   init(): Promise<{ environment: string; settings?: { muted?: boolean } }>;
   game: GameApi;
+  ads?: AdsApi;
   on(event: 'pause' | 'resume', callback: () => void): void;
   on(event: 'settings', callback: (settings: { muted?: boolean }) => void): void;
 }
@@ -53,6 +60,17 @@ export async function connect(onPause: (paused: boolean) => void, onMute: (muted
           console.warn('Could not start DareHop round', error);
           return null;
         });
+      }
+    },
+    /** A break ad between two rounds. DareHop decides whether one plays and pauses and mutes the game meanwhile. Never throws. */
+    async adBreak(placement: string): Promise<{ shown: boolean; status: string }> {
+      const ads = sdk?.ads;
+      if (!ads?.enabled || typeof ads.break !== 'function') return { shown: false, status: 'disabled' };
+      try {
+        const result = await ads.break(placement);
+        return { shown: result?.shown === true, status: result?.status ?? 'error' };
+      } catch {
+        return { shown: false, status: 'error' };
       }
     },
     finish(score?: number) {
