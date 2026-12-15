@@ -1,13 +1,15 @@
 /** Pause, then Restart (or Levels and a level): the next try must run. Phaser's real clock; only the drawing is missing. */
 import { createRequire } from "node:module";
-import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("phaser", () => ({ default: { Scene: class {}, GameObjects: { Container: class {}, Image: class {} } } }));
 
 import { PlayScene } from "../src/game/play";
 
-const Clock = createRequire(import.meta.url)("phaser/src/time/Clock.js");
+const require = createRequire(import.meta.url);
+const clockFile = require.resolve("../node_modules/phaser/src/time/Clock.js");
+const Clock = require(clockFile);
+const EventEmitter = createRequire(clockFile)("eventemitter3"); // the one Phaser uses
 
 describe("a new try after Restart from the pause popup", () => {
   it("the timer that unlocks the next shot runs", () => {
