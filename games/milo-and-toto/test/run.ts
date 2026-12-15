@@ -80,12 +80,30 @@ console.log("Rules:");
   run(w8, 120, (i) => press(0, { act: i === 0 }));
   check(`Milo launches Toto up onto the gate ledge (lands at x ${(t8.x + 14).toFixed(0)})`, !w8.s.carry && feet(t8) === 440);
 
-  // hand-up: Toto on the slab pulls Milo up from below; Milo can't get there alone
+  // Toto is too weak to pull Milo up, but he pushes a stone cube, slower than Milo
   const w9 = new World(LEVEL1), [m9, t9] = w9.s.heroes;
   w9.s.switchOn[0] = true; run(w9, 70);
   put(m9, 1005, 565); put(t9, 1050, 485);
   run(w9, 60, (i) => press(1, { act: i === 0 }));
-  check("Toto gives Milo a hand up onto the slab", feet(m9) === 485 && m9.grounded);
+  check("Toto can't pull Milo up", feet(m9) === 565 && m9.grounded);
+  const pushed = (who: 0 | 1) => {
+    const w = new World(LEVEL1), st = w.s.stones[0], x0 = st.x;
+    put(w.s.heroes[who], st.x - KINDS[who].w / 2 - 1, st.y + st.h); put(w.s.heroes[1 - who], 1500, 100);
+    run(w, 30, () => press(who, { right: true }));
+    return st.x - x0;
+  };
+  check(`Toto pushes a stone cube (${pushed(1).toFixed(0)} px in half a second), slower than Milo (${pushed(0).toFixed(0)} px)`, pushed(1) > 20 && pushed(1) < pushed(0));
+
+  // on a cube beside a wall: pushing the wall slides the cube out from under the hero, and he drops into the corner
+  const slideOut = (who: 0 | 1, dir: 1 | -1) => {
+    const w = new World(LEVEL1), st = w.s.stones[0], h = w.s.heroes[who], floor = st.y + st.h;
+    w.level = { ...LEVEL1, walls: [...LEVEL1.walls, { x: dir > 0 ? st.x + st.w : st.x - 40, y: floor - 300, w: 40, h: 300 }] };
+    put(w.s.heroes[1 - who], 1500, 100); put(h, dir > 0 ? st.x + st.w - h.w / 2 : st.x + h.w / 2, st.y);
+    const x0 = st.x; run(w, 120, () => press(who, dir > 0 ? { right: true } : { left: true }));
+    return Math.sign(st.x - x0) === -dir && Math.abs(st.x - x0) >= h.w - 1 && feet(h) === floor;
+  };
+  check("Milo slides a cube out of a corner from on top of it", slideOut(0, -1) && slideOut(0, 1));
+  check("Toto slides a cube out of a corner from on top of it", slideOut(1, -1) && slideOut(1, 1));
 
   // switches flip on every new touch; a coconut flips them too, but never presses a button
   const w10 = new World(LEVEL1), t10 = w10.s.heroes[1], sw0 = LEVEL1.switches[0].rect;

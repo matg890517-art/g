@@ -1,7 +1,8 @@
 // Draws a World on the 1600 × 900 canvas: the painted background, then everything that moves or changes.
 // The pictures are the owner's sprites and animation sheets (src/art), plus the parts drawn in code by
 // tools/make-svg-art.ts (button, switches, gate, coconut).
-import { CELL, TOP, COLS, ROWS, type LevelDef } from "./level";
+import { CELL, TOP, COLS, ROWS, LEVELS, type LevelDef } from "./level";
+const LEVEL_NUMBER = (id: string) => LEVELS.findIndex((q) => q.id === id) + 1 || id;
 import { BLOCK, SMASH_TIME, PICKUP_TIME, THROW_RELEASE, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
@@ -221,6 +222,16 @@ export class View {
       if (T === 0 && was > 0) this.puff(d.x + d.w / 2, d.y + d.h + 2, 110); // and as it lands again
       this.gateWas[i] = T;
       const shake = !reduceMotion && T > 0 && T < 1 ? Math.sin(t * 55) * 0.9 : 0;
+      if (g.trap) {
+        // a trapdoor: the owner's plank, one per two blocks; each plank is two halves hinged at its ends that swing down
+        const im = a.trapdoor, pw = 2 * CELL, ph = pw * im.height / im.width, ang = easeInOut(T) * Math.PI * 0.47;
+        for (let x0 = d.x; x0 < d.x + d.w; x0 += pw) for (const side of [0, 1]) {
+          c.save(); c.translate(side ? x0 + pw : x0, d.y - 2); c.rotate(side ? -ang : ang);
+          c.drawImage(im, side * im.width / 2, 0, im.width / 2, im.height, side ? -pw / 2 : 0, 0, pw / 2, ph);
+          c.restore();
+        }
+        return;
+      }
       const sfx = d.w < 60 ? "-narrow" : "";   // each doorway size has its own art, drawn at that size (never stretched)
       c.save(); c.translate(d.x, d.y);
       if (T < 1) {
@@ -343,10 +354,13 @@ export class View {
   }
 
   private stone(w: World, dt: number) {
-    const milo = w.s.heroes[0], c = this.ctx;
+    const c = this.ctx;
     for (const st of w.s.stones) c.drawImage(this.art.stone, st.x - 3, st.y + st.h - (st.w + 6) * 203 / 210 + 2, st.w + 6, (st.w + 6) * 203 / 210);
-    const st = w.s.stones.find((q) => Math.abs((milo.face > 0 ? q.x : q.x + q.w) - (milo.face > 0 ? milo.x + milo.w : milo.x)) < 2);
-    if (milo.pushing && st) { this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(milo.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
+    // dust where a hero is pushing a cube
+    const push = w.s.heroes.map((h) => ({ h, st: h.pushing ? w.s.stones.find((q) => Math.abs(h.face > 0 ? q.x - h.x - h.w : h.x - q.x - q.w) < 2 && h.y < q.y + q.h && h.y + h.h > q.y) : undefined })).find((q) => q.st);
+    const on = w.s.heroes.find((h) => h.pushing && w.cubeUnder(h) >= 0);   // sliding a cube out from under his feet
+    if (push?.st) { const { h, st } = push; this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(h.face > 0 ? st.x + 4 : st.x + st.w - 4, st.y + st.h + 2, 40); } }
+    else if (on) { const st = w.s.stones[w.cubeUnder(on)]; this.pushDust -= dt; if (this.pushDust <= 0) { this.pushDust = 0.22; this.puff(on.face > 0 ? st.x + st.w - 4 : st.x + 4, st.y + st.h + 2, 40); } }
     else this.pushDust = 0;
   }
 
@@ -359,17 +373,15 @@ export class View {
       if (h.act === "smash") return `milo-smash-${1 + Math.min(7, Math.floor((h.actT / SMASH_TIME) * 8))}`;
       if (h.act === "pickup") return `carry-pick-${1 + Math.min(2, Math.floor((h.actT / PICKUP_TIME) * 3))}`;
       if (h.act === "throw") return h.actT < THROW_RELEASE ? (h.actT < THROW_RELEASE / 2 ? "carry-throw-1" : "carry-throw-2") : "milo-throw";
-      if (h.act === "lift") return "milo-jump";
       if (s.carry) return "carry-1";
     } else {
-      if (h.act === "hand") return "toto-reach";
       if (h.act === "coco" && h.actT < 0.25) return "toto-cheer";
       if (h.fly) return `toto-fly-${1 + (Math.floor(t * 10) % 3)}`;
       if (h.crawl) return h.vx !== 0 ? `toto-crawl-${1 + (Math.floor(h.walkT * 2.5) % 3)}` : "toto-crawl-1";
     }
     if (!h.grounded) return `${p}-jump`;
     if (h.landT > 0) return `${p}-land`;
-    if (h.pushing) return `milo-push-${1 + (Math.floor(t * 4) % 2)}`;
+    if (h.pushing) return h.who === 0 ? `milo-push-${1 + (Math.floor(t * 4) % 2)}` : `toto-run-${1 + (Math.floor(t * 6) % 4)}`;   // Toto pushing: short steps
     if (h.vx !== 0) return `${p}-${h.who === 0 ? "walk" : "run"}-${1 + (Math.floor(h.walkT * 2) % 4)}`;
     const k = (t + h.who * 1.3) % 3.2;                    // idle: a blink now and then
     return `${p}-idle-${k < 2.5 ? 1 : k < 2.65 ? 3 : k < 2.95 ? 2 : 4}`;
@@ -392,6 +404,14 @@ export class View {
   private hud(w: World) {
     const c = this.ctx, a = this.art;
     c.save();
+    // the level's number and name, always on screen
+    const l = w.level, n = LEVEL_NUMBER(l.id);
+    c.textBaseline = "top"; c.lineJoin = "round";
+    const x0 = 18 + 196 + 14 + l.keys.length * 56 + 22;
+    c.font = "700 30px Fredoka, system-ui, sans-serif";
+    c.lineWidth = 7; c.strokeStyle = "rgba(24,38,32,0.9)"; c.strokeText(`Level ${n}:`, x0, 14); c.fillStyle = "#ffd84a"; c.fillText(`Level ${n}:`, x0, 14);
+    c.font = "600 24px Fredoka, system-ui, sans-serif";
+    c.lineWidth = 6; c.strokeText(l.name, x0, 46); c.fillStyle = "#fff8e6"; c.fillText(l.name, x0, 46);
     const nk = w.level.keys.length;
     c.fillStyle = "rgba(24,38,32,0.78)";
     roundRect(c, 18, 16, 196 + 14 + nk * 56, 56, 18); c.fill();

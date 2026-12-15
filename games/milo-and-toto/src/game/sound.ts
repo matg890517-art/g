@@ -34,7 +34,6 @@ export const sfx: Record<string, () => void> = {
   pickup: () => tone(260, 420, 0.12, "triangle", 0.06),
   throw: () => { tone(300, 900, 0.22, "triangle", 0.07); noise(0.18, 2400, 0.05); },
   drop: () => tone(300, 200, 0.08, "triangle", 0.05),
-  lift: () => { tone(220, 440, 0.18, "triangle", 0.06); tone(440, 660, 0.12, "triangle", 0.05, 0.16); },
   coco: () => tone(500, 800, 0.1, "triangle", 0.05),
   bonk: () => { tone(700, 300, 0.09, "square", 0.06); tone(1000, 1300, 0.06, "triangle", 0.04, 0.06); },
   thud: () => tone(180, 90, 0.08, "triangle", 0.05),

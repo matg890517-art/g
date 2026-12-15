@@ -59,7 +59,7 @@ const broken = (i: number) => (s: State) => s.broken[i] >= 0;
 const stoneAt = (x: number) => (s: State) => s.stones[0].x + s.stones[0].w / 2 >= x;
 const totoAt = (x: number, y: number) => (s: State) => { const t = s.heroes[1]; return t.grounded && Math.abs(t.x + t.w / 2 - x) < 6 && t.y + t.h === y; };
 const thrown = (s: State) => { const t = s.heroes[1]; return !s.carry && t.grounded && t.y + t.h === 440; };
-const miloUp = (s: State) => { const m = s.heroes[0]; return !m.lift && m.grounded && m.y + m.h === 485; };
+const miloUp = (s: State) => { const m = s.heroes[0]; return m.grounded && m.y + m.h === 485; };
 
 /** Its recorded solve. */
 export const TEMPLE_SOLVE: [Cmd[], Cmd[]] = [

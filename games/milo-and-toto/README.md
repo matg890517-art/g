@@ -1,6 +1,6 @@
 # Milo & Toto
 
-A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pulls Milo up and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
+A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pushes stone cubes too (slower) and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
 
 Version 4.1.0 has all 24 levels of the owner's plan in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
 
@@ -31,7 +31,7 @@ All art is the owner's: the sprites and animation frames are cut from the owner'
 | Walk | A / D | ← / → |
 | Jump / climb up | W | ↑ |
 | Climb down | S | ↓ (also: crawl) |
-| Action | E or Space: throw Toto if carrying him, else smash a cracked wall, else pick Toto up | Enter or /: pull Milo up if he is just below, else throw a coconut (Enter again hops off Milo's shoulders) |
+| Action | E or Space: throw Toto if carrying him, else smash a cracked wall, else pick Toto up | Enter or /: throw a coconut (Enter hops off Milo's shoulders) |
 
 Esc pauses and shows a hint, R restarts the level.
 
@@ -64,8 +64,8 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `resetSave()`, `state()` (th
 |---|---|
 | Title | Milo & Toto |
 | Short description | Big Milo and small Toto team up in a jungle temple: smash walls, throw your friend, open the treasure. |
-| Description | A two-player puzzle platformer for one keyboard. Milo the gorilla is big and strong: he pushes stone cubes onto buttons, smashes cracked walls and throws Toto up to high ledges. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pulls Milo up and throws coconuts at switches out of reach. Work together to open the temple gate and bring both explorers to the treasure chest. Find all 3 stars in each level. |
-| Controls | Milo: A / D walk, W jump and climb, S climb down, E smash / pick up / throw Toto. Toto: ← / → walk, ↑ jump and climb, ↓ crawl and climb down, Enter throw a coconut / pull Milo up. Esc pauses and shows a hint, R restarts. |
+| Description | A two-player puzzle platformer for one keyboard. Milo the gorilla is big and strong: he pushes stone cubes onto buttons, smashes cracked walls and throws Toto up to high ledges. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pushes stone cubes too (slower) and throws coconuts at switches out of reach. Work together to open the temple gate and bring both explorers to the treasure chest. Find all 3 stars in each level. |
+| Controls | Milo: A / D walk, W jump and climb, S climb down, E smash / pick up / throw Toto. Toto: ← / → walk, ↑ jump and climb, ↓ crawl and climb down, Enter throw a coconut. Esc pauses and shows a hint, R restarts. |
 | Main category | Puzzle |
 | Tags | co-op, two-player, puzzle, platformer, jungle, temple |
 | More categories | Two-player |

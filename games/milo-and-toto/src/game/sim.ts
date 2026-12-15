@@ -3,8 +3,8 @@
 //
 // Milo (big):  walks, jumps low, pushes the stone cube, smashes cracked walls, picks Toto up,
 //              carries him on his shoulders and launches him much further than Toto can jump.
-// Toto (small): jumps high, crawls through low gaps, gives Milo a hand up onto a ledge
-//              (he can hold Milo up but never throw him), and throws coconuts at switches out of reach.
+// Toto (small): jumps high, crawls through low gaps, pushes the stone cube too (slower than Milo),
+//              and throws coconuts at switches out of reach. He is too weak to pull Milo up.
 // Moving stones carry whoever stands on them. Ropes and ladders are climbed the same way.
 // Either hero picks up keys; the chest opens when every key is found and both stand beside it.
 import type { Control, LevelDef, Rect } from "./level";
@@ -22,7 +22,7 @@ export const KINDS: Record<Who, Kind> = {
   0: { w: 44, h: 72, speed: 180, jump: Math.sqrt(2 * G * 1.8 * BLOCK) },  // Milo jumps 1.8 blocks (72 px)
   1: { w: 28, h: 1.5 * BLOCK, speed: 220, jump: Math.sqrt(2 * G * 2.5 * BLOCK) },  // Toto jumps 2.5 blocks (100 px)
 };
-const PUSH_SPEED = 100;
+const PUSH_SPEED: Record<Who, number> = { 0: 100, 1: 60 };   // both push the stone cube; Toto is weaker, so slower
 export const CRAWL_H = 36, CRAWL_SPEED = 110;        // Toto on all fours fits a one-block (40 px) gap; standing (60) he does not
 const CARRY_SPEED = 150;
 export const CARRY_UP = 34;                          // Toto rides on Milo's shoulders, his head 34 px above Milo's
@@ -30,8 +30,6 @@ export const LAUNCH_VX = 400, LAUNCH_VY = 760;        // Milo's throw: about 230
 export const CHEST_ZONE = 120;   // how far from the chest (either side) the heroes may stand to open it
 export const SMASH_TIME = 0.64, SMASH_HIT = 0.36;    // the hammer swing; the wall breaks when the hammer lands
 export const PICKUP_TIME = 0.3, THROW_TIME = 0.36, THROW_RELEASE = 0.16;
-export const LIFT_TIME = 0.5;                        // Toto pulling Milo up
-const HAND_REACH = 80, HAND_MIN = 24, HAND_MAX = 110; // how far apart and how much lower Milo may be for a hand up
 export const COCO_VX = 300, COCO_VY = 900, COCO_G = 2000, COCO_R = 9, COCO_WAIT = 0.4;
 /** Seconds a slab takes to slide all the way out, and back in. */
 export const SLIDE_OUT = 0.9, SLIDE_IN = 0.6;
@@ -43,7 +41,7 @@ export const GATE_OPEN = 0.8, GATE_CLOSE = 0.6, GATE_PASS = 0.55;
 export interface Input { left: boolean; right: boolean; up: boolean; down: boolean; act: boolean }
 export const noInput = (): Input => ({ left: false, right: false, up: false, down: false, act: false });
 
-export type Act = "" | "smash" | "pickup" | "throw" | "hand" | "lift" | "coco";
+export type Act = "" | "smash" | "pickup" | "throw" | "coco";
 export interface Hero {
   who: Who; x: number; y: number; w: number; h: number;
   vx: number; vy: number; grounded: boolean; climb: number; face: 1 | -1;
@@ -52,7 +50,6 @@ export interface Hero {
   fly: boolean;           // Toto thrown by Milo: keeps his speed until he lands
   act: Act; actT: number; // what the hero is doing (for the drawing) and for how long
   busy: number;           // seconds left in an action that holds the hero still
-  lift: { x0: number; y0: number; x1: number; y1: number } | null; // Milo being pulled up
   target: number;         // the cracked wall Milo is smashing
 }
 export interface Stone { x: number; y: number; w: number; h: number; vy: number }
@@ -60,7 +57,7 @@ export interface Coconut { x: number; y: number; vx: number; vy: number }
 
 export type Status = "play" | "won";
 export type GameEvent = "jump" | "land" | "star" | "key" | "win" | "button-down" | "button-up" | "slabs-out" | "slabs-in" |
-  "switch" | "gate-up" | "gate-down" | "smash" | "crumble" | "pickup" | "throw" | "drop" | "lift" | "coco" | "bonk" | "thud" | "mover";
+  "switch" | "gate-up" | "gate-down" | "smash" | "crumble" | "pickup" | "throw" | "drop" | "coco" | "bonk" | "thud" | "mover";
 
 export interface State {
   frame: number;
@@ -97,7 +94,7 @@ export class World {
       const k = KINDS[who];
       return {
         who, x: sp.x - k.w / 2, y: sp.y - k.h, w: k.w, h: k.h, vx: 0, vy: 0, grounded: true, climb: -1, face: 1,
-        upWas: false, actWas: false, pushing: false, walkT: 0, landT: 0, crawl: false, fly: false, act: "", actT: 0, busy: 0, lift: null, target: -1,
+        upWas: false, actWas: false, pushing: false, walkT: 0, landT: 0, crawl: false, fly: false, act: "", actT: 0, busy: 0, target: -1,
       };
     };
     return {
@@ -150,6 +147,15 @@ export class World {
   }
   private free(r: Rect) { return !this.solids(false, false).some((q) => hit(r, q)); }
 
+  /** The other hero, when he is solid for h: they can't walk through each other and either can stand on the other's head.
+   *  Not while Toto rides on Milo's shoulders, while either climbs, or while they still overlap
+   *  (right after a throw or a hop off), so nobody gets stuck. */
+  bodyFor(h: Hero): Hero | null {
+    const s = this.s, o = s.heroes[1 - h.who];
+    if (s.carry || h.climb >= 0 || o.climb >= 0) return null;
+    return hit(h, o) ? null : o;
+  }
+
   step(inputs: [Input, Input]) {
     const s = this.s;
     this.events = [];
@@ -157,8 +163,19 @@ export class World {
     s.frame++;
     const [milo, toto] = s.heroes;
     this.moveMovers();
+    // a hero standing on the other's head goes where the other goes
+    const onHead = s.heroes.map((h) => { const o = this.bodyFor(h); return o && h.grounded && near(h.y + h.h, o.y, 1) && h.x < o.x + o.w && h.x + h.w > o.x ? o : null; });
+    const was = s.heroes.map((h) => ({ x: h.x, y: h.y }));
     this.moveHero(milo, inputs[0]);
     if (s.carry) this.ride(toto, inputs[1]); else this.moveHero(toto, inputs[1]);
+    s.heroes.forEach((h, i) => {
+      const o = onHead[i];
+      if (!o || !h.grounded || s.carry) return;
+      const dx = o.x - was[1 - i].x;
+      if (dx === 0) return;
+      const r = { x: h.x + dx, y: h.y, w: h.w, h: h.h };
+      if (this.free(r)) h.x = r.x;
+    });
     this.moveStone();
     this.moveCoconut();
     this.objects();
@@ -175,14 +192,6 @@ export class World {
     h.landT = Math.max(0, h.landT - DT);
     h.actT += DT;
 
-    // ---- being pulled up by Toto: no control, just follow the arc ----
-    if (h.lift) {
-      const t = Math.min(1, h.actT / LIFT_TIME), e = t * t * (3 - 2 * t);
-      h.x = h.lift.x0 + (h.lift.x1 - h.lift.x0) * e;
-      h.y = h.lift.y0 + (h.lift.y1 - h.lift.y0) * e - Math.sin(Math.PI * t) * 18;
-      if (t >= 1) { h.lift = null; h.act = ""; h.busy = 0; h.grounded = true; h.vy = 0; h.landT = 0.12; }
-      return;
-    }
     // ---- busy with an action: stand still (gravity still works) ----
     if (h.busy > 0) {
       h.busy = Math.max(0, h.busy - DT);
@@ -236,8 +245,8 @@ export class World {
     if (dx !== 0) {
       const si = s.stones.findIndex((st) => h.y < st.y + st.h && h.y + h.h > st.y &&
         (dx > 0 ? near(h.x + h.w, st.x, 1) : near(h.x, st.x + st.w, 1)));
-      if (h.who === 0 && si >= 0 && h.grounded) {
-        dx = Math.sign(dx) * PUSH_SPEED * DT;
+      if (si >= 0 && h.grounded && !h.crawl) {
+        dx = Math.sign(dx) * PUSH_SPEED[h.who] * DT;
         this.pushStone(si, dx);
         h.pushing = true;
       }
@@ -247,17 +256,35 @@ export class World {
         if (this.free(low)) { this.setCrawl(h, true); dx = Math.sign(dx) * CRAWL_SPEED * DT; }
       }
       h.x += dx;
-      for (const r of this.solids(false, false)) if (hit(h, r)) { h.x = dx > 0 ? r.x - h.w : r.x + r.w; if (h.fly) h.vx = 0; }
+      let wall = false;
+      for (const r of this.solids(false, false)) if (hit(h, r)) { h.x = dx > 0 ? r.x - h.w : r.x + r.w; wall = true; if (h.fly) h.vx = 0; }
+      // standing on a cube and pushing against a wall: the cube slides out from under his feet, away from the wall
+      const under = wall && si < 0 && h.grounded && !h.crawl ? this.cubeUnder(h) : -1;
+      if (under >= 0) { this.pushStone(under, -Math.sign(dx) * PUSH_SPEED[h.who] * DT); h.pushing = true; }
+      const o = this.bodyFor({ ...h, x: h.x - dx });
+      if (o && hit(h, o)) {
+        h.x = dx > 0 ? o.x - h.w : o.x + o.w; if (h.fly) h.vx = 0;
+        if (h.grounded && !carrying) h.pushing = true;     // leaning on the other hero: the push pose
+      }
       if (h.grounded) h.walkT += Math.abs(dx) / 40;
     }
     // y
-    const wasGrounded = h.grounded, fallV = h.vy;
+    const wasGrounded = h.grounded, fallV = h.vy, y0 = h.y;
     h.y += h.vy * DT;
     h.grounded = false;
     for (const r of this.solids(false, false)) {
       if (!hit(h, r)) continue;
       if (h.vy > 0) { h.y = r.y - h.h; h.vy = 0; h.grounded = true; }
       else if (h.vy < 0) { h.y = r.y + r.h; h.vy = 0; }
+    }
+    const o = this.bodyFor({ ...h, y: y0 });
+    if (o && !carrying && hit(h, o)) {
+      if (h.y + h.h / 2 < o.y + o.h / 2) { h.y = o.y - h.h; h.vy = 0; h.grounded = true; }   // landed on his head
+      else {                                                                                  // jumping up under him: lift him along
+        const up = { x: o.x, y: h.y - o.h, w: o.w, h: o.h };
+        if (this.free(up)) { o.y = up.y; if (o.vy > h.vy) o.vy = h.vy; o.grounded = false; }
+        else { h.y = o.y + o.h; h.vy = 0; }
+      }
     }
     if (carrying) { h.y += CARRY_UP; h.h -= CARRY_UP; }
     if (h.grounded) h.fly = false;
@@ -320,40 +347,24 @@ export class World {
     }
   }
 
-  // ---- Toto's action key: give Milo a hand up if he is just below, else throw a coconut ----
+  // ---- Toto's action key: throw a coconut ----
   private totoStart(t: Hero) {
-    const s = this.s, m = s.heroes[0];
+    const s = this.s;
     if (t.climb >= 0) return;
-    const spot = this.handUpSpot(t, m);
-    if (spot) {
-      t.act = "hand"; t.actT = 0; t.busy = LIFT_TIME; t.face = m.x > t.x ? 1 : -1;
-      m.act = "lift"; m.actT = 0; m.busy = LIFT_TIME; m.lift = { x0: m.x, y0: m.y, x1: spot.x, y1: spot.y };
-      m.vx = 0; m.vy = 0; m.grounded = false; m.face = t.x > m.x ? 1 : -1;
-      this.events.push("lift");
-      return;
-    }
     if (s.coco || s.cocoWait > 0 || t.crawl) return;
     s.coco = { x: t.x + t.w / 2 + t.face * 10, y: t.y + 6, vx: COCO_VX * t.face, vy: -COCO_VY };
     s.cocoWait = COCO_WAIT;
     t.act = "coco"; t.actT = 0;
     this.events.push("coco");
   }
-  /** Where Milo ends up if Toto pulls him up from here, or null if he can't. */
-  handUpSpot(t: Hero, m: Hero): { x: number; y: number } | null {
-    if (!t.grounded || t.crawl || t.busy > 0 || this.s.carry) return null;
-    if (!m.grounded || m.climb >= 0 || m.busy > 0) return null;
-    const drop = (m.y + m.h) - (t.y + t.h);
-    if (drop < HAND_MIN || drop > HAND_MAX || Math.abs((m.x + m.w / 2) - (t.x + t.w / 2)) > HAND_REACH) return null;
-    const feet = t.y + t.h, away = t.x > m.x ? 1 : -1;
-    for (const off of [0, 14, 28, -14]) {
-      const r = { x: t.x + t.w / 2 - m.w / 2 + off * away, y: feet - m.h, w: m.w, h: m.h };
-      const below = { x: r.x, y: feet, w: r.w, h: 2 };
-      if (this.free(r) && !this.free(below)) return { x: r.x, y: r.y };
-    }
-    return null;
-  }
 
   // ---------------------------------------------------------------- things
+  /** The cube a hero stands on, if nothing else holds him up; else -1. */
+  cubeUnder(h: Rect): number {
+    const under = { x: h.x, y: h.y + h.h, w: h.w, h: 2 }, st = this.s.stones;
+    const on = st.findIndex((q) => hit(under, q));
+    return on >= 0 && this.solids(on + 1, false).every((q) => !hit(under, q)) ? on : -1;
+  }
   private pushStone(i: number, dx: number) {
     const st = this.s.stones[i];
     if (st.vy !== 0) return;
@@ -390,7 +401,7 @@ export class World {
       const now = this.moverRect(i), dx = now.x - old.x, dy = now.y - old.y;
       // riders: heroes and cubes standing on top of it (Toto on Milo's shoulders rides with Milo)
       const onTop = (b: Rect) => near(b.y + b.h, old.y, 1.5) && b.x < old.x + old.w && b.x + b.w > old.x;
-      const riders: Rect[] = [...s.heroes.filter((h) => h.climb < 0 && !h.lift && !(h.who === 1 && s.carry) && onTop(h)), ...s.stones.filter(onTop)];
+      const riders: Rect[] = [...s.heroes.filter((h) => h.climb < 0 && !(h.who === 1 && s.carry) && onTop(h)), ...s.stones.filter(onTop)];
       const others = [...s.heroes.filter((h) => !(h.who === 1 && s.carry)), ...s.stones].filter((b) => !riders.includes(b));
       // blocked: it would run into someone, or carry a rider into a wall
       const blocked = others.some((b) => hit(now, b)) || riders.some((b) => {
