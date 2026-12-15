@@ -925,6 +925,8 @@ html, body { touch-action: manipulation; }
 .quick-stats dd { margin: 0; color: #ffe63c; font-size: 1.48em; }
 .quick-coins { display: flex; justify-content: center; align-items: center; gap: .35em; margin: 0; font-size: clamp(15px, 2.75cqw, 40px); font-weight: 900; }
 .quick-coins .coins { font-size: inherit; }
+/* Second chance for Coins and for a watched ad, side by side so the result keeps its height. */
+.chance-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
 #ui .quick-layout .result-actions .start-button { font-size: clamp(12px, 2.6cqw, 34px); }
 @media (max-width: 560px) {
   .world-banner { min-height: 49px; }

@@ -1,12 +1,17 @@
-// DareHop SDK 1.0 hookup with a local fallback, saves with coinsDelta, the Coin wallet, pause and mute.
+// DareHop SDK 1.2 hookup (ads included) with a local fallback, saves with coinsDelta, the Coin wallet, pause and mute.
 // When session 7's shared shell arrives, this file is the one place to swap.
-import type { DareHopCoinPackage, DareHopSDK } from './sdk';
+import type { DareHopAdStatus, DareHopCoinPackage, DareHopSDK } from './sdk';
 import { loadSave, SaveData } from '../core/save';
 
 const SAVE_KEY = 'save';
 const LOCAL_KEY = 'spin-rally:save';
 
 export type Env = 'portal' | 'preview' | 'debug' | 'local';
+
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult { shown: boolean; status: DareHopAdStatus }
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult { rewarded: boolean }
 
 export class Platform {
   env: Env = 'local';
@@ -169,6 +174,31 @@ export class Platform {
       const r = await this.sdk.game.end(id, score === null ? {} : { score: Math.max(0, Math.floor(score)) });
       return r.note;
     } catch { return null; }
+  }
+
+  // ---------- ads (SDK 1.2) ----------
+  /** DareHop shows ads here: offer "Watch an ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.sdk?.ads;
+    return !!a && typeof a.rewarded === 'function' && a.enabled === true;
+  }
+
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: 'disabled' };
+    try {
+      const r = await this.sdk!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { shown: false, status: 'error' }; }
+  }
+
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: 'disabled' };
+    try {
+      const r = await this.sdk!.ads!.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { rewarded: false, shown: false, status: 'error' }; }
   }
 
   event(name: string, data?: Record<string, unknown>) {
