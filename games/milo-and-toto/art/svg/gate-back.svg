@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="85" height="110" viewBox="0 0 85 110"><defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141d17"/><stop offset="1" stop-color="#3c5444"/></linearGradient></defs>
-  <path d="M0 110 V10 Q0 0 10 0 H75 Q85 0 85 10 V110 Z" fill="url(#d)"/>
-  <ellipse cx="42.5" cy="104" rx="30" ry="5" fill="#3c5444" opacity="0.8"/></svg>

@@ -117,44 +117,12 @@
       "usedIn": "Toto's thrown coconut (flips switches)"
     },
     {
-      "name": "ladder",
-      "svg": "svg/ladder.svg",
-      "png": "../src/art/ladder.png",
-      "size": [
-        40,
-        40
-      ],
-      "pad": 0,
-      "anchor": [
-        0,
-        0
-      ],
-      "nineSlice": null,
-      "usedIn": "ladders, one per block (tiles straight down)"
-    },
-    {
-      "name": "gate-back",
-      "svg": "svg/gate-back.svg",
-      "png": "../src/art/gate-back.png",
-      "size": [
-        85,
-        110
-      ],
-      "pad": 0,
-      "anchor": [
-        0,
-        0
-      ],
-      "nineSlice": null,
-      "usedIn": "behind the gate panel"
-    },
-    {
       "name": "gate-panel",
       "svg": "svg/gate-panel.svg",
       "png": "../src/art/gate-panel.png",
       "size": [
-        85,
-        110
+        80,
+        120
       ],
       "pad": 0,
       "anchor": [
@@ -162,23 +130,55 @@
         0
       ],
       "nineSlice": null,
-      "usedIn": "the locked gate; slides up into the frame when the key touches it"
+      "usedIn": "the locked gate, 2 block(s) wide; slides up under the lintel while its control is on"
     },
     {
       "name": "gate-frame",
       "svg": "svg/gate-frame.svg",
       "png": "../src/art/gate-frame.png",
       "size": [
-        117,
-        130
+        96,
+        24
       ],
       "pad": 2,
       "anchor": [
-        0.13675213675213677,
-        0.12307692307692308
+        0.08333333333333333,
+        0.6666666666666666
       ],
       "nineSlice": null,
-      "usedIn": "frame round the doorway; the doorway starts 16,16 px in"
+      "usedIn": "lintel over the 2-block doorway (no side posts: an open gate is just a gap in the wall)"
+    },
+    {
+      "name": "gate-panel-narrow",
+      "svg": "svg/gate-panel-narrow.svg",
+      "png": "../src/art/gate-panel-narrow.png",
+      "size": [
+        40,
+        120
+      ],
+      "pad": 0,
+      "anchor": [
+        0,
+        0
+      ],
+      "nineSlice": null,
+      "usedIn": "the locked gate, 1 block(s) wide; slides up under the lintel while its control is on"
+    },
+    {
+      "name": "gate-frame-narrow",
+      "svg": "svg/gate-frame-narrow.svg",
+      "png": "../src/art/gate-frame-narrow.png",
+      "size": [
+        56,
+        24
+      ],
+      "pad": 2,
+      "anchor": [
+        0.14285714285714285,
+        0.6666666666666666
+      ],
+      "nineSlice": null,
+      "usedIn": "lintel over the 1-block doorway (no side posts: an open gate is just a gap in the wall)"
     }
   ]
 }

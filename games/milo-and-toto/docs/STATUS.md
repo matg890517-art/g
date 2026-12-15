@@ -1,5 +1,14 @@
 # Milo & Toto status
 
+- 2026-12-14 · **4.1.0:** the owner's notes on the look:
+  - open gates show no dark doorway and have no side posts;
+  - a separate 1-block gate, so gates are never stretched;
+  - ladders use the owner's ladder picture;
+  - moving stones only move by switch or button (levels 8 and 23 got switches).
+
+  170 tests pass, every level wins with 3/3 stars and every key, and the type check is clean. Checked in the local browser: levels 8, 10, 19 and 23 (the open and closed gates at both widths, the ladders, the new switches, and level 23's recorded solve reaching the top floor).
+
+  Not checked: playing by hand and the portrait layout.
 - 2026-12-14 · **4.0.0:** chapters 2–4, levels 7–24 from the owner's plan, so all 24 levels are in. New: moving stones (the owner's floating stone tile), ropes, hanging switches, several cubes per level, and the chapter 2–4 backgrounds. 166 tests pass and the type check is clean. Every level's recorded solve wins with 3/3 stars and every key. Checked in the local browser: stills of levels 8, 12, 15, 17, 23 and 24 during the recorded solve (moving stones, the lift, the rope, the canopy, ruins and temple backgrounds), with no console errors.
 
   Not checked: playing by hand on the keyboard (the owner playtests), the portrait layout, and how hard the levels feel to people. Waiting on the owner: the redrawn 24-stone map (the 27-stone map shows its first 24 stones for now).

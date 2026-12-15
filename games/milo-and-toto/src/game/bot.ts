@@ -134,11 +134,11 @@ export const SOLVES: Record<string, [Cmd[], Cmd[]]> = {
     [{ until: gateUp(0) }, { go: 1140 }, { go: 1240 }],
     [{ go: 140 }, { go: 400 }, { face: 1 }, { act: true }, { go: 740 }, { jump: true }, { until: gateUp(0) }, { go: 1560 }, { go: 1420 }],
   ],
-  "8": [ // both ride the moving stone over the ditch (the key is on the way); Toto first fetches the star down in the ditch
-    [{ go: 405 }, { until: (s) => s.stars[2] && feet(s, 1) === 700 && s.heroes[1].climb < 0 }, { until: (s) => s.moverT[0] === 0 && s.moverWait[0] > 0.45 }, { go: 470 },
+  "8": [ // Toto fetches the star down in the ditch; both step onto the stone and Toto jumps to flip the switch over it; the key is on the way
+    [{ go: 405 }, { until: (s) => s.stars[2] && feet(s, 1) === 700 && s.heroes[1].climb < 0 }, { go: 458 },
       { until: moverAt(0, 1) }, { go: 1250 }, { until: (s) => s.stars[1] }, { go: 1300 }],
-    [{ until: (s) => s.moverT[0] > 0.5 && s.moverDir[0] > 0 }, { go: 620 }, { go: 420 }, { climb: "up" }, { until: (s) => s.moverT[0] === 0 && s.moverWait[0] > 0.45 }, { go: 545 },
-      { until: (s) => cx(s, 1) >= 980 }, { jump: true }, { until: moverAt(0, 1) }, { go: 1560 }, { go: 1480 }],
+    [{ go: 620 }, { go: 420 }, { climb: "up" }, { go: 505 }, { until: (s) => Math.abs(cx(s, 0) - 458) <= 3 }, { jump: true },
+      { until: (s) => cx(s, 1) >= 960 }, { hop: 1, frames: 20 }, { until: moverAt(0, 1) }, { go: 1560 }, { go: 1480 }],
   ],
   "9": [ // Milo pushes the cube off the high ground onto the button; the gate stays open for both
     [{ hold: 1, until: (s) => s.stones[0].y > 700 }, { go: 700 }, { jump: true }, { go: 1100 }, { until: (s) => s.stars[2] }, { go: 1320 }],
@@ -216,12 +216,12 @@ export const SOLVES: Record<string, [Cmd[], Cmd[]]> = {
     [{ go: 220 }, { face: 1 }, { act: true }, { until: gateUp(0) }, { go: 20 }, { until: (s) => s.pressed[0] }, { go: 790 }, { face: 1 }, { act: true },
       { go: 980 }, { jump: true }, { until: gateUp(2) }, { go: 1300 }, { until: (s) => s.pressed[1] }, { jump: true }, { go: 1470 }],
   ],
-  "23": [ // ladder, rope, then the moving stone up to the top floor; Milo smashes the last wall
-    [{ go: 140 }, { climb: "up" }, { go: 1140 }, { climb: "up" }, { go: 1010 }, { until: (s) => s.keys[1] && s.stars[1] && s.moverT[0] === 0 && s.moverWait[0] > 0.5 }, { go: 1065 },
+  "23": [ // ladder, rope, then the moving stone up to the top floor (Toto's coconut flips its switch); Milo smashes the last wall
+    [{ go: 140 }, { climb: "up" }, { go: 1140 }, { climb: "up" }, { go: 1010 }, { until: (s) => s.keys[1] && s.stars[1] }, { go: 1066 },
       { until: moverAt(0, 1) },
       { go: 545 }, { face: -1 }, { act: true }, { until: (s) => s.keys[0] && s.stars[0] }, { go: 600 }],
     [{ go: 140 }, { climb: "up" }, { go: 620 }, { jump: true }, { go: 1140 }, { climb: "up" }, { go: 1460 }, { go: 1340 }, { jump: true }, { go: 1150 },
-      { until: (s) => s.moverT[0] === 0 && s.moverWait[0] > 0.5 }, { go: 1100 }, { until: moverAt(0, 1) }, { go: 900 }, { until: broken(0) }, { go: 100 }, { go: 770 }],
+      { until: (s) => Math.abs(cx(s, 0) - 1066) <= 3 }, { go: 1106 }, { face: -1 }, { act: true }, { until: moverAt(0, 1) }, { go: 900 }, { until: broken(0) }, { go: 100 }, { go: 770 }],
   ],
   "24": [ // crawl, smash, push, throw, ride, coconut, push: the golden treasure
     [{ go: 375 }, { face: 1 }, { act: true }, { hold: 1, until: (s) => s.stones[1].x >= 760 }, { hop: 1, frames: 30 }, { go: 975 },

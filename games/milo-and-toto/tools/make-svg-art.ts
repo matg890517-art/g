@@ -26,7 +26,6 @@ const P = {
   moss: ["#8cc63f", "#b9e25c", "#5e8f22"],
   dark: ["#26352b", "#3c5444", "#141d17"],
   nut: ["#8a5a2e", "#b88350", "#5a3818"],
-  wood: ["#b07a3e", "#d9a463", "#7a4f22"],
 };
 const OW = 2;                                    // outline width in on-screen px, the same on every part
 
@@ -98,49 +97,39 @@ add("coconut", 22, 22, `<radialGradient id="nut" cx="0.35" cy="0.3" r="0.8"><sto
   <circle cx="10" cy="10" r="1.3" fill="${P.hole}"/><circle cx="13" cy="10.4" r="1.3" fill="${P.hole}"/><circle cx="11.5" cy="12.8" r="1.3" fill="${P.hole}"/>
   <ellipse cx="7.5" cy="6.5" rx="2.6" ry="1.5" fill="#fff" opacity="0.45" transform="rotate(-30 7.5 6.5)"/>`, [0.5, 0.5], "Toto's thrown coconut (flips switches)");
 
-// ---- ladder: one block of a wooden ladder (two rails, one rung, a rope lashing); stacked to any height ----
-add("ladder", 40, 40, grad("wd", P.wood) + grad("rg", P.wood, "v"), `
-  <rect x="4" y="-1" width="7" height="42" fill="url(#wd)" stroke="${P.outline}" stroke-width="1.6"/>
-  <rect x="29" y="-1" width="7" height="42" fill="url(#wd)" stroke="${P.outline}" stroke-width="1.6"/>
-  <rect x="9" y="17" width="22" height="6" rx="2" fill="url(#rg)" stroke="${P.outline}" stroke-width="1.6"/>
-  <path d="M5 16 L10 24 M10 16 L5 24 M30 16 L35 24 M35 16 L30 24" stroke="${P.moss[2]}" stroke-width="1.4" stroke-linecap="round"/>
-  <rect x="5.5" y="0" width="2" height="40" fill="${P.wood[1]}" opacity="0.6"/>
-  <rect x="30.5" y="0" width="2" height="40" fill="${P.wood[1]}" opacity="0.6"/>`, [0, 0], "ladders, one per block (tiles straight down)", 0);
 
-// ---- key gate: dark doorway, a locked stone panel that slides up, and the stone frame in front ----
-const GW = 117, GH = 130, OX = 16, OY = 16, OWD = 85, OHT = 110;   // frame size and the doorway inside it
-add("gate-back", OWD, OHT, `<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.dark[2]}"/><stop offset="1" stop-color="${P.dark[1]}"/></linearGradient>`, `
-  <path d="M0 ${OHT} V10 Q0 0 10 0 H${OWD - 10} Q${OWD} 0 ${OWD} 10 V${OHT} Z" fill="url(#d)"/>
-  <ellipse cx="${OWD / 2}" cy="${OHT - 6}" rx="30" ry="5" fill="${P.dark[1]}" opacity="0.8"/>`, [0, 0], "behind the gate panel", 0);
-{
+// ---- gates: a locked stone panel that slides up (the open doorway shows the scene behind) and a stone lintel over it.
+// One set per doorway size, drawn at that size, so nothing is ever stretched: 2 blocks wide and 1 block wide, both 3 tall.
+const LO = 8, LH = 24;   // the lintel overhangs the doorway by LO each side and its bottom edge sits LO below the doorway's top
+function gate(suffix: string, W: number, H: number) {
+  const plateW = W >= 70 ? 27 : 20, plateH = W >= 70 ? 30 : 26, px = (W - plateW) / 2, py = 40, kx = W / 2;
   let blocks = "";
-  for (const y of [28, 56, 84]) blocks += `<rect x="4" y="${y}" width="${OWD - 8}" height="2.2" rx="1.1" fill="${P.stoneDeep[2]}" opacity="0.8"/>`;
-  for (const [x, y] of [[30, 3], [56, 31], [24, 59], [58, 87]]) blocks += `<rect x="${x}" y="${y}" width="2.2" height="24" rx="1.1" fill="${P.stoneDeep[2]}" opacity="0.8"/>`;
+  const rows = [30, 60, 90];
+  for (const y of rows) blocks += `<rect x="4" y="${y}" width="${W - 8}" height="2.2" rx="1.1" fill="${P.stoneDeep[2]}" opacity="0.8"/>`;
+  if (W >= 70) for (const [x, y] of [[28, 3], [54, 33], [24, 63], [56, 93]]) blocks += `<rect x="${x}" y="${y}" width="2.2" height="26" rx="1.1" fill="${P.stoneDeep[2]}" opacity="0.8"/>`;
+  else for (const y of [3, 63]) blocks += `<rect x="${W / 2 - 1}" y="${y}" width="2.2" height="26" rx="1.1" fill="${P.stoneDeep[2]}" opacity="0.8"/>`;
   let rivets = "";
-  for (const by of [16, 94]) for (const x of [9, 25, 60, 76]) rivets += `<circle cx="${x}" cy="${by + 3.5}" r="1.9" fill="${P.brass[2]}" stroke="${P.outline}" stroke-width="1"/>`;
-  add("gate-panel", OWD, OHT, grad("st", P.stoneDeep) + grad("brass", P.brass, "v"), `
-    <rect x="1" y="1" width="${OWD - 2}" height="${OHT - 2}" rx="3" fill="url(#st)" ${ol}/>
+  const rx = W >= 70 ? [9, 25, W - 25, W - 9] : [8, W - 8];
+  for (const by of [16, H - 24]) for (const x of rx) rivets += `<circle cx="${x}" cy="${by + 3.5}" r="1.9" fill="${P.brass[2]}" stroke="${P.outline}" stroke-width="1"/>`;
+  add("gate-panel" + suffix, W, H, grad("st", P.stoneDeep) + grad("brass", P.brass, "v"), `
+    <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="url(#st)" ${ol}/>
     ${blocks}
-    <rect x="1" y="16" width="${OWD - 2}" height="7" fill="url(#brass)" ${ol}/>
-    <rect x="1" y="94" width="${OWD - 2}" height="7" fill="url(#brass)" ${ol}/>
+    <rect x="1" y="16" width="${W - 2}" height="7" fill="url(#brass)" ${ol}/>
+    <rect x="1" y="${H - 24}" width="${W - 2}" height="7" fill="url(#brass)" ${ol}/>
     ${rivets}
-    <rect x="29" y="40" width="27" height="30" rx="6" fill="url(#brass)" ${ol}/>
-    <circle cx="42.5" cy="51" r="4.2" fill="${P.hole}"/>
-    <path d="M39.6 53 L45.4 53 L44 63 L41 63 Z" fill="${P.hole}"/>`, [0, 0], "the locked gate; slides up into the frame when the key touches it", 0);
+    <rect x="${px}" y="${py}" width="${plateW}" height="${plateH}" rx="6" fill="url(#brass)" ${ol}/>
+    <circle cx="${kx}" cy="${py + 11}" r="4.2" fill="${P.hole}"/>
+    <path d="M${kx - 2.9} ${py + 13} L${kx + 2.9} ${py + 13} L${kx + 1.5} ${py + 23} L${kx - 1.5} ${py + 23} Z" fill="${P.hole}"/>`, [0, 0], `the locked gate, ${W / 40} block(s) wide; slides up under the lintel while its control is on`, 0);
+  const LW = W + 2 * LO, ks = W >= 70 ? 11 : 8;
+  add("gate-frame" + suffix, LW, LH, grad("stone", P.stone) + grad("key", [P.stone[1], "#fff0c8", P.stone[0]]) + grad("moss", P.moss, "v"), `
+    <rect x="1" y="3" width="${LW - 2}" height="${LH - 5}" rx="5" fill="url(#stone)" ${ol}/>
+    <rect x="4" y="7" width="${LW - 8}" height="2.4" rx="1.2" fill="${P.stone[1]}" opacity="0.8"/>
+    <path d="M${LW / 2 - ks} 1 H${LW / 2 + ks} L${LW / 2 + ks - 3} ${LH - 3} H${LW / 2 - ks + 3} Z" fill="url(#key)" ${ol}/>
+    ${moss(6, Math.min(36, LW / 2 - ks - 2), 7, 3.6, 12)}
+    ${moss(Math.max(LW - 30, LW / 2 + ks + 2), LW - 8, 7, 3.4, 9)}`, [LO / LW, (LH - LO) / LH], `lintel over the ${W / 40}-block doorway (no side posts: an open gate is just a gap in the wall)`);
 }
-{
-  let bricks = "";
-  for (const x of [2, GW - 16]) for (let y = 34; y < GH - 6; y += 22) bricks += `<rect x="${x + 2}" y="${y}" width="10" height="2.2" rx="1.1" fill="${P.stone[2]}" opacity="0.85"/>`;
-  add("gate-frame", GW, GH, grad("stone", P.stone) + grad("key", [P.stone[1], "#fff0c8", P.stone[0]]) + grad("moss", P.moss, "v"), `
-    <rect x="2" y="12" width="${OX}" height="${GH - 14}" rx="3" fill="url(#stone)" ${ol}/>
-    <rect x="${GW - OX - 2}" y="12" width="${OX}" height="${GH - 14}" rx="3" fill="url(#stone)" ${ol}/>
-    ${bricks}
-    <rect x="1" y="3" width="${GW - 2}" height="${OY + 3}" rx="5" fill="url(#stone)" ${ol}/>
-    <rect x="4" y="7" width="${GW - 8}" height="2.4" rx="1.2" fill="${P.stone[1]}" opacity="0.8"/>
-    <path d="M${GW / 2 - 11} 1 H${GW / 2 + 11} L${GW / 2 + 8} ${OY + 5} H${GW / 2 - 8} Z" fill="url(#key)" ${ol}/>
-    ${moss(6, 36, 7, 3.6, 12)}
-    ${moss(GW - 30, GW - 8, 7, 3.4, 9)}`, [OX / GW, OY / GH], `frame round the doorway; the doorway starts ${OX},${OY} px in`);
-}
+gate("", 80, 120);
+gate("-narrow", 40, 120);
 
 // ---- write the SVGs, the PNGs, the manifest and the contact sheet ----
 mkdirSync("art/svg", { recursive: true });

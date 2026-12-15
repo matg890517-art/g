@@ -1,5 +1,16 @@
 # Milo & Toto changelog
 
+## 4.1.0 · Gates, ladders and moving stones, after the owner's look (2026-12-14)
+
+- **Gates:**
+  - An open gate is now just a gap in the wall. The dark doorway behind the gate is gone, and so are the side posts. Only the stone lintel stays above the gap.
+  - There are now two gate pictures, one 2 blocks wide and one 1 block wide. Each is drawn at its own size, so a narrow gate is no longer a squeezed wide one.
+- **Ladders** use the owner's wooden ladder with rope lashings, in place of the ladder drawn in code. The top (with the caps) pokes above the ledge and the middle repeats rung by rung down to the floor, so it keeps its shape at any height.
+- **Moving stones only move when a button or switch says so.**
+  - Level 8 (Moving Stone Walk): a switch hangs over the stone. Both heroes step on and Toto jumps to flip it.
+  - Level 23 (Temple Ascent): a switch hangs under the top floor. Toto's coconut flips it from the stone, and up they go.
+- Tests: 170 checks. New: every moving stone has a button or switch; the level 8 and 23 stones stay put until their switch is flipped; Toto can't reach the level 8 switch from the bank.
+
 ## 4.0.0 · Chapters 2–4: the full 24-level game (2026-12-14)
 
 - 18 new levels from the owner's plan, each on its chapter's background from the owner:

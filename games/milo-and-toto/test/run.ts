@@ -333,14 +333,24 @@ function noCoconut(l: LevelDef, what: string, feetY: number, x0: number, x1: num
   cannotIn(l, "the moving stone stays put without the high switch", (w) => put(w.s.heroes[0], 1040, 780), idle, 300, (s) => s.moverT[0] > 0);
   cannotIn(l, "Toto can't touch the high switch", (w) => put(w.s.heroes[1], 1340, 700), jumps(1), 300, (s) => s.switchOn[0]);
 }
+check("every moving stone is worked by a button or switch (none moves by itself)", LEVELS.every((l) => l.movers.every((m) => m.by !== undefined && (!Array.isArray(m.by) || m.by.length > 0))));
+{
+  const l = L("8");
+  cannotIn(l, "the moving stone stays put until its switch is flipped", (w) => put(w.s.heroes[0], 500, 700), idle, 300, (s) => s.moverT[0] > 0);
+  cannotIn(l, "Toto can't reach the switch from the bank", (w) => put(w.s.heroes[1], 380, 700), jumps(1), 300, (s) => s.switchOn[0]);
+}
+{
+  const l = L("23");
+  cannotIn(l, "the lift stays down until its switch is flipped", (w) => put(w.s.heroes[0], 1080, 380), idle, 300, (s) => s.moverT[0] > 0);
+}
 // moving stones carry whoever stands on them, and never close down onto anyone
 {
   const w = new World(L("8")), m = w.s.heroes[0];
-  put(m, 500, 700); w.s.moverWait[0] = 0;
+  put(m, 500, 700); w.s.switchOn[0] = true;
   run(w, 120);
   check("a moving stone carries a hero standing on it", cx(m) > 600 && feet(m) === 700);
   const w2 = new World(L("23")), t = w2.s.heroes[1];
-  w2.s.moverT[0] = 1; w2.s.moverDir[0] = -1; w2.s.moverWait[0] = 0; put(t, 1080, 380);
+  w2.s.moverT[0] = 1; w2.s.moverDir[0] = -1; w2.s.moverWait[0] = 0; put(t, 1080, 380);   // switch off: it heads back down
   run(w2, 400);
   check("a moving stone stops rather than come down onto a hero", w2.s.moverT[0] > 0.1 && feet(t) === 380);
 }

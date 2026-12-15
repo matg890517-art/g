@@ -94,7 +94,16 @@ export class View {
       if (solid(q, r) && !solid(q, r - 1)) c.drawImage(a["moss-top"], q * CELL - 3, TOP + r * CELL - mh * 0.35, CELL + 6, mh);
     }
     for (const ld of l.ladders) {
-      if (!ld.rope) { for (let y = ld.top; y < ld.bottom; y += CELL) c.drawImage(a.ladder, ld.x - CELL / 2, y, CELL, Math.min(CELL, ld.bottom - y)); continue; }
+      if (!ld.rope) {
+        // the owner's wooden ladder: its top (caps and first rung) pokes above the ledge, then the middle piece (one rung) repeats
+        // down to the floor, cut off there rather than squashed, so it keeps its shape at any height
+        const top = a["ladder-top"], mid = a["ladder-mid"], lw = top.width / 3, x = ld.x - lw / 2, y0 = ld.top - 14;
+        c.drawImage(top, x, y0, lw, top.height / 3);
+        c.save(); c.beginPath(); c.rect(x - 2, y0, lw + 4, ld.bottom - y0); c.clip();
+        for (let y = y0 + top.height / 3; y < ld.bottom; y += mid.height / 3 - 0.5) c.drawImage(mid, x, y, lw, mid.height / 3);
+        c.restore();
+        continue;
+      }
       // a rope: a twisted brown line tied round the block it hangs from, with a knot at the end
       const y0 = ld.top - 4, y1 = ld.bottom - 10;
       c.lineCap = "round";
@@ -212,14 +221,14 @@ export class View {
       if (T === 0 && was > 0) this.puff(d.x + d.w / 2, d.y + d.h + 2, 110); // and as it lands again
       this.gateWas[i] = T;
       const shake = !reduceMotion && T > 0 && T < 1 ? Math.sin(t * 55) * 0.9 : 0;
-      c.save(); c.translate(d.x, d.y); c.scale(d.w / 85, d.h / 110);   // the parts are drawn for an 85 x 110 doorway
-      this.part("gate-back", 0, 0, 0);
+      const sfx = d.w < 60 ? "-narrow" : "";   // each doorway size has its own art, drawn at that size (never stretched)
+      c.save(); c.translate(d.x, d.y);
       if (T < 1) {
-        c.save(); c.beginPath(); c.rect(0, 0, 85, 110); c.clip();
-        this.part("gate-panel", shake, -easeInOut(T) * 108, 0);
+        c.save(); c.beginPath(); c.rect(0, 0, d.w, d.h); c.clip();
+        this.part("gate-panel" + sfx, shake, -easeInOut(T) * (d.h - 2), 0);
         c.restore();
       }
-      this.part("gate-frame", -16, -16);
+      this.part("gate-frame" + sfx, -8, -16);
       c.restore();
     });
 

@@ -2,7 +2,7 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pulls Milo up and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
 
-Version 4.0.0 has all 24 levels of the owner's plan in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
+Version 4.1.0 has all 24 levels of the owner's plan in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
 
 Chapter 1, the jungle meadow:
 1. **Jungle Courtyard**: ledges and a ladder; Toto's high jump.
@@ -78,6 +78,6 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `resetSave()`, `state()` (th
 
 ## Upload
 
-The button, switches, gate and coconut are drawn in code: `pnpm art` runs `tools/make-svg-art.ts`. It writes `art/svg/`, `art/manifest.json` and `art/contact-sheet.png` for review, and the 3x PNGs in `src/art/` that the game uses. Change the script, not its output.
+The button, switches, gates (2-block and 1-block) and coconut are drawn in code; the ladder is the owner's picture (`src/art/ladder-top.png` and `ladder-mid.png`). Drawn parts: `pnpm art` runs `tools/make-svg-art.ts`. It writes `art/svg/`, `art/manifest.json` and `art/contact-sheet.png` for review, and the 3x PNGs in `src/art/` that the game uses. Change the script, not its output.
 
 `pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-2.2.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.
