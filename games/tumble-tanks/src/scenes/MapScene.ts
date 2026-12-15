@@ -9,6 +9,7 @@ import { LEVELS, LEVEL_COUNT, WORLDS, worldOf } from "../data/levels";
 import { SW } from "../debug/switches";
 import { isMuted, store, toggleMute } from "../game/app";
 import { platform } from "../platform/platform";
+import { coinsOffered } from "../game/ads";
 import { totalStars } from "../core/progress";
 import { button, C, iconButton, starImg, text, uiScale } from "../ui/kit";
 import { size } from "../art/art";
@@ -117,7 +118,7 @@ export class MapScene extends Phaser.Scene {
     const chipX = portrait ? W / 2 : W - 100 * sc - cw / 2;
     const chipY = portrait ? ty + 54 * sc : 42 * sc;
     this.coinText = counter("map/coin_counter", chipX, chipY, `${store.coins}`, "#ffffff");
-    if (platform.shopEnabled) {
+    if (coinsOffered()) {
       const plus = this.add.image(chipX + cw * 0.43, chipY, "map/plus").setDisplaySize(30 * sc, 30 * sc).setInteractive({ useHandCursor: true });
       plus.on("pointerup", () => this.scene.start("garage", { coins: true }));
     }

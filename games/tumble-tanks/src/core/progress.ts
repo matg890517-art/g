@@ -10,8 +10,9 @@
  * (its coins were counted), otherwise the two saves are merged and written again.
  */
 import { LEVEL_COUNT } from "../data/levels";
+import { mergeCoinAds, type CoinAdSave } from "./coinAd";
 
-export interface SaveData {
+export interface SaveData extends CoinAdSave {
   v: 1;
   /** Highest level the player may start. */
   unlocked: number;
@@ -44,6 +45,9 @@ export function newSave(): SaveData {
     tank: "rookie",
     muted: false,
     played: false,
+    coinAdAt: 0,
+    coinAdDay: -1,
+    coinAdCount: 0,
     id: "",
   };
 }
@@ -65,6 +69,9 @@ export function normalize(raw: unknown): SaveData {
   d.tank = typeof r.tank === "string" && d.tanks.includes(r.tank) ? r.tank : "rookie";
   d.muted = !!r.muted;
   d.played = !!r.played;
+  d.coinAdAt = Math.max(0, num(r.coinAdAt, 0));
+  d.coinAdDay = Math.floor(num(r.coinAdDay, -1));
+  d.coinAdCount = Math.max(0, Math.floor(num(r.coinAdCount, 0)));
   d.id = typeof r.id === "string" ? r.id : "";
   return d;
 }
@@ -81,6 +88,7 @@ export function merge(mine: SaveData, theirs: SaveData): SaveData {
     skipped: Array.from(new Set([...m.skipped, ...t.skipped])),
     tanks: Array.from(new Set([...m.tanks, ...t.tanks])),
     played: m.played || t.played,
+    ...mergeCoinAds(m, t),
     coins: t.coins, // local coins: the caller adds its unsent change on top
   };
 }

@@ -1,5 +1,5 @@
 /**
- * DareHop SDK 1.0 hookup with a local fallback.
+ * DareHop SDK 1.2 hookup (ads included) with a local fallback.
  *
  * - Inside DareHop (or on localhost with /__darehop/sdk.js, debug mode) every call goes to the SDK.
  * - Without the SDK (the playable test link, or file opened elsewhere) saves go to localStorage and
@@ -9,6 +9,18 @@
  * When session 7's shared game shell arrives this file is the only place to swap.
  */
 
+
+import type { DareHopAdStatus } from "./sdk";
+
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult {
+  shown: boolean;
+  status: DareHopAdStatus;
+}
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult {
+  rewarded: boolean;
+}
 
 type Listener<T> = (v: T) => void;
 
@@ -165,6 +177,36 @@ class Platform {
       this.sdk?.analytics.event(name, data);
     } catch {
       /* ignore */
+    }
+  }
+
+  // ───────────── ads (SDK 1.2)
+
+  /** DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.sdk?.ads;
+    return !!a && typeof a.rewarded === "function" && a.enabled === true;
+  }
+
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk.ads.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch {
+      return { shown: false, status: "error" };
+    }
+  }
+
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk.ads.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch {
+      return { rewarded: false, shown: false, status: "error" };
     }
   }
 
