@@ -4,6 +4,8 @@ import { store } from "./save";
 import { platform } from "../platform/platform";
 import { UI } from "./art";
 import { sfx } from "./audio";
+import { ads, adMiss } from "./ads";
+import { coinAdState, coinAdText } from "../logic/coin-ad";
 
 export interface Popup {
   root: Phaser.GameObjects.Container;
@@ -24,6 +26,11 @@ export function openPopup(scene: Phaser.Scene, title: string, pwU: number, phU: 
   const { width: w, height: h } = scene.scale;
   const u = popupUnit(scene);
   const root = scene.add.container(0, 0).setDepth(1000);
+  // Stay on screen where the camera scrolls (the level map).
+  const follow = () => root.setPosition(scene.cameras.main.scrollX, scene.cameras.main.scrollY);
+  follow();
+  scene.events.on("postupdate", follow);
+  root.once("destroy", () => scene.events.off("postupdate", follow));
   const dim = scene.add.rectangle(0, 0, w, h, 0x0b1a2a, 0.55).setOrigin(0).setInteractive();
   root.add(dim);
   const pw = pwU * u, ph = phU * u;
@@ -41,13 +48,19 @@ export function openPopup(scene: Phaser.Scene, title: string, pwU: number, phU: 
   return { root, body, pw, ph, close };
 }
 
-/** Coins popup: the packages DareHop sells for this game (never hardcoded prices). */
-export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void): void {
+/**
+ * Coins popup: the Coin ad where DareHop shows ads, and the packages DareHop sells for this game (never hardcoded
+ * prices). `noAds`: opened from an editor test. `onClose`: the player closed it.
+ */
+export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts: { noAds?: boolean; onClose?: () => void } = {}): void {
   const u = popupUnit(scene);
-  const p = openPopup(scene, "Coins", 8.4, 10);
+  const ad = ads.on && !opts.noAds;
+  const p = openPopup(scene, "Coins", 8.4, ad ? 12.6 : 10, opts.onClose);
   const balance = text(scene, 0, -p.ph / 2 + u * 1.6, `${store.coins}`, u * 0.9);
   const coin = scene.add.image(-balance.width / 2 - u * 0.6, balance.y, "coin").setDisplaySize(u * 0.8, u * 0.8);
   p.body.add([coin, balance]);
+  const showBalance = () => { balance.setText(`${store.coins}`); coin.x = -balance.width / 2 - u * 0.6; };
+  if (ad) addCoinAd(scene, p, u, () => { showBalance(); onChange?.(); });
   const note = text(scene, 0, p.ph / 2 - u * 2.4, "", u * 0.36, "#5b6475", 600).setWordWrapWidth(p.pw * 0.84);
   p.body.add(note);
   const close = new Button(scene, 0, p.ph / 2 - u * 1.1, u * 3.4, u * 1.05, "Close", () => p.close(), { color: UI.blue });
@@ -63,7 +76,7 @@ export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void): void
       return;
     }
     note.setText("You also earn Coins by winning levels.");
-    const top = -p.ph / 2 + u * 2.9;
+    const top = -p.ph / 2 + u * (ad ? 5.1 : 2.9);
     packs.slice(0, 4).forEach((pk, i) => {
       const y = top + i * u * 1.35;
       const b = new Button(scene, 0, y, p.pw * 0.84, u * 1.15, `${pk.title}: ${pk.coins.toLocaleString()} for ${pk.credits} Credits`, async () => {
@@ -73,7 +86,7 @@ export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void): void
         b.setDisabled(false);
         if (total !== null) {
           sfx.play("coin");
-          balance.setText(`${store.coins}`);
+          showBalance();
           store.save();
           onChange?.();
         }
@@ -81,4 +94,32 @@ export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void): void
       p.body.add(b);
     });
   });
+}
+
+/** "Watch ad: +25 coins": ready, counting down to the next one, or used up for today. */
+function addCoinAd(scene: Phaser.Scene, p: Popup, u: number, onCoins: () => void): void {
+  const note = text(scene, 0, -p.ph / 2 + u * 3.9, "", u * 0.34, "#5b6475", 600);
+  const b = new Button(scene, 0, -p.ph / 2 + u * 3.0, p.pw * 0.84, u * 1.2, "Watch ad", async () => {
+    const r = await ads.coins();
+    if (!r || !p.root.active) return;
+    show();
+    if (!r.rewarded) { note.setText(adMiss(r, "coins")); return; }
+    if (!r.coins) return;
+    sfx.play("coin");
+    note.setText(`+${r.coins} coins! ${note.text}`);
+    onCoins();
+  }, { color: UI.green, icon: "play", textSize: u * 0.46 });
+  p.body.add([b, note]);
+  let ready: boolean | null = null;
+  const show = () => {
+    const st = coinAdState(store.p, new Date());
+    const { label, note: line } = coinAdText(st);
+    b.setLabel(label);
+    // The line under the button is left alone while it only counts down (it may say "+25 coins!").
+    if (st.ready !== ready) { ready = st.ready; b.setDisabled(!st.ready); note.setText(line); }
+  };
+  show();
+  // Only the countdown needs the timer; it ends with the popup.
+  const timer = scene.time.addEvent({ delay: 500, loop: true, callback: () => { if (b.disabled) show(); } });
+  p.root.once("destroy", () => timer.remove());
 }

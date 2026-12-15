@@ -32,6 +32,8 @@ export const HELP = {
   freeRevives: 1,
   revivePrice: 40,
   reviveShots: 5,
+  /** +5 shots for a watched ad, per try, once the free one is used. Never raises the Coin price. */
+  adRevives: 1,
   skipAfterFails: 5,
 } as const;
 
@@ -54,6 +56,8 @@ export class LevelRun {
   readonly creaturesStart: number;
   hintsUsed = 0;
   revivesUsed = 0;
+  /** +5 shots taken from ads this try; counted apart, so the Coin price stays. */
+  adRevivesUsed = 0;
   rainbowsUsed = 0;
   aimsUsed = 0;
   /** Shots left with the long aim line on. */
@@ -162,6 +166,20 @@ export class LevelRun {
     this.revivesUsed++;
     this.shotsLeft += HELP.reviveShots;
     this.state = "play";
+  }
+
+  /** +5 shots from an ad may be offered: out of shots, the free one used, none from an ad yet this try. */
+  get adReviveOpen(): boolean {
+    return this.state === "lost" && this.revivePrice > 0 && this.adRevivesUsed < HELP.adRevives;
+  }
+
+  /** +5 shots for a watched ad. False (and nothing changes) when this try may not have them. */
+  reviveByAd(): boolean {
+    if (!this.adReviveOpen) return false;
+    this.adRevivesUsed++;
+    this.shotsLeft += HELP.reviveShots;
+    this.state = "play";
+    return true;
   }
 
   get hintPrice(): number {
