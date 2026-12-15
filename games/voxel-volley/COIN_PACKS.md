@@ -26,7 +26,7 @@ Each package fits inside one Credit pack (Handful 99 · Pouch 549 · Chest 1,199
 | Spend | Coins |
 |---|---|
 | Perfect Shot (whole shot path with wind) | 1st per battle free, then 30 · 60 · 120 … |
-| Repair (+40% health after your tank is destroyed) | 1st per battle free, then 50 · 100 · 200 … |
+| Repair (+40% health after your tank is destroyed) | 1st per battle free, then 50 · 100 · 200 … (where DareHop shows ads, one more per battle for a watched ad; it does not raise the price) |
 | Skip a mission | free after 5 losses in a row on it, never sold |
 | Upgrade (Armor, Firepower, Fuel tank; levels 1–10) | 100 + 80 × current level (100, 180, 260 … 820); one stat to 10 = 4,600 |
 | Skins | Olive free · Sky 250 · Sunset 400 · Night 600 · Gold 900 |
