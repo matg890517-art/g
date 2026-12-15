@@ -32,19 +32,35 @@
     fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
       const grid = document.getElementById('grid');
       if (!data.games.length) { grid.outerHTML = '<p class="empty">No games yet.</p>'; return; }
-      grid.innerHTML = data.games.map((g) => `
+      const search = document.getElementById('gameSearch');
+      const category = document.getElementById('categoryFilter');
+      const count = document.getElementById('resultCount');
+      [...new Set(data.games.map((g) => g.category).filter(Boolean))].sort().forEach((c) => {
+        const option = document.createElement('option'); option.value = c; option.textContent = c; category.append(option);
+      });
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const filtered = data.games.filter((g) => (!category.value || g.category === category.value) &&
+          (!query || [g.title, g.short, g.category, g.slug].some((x) => String(x || '').toLocaleLowerCase().includes(query))));
+        count.textContent = filtered.length + ' of ' + data.games.length + ' games';
+        grid.innerHTML = filtered.map((g) => `
         <article class="card">
-          <a class="cover" href="play.html?g=${encodeURIComponent(g.slug)}" style="${g.cover ? `background-image:url('${esc(g.cover)}')` : ''}" aria-label="Play ${esc(g.title)}"></a>
+          <a class="cover" href="play.html?g=${encodeURIComponent(g.slug)}" style="${g.cover ? `background-image:url('${esc(g.cover)}')` : ''}" aria-label="Play ${esc(g.title)}">
+            <span class="cover-play" aria-hidden="true">▶</span><span class="cover-tag">${esc(g.category || 'Game')}</span>
+          </a>
           <div class="body">
-            <h2>${esc(g.title)}</h2>
-            <div class="meta">${esc(g.version)} · ${esc(g.category)} · ${mb(g.transferBytes)} per load</div>
+            <div class="card-heading"><h2>${esc(g.title)}</h2><span class="version">v${esc(g.version)}</span></div>
+            <div class="meta">${mb(g.transferBytes)} download</div>
             <div class="short">${esc(g.short)}</div>
             <div class="actions">
-              <a class="btn primary" href="play.html?g=${encodeURIComponent(g.slug)}">Play</a>
-              <a class="btn" href="games/${encodeURIComponent(g.slug)}/?v=${encodeURIComponent(g.version)}" target="_blank" rel="noopener">Full screen</a>
+              <a class="btn primary" href="play.html?g=${encodeURIComponent(g.slug)}">Play test</a>
+              <a class="btn" href="games/${encodeURIComponent(g.slug)}/?v=${encodeURIComponent(g.version)}" target="_blank" rel="noopener">Full screen ↗</a>
             </div>
           </div>
         </article>`).join('');
+        if (!filtered.length) grid.innerHTML = '<p class="empty">No games found. Try another search or genre.</p>';
+      };
+      search.addEventListener('input', render); category.addEventListener('change', render); render();
 
       document.getElementById('foot').textContent =
         `${data.games.length} games · site ${mb(data.siteBytes)} · built ${new Date(data.builtAt).toLocaleString()}`;
