@@ -51,9 +51,10 @@ const SCALE: Record<string, number> = {
 // One hero standing on the other: the owner's five balance poses (steady, shift, centre, shift, reset), cut into the one
 // on top ("stand") and the one below ("hold") so each stays where his hero is.
 const DUO_TIMES = [0.5, 0.3, 0.3, 0.3, 0.3], DUO_LOOP = DUO_TIMES.reduce((p, q) => p + q);
-const HOLD_K = [0.2 / 0.55, 0.238 / 0.55];                       // Milo, Toto: these sheets' pixels → world pixels
+// sheet pixels → world pixels, so head, ears and feet are the size they are in the normal poses (a crouch is shorter, never bigger)
+const STAND_K = [0.2 / 0.55, 0.238 / 0.55], HOLD_K = [0.2 / 0.55, 0.185 / 0.55];   // Milo, Toto
 const HOLD_TOP = [[216, 216, 216, 214, 216], [124, 116, 123, 125, 123]];   // how high the upper hero's feet are over the floor, per pose (sheet pixels)
-for (const i of [1, 2, 3, 4, 5]) for (const pose of ["stand", "hold"]) { SCALE[`milo-${pose}-${i}`] = HOLD_K[0]; SCALE[`toto-${pose}-${i}`] = HOLD_K[1]; }
+for (const i of [1, 2, 3, 4, 5]) ["milo", "toto"].forEach((p, who) => { SCALE[`${p}-stand-${i}`] = STAND_K[who]; SCALE[`${p}-hold-${i}`] = HOLD_K[who]; });
 
 export class View {
   private ctx: CanvasRenderingContext2D;
@@ -71,6 +72,7 @@ export class View {
   private pushDust = 0;
   private duo: { top: 0 | 1; pose: number } | null = null;   // who stands on whom, and in which balance pose
   private duoT = 0;
+  private sink = [0, 0];                                    // how far each hero is drawn below his feet, following the head he stands on
   private coco: { x: number; y: number } | null = null;
   private cocoSpin = 0;
   private endT = 0;
@@ -84,7 +86,7 @@ export class View {
 
   reset() {
     this.sparks = []; this.fx = []; this.gotStar = []; this.gateWas = []; this.slabWas = []; this.brokeWas = [];
-    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = []; this.duo = null; this.duoT = 0;
+    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = []; this.duo = null; this.duoT = 0; this.sink = [0, 0];
   }
 
   /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
@@ -300,6 +302,10 @@ export class View {
     const milo = s.heroes[0];
     if (!milo.pushing) this.stone(w, dt);
     this.balance(w, dt, won, reduceMotion);
+    s.heroes.forEach((h, i) => {                             // settles in a tenth of a second, so nobody snaps down or up
+      const b = s.heroes[1 - i], to = this.duo?.top === i ? b.y + b.h - HOLD_TOP[b.who][this.duo.pose] * HOLD_K[b.who] - (h.y + h.h) : 0;
+      this.sink[i] += (to - this.sink[i]) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 28));
+    });
     for (const h of this.duo?.top === 0 ? [s.heroes[1], s.heroes[0]] : s.heroes) {   // the one on top is drawn last: his feet are in front
       if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
       this.landWas[h.who] = h.landT;
@@ -413,11 +419,7 @@ export class View {
     const anchorX = ANCHOR[name] ?? img.width / 2;
     const back = h.climb >= 0;                            // the climb frames show the hero's back: never mirrored
     const fly = name.startsWith("toto-fly");
-    let feet = h.y + h.h + 2;
-    if (this.duo?.top === h.who) {                        // on the other's head: his feet follow it down and up
-      const b = w.s.heroes[1 - h.who];
-      feet = b.y + b.h + 2 - HOLD_TOP[b.who][this.duo.pose] * HOLD_K[b.who];
-    }
+    const feet = h.y + h.h + 2 + this.sink[h.who];
     c.save();
     c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : feet);
     c.scale(k * (back ? 1 : h.face), k);

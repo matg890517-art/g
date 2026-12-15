@@ -155,6 +155,15 @@ export class World {
     return hit(h, o) ? null : o;
   }
 
+  /** Is Milo's whole weight on Toto's head? (Not when Milo also has a ledge or a cube under his feet.) */
+  private pinned(): boolean {
+    const [m, t] = this.s.heroes;
+    if (this.bodyFor(m) !== t || !m.grounded || !t.grounded) return false;
+    if (!near(m.y + m.h, t.y, 1) || m.x >= t.x + t.w || m.x + m.w <= t.x) return false;
+    const under = { x: m.x, y: m.y + m.h, w: m.w, h: 2 };
+    return !this.solids(false, false).some((r) => hit(under, r));
+  }
+
   step(inputs: [Input, Input]) {
     const s = this.s;
     this.events = [];
@@ -184,10 +193,12 @@ export class World {
   private moveHero(h: Hero, input: Input) {
     const k = KINDS[h.who], l = this.level, s = this.s;
     let inp = input;
+    // Milo is too heavy: with him on his head Toto can't walk, jump or climb, only throw a coconut
+    if (h.who === 1 && this.pinned()) inp = { ...noInput(), act: inp.act, down: h.crawl };
     const actPress = inp.act && !h.actWas;
     h.actWas = inp.act;
     const upPress = inp.up && !h.upWas;
-    h.upWas = inp.up;
+    h.upWas = input.up;
     h.landT = Math.max(0, h.landT - DT);
     h.actT += DT;
 

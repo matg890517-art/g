@@ -215,6 +215,20 @@ console.log("Two heroes:");
   check("the heroes don't walk through each other", m.x + m.w <= t.x + 0.01 && m.pushing);
   put(m, 430, 820); put(t, 430, 820 - m.h); run(w, 60, () => press(0, { right: true }));
   check("Toto rides along on Milo's head", feet(t) === 820 - m.h && Math.abs(cx(t) - cx(m)) < 3 && cx(m) > 530);
+  // Milo is too heavy for Toto to carry about
+  for (const [what, k] of [["walk left", { left: true }], ["walk right", { right: true }], ["jump", { up: true }], ["crawl", { down: true }]] as [string, Partial<Input>][]) {
+    const p = new World(step(1)), [pm, pt] = p.s.heroes;
+    put(pt, 430, 820); put(pm, 430, 820 - pt.h); run(p, 5);
+    const x = pt.x, y = pt.y; let moved = false;
+    for (let i = 0; i < 60; i++) { p.step(press(1, k)); moved ||= pt.x !== x || pt.y !== y; }
+    check(`Toto can't ${what} while Milo stands on his head`, !moved && pm.x === 430 - pm.w / 2 && feet(pm) === pt.y);
+  }
+  {
+    const p = new World(step(1)), [pm, pt] = p.s.heroes;
+    put(pt, 430, 820); put(pm, 430, 820 - pt.h);
+    run(p, 60, () => press(0, { right: true })); const x = pt.x; run(p, 30, () => press(1, { left: true }));
+    check("and he walks again once Milo is off", feet(pm) === 820 && pt.x < x - 60);
+  }
   // letting go of a rope halfway through a ledge must not throw him along it
   const r = new World(L("17")), h = r.s.heroes[0], rope = L("17").ladders[0];
   let jump = 0;
