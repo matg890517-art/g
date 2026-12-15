@@ -1,6 +1,6 @@
 // The level map: the owner's painting of a golden path from the jungle floor up to the temple treasure.
 // Each stone on the path is a level, in order. Positions are % of the picture (x, y of the stone's centre).
-import mapUrl from "./map.png";
+import mapUrl from "./map.webp";
 export { mapUrl };
 export const STONES: [number, number][] = [
   [7.48, 88.20],

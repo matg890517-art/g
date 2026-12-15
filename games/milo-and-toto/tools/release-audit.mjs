@@ -11,7 +11,7 @@ const files = [];
     if (item.isDirectory()) walk(path); else files.push(path);
   }
 })();
-const allowed = /^(?:index\.html|cover\.png|assets\/[\w.-]+\.(?:js|css|png|woff2?))$/;
+const allowed = /^(?:index\.html|cover\.png|assets\/[\w.-]+\.(?:js|css|png|webp|woff2?))$/;
 for (const f of files) assert.match(f, allowed, `Unexpected player file: ${f}`);
 assert.ok(files.includes("index.html") && files.some((f) => f.endsWith(".js")), "index.html and a script are needed");
 const html = readFileSync(join(root, "index.html"), "utf8");

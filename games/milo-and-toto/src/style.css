@@ -6,60 +6,66 @@ body { display: grid; place-items: center; }
 [hidden] { display: none !important; }
 
 .screen { position: absolute; inset: 0; display: grid; place-items: center; }
-.title { background: rgba(18, 52, 52, 0.28); }
 .card-screen { background: rgba(14, 34, 30, 0.45); }
 
-.title-card, .card {
-  background: linear-gradient(#f9e3b4, #ecc684);
-  border: 0.5cqw solid #6b3f17; border-radius: 2.2cqw;
-  box-shadow: 0 0.6cqw 0 #4a2a0e, 0 1.5cqw 3cqw rgba(0, 0, 0, 0.35);
-  padding: 2cqw 3cqw; text-align: center;
-}
-.title-card { width: 46cqw; }
-.card { width: 38cqw; }
-h1 { margin: 0; font-size: 6cqw; font-weight: 700; color: #ffcf3f; letter-spacing: 0.1cqw;
-  -webkit-text-stroke: 0.35cqw #5a3210; paint-order: stroke fill; text-shadow: 0 0.45cqw 0 #5a3210; }
-h1 span { color: #7fd35b; }
-h2 { margin: 0 0 0.8cqw; font-size: 3.4cqw; color: #ffcf3f; -webkit-text-stroke: 0.25cqw #5a3210; paint-order: stroke fill; text-shadow: 0 0.3cqw 0 #5a3210; }
-.title-sub { margin: 0.4cqw 0 0.6cqw; font-size: 1.6cqw; font-weight: 600; color: #6b3f17; }
-.heroes { display: flex; justify-content: center; align-items: flex-end; gap: 1.5cqw; height: 8cqw; margin-bottom: 1cqw; }
-.heroes img { height: 100%; }
-.heroes img + img { height: 72%; }
-.card p { font-size: 1.4cqw; line-height: 1.35; margin: 0.6cqw 0 1.2cqw; }
-.best { font-size: 1.3cqw; margin: 0.6cqw 0; min-height: 1.6cqw; }
-.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; font-size: 1.15cqw; line-height: 1.4; }
-.controls div { background: rgba(107, 63, 23, 0.12); border-radius: 1cqw; padding: 0.7cqw; }
-.controls b { font-size: 1.4cqw; }
+/* the owner's wooden sign: the mossy corners keep their shape, the plain parts between them grow */
+.panel { border-style: solid; border-color: transparent; border-width: 5.4cqw 7.9cqw 3.7cqw;
+  border-image: url("./ui/panel.png") 90 132 62 132 fill stretch; text-align: center; }
+.panel > * { margin-left: -5cqw; margin-right: -5cqw; }   /* the text may run in under the corners' width */
+.card { width: 37cqw; }
+.how-card { width: 50cqw; }
+.how-card h2, .card h2 { margin-top: -1cqw; }
+/* title screen: the owner's jungle picture, logo and wooden buttons */
+.title { overflow: hidden; background: #173c3c; }
+.title > :not(.map-bg) { position: relative; }
+.title .title-icons { position: absolute; top: 0.8cqw; right: 0.9cqw; display: flex; gap: 0.7cqw; }
+#title { align-content: start; justify-items: center; }
+.logo { margin: 1.6cqw 0 0; line-height: 0; }
+.logo img { width: 47cqw; filter: drop-shadow(0 0.5cqw 0.6cqw rgba(30, 30, 10, 0.35)); }
+.title-actions { display: flex; gap: 2.4cqw; margin-top: 1.8cqw; }
+.title-actions .img-btn img { height: 7.8cqw; filter: drop-shadow(0 0.4cqw 0.4cqw rgba(30, 30, 10, 0.35)); }
+h2 { margin: 0 0 0.5cqw; font-size: 2.4cqw; color: #ffcf3f; -webkit-text-stroke: 0.25cqw #5a3210; paint-order: stroke fill; text-shadow: 0 0.3cqw 0 #5a3210; }
+.card > p { font-size: 1.35cqw; line-height: 1.35; margin-top: 0.3cqw; margin-bottom: 0.9cqw; padding: 0 1cqw; }
+.best { font-size: 1.5cqw; font-weight: 700; margin: 0.9cqw 0 0; min-height: 2cqw; color: #fff8e6; -webkit-text-stroke: 0.28cqw #4a2810; paint-order: stroke fill; }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; font-size: 1.25cqw; text-align: left; }
+.controls div { position: relative; background: rgba(107, 63, 23, 0.1); border-radius: 1cqw; padding: 0.8cqw 1cqw; }
+.controls img { position: absolute; right: 0.8cqw; top: 0.6cqw; height: 4.4cqw; }
+.controls img[src*="toto"] { height: 3.4cqw; }
+.controls b { font-size: 1.7cqw; display: block; }
+.controls p { margin: 0.45cqw 0 0; }
+.how-tip { font-size: 1.2cqw; margin-top: 0.8cqw; margin-bottom: 0.6cqw; }
+kbd { display: inline-block; min-width: 1.8cqw; padding: 0.05cqw 0.4cqw; text-align: center; font: inherit; font-weight: 700; color: #fff7dc;
+  background: #a85c1e; border: 0.14cqw solid #4a2810; border-bottom-width: 0.3cqw; border-radius: 0.5cqw; }
 
 button { font-family: inherit; cursor: pointer; }
-.wood-btn {
-  font-size: 2.2cqw; font-weight: 700; color: #fff7dc; padding: 0.6cqw 3.4cqw;
-  background: linear-gradient(#f0a33a, #c96f1c); border: 0.3cqw solid #5a3210; border-radius: 1.4cqw;
-  box-shadow: 0 0.4cqw 0 #5a3210; text-shadow: 0 0.2cqw 0 #5a3210;
-}
-.wood-btn:disabled { filter: grayscale(0.6); cursor: default; }
-.wood-btn:not(:disabled):hover { filter: brightness(1.08); }
-.wood-btn:not(:disabled):active { transform: translateY(0.3cqw); box-shadow: 0 0.1cqw 0 #5a3210; }
-.plain-btn { font-size: 1.3cqw; font-weight: 600; color: #5a3210; background: rgba(255, 255, 255, 0.45);
-  border: 0.2cqw solid #8a5a2b; border-radius: 1cqw; padding: 0.4cqw 1.2cqw; }
-.plain-btn:hover { background: rgba(255, 255, 255, 0.7); }
-.card-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.8cqw; }
-.card-actions .wood-btn { flex-basis: 100%; margin-bottom: 0.4cqw; }
-.card-actions .wood-btn { flex-basis: auto; }
-.card-stars { display: flex; justify-content: center; gap: 0.8cqw; margin: 0.4cqw 0; }
-.card-stars img { width: 5cqw; }
-.card-stars img.off { opacity: 0.25; filter: grayscale(1); }
+/* picture buttons, cut from the owner's sheets */
+.img-btn { border: none; background: none; padding: 0; line-height: 0; border-radius: 1cqw; transition: transform 0.1s, filter 0.1s; }
+.img-btn img { height: 3.7cqw; width: auto; display: block; }
+.img-btn.big img { height: 5cqw; }
+.img-btn.icon img { height: 3.4cqw; }
+.img-btn:disabled { filter: grayscale(0.8) opacity(0.6); cursor: default; }
+.img-btn:not(:disabled):hover { filter: brightness(1.1); transform: scale(1.05); }
+.img-btn:not(:disabled):active { transform: scale(0.95); }
+.card-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6cqw 0.8cqw; }
+.card-actions .big { flex-basis: 100%; display: grid; place-items: center; }
+.card-banner { display: block; width: 28cqw; margin: -8.4cqw auto 0; position: relative; left: 0; }
+.panel > .card-banner { margin-left: auto; margin-right: auto; }
+.card-banner.round { width: 14cqw; margin-top: -10cqw; }
+.card-banner:not([hidden]) + h2 { margin-top: 0.4cqw; }
+.card-win { display: flex; justify-content: center; align-items: center; gap: 1.4cqw; }
+.card-stars { display: flex; justify-content: center; gap: 0.5cqw; }
+.card-stars img { width: 4.2cqw; }
+.card-stars img:nth-child(2) { translate: 0 -0.8cqw; }
 button:focus-visible { outline: 0.3cqw solid #fff; outline-offset: 0.2cqw; }
 
-.round-btn { position: absolute; top: 1.2cqw; right: 1.4cqw; width: 4cqw; height: 4cqw; border-radius: 50%;
-  font-size: 1.5cqw; font-weight: 700; color: #fff7dc; background: rgba(30, 48, 40, 0.6); border: 0.25cqw solid #fff7dc; }
-.card-duo { display: block; height: 14cqw; margin: -0.5cqw auto 0.4cqw; }
+.pause-btn { position: absolute; top: 0.6cqw; right: 0.8cqw; }
+.card-duo { display: block; height: 9cqw; }
 
 /* ---- level map: the owner's painting, a button on each stone of the path ---- */
 .map { display: block; background: #173c3c; }
 .map-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.map-title { position: absolute; left: 0; right: 0; top: 1.4cqw; text-align: center; margin: 0; font-size: 3.4cqw; }
-.map-back { position: absolute; top: 1.6cqw; left: 1.6cqw; }
+.map-title { position: absolute; left: 5.2cqw; top: 0.5cqw; margin: 0; width: 16cqw; border-width: 1.9cqw 2.8cqw 1.3cqw; display: grid; justify-content: center; font-size: 1.7cqw; line-height: 1; white-space: nowrap; }
+.map-back { position: absolute; top: 0.8cqw; left: 0.8cqw; }
 .stone-btn { position: absolute; width: 3.6cqw; height: 2.6cqw; transform: translate(-50%, -50%); border-radius: 50%;
   border: none; background: transparent; padding: 0; font-size: 1.5cqw; font-weight: 700; color: #6b4a26; }
 .stone-btn.open { color: #fff7dc; font-size: 1.7cqw; -webkit-text-stroke: 0.18cqw #7a4a10; paint-order: stroke fill; }
@@ -67,7 +73,6 @@ button:focus-visible { outline: 0.3cqw solid #fff; outline-offset: 0.2cqw; }
 .stone-btn.locked { opacity: 0.75; cursor: default; }
 .stone-btn .stars { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); display: flex; gap: 0.1cqw; margin-top: 0.2cqw; }
 .stone-btn .stars img { width: 1.5cqw; }
-.stone-btn .stars img.off { opacity: 0.35; filter: grayscale(1); }
 .map-heroes { position: absolute; display: flex; align-items: flex-end; gap: 0.2cqw; height: 6cqw; transform: translate(-50%, -100%); pointer-events: none;
   animation: hop 1.6s ease-in-out infinite; }
 .map-heroes img { height: 100%; }

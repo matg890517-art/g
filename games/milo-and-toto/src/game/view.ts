@@ -6,9 +6,9 @@ const LEVEL_NUMBER = (id: string) => LEVELS.findIndex((q) => q.id === id) + 1 ||
 import { BLOCK, SMASH_TIME, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
-const files = import.meta.glob("../art/*.png", { eager: true, import: "default" }) as Record<string, string>;
+const files = import.meta.glob("../art/*.{png,webp}", { eager: true, import: "default" }) as Record<string, string>;
 const URLS: Record<string, string> = {};
-for (const [path, url] of Object.entries(files)) URLS[path.replace(/^.*\/(.*)\.png$/, "$1")] = url;
+for (const [path, url] of Object.entries(files)) URLS[path.replace(/^.*\/(.*)\.\w+$/, "$1")] = url;
 type Art = Record<string, HTMLImageElement>;
 
 export async function loadArt(progress: (p: number) => void): Promise<Art> {
@@ -77,6 +77,7 @@ export class View {
   private gotKey: boolean[] = [];
   private terrain: { id: string; canvas: HTMLCanvasElement } | null = null;
   time = 0;
+  showHud = false;                   // only while a level is on (not behind the title)
   constructor(private canvas: HTMLCanvasElement, private art: Art) {
     this.ctx = canvas.getContext("2d")!;
   }
@@ -84,51 +85,6 @@ export class View {
   reset() {
     this.sparks = []; this.fx = []; this.gotStar = []; this.gateWas = []; this.slabWas = []; this.brokeWas = [];
     this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = []; this.duo = null; this.duoT = 0;
-  }
-
-  /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
-  private terrainFor(l: LevelDef): HTMLCanvasElement {
-    if (this.terrain?.id === l.id) return this.terrain.canvas;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const c = cv.getContext("2d")!, a = this.art;
-    const solid = (col: number, row: number) => row >= 0 && row < ROWS && col >= 0 && col < COLS && "#=".includes(l.grid[row][col]);
-    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
-      if (!solid(q, r)) continue;
-      c.drawImage(a["wall-brick"], q * CELL - 1, TOP + r * CELL - 1, CELL + 2, CELL + 2);
-      if (!solid(q, r - 1) || !solid(q - 1, r) || !solid(q + 1, r)) continue;
-      if (r > 0 && solid(q, r - 1) && solid(q, r - 2)) { c.fillStyle = "rgba(40,24,10,0.10)"; c.fillRect(q * CELL, TOP + r * CELL, CELL, CELL); }   // deeper inside: a little darker
-    }
-    const mh = CELL * a["moss-top"].height / a["moss-top"].width;
-    for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
-      if (solid(q, r) && !solid(q, r - 1)) c.drawImage(a["moss-top"], q * CELL - 3, TOP + r * CELL - mh * 0.35, CELL + 6, mh);
-    }
-    for (const ld of l.ladders) {
-      if (!ld.rope) {
-        // the owner's wooden ladder: its top (caps and first rung) pokes above the ledge, then the middle piece (one rung) repeats
-        // down to the floor, cut off there rather than squashed, so it keeps its shape at any height
-        const top = a["ladder-top"], mid = a["ladder-mid"], lw = top.width / 3, x = ld.x - lw / 2, y0 = ld.top - 14;
-        c.drawImage(top, x, y0, lw, top.height / 3);
-        c.save(); c.beginPath(); c.rect(x - 2, y0, lw + 4, ld.bottom - y0); c.clip();
-        for (let y = y0 + top.height / 3; y < ld.bottom; y += mid.height / 3 - 0.5) c.drawImage(mid, x, y, lw, mid.height / 3);
-        c.restore();
-        continue;
-      }
-      // a rope: a twisted brown line tied round the block it hangs from, with a knot at the end
-      const y0 = ld.top - 4, y1 = ld.bottom - 10;
-      c.lineCap = "round";
-      c.strokeStyle = "#4a2e17"; c.lineWidth = 9; c.beginPath(); c.moveTo(ld.x, y0); c.lineTo(ld.x, y1); c.stroke();
-      c.strokeStyle = "#c8955a"; c.lineWidth = 6; c.beginPath(); c.moveTo(ld.x, y0); c.lineTo(ld.x, y1); c.stroke();
-      c.strokeStyle = "#8a5a2e"; c.lineWidth = 2;
-      for (let y = y0 + 4; y < y1 - 2; y += 7) { c.beginPath(); c.moveTo(ld.x - 3, y); c.lineTo(ld.x + 3, y + 4); c.stroke(); }
-      c.fillStyle = "#c8955a"; c.strokeStyle = "#4a2e17"; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(ld.x, y1 + 3, 7, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(ld.x, ld.top + 6, 9, 5, 0, 0, Math.PI * 2); c.fill(); c.stroke();   // tied on
-    }
-    this.terrain = { id: l.id, canvas: cv };
-    return cv;
-  }
-
-    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = [];
   }
 
   /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
@@ -320,7 +276,7 @@ export class View {
 
     // ---- stars ----
     l.stars.forEach((sp, i) => {
-      if (!s.stars[i]) { const sw = 36 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * 162 / 170); }
+      if (!s.stars[i]) { const sw = 38 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * a.star.height / a.star.width); }
       else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(sp.x, sp.y, "#fff3a0", 18); }
     });
 
@@ -375,7 +331,7 @@ export class View {
     }
     c.globalAlpha = 1;
     this.sparks = this.sparks.filter((sp) => sp.t > 0);
-    this.hud(w);
+    if (this.showHud) this.hud(w);
   }
 
   /** The owner's treasure chest: closed (one padlock) until both heroes reach it, then it pops open, glowing with gold. */
@@ -464,36 +420,35 @@ export class View {
     }
     c.save();
     c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : feet);
-    c.save();
-    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : h.y + h.h + 2);
     c.scale(k * (back ? 1 : h.face), k);
     c.drawImage(img, -anchorX, -img.height);
     c.restore();
   }
 
+  /** The owner's carved signs along the top: the stars, the keys and the level's name. */
   private hud(w: World) {
-    const c = this.ctx, a = this.art;
+    const c = this.ctx, a = this.art, l = w.level, hh = 72, y = 8;
+    const icon = (im: HTMLImageElement, x: number, cy: number, iw: number, on = true) => {   // centred; faint while still to be found
+      const ih = iw * im.height / im.width;
+      c.globalAlpha = on ? 1 : 0.38; c.drawImage(im, x - iw / 2, cy - ih / 2, iw, ih); c.globalAlpha = 1;
+    };
+    const sign = (im: HTMLImageElement, x: number) => { const sw = hh * im.width / im.height; c.drawImage(im, x, y, sw, hh); return sw; };
+    let x = 12;
+    const sw = sign(a["hud-stars"], x);
+    w.s.stars.forEach((got, i) => icon(a[got ? "star" : "star-off"], x + sw * (0.27 + i * 0.23), y + hh * 0.53, 27));
+    x += sw + 6;
+    const nk = l.keys.length, kw = sign(a[nk === 1 ? "hud-key1" : "hud-key2"], x);
+    l.keys.forEach((_, i) => icon(a[nk === 1 ? "key" : i === 0 ? "key-green" : "key-orange"], x + kw * (nk === 1 ? 0.5 : i === 0 ? 0.3 : 0.69), y + hh * (nk === 1 ? 0.46 : 0.48), nk === 1 ? 35 : 33, w.s.keys[i]));
+    x += kw + 6;
+    // the name sign: its two mossy ends keep their shape, only the plain middle grows with the name
+    const im = a["hud-name"], k = hh / im.height, end = 132, title = `${LEVEL_NUMBER(l.id)}. ${l.name}`;
     c.save();
-    // the level's number and name, always on screen
-    const l = w.level, n = LEVEL_NUMBER(l.id);
-    c.textBaseline = "top"; c.lineJoin = "round";
-    const x0 = 18 + 196 + 14 + l.keys.length * 56 + 22;
-    c.font = "700 30px Fredoka, system-ui, sans-serif";
-    c.lineWidth = 7; c.strokeStyle = "rgba(24,38,32,0.9)"; c.strokeText(`Level ${n}:`, x0, 14); c.fillStyle = "#ffd84a"; c.fillText(`Level ${n}:`, x0, 14);
-    c.font = "600 24px Fredoka, system-ui, sans-serif";
-    c.lineWidth = 6; c.strokeText(l.name, x0, 46); c.fillStyle = "#fff8e6"; c.fillText(l.name, x0, 46);
-    const nk = w.level.keys.length;
-    c.fillStyle = "rgba(24,38,32,0.78)";
-    roundRect(c, 18, 16, 196 + 14 + nk * 56, 56, 18); c.fill();
-    w.s.stars.forEach((got, i) => { c.globalAlpha = got ? 1 : 0.32; c.drawImage(a.star, 32 + i * 56, 22, 44, 42); });
-    w.level.keys.forEach((_, i) => {
-      const im = a[nk === 1 ? "key" : i === 0 ? "key-green" : "key-orange"], kw = 46, kh = kw * im.height / im.width;
-      c.globalAlpha = w.s.keys[i] ? 1 : 0.32; c.drawImage(im, 222 + i * 56, 44 - kh / 2, kw, kh);
-    });
+    c.font = "700 24px Fredoka, system-ui, sans-serif"; c.textBaseline = "middle"; c.textAlign = "center";
+    const mid = Math.max(20, c.measureText(title).width + 44 - 2 * end * k), e = end * k;
+    c.drawImage(im, 0, 0, end, im.height, x, y, e, hh);
+    c.drawImage(im, end, 0, im.width - 2 * end, im.height, x + e - 0.5, y, mid + 1, hh);
+    c.drawImage(im, im.width - end, 0, end, im.height, x + e + mid, y, e, hh);
+    c.fillStyle = "#4a2810"; c.fillText(title, x + e + mid / 2, y + hh * 0.56);
     c.restore();
   }
-}
-
-function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
