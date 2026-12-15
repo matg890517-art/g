@@ -260,6 +260,15 @@ describe("Undo (doc: Undo)", () => {
     g.swap(m[0], m[1]);
     expect(g.undo()).toBe(true);
   });
+
+  it("R-U3 an undo after +5 moves keeps the five moves", () => {
+    const g = board({ "5,0": "3", "5,1": "3", "4,2": "3" }, { objectives: [{ kind: "color", color: 3, count: 50 }] });
+    g.swap(P(4, 2), P(5, 2));
+    g.addMoves(5);
+    expect(g.movesLeft).toBe(24);
+    expect(g.undo()).toBe(true);
+    expect(g.movesLeft).toBe(25);
+  });
 });
 
 describe("Pre-game boosters (provisional effects)", () => {
