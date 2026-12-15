@@ -6,6 +6,13 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.24.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
+- Rewarded: "Watch ad · repair" in the Tank down popup, after the free repair, once per battle (`repairOffer` in `src/core/economy.ts`, `adRepair` in `src/app.ts`). Only for an ad watched to the end; the Coin price is unchanged. Hidden where DareHop shows no ads.
+- Break: `nextBattle` asks for one on Next mission / Play again / Retry, only after a battle of 3+ shots. Not on Restart from Pause, Skip, Missions or `?autoplay`. DareHop paces it.
+- `tools/darehop-sdk.js` is the repo's SDK 1.2 file. Analytics `ad_reward`, `ad_break`.
+- Fixes: Esc or P in the Tank down popup could close it with no way to go on; a DareHop pause there counted as play afterwards.
+- Not checked in a browser: owner playtest (test portal: Settings → Test ads).
+
 ## 0.23.0 — 9 Dec 2026 (owner: logo starburst over the corner buttons; "each part should rotate other direction when tank rotate"; "more strong block"; coin shop "so poor UI"; "all buttons and icons are too big … but fire button is not")
 - Walls: `Terrain.wallHp` = tier + 1 (2 / 3 / 4 hits). Balance: m10 75%, m20 85% after boss HP 140→128 and 160→138; m25 65%.
 - Tracks: `animate(dt, speed, turn)` runs left / right tracks and wheels separately; Home stand passes its yaw rate.

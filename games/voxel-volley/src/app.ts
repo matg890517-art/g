@@ -4,6 +4,7 @@
 import { Battle, type BattleEvent } from "./core/battle";
 import { SHELLS, UPGRADE_MAX, type ShellKind } from "./core/constants";
 import {
+  BREAK_AD_MIN_SHOTS,
   CHEST_REWARDS,
   chestState,
   claimChest,
@@ -12,13 +13,14 @@ import {
   HINT_PRICE,
   lastChestWeekDay,
   LOSS_COINS,
-  REVIVE_PRICE,
+  repairOffer,
   SKIP_AFTER_FAILS,
   UPGRADE_INFO,
   upgradeCost,
   unlockedShells,
   winCoins,
   type GameSave,
+  type RepairUse,
   type UpgradeId,
 } from "./core/economy";
 import { MISSIONS, MISSION_COUNT, WORLDS } from "./core/missions";
@@ -66,8 +68,9 @@ export class App {
   private sessionUnlock: boolean;
   private hintsBought = 0;
   private hintFreeUsed = false;
-  private revivesBought = 0;
-  private reviveFreeUsed = false;
+  private repairs: RepairUse = { freeUsed: false, bought: 0, ads: 0 };
+  /** An ad request is running: the popups wait for its answer. */
+  private adBusy = false;
   private revivePromptShown = false;
   private drag: { x: number; y: number; elev: number; yaw: number; moved: boolean; id: number } | null = null;
   private keys = new Set<string>();
@@ -145,7 +148,7 @@ export class App {
     this.hostPaused = false;
     this.engine.resume();
     this.sfx.resume();
-    if (this.screen === "battle" && !this.userPaused && this.battle && !this.battle.result) this.platform.gameplayStart();
+    if (this.screen === "battle" && !this.userPaused && this.battle && !this.battle.result && this.battle.phase !== "revive") this.platform.gameplayStart();
   }
 
   // ---------------- Screens ----------------
@@ -441,8 +444,7 @@ export class App {
     });
     this.hintsBought = 0;
     this.hintFreeUsed = false;
-    this.revivesBought = 0;
-    this.reviveFreeUsed = false;
+    this.repairs = { freeUsed: false, bought: 0, ads: 0 };
     this.revivePromptShown = false;
     this.resultShown = false;
     this.autoNextTimer = 0;
@@ -699,7 +701,8 @@ export class App {
   }
 
   private showPause() {
-    if (!this.battle || this.battle.result) return;
+    // The Tank down popup is a pause already (and Esc there would close it with no way back).
+    if (!this.battle || this.battle.result || this.battle.phase === "revive") return;
     this.userPaused = true;
     this.platform.gameplayStop();
     this.battle.driveDir = 0;
@@ -731,31 +734,83 @@ export class App {
 
   private showRevive() {
     const b = this.battle!;
-    const price = this.reviveFreeUsed ? doubling(REVIVE_PRICE, this.revivesBought) : 0;
+    const { price, ad } = repairOffer(this.repairs, this.platform.adsEnabled && !this.sw.autoplay);
+    const repair = () => {
+      this.closePopups();
+      this.revivePromptShown = false;
+      b.revive();
+      if (!this.hostPaused) this.platform.gameplayStart();
+    };
     this.popup((box) => {
       box.classList.add("has-ribbon");
-      box.append(this.ribbon("TANK DOWN!", true), el("p", "", "Repair your tank and keep fighting with 40% health?"));
+      const text = el("p", "", "Repair your tank and keep fighting with 40% health?");
+      box.append(this.ribbon("TANK DOWN!", true), text);
       const btns = el("div", "btns");
+      if (ad) {
+        const watch = btn(`${icon("play")}Watch ad · repair`, "orange", "wide", () => void this.adRepair(b, text, repair), "watch-repair");
+        btns.append(watch);
+      }
       btns.append(
         btn(price === 0 ? `${icon("wrench")}Repair · free` : `${icon("wrench")}Repair · ${coinIcon()}${price}`, "green", "wide", () => {
+          if (this.adBusy) return;
           if (price > 0) {
             if (!this.save.spend(price)) return this.showCoins(true);
-            this.revivesBought++;
+            this.repairs.bought++;
             void this.save.save();
-          } else this.reviveFreeUsed = true;
-          this.closePopups();
-          this.revivePromptShown = false;
+          } else this.repairs.freeUsed = true;
           this.platform.event("revive", { mission: b.mission.n, price });
-          b.revive();
-          this.platform.gameplayStart();
+          repair();
         }),
         btn("Give up", "white", "wide", () => {
+          if (this.adBusy) return;
           this.closePopups();
           b.giveUp();
         }),
       );
       box.append(btns);
     });
+  }
+
+  // ---------------- Ads (DareHop plays, paces and covers them; docs/RULES.md) ----------------
+
+  /** "Watch ad · repair": the repair comes only for an ad watched to the end, once per battle. */
+  private async adRepair(b: Battle, text: HTMLElement, repair: () => void) {
+    if (this.adBusy) return;
+    this.setAdBusy(true);
+    const r = await this.platform.adRewarded("repair");
+    this.setAdBusy(false);
+    this.platform.event("ad_reward", { placement: "repair", mission: b.mission.n, status: r.status });
+    // The battle this ad was for must still be waiting for its repair.
+    if (this.battle !== b || b.phase !== "revive") return;
+    if (!r.rewarded) {
+      text.textContent = r.shown ? "The ad was closed early, so no repair." : "No ad right now. Try again in a moment.";
+      return;
+    }
+    this.repairs.ads++;
+    repair();
+  }
+
+  /**
+   * From the result popup to the next battle: a natural pause, so DareHop may play a break ad first (none in the
+   * first minute, then at most one every 2 minutes). Not after a very short battle and not with ?autoplay.
+   */
+  private async nextBattle(n: number) {
+    const b = this.battle;
+    if (this.adBusy || !b) return;
+    if (!this.sw.autoplay && b.stats.playerShots >= BREAK_AD_MIN_SHOTS) {
+      this.setAdBusy(true);
+      const r = await this.platform.adBreak("battle_end");
+      this.setAdBusy(false);
+      if (r.shown) this.platform.event("ad_break", { placement: "battle_end", mission: b.mission.n, status: r.status });
+      if (this.battle !== b) return;
+    }
+    this.startMission(n);
+  }
+
+  /** Popup buttons take no taps while an ad is loading or playing. */
+  private setAdBusy(on: boolean) {
+    this.adBusy = on;
+    this.popupLayer.inert = on;
   }
 
   private onResult() {
@@ -801,9 +856,9 @@ export class App {
       box.append(el("div", "reward pill p-coin-pill", `${coinIcon()}<span class="txt">+${coins}</span>`));
       if (!r.won) box.append(el("p", "", "Drive between shots to dodge, and use Perfect Shot to see the whole path."));
       const btns = el("div", "btns");
-      if (r.won && n < MISSION_COUNT) btns.append(btn(`Next mission ${icon("play")}`, "green", "wide", () => this.startMission(n + 1)));
+      if (r.won && n < MISSION_COUNT) btns.append(btn(`Next mission ${icon("play")}`, "green", "wide", () => void this.nextBattle(n + 1)));
       if (r.won && n === MISSION_COUNT) box.append(el("p", "", "You beat every mission of this version! More missions are on the way."));
-      btns.append(btn(r.won ? "Play again" : "Retry", r.won ? "blue" : "green", "wide", () => this.startMission(n)));
+      btns.append(btn(r.won ? "Play again" : "Retry", r.won ? "blue" : "green", "wide", () => void this.nextBattle(n)));
       if (!r.won && d.fails[n - 1] >= SKIP_AFTER_FAILS && n < MISSION_COUNT && d.reached <= n) {
         btns.append(
           btn("Skip mission · free", "orange", "wide", () => {

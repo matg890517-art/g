@@ -25,6 +25,29 @@ export function doubling(base: number, n: number) {
   return base * Math.pow(2, n);
 }
 
+/** Ad repairs per battle, on top of the free one. */
+export const AD_REPAIRS = 1;
+/** A break ad may follow a battle only after this many shots by the player (never after a quick loss). */
+export const BREAK_AD_MIN_SHOTS = 3;
+
+/** Repairs used so far in one battle. */
+export interface RepairUse {
+  freeUsed: boolean;
+  /** Repairs paid with Coins (they alone raise the price). */
+  bought: number;
+  /** Repairs from a watched ad. */
+  ads: number;
+}
+
+/**
+ * What the Tank down popup offers: the Coin price (0 = the free repair) and whether "watch an ad" stands next to
+ * it. The ad comes only after the free repair, once per battle, and never changes the Coin price.
+ */
+export function repairOffer(u: RepairUse, adsEnabled: boolean): { price: number; ad: boolean } {
+  const price = u.freeUsed ? doubling(REVIVE_PRICE, u.bought) : 0;
+  return { price, ad: adsEnabled && price > 0 && u.ads < AD_REPAIRS };
+}
+
 export function upgradeCost(level: number) {
   return level >= UPGRADE_MAX ? Infinity : 100 + 80 * level;
 }

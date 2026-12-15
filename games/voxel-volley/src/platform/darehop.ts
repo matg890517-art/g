@@ -1,14 +1,23 @@
 /**
- * DareHop SDK 1.0 wrapper with a local fallback, so the same build runs on DareHop, on localhost
+ * DareHop SDK 1.2 wrapper with a local fallback, so the same build runs on DareHop, on localhost
  * (SDK debug mode) and as a plain playable test link without the SDK.
  */
 /// <reference path="./darehop-sdk.d.ts" />
-import type { DareHopCoinPackage, DareHopInit, DareHopSDK } from "./darehop-sdk";
+import type { DareHopAdStatus, DareHopCoinPackage, DareHopInit, DareHopSDK } from "./darehop-sdk";
 
 export type Env = "portal" | "preview" | "debug" | "local";
 
 type Handler = () => void;
 
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult {
+  shown: boolean;
+  status: DareHopAdStatus;
+}
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult {
+  rewarded: boolean;
+}
 
 export class Platform {
   env: Env = "local";
@@ -238,6 +247,36 @@ export class Platform {
       return { coinsTotal: r.coinsTotal };
     } catch (e: unknown) {
       return { error: (e as { code?: string }).code ?? "error" };
+    }
+  }
+
+  // ---------------- Ads (SDK 1.2) ----------------
+
+  /** DareHop shows ads here: offer "Watch an ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.sdk?.ads;
+    return !!a && typeof a.rewarded === "function" && a.enabled === true;
+  }
+
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch {
+      return { shown: false, status: "error" };
+    }
+  }
+
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk!.ads!.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch {
+      return { rewarded: false, shown: false, status: "error" };
     }
   }
 
