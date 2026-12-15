@@ -2,7 +2,7 @@ import { Autoplay } from './core/autoplay';
 import * as C from './core/constants';
 import {
   AwardDef, BATS, CAREER_ROUNDS, careerOpponent, COINS, LEVEL_COUNT, Opponent, RANK_START, rankLoss,
-  secondChancePrice, SENSITIVITY, starTarget, ThemeId, worldOf, WORLDS,
+  adChanceOffered, BREAK_AD_MIN_SECONDS, secondChancePrice, SENSITIVITY, starTarget, ThemeId, worldOf, WORLDS,
 } from './core/content';
 import { arcadeCpu, classicCpu, CpuProfile, Difficulty } from './core/cpu';
 import { Match, MatchEvent, PointReason, Rules, Side } from './core/match';
@@ -30,6 +30,9 @@ type Mode =
 
 export type ModeKind = Mode['kind'];
 
+/** Buttons that go from a result to the next match: a natural pause, where DareHop may play a break ad. */
+const NEXT_MATCH = new Set(['arcade', 'classic-start', 'career-next', 'target-start', 'bugs-start']);
+
 export class Game {
   readonly stage: Stage;
   readonly sound = new Sound();
@@ -53,7 +56,10 @@ export class Game {
   private trail: { y: number; x: number; t: number }[] = [];
   private lastSwing = { vx: 0, vz: 0, t: -1e9 };
   private overTimer = -1;
-  private chancesUsed = 0;
+  private chancesUsed = 0; // free and paid second chances this match
+  private adChances = 0; // second chances from a watched ad this match
+  /** An ad request is running: buttons wait for its answer. */
+  private adBusy = false;
   private screen = '';
   private pendingWorldReward: { batId: string; result: string } | null = null;
   private toastEl: HTMLElement;
@@ -241,6 +247,7 @@ export class Game {
     this.mode = mode;
     this.match = new Match(rules, cpu, this.matchSeed);
     this.chancesUsed = 0;
+    this.adChances = 0;
     this.hudSecs = -1;
     this.stage.setTheme(theme);
     this.stage.clearFx();
@@ -430,7 +437,7 @@ export class Game {
     if (mode.kind === 'classic' || mode.kind === 'career') {
       const won = !!m.won;
       const price = won ? null : secondChancePrice(this.chancesUsed);
-      const chance = { chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price };
+      const chance = { chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price, adChance: !won && !this.autoplay && adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled) };
       const score = { won, you: m.you, cpu: m.cpu, gamesYou: m.gamesYou, gamesCpu: m.gamesCpu, bestOf: mode.bestOf };
       void this.platform.endRound(m.gamesYou * 100 + m.you);
       if (mode.kind === 'classic') {
@@ -611,6 +618,51 @@ export class Game {
   }
 
   private action(a: string, v: string | undefined, el: HTMLElement) {
+    if (this.adBusy) return;
+    if (NEXT_MATCH.has(a) && this.breakAdFits()) void this.breakAd().then(() => this.act(a, v, el));
+    else this.act(a, v, el);
+  }
+
+  // ---------- ads (DareHop plays, paces and covers them) ----------
+  /** On the result of a finished match that was not over in seconds. Never on the menus or with autoplay. */
+  private breakAdFits(): boolean {
+    return this.platform.adsEnabled && !this.autoplay && this.mode.kind !== 'menu' && this.match.phase === 'over' && this.match.time >= BREAK_AD_MIN_SECONDS;
+  }
+
+  private async breakAd() {
+    this.settleLoss(); // the player has moved on: the loss counts before the ad, not after it
+    this.adBusy = true;
+    const r = await this.platform.adBreak('match_end');
+    this.adBusy = false;
+    if (r.shown) this.platform.event('ad_break', { placement: 'match_end', mode: this.mode.kind, status: r.status });
+  }
+
+  /** "Watch an ad" second chance: only for an ad watched to the end, once per match, with the Coin price unchanged. */
+  private async adChance(el: HTMLElement) {
+    const m = this.match;
+    if (!adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled) || m.phase !== 'over' || m.won !== false) return;
+    this.adBusy = true;
+    const r = await this.platform.adRewarded('second_chance');
+    this.adBusy = false;
+    this.platform.event('ad_reward', { placement: 'second_chance', mode: this.mode.kind, status: r.status });
+    if (this.match !== m || m.phase !== 'over' || m.won !== false) return;
+    if (!r.rewarded) {
+      const note = el.querySelector('small');
+      if (note) note.textContent = r.shown ? 'Ad closed early — no second chance' : 'No ad right now — try again in a moment';
+      return;
+    }
+    this.adChances++;
+    this.takeSecondChance();
+  }
+
+  private takeSecondChance() {
+    this.match.secondChance();
+    this.renderHud();
+    void this.platform.startRound();
+    this.play();
+  }
+
+  private act(a: string, v: string | undefined, el: HTMLElement) {
     const s = this.save;
     switch (a) {
       case 'mute':
@@ -693,13 +745,11 @@ export class Game {
         if (price > 0 && !this.platform.spend(s, price)) { void this.openCoins(); break; }
         this.chancesUsed++;
         if (price > 0) void this.platform.save(s);
-        this.match.secondChance();
-        this.renderHud();
-        void this.platform.startRound();
         this.platform.event('second_chance', { price, mode: this.mode.kind });
-        this.play();
+        this.takeSecondChance();
         break;
       }
+      case 'watch-chance': void this.adChance(el); break;
       case 'bat-filter':
         if (v === 'all' || v === 'coins' || v === 'world') { this.batFilter = v; this.show('bats'); }
         break;

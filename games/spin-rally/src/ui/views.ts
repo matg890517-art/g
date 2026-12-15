@@ -210,11 +210,11 @@ const rankMove = (before: number, after: number) =>
   `<div class="rank-move">Rank <b>#${before}</b> → <b class="${after < before ? 'up' : after > before ? 'down' : ''}">#${after}</b></div>`;
 
 export function careerDoneView(o: {
-  won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; chancePrice: number | null; canAfford: boolean;
+  won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; chancePrice: number | null; canAfford: boolean; adChance: boolean;
   opp: Opponent; coins: number; rankBefore: number; rankAfter: number; round: number; seasonDone: boolean; results: ('W' | 'L')[]; awards: AwardDef[];
 }) {
   const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu} in games` : `${o.you} – ${o.cpu}`;
-  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford);
+  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance);
   return arcadeResultScreen(o.won ? 'Victory!' : `${esc(o.opp.name)} wins`, `
     <p class="result-subtitle">Career · Round ${o.round}</p>
     <div class="career-final">
@@ -433,11 +433,14 @@ export function worldRewardView(level: number, bat: BatDef) {
     </footer>`, 'world-reward');
 }
 
-function chanceBtn(price: number, canAfford: boolean) {
-  return `<button class="btn green" data-a="second-chance" ${canAfford || price === 0 ? '' : 'data-need="1"'}>Second chance<small>${price === 0 ? 'Free this match — take back the last point' : `${fmt(price)} Coins — take back the last point`}</small></button>`;
+/** The second chance; with `ad`, the same for a watched ad stands next to the Coin one. */
+export function chanceBtn(price: number, canAfford: boolean, ad: boolean) {
+  const pay = `<button class="btn green" data-a="second-chance" ${canAfford || price === 0 ? '' : 'data-need="1"'}>Second chance<small>${price === 0 ? 'Free this match — take back the last point' : `${fmt(price)} Coins — take back the last point`}</small></button>`;
+  if (!ad) return pay;
+  return `<div class="chance-row">${pay}<button class="btn" data-a="watch-chance">Second chance<small>Watch an ad — take back the last point</small></button></div>`;
 }
 
-export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; stats: MatchStats }) {
+export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; adChance: boolean; stats: MatchStats }) {
   const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu}` : `${o.you} – ${o.cpu}`;
   const stat = (label: string, count: number) => `<div><dt>${label}</dt><dd>${fmt(count)}</dd></div>`;
   return `<div class="screen start-screen quick-screen"><section class="quick-layout">
@@ -450,7 +453,7 @@ export function classicDoneView(o: { won: boolean; you: number; cpu: number; gam
         <h1>${o.won ? 'Victory!' : 'CPU wins'}</h1>
         <div class="quick-score"><span>You</span><strong>${score}<small>${o.bestOf > 1 ? 'Games' : 'Points'}</small></strong><span>CPU</span></div>
         <dl class="quick-stats">${stat('Longest rally', o.stats.longestRally)}${stat('Aces', o.stats.aces)}${stat('Mistakes', o.stats.mistakes)}</dl>
-        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford)}
+        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance)}
       </div>
     </div>
     <footer class="result-actions">

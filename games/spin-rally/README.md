@@ -10,7 +10,7 @@ One-finger table tennis in real 3D (Three.js + TypeScript + Vite) for DareHop. B
   - **Bug Squash:** squash bugs walking on the far half in 60 seconds; clearing a wave adds 5 seconds and brings one more bug.
 - **30 bats** (looks only): 1 free, 10 world prizes, 19 for Coins (50–1,500). **16 awards** (25 Coins each). **Settings:** sound and 5 swing sensitivities.
 - **Coins** are earned by playing; see [COIN_PACKS.md](COIN_PACKS.md).
-- **Help instead of ads:** in Quick match and Career, one free **second chance** per match (takes back the point that lost the match), then 30, 60, 120 Coins. Arcade levels can't be lost, so they need no help.
+- **Help:** in Quick match and Career, one free **second chance** per match (takes back the point that lost the match), then 30, 60, 120 Coins. Where DareHop shows ads, one more per match for a watched ad. Arcade levels can't be lost, so they need no help.
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md).
 
 ## Run it
@@ -113,7 +113,7 @@ __pong.save, __pong.match, __pong.app   // the save, the running match, the app
 - `src/core` — rules, ball physics in metres, CPU, autoplay, content, save (no Three.js; runs in Node)
 - `src/render` — Three.js stage (table, bats, target ring, bugs), `envs.ts` (the 10 worlds built from code shapes), palette, synth sounds
 - `src/ui` — HTML/CSS screens and popups over the canvas
-- `src/platform` — DareHop SDK 1.0 wrapper with local fallback, saves with coinsDelta, Coins
+- `src/platform` — DareHop SDK 1.2 wrapper (ads included) with local fallback, saves with coinsDelta, Coins
 - `src/test-tools` — URL switches and the `__pong` helper
 - `scripts` — postbuild scan, zips, DareHop's checks.ts, tuning sim, `bat-art.ts` (draws the 22 newer bat SVGs) and `render-art.mjs` (SVG → PNG for bats and world badges)
 - `public/art/` — UI art used by the game (bats, coin, world badges, stars, round buttons), sized down from the design package
