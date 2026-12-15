@@ -26,12 +26,16 @@ export interface Progress {
   gift: boolean;
   /** True once this save's coins were moved into the player's DareHop Coin balance (see src/state/wallet.ts). */
   dhCoins: boolean;
+  /** Coin ads: when the last one paid (ms, 0 = never), its local day (YYYY-MM-DD, "" = never), and how many paid that day. */
+  coinAdAt: number;
+  coinAdDay: string;
+  coinAdCount: number;
   /** Random id of the last write, so a lost answer can be told apart from a conflict (SDK guide §4). */
   sid: string;
 }
 
 export function newProgress(): Progress {
-  return { v: 1, unlocked: 1, stars: {}, coins: COIN_RULES.startingCoins, boosters: {}, music: true, sound: true, tutorialSeen: false, freeChanceDay: null, gift: false, dhCoins: false, sid: "" };
+  return { v: 1, unlocked: 1, stars: {}, coins: COIN_RULES.startingCoins, boosters: {}, music: true, sound: true, tutorialSeen: false, freeChanceDay: null, gift: false, dhCoins: false, coinAdAt: 0, coinAdDay: "", coinAdCount: 0, sid: "" };
 }
 
 /** Accepts anything read from storage and returns a valid Progress (unknown or broken data starts fresh). */
@@ -52,6 +56,9 @@ export function normalize(raw: unknown): Progress {
     freeChanceDay: typeof r.freeChanceDay === "string" ? r.freeChanceDay : null,
     gift: r.gift === true,
     dhCoins: r.dhCoins === true,
+    coinAdAt: Math.max(0, num(r.coinAdAt, 0)),
+    coinAdDay: typeof r.coinAdDay === "string" ? r.coinAdDay : "",
+    coinAdCount: Math.max(0, Math.floor(num(r.coinAdCount, 0))),
     sid: typeof r.sid === "string" ? r.sid : "",
   };
 }
@@ -59,12 +66,17 @@ export function normalize(raw: unknown): Progress {
 /**
  * Merges two saves after a save conflict (another tab or device wrote first): best stars, highest
  * unlock, settings from the local copy. Coins follow the local copy because the game is the only
- * writer of its own coins.
+ * writer of its own coins. Coin ads keep the stricter limit, so another tab or device never gives extra ones.
  */
 export function merge(local: Progress, remote: Progress): Progress {
   const stars: Record<string, number> = { ...remote.stars };
   for (const [k, s] of Object.entries(local.stars)) stars[k] = Math.max(stars[k] ?? 0, s);
-  return { ...local, stars, unlocked: Math.max(local.unlocked, remote.unlocked), dhCoins: local.dhCoins || remote.dhCoins };
+  const coinAdDay = local.coinAdDay > remote.coinAdDay ? local.coinAdDay : remote.coinAdDay;
+  const adsOn = (p: Progress) => (p.coinAdDay === coinAdDay ? p.coinAdCount : 0);
+  return {
+    ...local, stars, unlocked: Math.max(local.unlocked, remote.unlocked), dhCoins: local.dhCoins || remote.dhCoins,
+    coinAdAt: Math.max(local.coinAdAt, remote.coinAdAt), coinAdDay, coinAdCount: Math.max(adsOn(local), adsOn(remote)),
+  };
 }
 
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

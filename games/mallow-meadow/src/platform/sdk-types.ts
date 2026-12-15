@@ -56,7 +56,12 @@ export interface DareHopInit {
   capabilities: DareHopCapability[];
   player: DareHopPlayer;
   settings: DareHopSettings;
+  /** SDK 1.2: whether this portal shows ads. Missing on older hosts. */
+  ads?: { enabled: boolean };
 }
+
+/** How an ad request ended. */
+export type DareHopAdStatus = "viewed" | "dismissed" | "too_soon" | "no_fill" | "disabled" | "busy" | "error";
 
 /** One stored save. `revision` is 0 when nothing is stored and grows by 1 on every write. */
 export interface DareHopSave<T = unknown> { key: string; value: T | null; revision: number }
@@ -81,7 +86,7 @@ export interface DareHopCoinPackage { id: string; title: string; credits: number
 /** Host events and their data. */
 export interface DareHopEvents {
   /** Pause gameplay and sound. */
-  pause: { reason: "hidden" | "dialog" };
+  pause: { reason: "hidden" | "dialog" | "ad" };
   /** You may continue. */
   resume: Record<string, never>;
   /** A setting changed. */
@@ -155,6 +160,19 @@ export interface DareHopSDK {
      * Rejects with "cancelled", "insufficient_credits", "wallet_locked" or "package_not_found". Needs economy.exchange.
      */
     buyPackage(packageId: string): Promise<{ packageId: string; coins: number; coinsTotal: number; creditsSpent: number }>;
+  };
+
+  /**
+   * Ads (SDK 1.2; missing in older SDK files). DareHop plays the ad over the game, paces it, and pauses and
+   * mutes the game meanwhile. The calls never reject.
+   */
+  ads?: {
+    /** Whether this portal shows ads. Known after init(). */
+    readonly enabled: boolean;
+    /** A break ad at a natural pause. */
+    break(placement?: string): Promise<{ shown: boolean; status: DareHopAdStatus }>;
+    /** An ad the player chose to watch. Give the reward only when `rewarded` is true. */
+    rewarded(placement?: string): Promise<{ rewarded: boolean; shown: boolean; status: DareHopAdStatus }>;
   };
 
   rewards: {

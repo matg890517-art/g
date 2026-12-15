@@ -1,5 +1,5 @@
 /**
- * DareHop SDK 1.0 adapter (docs/sdk.md in the DareHop repo).
+ * DareHop SDK 1.2 adapter (docs/sdk.md in the DareHop repo).
  *
  * - init, loading progress, pause / resume / settings events (portal mute wins over game sound)
  * - one DareHop round per level attempt (game.start / game.end), gameplayStart / gameplayStop
@@ -7,18 +7,24 @@
  * - analytics events (fire and forget)
  * - DareHop Coins: each save carries the coin change since the last save (coinsDelta, src/state/wallet.ts)
  * - the "player" event (signed in or out): the game offers a reload
+ * - ads (SDK 1.2): a break ad between levels and ads the player chooses to watch; the rules are in src/state/ads.ts
  * When the SDK is missing or not in a portal / debug mode (mode "none"), the game still runs and keeps
  * progress in this browser's localStorage, so a page opened on its own is playable.
  */
 import { merge, newProgress, normalize, type Progress } from "../state/progress";
 import { wallet } from "../state/wallet";
-import type { DareHopInit, DareHopSDK } from "./sdk-types";
+import type { DareHopAdStatus, DareHopInit, DareHopSDK } from "./sdk-types";
 
 const KEY = "mallow-meadow:progress";
 /** Storage key before the monorepo (1.4.1 and earlier); read once if the new key is empty. */
 const OLD_KEY = "progress";
 const newSid = () => Math.random().toString(36).slice(2, 10);
 const LOCAL_KEY = "mallow-meadow:progress";
+
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult { shown: boolean; status: DareHopAdStatus }
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult { rewarded: boolean }
 
 type Listener = () => void;
 type Ev = "pause" | "resume" | "mute" | "coins" | "player";
@@ -166,6 +172,30 @@ class Platform {
 
   gameplay(active: boolean) {
     try { if (active) this.sdk?.game.gameplayStart(); else this.sdk?.game.gameplayStop(); } catch { /* ignore */ }
+  }
+
+  /** DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = this.sdk?.ads;
+    return !!a && typeof a.rewarded === "function" && a.enabled === true;
+  }
+
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!this.adsEnabled) return { shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch { return { shown: false, status: "error" }; }
+  }
+
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!this.adsEnabled) return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const r = await this.sdk!.ads!.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? "error" };
+    } catch { return { rewarded: false, shown: false, status: "error" }; }
   }
 
   event(name: string, data?: Record<string, unknown>) {

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { sound } from "../audio/sound";
 import { LEVEL_COUNT, levelById } from "../engine/levels";
 import { platform } from "../platform/darehop";
+import { breakAd, coinAdLabel, coinAdState, movesAdOffered, watchForCoins, watchForMoves } from "../state/ads";
 import {
   buyBooster, buySecondChance, IN_LEVEL_SLOTS, PRE_GAME_SLOTS, preGameUnlocked, secondChancePrice, useBoosterItem, type BoosterSlot,
 } from "../state/progress";
@@ -11,6 +12,7 @@ import { button, card, coinPill, iconButton, NAVY, panel, pressable, ribbon, tex
 import { BaseScene } from "./BaseScene";
 import { objectiveFrame, type GameScene } from "./GameScene";
 import { boosterInfo, boosterSlot } from "../ui/booster";
+import { tester } from "../tester";
 import { confettiRain, starBurst } from "./fxkit";
 
 export type PopupSpec =
@@ -39,6 +41,8 @@ export class PopupScene extends BaseScene {
   private chosen = new Set<BoosterSlot>();
   private coinText?: Phaser.GameObjects.Text;
   private failApplied = false;
+  /** Line about an ad that gave nothing (Out of Moves); a rebuild after turning the device makes a new one. */
+  private adNote?: Phaser.GameObjects.Text;
 
   constructor() { super("Popup"); }
 
@@ -109,6 +113,17 @@ export class PopupScene extends BaseScene {
     this.under.scene.setVisible(true);
     this.scene.resume(this.fromKey);
     this.scene.stop();
+  }
+
+  /** While an ad is loading or playing, this popup takes no taps (the scene under it is paused anyway). */
+  private adLock = (on: boolean) => { this.input.enabled = !on; };
+  /** Ads are offered only where DareHop shows them, and never in tester mode. */
+  private get adsOn() { return platform.adsEnabled && !tester(); }
+
+  /** From a result popup to the next attempt: DareHop may play a break ad first; the game goes on whatever the answer. */
+  private async afterBreak(go: () => void) {
+    const g = this.gs;
+    if (await breakAd(g?.levelId, g?.movesMade ?? 0, tester(), this.adLock)) go();
   }
 
   private goTo(key: string, data?: object) {
@@ -310,10 +325,11 @@ export class PopupScene extends BaseScene {
     pile.forEach(([dx, dy]) => this.add.image(cx - (P ? 40 : 34) + dx * 194 * cs * 0.62, cy - 8 + dy * 194 * cs, "ui", "ui-coin").setScale(cs));
     text(this, cx + (P ? 118 : 102), cy + (P ? 8 : 6), `+${res.coins}`, { size: P ? 58 : 52, weight: 700, color: "#8a5a10", stroke: "#fff3d0", strokeW: 6 });
     button(this, P ? 540 : 960, P ? 1215 : 758, "primary", P ? 538 : 461, P ? 163 : 138, "Next", () => {
-      const next = Math.min(LEVEL_COUNT, (g?.levelId ?? 1) + 1);
-      this.goTo("Map", { openLevel: (g?.levelId ?? 1) < LEVEL_COUNT ? next : undefined });
+      const next = (g?.levelId ?? 1) + 1;
+      if (next > LEVEL_COUNT) this.goTo("Map"); // the last level: only the map follows, so no break ad
+      else void this.afterBreak(() => this.goTo("Map", { openLevel: next }));
     }, { fontSize: P ? 82 : 72 });
-    button(this, P ? 361 : 806, P ? 1397 : 918, "blue", P ? 317 : 269, P ? 119 : 106, "Retry", () => this.restart(), { fontSize: P ? 56 : 50, icon: "glyph-restart" });
+    button(this, P ? 361 : 806, P ? 1397 : 918, "blue", P ? 317 : 269, P ? 119 : 106, "Retry", () => void this.afterBreak(() => this.restart()), { fontSize: P ? 56 : 50, icon: "glyph-restart" });
     button(this, P ? 717 : 1114, P ? 1397 : 918, "lavender", P ? 317 : 269, P ? 119 : 106, "Map", () => this.goTo("Map"), { fontSize: P ? 56 : 50, icon: "glyph-map-path" });
     if (res.note) text(this, P ? 540 : 960, P ? 1560 : 1040, res.note, { size: 30, weight: 500, color: "#ffffff", stroke: "#4a2a22", strokeW: 5 });
   }
@@ -335,12 +351,40 @@ export class PopupScene extends BaseScene {
       this.close();
       this.gs?.addMoves(n);
     };
+    this.coinText = undefined;
+    this.adNote = undefined;
+    const run = this.gs;
+    if (run && movesAdOffered(store.p, run.movesAds, this.adsOn)) { this.outOfMovesWithAd(run, price, buy); return; }
     button(this, P ? 540 : 960, P ? 765 : 371, "blue", P ? 634 : 557, P ? 211 : 182, "+5 Moves", buy, { fontSize: P ? 92 : 82 });
     // Price: 300 coins, or free for the first second chance of the day (doc rule).
     const g = button(this, P ? 540 : 960, P ? 1070 : 634, "primary", P ? 634 : 557, P ? 240 : 211, price === 0 ? "Free" : fmt(price), buy, { fontSize: P ? 110 : 98, icon: price === 0 ? undefined : "ui-coin", iconSize: P ? 150 : 136 });
     if (store.p.coins < price) g.setAlpha(0.92);
     button(this, P ? 540 : 960, P ? 1326 : 864, "cream", P ? 625 : 547, P ? 158 : 138, "No thanks", () => this.show({ kind: "failed" }), { fontSize: P ? 70 : 62 });
-    this.coinText = undefined;
+  }
+
+  /** The same popup with "Watch ad" under the Coin price: the buttons are a little lower to make room. */
+  private outOfMovesWithAd(run: GameScene, price: number, buy: () => void) {
+    const P = this.portrait;
+    const x = P ? 540 : 960, w = P ? 634 : 557;
+    button(this, x, P ? 718 : 335, "blue", w, P ? 156 : 132, "+5 Moves", buy, { fontSize: P ? 76 : 66 });
+    const c = button(this, x, P ? 900 : 489, "primary", w, P ? 176 : 150, fmt(price), buy, { fontSize: P ? 86 : 76, icon: "ui-coin", iconSize: P ? 116 : 100 });
+    if (store.p.coins < price) c.setAlpha(0.92);
+    button(this, x, P ? 1080 : 641, "lavender", w, P ? 152 : 128, "Watch ad · +5", () => void this.adMoves(run), { fontSize: P ? 64 : 56 });
+    button(this, x, P ? 1248 : 784, "cream", w, P ? 136 : 114, "No thanks", () => this.show({ kind: "failed" }), { fontSize: P ? 60 : 52 });
+    this.adNote = text(this, x, P ? 1376 : 890, "", { size: P ? 36 : 32, weight: 600, color: "#6b2140", wrap: w });
+  }
+
+  /** +5 moves only for an ad watched to the end, once per attempt, and only if that attempt still waits for moves. */
+  private async adMoves(run: GameScene) {
+    const attempt = run.g;
+    const waiting = () => this.spec.kind === "outOfMoves" && this.gs === run && run.g === attempt && !run.ended && attempt.movesLeft <= 0;
+    const r = await watchForMoves(run.levelId, waiting, this.adLock);
+    if (!r) return;
+    if (!r.moves) { if (this.adNote?.active) this.adNote.setText(r.note); return; }
+    run.movesAds++;
+    sound.play("coin");
+    this.close();
+    run.addMoves(r.moves);
   }
 
   /* ---------------------------------------------------------- 10 Level Failed */
@@ -362,7 +406,7 @@ export class PopupScene extends BaseScene {
     card(this, P ? 540 : 960, P ? 863 : 451, P ? 726 : 627, P ? 458 : 384);
     const objs = g ? g.g.level.objectives.map((o, i) => ({ frame: objectiveFrame(o), n: g.g.objectiveRemaining(i) })) : [];
     this.objectives(objs, P ? 540 : 960, P ? 830 : 461, P ? 260 : 230, P ? 350 : 304, P ? 1034 : 601, P ? 66 : 60);
-    button(this, P ? 540 : 960, P ? 1211 : 758, "primary", P ? 605 : 518, P ? 173 : 154, "Retry", () => this.restart(), { fontSize: P ? 86 : 76, icon: "glyph-restart", iconSize: P ? 96 : 86 });
+    button(this, P ? 540 : 960, P ? 1211 : 758, "primary", P ? 605 : 518, P ? 173 : 154, "Retry", () => void this.afterBreak(() => this.restart()), { fontSize: P ? 86 : 76, icon: "glyph-restart", iconSize: P ? 96 : 86 });
     button(this, P ? 540 : 960, P ? 1388 : 916, "lavender", P ? 432 : 365, P ? 125 : 111, "Map", () => this.goTo("Map"), { fontSize: P ? 60 : 54, icon: "glyph-map-path" });
   }
 
@@ -432,10 +476,35 @@ export class PopupScene extends BaseScene {
     ribbon(this, cx, top + 57, P ? 640 : 600, "Coins", P ? 72 : 66);
     iconButton(this, cx + pw / 2 - 65, top + 167, "ui-btn-close", 100, () => (back ? this.show(back) : this.close()));
     const pillY = top + (P ? 235 : 215);
-    const pill = coinPill(this, cx, pillY, P ? 96 : 86, fmt(store.p.coins));
+    const ad = this.adsOn;
+    const pillX = ad ? cx - 240 : cx; // with a Coin ad, the balance moves left and the ad button stands beside it
+    const pill = coinPill(this, pillX, pillY, P ? 96 : 86, fmt(store.p.coins));
     this.coinText = pill.t;
-    text(this, cx, top + (P ? 365 : 325), wallet.note(), { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
+    text(this, cx, top + (P ? 365 : 325) + (ad ? 12 : 0), wallet.note(), { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
     const status = text(this, cx, top + statusAt, "", { size: P ? 38 : 34, weight: 600, color: "#6b2140", wrap: pw - 140 });
+    let busy = false; // a purchase is waiting for DareHop
+    if (ad) {
+      const adX = cx + 125, h = P ? 96 : 86;
+      const left = text(this, adX, pillY + h / 2 + 20, "", { size: P ? 28 : 25, weight: 500, color: NAVY });
+      const watch = button(this, adX, pillY, "lavender", 400, h, "", async () => {
+        if (busy) return;
+        const r = await watchForCoins(store.p, this.adLock);
+        if (!r) return;
+        if (r.coins) store.commit(); // first: the coins are the player's even if this window is gone
+        if (!watch.active || this.spec.kind !== "coins") return;
+        status.setText(r.note);
+        if (r.coins) { sound.play("coin"); starBurst(this, pillX, pillY, 160); }
+        refresh();
+      }, { fontSize: P ? 38 : 36 });
+      const refresh = () => {
+        const st = coinAdState(store.p), l = coinAdLabel(st);
+        if (watch.label!.text !== l.label) watch.setLabel(l.label);
+        if (left.text !== l.note) left.setText(l.note);
+        watch.setAlpha(st.ready ? 1 : 0.5);
+      };
+      refresh();
+      this.time.addEvent({ delay: 500, loop: true, callback: refresh }); // the countdown; ends with the window
+    }
     if (!packs.length) {
       const why = wallet.source !== "darehop"
         ? "Coin packages are sold on DareHop to signed-in players."
@@ -444,7 +513,6 @@ export class PopupScene extends BaseScene {
       if (wallet.canBuy && !wallet.packages.length) void wallet.loadPackages().then(() => { if (wallet.packages.length && this.spec.kind === "coins") this.show(this.spec); });
       return;
     }
-    let busy = false;
     const cw = P ? 800 : 900, chh = P ? 170 : 150;
     packs.forEach((pk, i) => {
       const y = top + first + i * step;
@@ -465,7 +533,7 @@ export class PopupScene extends BaseScene {
           store.p.coins = r.coins!;
           store.commit();
           sound.play("coin");
-          starBurst(this, cx, pillY, 160); // the popup sits at scale 1 in the screen centre, so these are screen positions
+          starBurst(this, pillX, pillY, 160); // the popup sits at scale 1 in the screen centre, so these are screen positions
           status.setText(`${fmt(r.added!)} coins added!`);
           platform.event("coin_package", { id: pk.id });
         } else {

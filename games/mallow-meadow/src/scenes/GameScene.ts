@@ -63,7 +63,13 @@ export class GameScene extends BaseScene {
   private tileCount = 0;
   private kit!: FxKit;
   private selectGlow: Phaser.GameObjects.Image | null = null;
-  private offPause: (() => void) | null = null;
+  private offHost: (() => void)[] = [];
+  /** Valid swaps made in this attempt (no break ad after a very short one). */
+  movesMade = 0;
+  /** "+5 moves" ads used in this attempt. They never change the Coin price. */
+  movesAds = 0;
+  /** +5 moves arrived while DareHop still paused the game: play starts when it resumes. */
+  private startOnResume = false;
 
   constructor() { super("Game"); }
 
@@ -75,6 +81,7 @@ export class GameScene extends BaseScene {
     if (pre.includes("pre2")) this.g.placeStartSpecial("stripedRow");
     if (pre.includes("pre3")) this.g.placeStartSpecial("bomb");
     this.busy = false; this.ended = false; this.selected = null; this.armed = null; this.result = null;
+    this.movesMade = 0; this.movesAds = 0; this.startOnResume = false;
   }
 
   create() {
@@ -91,8 +98,11 @@ export class GameScene extends BaseScene {
     // Doc: one free undo per level, with no Undo control on the gameplay HUD.
     // So undo has no button: two-finger tap on a touch screen, or the Z key (README).
     this.input.keyboard?.on("keydown-Z", () => this.undo());
-    this.offPause = platform.on("pause", () => { if (this.scene.isActive() && !this.ended) this.pause(); });
-    this.events.once("shutdown", () => { this.offPause?.(); this.offPause = null; });
+    this.offHost = [
+      platform.on("pause", () => { if (this.scene.isActive() && !this.ended) this.pause(); }),
+      platform.on("resume", () => { if (this.startOnResume && !this.ended) platform.gameplay(true); this.startOnResume = false; }),
+    ];
+    this.events.once("shutdown", () => { for (const off of this.offHost) off(); this.offHost = []; });
     if (this.levelId === 1 && !store.p.tutorialSeen) this.time.delayedCall(250, () => openPopup(this, { kind: "tutorial" }));
   }
 
@@ -342,7 +352,7 @@ export class GameScene extends BaseScene {
     const res = this.g.swap(a, b);
     if (!res.steps.length) return;
     this.busy = true;
-    if (res.valid) { this.movesText.setText(String(this.g.movesLeft)); this.fxMoves(); }
+    if (res.valid) { this.movesMade++; this.movesText.setText(String(this.g.movesLeft)); this.fxMoves(); }
     await this.play(res.steps);
     this.busy = false;
     await this.afterMove();
@@ -607,11 +617,12 @@ export class GameScene extends BaseScene {
     this.g.addMoves(n);
     this.refreshHud();
     this.fxMoves();
-    platform.gameplay(true);
+    if (platform.paused) this.startOnResume = true; else platform.gameplay(true);
   }
 
   pause() {
     if (this.ended || !this.scene.isActive()) return;
+    this.startOnResume = false;
     openPopup(this, { kind: "pause" });
   }
 
