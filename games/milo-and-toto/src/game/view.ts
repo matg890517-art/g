@@ -48,6 +48,13 @@ const SCALE: Record<string, number> = {
   "toto-crawl-1": BLOCK / 150, "toto-crawl-2": BLOCK / 150, "toto-crawl-3": BLOCK / 150,   // on all fours: one block
 };
 
+// One hero standing on the other: the owner's five balance poses (steady, shift, centre, shift, reset), cut into the one
+// on top ("stand") and the one below ("hold") so each stays where his hero is.
+const DUO_TIMES = [0.5, 0.3, 0.3, 0.3, 0.3], DUO_LOOP = DUO_TIMES.reduce((p, q) => p + q);
+const HOLD_K = [0.2 / 0.55, 0.238 / 0.55];                       // Milo, Toto: these sheets' pixels → world pixels
+const HOLD_TOP = [[216, 216, 216, 214, 216], [124, 116, 123, 125, 123]];   // how high the upper hero's feet are over the floor, per pose (sheet pixels)
+for (const i of [1, 2, 3, 4, 5]) for (const pose of ["stand", "hold"]) { SCALE[`milo-${pose}-${i}`] = HOLD_K[0]; SCALE[`toto-${pose}-${i}`] = HOLD_K[1]; }
+
 export class View {
   private ctx: CanvasRenderingContext2D;
   private sparks: Spark[] = [];
@@ -62,6 +69,8 @@ export class View {
   private leverV: number[] = [];
   private landWas = [0, 0];
   private pushDust = 0;
+  private duo: { top: 0 | 1; pose: number } | null = null;   // who stands on whom, and in which balance pose
+  private duoT = 0;
   private coco: { x: number; y: number } | null = null;
   private cocoSpin = 0;
   private endT = 0;
@@ -74,7 +83,7 @@ export class View {
 
   reset() {
     this.sparks = []; this.fx = []; this.gotStar = []; this.gateWas = []; this.slabWas = []; this.brokeWas = [];
-    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = [];
+    this.capSink = []; this.pressedAt = []; this.leverA = []; this.leverV = []; this.landWas = [0, 0]; this.pushDust = 0; this.coco = null; this.endT = 0; this.gotKey = []; this.duo = null; this.duoT = 0;
   }
 
   /** The level's stone, drawn once: the owner's brick tile in every solid block, moss along every top edge, then the ladders. */
@@ -289,7 +298,8 @@ export class View {
     // ---- stone and heroes: while Milo pushes, the stone goes in front of his hands ----
     const milo = s.heroes[0];
     if (!milo.pushing) this.stone(w, dt);
-    for (const h of s.heroes) {
+    this.balance(w, dt, won, reduceMotion);
+    for (const h of this.duo?.top === 0 ? [s.heroes[1], s.heroes[0]] : s.heroes) {   // the one on top is drawn last: his feet are in front
       if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
       this.landWas[h.who] = h.landT;
       this.hero(h, w, won);
@@ -362,10 +372,23 @@ export class View {
     else this.pushDust = 0;
   }
 
+  /** Are both heroes standing still, one on the other's head? Only then do the balance poses play. */
+  private balance(w: World, dt: number, won: boolean, reduceMotion: boolean) {
+    const still = (h: Hero) => h.grounded && h.vx === 0 && h.climb < 0 && !h.crawl && !h.pushing && !h.fly && !h.act;
+    const on = (a: Hero, b: Hero) => Math.abs(a.y + a.h - b.y) < 1.5 && a.x < b.x + b.w && a.x + a.w > b.x;
+    const [m, t] = w.s.heroes, ok = !won && !w.s.toss && still(m) && still(t);
+    const top = ok && on(t, m) ? 1 : ok && on(m, t) ? 0 : null;
+    if (top === null) { this.duo = null; this.duoT = 0; return; }
+    let k = reduceMotion ? 0 : this.duoT % DUO_LOOP, pose = 0;
+    while (pose < 4 && k >= DUO_TIMES[pose]) k -= DUO_TIMES[pose++];
+    this.duo = { top, pose }; this.duoT += dt;
+  }
+
   /** Picks the hero's animation frame from what the game says he is doing. */
   private frame(h: Hero, w: World, won: boolean): string {
     const p = h.who === 0 ? "milo" : "toto", t = this.time, s = w.s;
     if (won) return `${p}-cheer`;
+    if (this.duo) return `${p}-${h.who === this.duo.top ? "stand" : "hold"}-${this.duo.pose + 1}`;
     if (h.climb >= 0) return `${p}-climb-${1 + (Math.floor(h.walkT * 4) % 16)}`;   // back view, hand over hand: one frame per 10 px climbed
     if (h.who === 0) {
       if (h.act === "smash") return `milo-smash-${1 + Math.min(7, Math.floor((h.actT / SMASH_TIME) * 8))}`;
@@ -389,8 +412,13 @@ export class View {
     const anchorX = ANCHOR[name] ?? img.width / 2;
     const back = h.climb >= 0;                            // the climb frames show the hero's back: never mirrored
     const fly = name.startsWith("toto-fly");
+    let feet = h.y + h.h + 2;
+    if (this.duo?.top === h.who) {                        // on the other's head: his feet follow it down and up
+      const b = w.s.heroes[1 - h.who];
+      feet = b.y + b.h + 2 - HOLD_TOP[b.who][this.duo.pose] * HOLD_K[b.who];
+    }
     c.save();
-    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : h.y + h.h + 2);
+    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : feet);
     c.scale(k * (back ? 1 : h.face), k);
     c.drawImage(img, -anchorX, -img.height);
     c.restore();

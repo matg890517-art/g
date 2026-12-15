@@ -1,5 +1,6 @@
 # Milo & Toto status
 
+- 2026-12-14 · **5.1.0:** the owner's balance poses for one hero standing on the other. 153 tests pass and the type check is clean. Checked in the local browser: both loops, off-centre and facing opposite ways, and that walking and jumping go back to the old poses. No console errors.
 - 2026-12-14 · **5.0.0:** 27 newly designed levels and the final hero actions (see CHANGELOG). 153 tests pass and the type check is clean. A search robot also looked for shortcuts; the ones it found were closed. In level 14 its last runs, after the final layout change, never reached the chest, so they say little about that level. Checked in the local browser: the 27-stone map and the opening view of levels 3, 11 and 13–27, with no console errors.
 
   Not checked: playing the levels by hand, how hard they feel, and the portrait layout.

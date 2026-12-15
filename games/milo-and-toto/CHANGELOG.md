@@ -1,5 +1,11 @@
 # Milo & Toto changelog
 
+## 5.1.0 · Balance poses when one stands on the other (2026-12-14)
+
+- While one hero stands still on the other's head, the owner's two five-pose loops play: Milo holds Toto up with both hands, or Toto crouches and strains under Milo.
+- Only standing still uses them. Walking, jumping and throwing look as before.
+- Drawing only: the rules, levels and recorded solves are unchanged.
+
 ## 5.0.0 · 27 new levels and the final hero actions (2026-12-14)
 
 - **27 levels**, all newly designed, in four chapters (6, 6, 6 and 9). The map shows all 27 stones, and each level shows its name while you play.
