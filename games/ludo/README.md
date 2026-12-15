@@ -1,4 +1,4 @@
-# Ludo v1.0.4
+# Ludo v1.1.0
 
 Classic Ludo for 2–4 players on one device: against the computer, or friends passing the device.
 Built from **Ludo — Game Requirements v1 (classic rules)** (the source of truth), the ChatGPT screen
@@ -6,11 +6,12 @@ designs (landscape and portrait) and the ChatGPT sprite sheets.
 
 - Phaser 4.2 + TypeScript + Vite, 60 fps target, landscape 1920×1080 and portrait 1080×1920 design sizes
   scaled to fit (the layout switches when the window turns).
-- DareHop SDK 1.0: rounds, revision-checked saves, pause/mute events, analytics, browser-storage fallback.
+- DareHop SDK 1.2: rounds, revision-checked saves, pause/mute events, analytics, browser-storage fallback, and a
+  break ad on **Play Again** (after a match of at least a minute; DareHop shows and paces it). No other ads.
 - All 18 rule test cases from the requirements doc run as automated tests (`npm test`), plus block-rule,
   save-check, Autoplay and random full-match tests.
 
-## Rules notes (v1.0.4)
+## Rules notes (v1.1.0)
 
 - **Blocks** (doc choice C5, "blocks that only stop landing"): 2+ tokens of one colour on one loop square
   (safe squares too) form a block. Tokens of other colours can't land on it, but can pass it. A block can't
@@ -33,7 +34,7 @@ pnpm release ludo     # from the root: test -> build -> upload zip -> DareHop's 
 pnpm build:pages      # in games/ludo: the test-site build (dist-pages/, SDK shipped as ./__darehop/sdk.js)
 ```
 
-`pnpm release ludo` writes **`release/ludo-1.0.4-darehop.zip`**, the file you upload to DareHop. Steps
+`pnpm release ludo` writes **`release/ludo-1.1.0-darehop.zip`**, the file you upload to DareHop. Steps
 on their own: `npm run build` (typecheck + Vite build to `dist/`), `npm run package` (zip), `npm run checks`
 (runs `tools/darehop/checks.ts`, copied unchanged from the darehop repo, on the zip; must say 6/6).
 
@@ -80,9 +81,11 @@ Press **Save and upload a build**.
 ## Upload steps
 
 1. Run `pnpm release ludo` and check the last line says **6/6 passed**.
-2. On the upload page: **Version** `1.0.4` (each upload needs a higher number than the last), **Build file**
-   `release/ludo-1.0.4-darehop.zip`.
-3. **Build summary** (shown to DareHop Support): what changed and how to test. For 1.0.4 (same game as 1.0.3,
+2. On the upload page: **Version** `1.1.0` (each upload needs a higher number than the last), **Build file**
+   `release/ludo-1.1.0-darehop.zip`.
+3. **Build summary** (shown to DareHop Support): what changed and how to test. For 1.1.0:
+   `A DareHop break ad can play between matches. Test: finish a match, tap Play Again; the next match starts after the ad, or at once when there is none.`
+   For 1.0.4 (same game as 1.0.3,
    save keys now `ludo:settings` / `ludo:setup` / `ludo:match`; test tools off for real players). For 1.0.3:
    `New background music: a calm loop on Home and a light, playful loop during the match (rendered from our MIDI pack). Test: Home music plays after the first tap; start a vs Computer match and check the game music loops without a gap and stays under the dice and move sounds; Settings → Music off silences it.`
 4. Upload. DareHop runs the six automatic checks (structure, size, SDK, network, forbidden code, manifest).
