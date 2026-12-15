@@ -25,6 +25,29 @@ export function doubling(base: number, n: number) {
   return base * Math.pow(2, n);
 }
 
+/** Ad repairs per battle, on top of the free one. */
+export const AD_REPAIRS = 1;
+/** A break ad may follow a battle only after this many shots by the player (never after a quick loss). */
+export const BREAK_AD_MIN_SHOTS = 3;
+
+/** Repairs used so far in one battle. */
+export interface RepairUse {
+  freeUsed: boolean;
+  /** Repairs paid with Coins (they alone raise the price). */
+  bought: number;
+  /** Repairs from a watched ad. */
+  ads: number;
+}
+
+/**
+ * What the Tank down popup offers: the Coin price (0 = the free repair) and whether "watch an ad" stands next to
+ * it. The ad comes only after the free repair, once per battle, and never changes the Coin price.
+ */
+export function repairOffer(u: RepairUse, adsEnabled: boolean): { price: number; ad: boolean } {
+  const price = u.freeUsed ? doubling(REVIVE_PRICE, u.bought) : 0;
+  return { price, ad: adsEnabled && price > 0 && u.ads < AD_REPAIRS };
+}
+
 export function upgradeCost(level: number) {
   return level >= UPGRADE_MAX ? Infinity : 100 + 80 * level;
 }
@@ -58,6 +81,10 @@ export interface GameSave {
   /** Daily chest: local day number of the last claim (-1 = never) and the streak it was part of. */
   chestDay: number;
   chestStreak: number;
+  /** Coin ads: when the last one paid (ms, 0 = never), its local day number, and how many paid that day. */
+  coinAdAt: number;
+  coinAdDay: number;
+  coinAdCount: number;
 }
 
 export function defaultSave(): GameSave {
@@ -75,6 +102,9 @@ export function defaultSave(): GameSave {
     wins: 0,
     chestDay: -1,
     chestStreak: 0,
+    coinAdAt: 0,
+    coinAdDay: -1,
+    coinAdCount: 0,
   };
 }
 
@@ -88,6 +118,9 @@ export function fixSave(s: GameSave): GameSave {
   while (s.reached < MISSION_COUNT && (s.stars[s.reached - 1] > 0 || s.skipped.includes(s.reached))) s.reached++;
   if (typeof s.chestDay !== "number") s.chestDay = -1;
   if (typeof s.chestStreak !== "number") s.chestStreak = 0;
+  if (typeof s.coinAdAt !== "number") s.coinAdAt = 0;
+  if (typeof s.coinAdDay !== "number") s.coinAdDay = -1;
+  if (typeof s.coinAdCount !== "number") s.coinAdCount = 0;
   return s;
 }
 
@@ -113,6 +146,10 @@ export function mergeSaves(a: GameSave, b: GameSave): GameSave {
     m.chestDay = a.chestDay;
     m.chestStreak = a.chestStreak;
   }
+  // Coin ads: the stricter of both, so another tab or device never gives extra ones.
+  m.coinAdAt = Math.max(a.coinAdAt, b.coinAdAt);
+  m.coinAdDay = Math.max(a.coinAdDay, b.coinAdDay);
+  m.coinAdCount = Math.max(a.coinAdDay === m.coinAdDay ? a.coinAdCount : 0, b.coinAdDay === m.coinAdDay ? b.coinAdCount : 0);
   return m;
 }
 
@@ -158,6 +195,47 @@ export function claimChest(s: GameSave, today: number): number {
 /** Week-row day (1–7) of the last claimed chest, 0 if none. */
 export function lastChestWeekDay(s: GameSave): number {
   return s.chestStreak > 0 ? weekDay(s.chestStreak) : 0;
+}
+
+// ---------------- Coin ads ----------------
+
+/** Coins for one ad watched to the end, in the Coins popup. */
+export const COIN_AD_COINS = 50;
+/** Coin ads per local day. */
+export const COIN_AD_PER_DAY = 5;
+/** Wait between two Coin ads. */
+export const COIN_AD_WAIT_MS = 10 * 60_000;
+
+export interface CoinAdState {
+  /** An ad may be watched now. */
+  ready: boolean;
+  /** Ads left today. */
+  left: number;
+  /** Milliseconds until the next one (0 when ready or when today's are used up). */
+  waitMs: number;
+}
+
+export function coinAdState(s: GameSave, now: Date): CoinAdState {
+  // A clock set back never gives more: only a later day starts a new count, and the wait stays.
+  const left = dayNumber(now) > s.coinAdDay ? COIN_AD_PER_DAY : Math.max(0, COIN_AD_PER_DAY - s.coinAdCount);
+  const waitMs = left > 0 ? Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime())) : 0;
+  return { ready: left > 0 && waitMs === 0, left, waitMs };
+}
+
+/** After a Coin ad watched to the end: records it in the save and returns the Coins to add (0 if the limit is reached). */
+export function claimCoinAd(s: GameSave, now: Date): number {
+  if (!coinAdState(s, now).ready) return 0;
+  const today = dayNumber(now);
+  s.coinAdCount = today > s.coinAdDay ? 1 : s.coinAdCount + 1;
+  s.coinAdDay = Math.max(today, s.coinAdDay);
+  s.coinAdAt = now.getTime();
+  return COIN_AD_COINS;
+}
+
+/** A wait as m:ss, rounded up so it never shows 0:00 while the button still waits. */
+export function clock(ms: number): string {
+  const t = Math.ceil(ms / 1000);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
 
 /** Special shells open as the player reaches missions. */

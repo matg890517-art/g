@@ -1328,6 +1328,18 @@ button {
 .popup p.coins-note {
   font-size: calc(var(--pu) * 3.8);
 }
+.watch-coins {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pu) * 1.2);
+}
+.watch-coins .b {
+  --bh: calc(var(--pu) * 13);
+  font-size: calc(var(--pu) * 5.6);
+}
+.watch-coins .b .ico {
+  height: 0.9em;
+}
 .packs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

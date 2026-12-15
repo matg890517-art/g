@@ -134,3 +134,9 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - Shots are block models instead of single boxes: shell (brass case, copper band, stepped steel nose, red tip, glowing tracer) and rocket (white body, red band and nose, four fins, nozzle, flickering flame), both rolling in flight, with a tracer or fire-and-smoke trail.
 - Icons: the default package (voxel-volley-assets.zip) has clean PNG cut-outs only for armor, coin, firepower, fuel, star_gold and wrench; its other icons were cut from the design images with bits of the buttons around them (green, yellow, purple edges), so they stay SVG renders for now. Any PNG dropped in `art/icons-png/` with an icon's name now replaces the SVG render, so the owner's own PNGs go straight in. The empty star is the gold star in slate grey.
 - The start tip no longer sits over the shot path: landscape low in the middle above the controls, portrait mid-screen on the right; it goes away at the first touch on the battlefield or after 9 s.
+
+## Ads (0.24.0, owner: "appropriate ad placements, rewarded bonuses … while preserving gameplay and FairPlay balance")
+- Rewarded ad = one repair per battle, offered only after the free one. It is help the player can already buy, it does not raise the Coin price, and it is the same 40% health.
+- No ad for Perfect Shot, upgrades or the daily chest. (0.25.0: the owner added a Coin ad, +50 Coins, 5 a day, 10 minutes apart. Started at 5, the lower of the owner's "5 or 10": 250 Coins a day is about 2–3 wins, and raising a limit later is easier than lowering it.)
+- Break ad only on the way from a result to the next battle, after 3+ shots by the player. No ad on Restart, Skip or leaving to Missions.
+- No class or id starts with `ad-`: ad blockers hide such elements.

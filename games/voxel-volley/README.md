@@ -5,7 +5,7 @@ Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for D
 - Stack: Three.js + TypeScript + Vite. Menus and HUD are HTML over the 3D canvas.
 - All 3D models are boxes built in code, all sounds are Web Audio.
 - Menus, HUD and popups use the owner's **v3 asset set** (`art/assets-v3/`, rounded arcade UI; the owner's `voxel-volley-0.15.0-asset-pack`, back as the UI in 0.17.0): shipped as PNG sprites only (no SVG in the game): blank 9-slice buttons with normal and disabled art (pressed = CSS), panels, meters, badges and icons, all with live text (Baloo 2 ExtraBold, dark outline). Screens are laid out from the owner's design images (`art/store/4-home`, `5-hud-option-a`, `6-hangar`, `6-victory`). The world is all 3D voxels (owner rule: only the UI is 2D): blasts, muzzle flashes, smoke and the aim line are 3D cubes (`src/render/effects.ts`); the 3D canyon and meadow colours follow the v3 world art. `node tools/import-ui-png.mjs` renders the PNGs the game uses (3× buttons and panels, 192 px icons, colour variants such as the blue Wind pill and the navy Hangar frame) and the cropped tank pictures into `src/assets/ui`. The pack's extras are kept for later, not used by the game: `art/hires-png/` (4× PNGs of the SVGs), `art/3d/` (57 GLB models exported from the game's own voxel code: tanks in every skin, props, effects, each world's ground, walls and scenery), `art/previews/` and `art/asset-pack/` (the pack's README, UI recipes and manifest).
-- DareHop SDK 1.0 with a local fallback (runs without DareHop).
+- DareHop SDK 1.2 (ads included) with a local fallback (runs without DareHop).
 - Coins: see [COIN_PACKS.md](COIN_PACKS.md). Choices Claude made: [CHOICES.md](CHOICES.md).
 
 ## Run it
@@ -45,7 +45,7 @@ Special shells: the Rocket hits hard, the Cluster splits into 4 bomblets at the 
 
 Earn Coins by winning and from a free daily chest that grows every day in a row, and spend them in the Hangar on Armor, Firepower and Fuel upgrades and 5 tank skins. Stuck? Every battle has a free Perfect Shot (shows the whole shot, wind included) and a free repair. Lose a mission 5 times in a row and you may skip it for free.
 
-All enemies are computer tanks. No ads.
+All enemies are computer tanks.
 ```
 
 Controls (paste as is):
