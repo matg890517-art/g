@@ -1,5 +1,9 @@
 # Milo & Toto changelog
 
+## 5.4.0 · Break ad between levels (2026-12-15)
+
+- DareHop may play a break ad after Next level, Play again or Restart on the level-complete card (SDK 1.2; DareHop paces it). Never during a level, after the pause card, on the way to the map, after less than 20 seconds of play, or with `?autoplay`. The next level starts whatever the answer. No other ads: the game has no Coins and its hint is free.
+
 ## 5.3.1 · Ladder tops, no white box (2026-12-15)
 
 - Fixed: at the two ladders of level 8 a hero fell back down at the top. A ladder's top now carries a hero everywhere.
