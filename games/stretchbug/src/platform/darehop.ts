@@ -1,7 +1,13 @@
 /// <reference path="./darehop-sdk.d.ts" />
+import type { DareHopAdStatus } from './darehop-sdk';
 import { LocalBackend, SdkBackend, Store } from './store';
 
 type SDK = Window['DareHop'];
+
+/** How an ad request ended. `shown`: an ad covered the game. */
+export interface AdResult { shown: boolean; status: DareHopAdStatus }
+/** `rewarded` only when the player watched the ad to the end. */
+export interface RewardedResult extends AdResult { rewarded: boolean }
 
 export interface PlatformHooks {
   mute(muted: boolean): void;
@@ -19,6 +25,10 @@ let caps = new Set<string>();
 let sessionId: string | null = null;
 let round: Promise<unknown> = Promise.resolve();
 let playing = false;
+/** DareHop has paused the game (hidden tab, a dialog or an ad). */
+let paused = false;
+/** Play went on while DareHop still paused the game: gameplayStart is sent when it resumes. */
+let startOnResume = false;
 
 const localKV = (() => {
   try { const k = window.localStorage; k.getItem('x'); return k; } catch { return null; }
@@ -52,8 +62,12 @@ export const platform = {
       if (caps.has('storage.read') && caps.has('storage.write')) platform.store = new Store(new SdkBackend(d));
       hooks.mute(!!info.settings?.muted);
       d.on('settings', (s) => hooks.mute(!!s.muted));
-      d.on('pause', () => hooks.pause());
-      d.on('resume', () => hooks.resume());
+      d.on('pause', () => { paused = true; hooks.pause(); });
+      d.on('resume', () => {
+        paused = false;
+        hooks.resume();
+        if (startOnResume) platform.gameplay(true);
+      });
     } catch (e) {
       console.warn('[stretchbug] DareHop init failed, using browser storage:', (e as { code?: string })?.code);
     }
@@ -80,9 +94,34 @@ export const platform = {
 
   gameplay(on: boolean) {
     const d = sdk();
-    if (!ready || !d || on === playing) return;
+    startOnResume = on && paused;
+    if (!ready || !d || on === playing || startOnResume) return;
     playing = on;
     try { if (on) d.game.gameplayStart(); else d.game.gameplayStop(); } catch { /* */ }
+  },
+
+  /** DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK. */
+  get adsEnabled(): boolean {
+    const a = platform.sdk?.ads;
+    return !!a && typeof a.rewarded === 'function' && a.enabled === true;
+  },
+
+  /** A break ad at a natural pause. DareHop decides whether one plays and pauses the game meanwhile. Never throws. */
+  async adBreak(placement: string): Promise<AdResult> {
+    if (!platform.adsEnabled) return { shown: false, status: 'disabled' };
+    try {
+      const r = await platform.sdk!.ads!.break(placement);
+      return { shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { shown: false, status: 'error' }; }
+  },
+
+  /** An ad the player chose to watch. Give the reward only when `rewarded` is true. Never throws. */
+  async adRewarded(placement: string): Promise<RewardedResult> {
+    if (!platform.adsEnabled) return { rewarded: false, shown: false, status: 'disabled' };
+    try {
+      const r = await platform.sdk!.ads!.rewarded(placement);
+      return { rewarded: r?.rewarded === true, shown: r?.shown === true, status: r?.status ?? 'error' };
+    } catch { return { rewarded: false, shown: false, status: 'error' }; }
   },
 
   event(name: string, data?: Record<string, unknown>) {

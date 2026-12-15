@@ -20,6 +20,12 @@ Choices the owner did not specify, so they can be checked and changed. Owner dec
 
 - **Coin packs** (`COIN_PACKS.md`): Handful 99 Credits → 250 Coins, Bag 499 → 1,400, Chest 999 → 3,150. Each fits one DareHop Credit pack; base ≈2.5 Coins per Credit so the smallest buys about 3 full Hints; bonuses about +11% and +25% (project rule, 7 Dec). Replaces the 6 Dec suggestion (50 → 500, 99 → 1,200, 249 → 3,500).
 
+## Ads (1.4.0, 15 Dec 2026)
+- **Break ad** only after a level with at least 5 slides by the player (the shortest level needs 5), so a level finished by hint replays alone never leads to one.
+- **Hint ad:** a small "Watch ad" button with the Hint bulb, under the Hint button (landscape) or above it (portrait). One step per visit to a level; Retry is a new visit. It counts as a Hint for the stars.
+- **Coin ad:** 30 Coins = two levels at 3 stars, or one Hint step. The limit survives Reset progress, so a reset gives no extra ads.
+- **Coins popup open during a DareHop pause:** no Pause menu opens behind it any more; play is already stopped.
+
 ## Look and feel
 - **Cut art was redrawn as SVG** in the same look: tray, Loading bar, How to Play arrow, and the whole navy icon family, so no icon looks different from the others.
 - **Bug head** (owner asked for animated SVG without the green block). The details are Claude's:

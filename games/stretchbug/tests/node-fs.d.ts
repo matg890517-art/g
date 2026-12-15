@@ -1,2 +1,6 @@
-// Minimal type for the one Node API the music test uses (the project has no @types/node).
-declare module 'node:fs' { export function readFileSync(path: string): Uint8Array; }
+// Minimal type for the Node APIs the tests use (the project has no @types/node).
+declare module 'node:fs' {
+  export function readFileSync(path: string): Uint8Array;
+  export function readFileSync(path: string, encoding: 'utf8'): string;
+  export function readdirSync(path: string, options: { recursive: boolean }): string[];
+}
