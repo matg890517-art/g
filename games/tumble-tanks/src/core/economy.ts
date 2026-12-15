@@ -17,6 +17,20 @@ export function levelReward(stars: number, boss: boolean): number {
   return (LEVEL_COINS + STAR_COINS * stars) * (boss ? BOSS_MULT : 1);
 }
 
+/** Ad repairs per level, on top of the free one. */
+export const AD_REVIVES = 1;
+/** A break ad may follow a level only after this many seconds of fighting (never after a quick loss). */
+export const BREAK_AD_MIN_SECONDS = 20;
+
+/**
+ * What the Wrecked popup offers: the Coin price (0 = the free repair) and whether "Watch ad" stands next to it. The ad
+ * comes only after the free repair, once per level. `used` leaves ad repairs out, so an ad never raises the price.
+ */
+export function reviveOffer(used: number, adUsed: number, adsOn: boolean): { price: number; ad: boolean } {
+  const price = revivePrice(used);
+  return { price, ad: adsOn && price > 0 && adUsed < AD_REVIVES };
+}
+
 /** Price of the next revive in this level (0 = free), given how many were used already. */
 export function revivePrice(used: number): number {
   if (used < FREE_REVIVES) return 0;

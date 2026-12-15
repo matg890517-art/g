@@ -1,4 +1,4 @@
-# Tumble Tanks (DareHop) — v0.7.0
+# Tumble Tanks (DareHop) — v0.8.0
 
 2D side-view tank brawler on bumpy hills: drive, let the slope aim your cannon, blast enemy tanks, pick 1 of 3 upgrades at every level-up, beat a boss every 5th level.
 Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 4 + TypeScript + Vite, physics with Planck.js.
@@ -9,7 +9,7 @@ Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 
 - Art prompts for ChatGPT: [docs/CHATGPT_PROMPTS.md](docs/CHATGPT_PROMPTS.md)
 - Status: [docs/STATUS.md](docs/STATUS.md) · versions: [CHANGELOG.md](CHANGELOG.md)
 
-v0.7.0 adds on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), a wider camera (~42 m across in landscape, ~27 m in portrait), a journey map rebuilt on the owner's map pack, new player turrets and a new muzzle flash. v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
+v0.8.0 adds DareHop ads: a repair and Coins for a watched ad, and a break ad between levels. v0.7.0 added on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), a wider camera (~42 m across in landscape, ~27 m in portrait), a journey map rebuilt on the owner's map pack, new player turrets and a new muzzle flash. v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
 
 ## Art
 
@@ -110,7 +110,7 @@ __tanks.app, __tanks.save  // the Phaser game and the save data
 
 **Reset the save:** `__tanks.resetSave()`, or delete the `tumble-tanks:progress` / `dh:debug:tumble-tanks:progress` keys in Local Storage.
 
-**What `pnpm test` checks** (144 tests): W / S cannon aim and its limits, barrel recoil, every level 1–30 is finished by the bot with `god` on 3 seeds each inside 120 s of game time, all 4 tanks beat the level-10 boss, `?level=30&god` reaches the end (test case 13), each of the 16 abilities, Mine Toss and Airstrike, the Iron Warden's rail shot, shield and call for help, world structure and difficulty growth, old 10-level saves, and the rules from the doc's test cases — opening card pick, driving both ways, firing and reload, hits and XP, level-up cards, abilities changing the tank, auto-right in under 3 s, booster cooldown, repair → wreck → give up, win and stars, boss levels and the Magma King's call for help, god mode, mines going off and throwing a tank, Big Shell's trade-off, mines in every normal level, same seed = same game, saves surviving a reload, coins and `coinsDelta` sent once, save conflicts merged, tank buying, free skip after 5 fails, read-only test sessions.
+**What `pnpm test` checks** (159 tests): ads (offers, limits, one request at a time, rewards), W / S cannon aim and its limits, barrel recoil, every level 1–30 is finished by the bot with `god` on 3 seeds each inside 120 s of game time, all 4 tanks beat the level-10 boss, `?level=30&god` reaches the end (test case 13), each of the 16 abilities, Mine Toss and Airstrike, the Iron Warden's rail shot, shield and call for help, world structure and difficulty growth, old 10-level saves, and the rules from the doc's test cases — opening card pick, driving both ways, firing and reload, hits and XP, level-up cards, abilities changing the tank, auto-right in under 3 s, booster cooldown, repair → wreck → give up, win and stars, boss levels and the Magma King's call for help, god mode, mines going off and throwing a tank, Big Shell's trade-off, mines in every normal level, same seed = same game, saves surviving a reload, coins and `coinsDelta` sent once, save conflicts merged, tank buying, free skip after 5 fails, read-only test sessions.
 **What it can't check:** whether it is fun, whether a level is too hard for a person (the bot doesn't dodge), touch feel on a real phone, sound. Those need a hand playtest — `pnpm sim god=0` gives a rough difficulty table.
 
 ## Code map
@@ -123,11 +123,11 @@ src/scenes/     Boot · Map · Garage · Battle (world) · Hud (controls, cards,
 src/art/        art.ts (loading, 9-slices, icon map) · tankRig.ts (tank sprites from 4 parts + track)
 src/render/     world.ts (sky, parallax hills, baked ground) · painter.ts (sprites for tanks, shells, debris, crates, shields, bars; effects)
 src/ui/         kit.ts (buttons, icon buttons, panels, stars) · cards.ts (art card faces)
-src/platform/   platform.ts (DareHop SDK 1.0 + local fallback) · sdk.d.ts
+src/platform/   platform.ts (DareHop SDK 1.2 + local fallback) · sdk.d.ts
 src/debug/      switches.ts · console.ts (__tanks)
 tools/          prep_assets.py (art kit → public/assets) · postbuild.mjs (DareHop fixes, cover, zips) · check-build.mjs (the 6 checks) · sim.ts
 ```
 
 ## DareHop SDK use
 
-`init` → `game.loading` 0.1 … 1 → saves with `storage.get/set("progress", …, { expectedRevision, coinsDelta })` → one round per level attempt (`game.start` / `game.end` with a score) → `gameplayStart/Stop` only while driving (not during cards, popups, pause) → `pause`/`resume` stop and restore play and sound → `settings.muted` wins over the game's own sound button → `player` sign-in change keeps the save where it is → analytics: `level_start`, `ability_pick`, `level_win`, `level_lose`, `level_skip`, `revive`, `tank_buy`, `coins_bought`. No ads, no outside requests, no outbound links.
+`init` → `game.loading` 0.1 … 1 → saves with `storage.get/set("progress", …, { expectedRevision, coinsDelta })` → one round per level attempt (`game.start` / `game.end` with a score) → `gameplayStart/Stop` only while driving (not during cards, popups, pause) → `pause`/`resume` stop and restore play and sound → `settings.muted` wins over the game's own sound button → `player` sign-in change keeps the save where it is → analytics: `level_start`, `ability_pick`, `level_win`, `level_lose`, `level_skip`, `revive`, `tank_buy`, `coins_bought`, `ad_reward`, `ad_break` → `ads.rewarded` (repair, Coins) and `ads.break` (Next / Retry) where `ads.enabled`. No outside requests, no outbound links.

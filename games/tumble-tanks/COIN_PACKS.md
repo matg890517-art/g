@@ -21,7 +21,8 @@ Bonus check (coins per credit): 1.515 · 1.663 (+9.8%) · 1.902 (+25.5%) · 2.12
 | Clear a level | 10 + 5 per star (15 / 20 / 25) |
 | Clear a boss level (5, 10, 15, 20, 25, 30) | double: 30 / 40 / 50 |
 | All 30 levels at 3 stars, first time through | 900 (24 × 25 + 6 × 50) |
-| Repair after being wrecked | first one in each level free, then 50, 100, 200 … (doubles within the level) |
+| Coin ad in the Get Coins popup (where DareHop shows ads) | 25 each, 10 minutes apart, 5 a day = at most 125 a day |
+| Repair after being wrecked | first one in each level free, then 50, 100, 200 … (doubles within the level). Where DareHop shows ads, one more per level for a watched ad; it does not raise the price |
 | Tanks | Bastion 150 · Sapper 350 · Skyhook 600 (1,100 for all three) |
 | Skip a level after 5 fails in a row | free, never sold |
 
