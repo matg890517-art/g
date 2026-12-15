@@ -4,7 +4,7 @@
 // saves to localStorage. Adapted from games/headcount-rush/src/platform.js.
 //
 // Messages for the player are translation keys ('pm.*', see src/i18n.js; 'pm.bought|N' carries a number).
-// The game has no ads: diamonds come from winning levels and from DareHop Coin packages.
+// Diamonds come from winning levels, from the diamond ad (src/offers.js) and from DareHop Coin packages.
 //
 // Coins (docs/ECONOMY.md section 9):
 //  - A signed-in player whose saves go to their account, in a game DareHop granted
@@ -18,6 +18,7 @@
 //    (flush()).
 //  - Coin packages (economy.exchange) are bought through DareHop's own dialog.
 //  - Saves and package purchases run one at a time, so a purchase never lands between a save and its answer.
+import { fixCoinAds, mergeCoinAds } from './offers.js';
 import { SAVE_KEY, defaults, loadLocal, writeLocal } from './save.js';
 
 // SDK: window.DareHop (or a fake in tests). env: { storage, on(event, fn) } from the browser.
@@ -64,6 +65,7 @@ export function createPlatform(SDK, env = {}) {
     }
     into.tutorialSeen = !!(into.tutorialSeen || from.tutorialSeen);
     into.welcomed = !!(into.welcomed || from.welcomed);
+    mergeCoinAds(into, from);
     return into;
   }
 
@@ -91,7 +93,7 @@ export function createPlatform(SDK, env = {}) {
       try {
         const r = await SDK.storage.get(SAVE_KEY);
         rev = r.revision || 0;
-        if (r.value && typeof r.value === 'object') { const d = defaults(); state = Object.assign(d, r.value, { boosters: { ...d.boosters, ...(r.value.boosters || {}) } }); }
+        if (r.value && typeof r.value === 'object') { const d = defaults(); state = Object.assign(d, r.value, { boosters: { ...d.boosters, ...(r.value.boosters || {}) } }); fixCoinAds(state); }
       } catch (e) { console.warn('[nuts-bolts] could not load the save:', e && e.code); }
     }
     delete state.saveId;
@@ -258,6 +260,22 @@ export function createPlatform(SDK, env = {}) {
     playing = on;
     try { if (on) SDK.game.gameplayStart(); else SDK.game.gameplayStop(); } catch (e) { /* not in DareHop */ }
   };
+
+  // ---- ads (SDK 1.2). DareHop plays them over the game, paces break ads, and sends pause / mute / resume
+  // around them. These calls never throw.
+  // Whether DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK.
+  Object.defineProperty(api, 'adsEnabled', { get: () => { const a = api.mode === 'sdk' && SDK.ads; return !!a && typeof a.rewarded === 'function' && a.enabled === true; } });
+  async function ad(kind, placement) {
+    if (!api.adsEnabled) return { rewarded: false, shown: false, status: 'disabled' };
+    try {
+      const r = await SDK.ads[kind](placement) || {};
+      return { rewarded: kind === 'rewarded' && r.rewarded === true, shown: r.shown === true, status: r.status || 'error' };
+    } catch (e) { return { rewarded: false, shown: false, status: 'error' }; }
+  }
+  // A break ad between two levels; DareHop decides whether one plays.
+  api.adBreak = placement => ad('break', placement);
+  // An ad the player chose to watch: give the reward only when `rewarded` is true.
+  api.adRewarded = placement => ad('rewarded', placement);
 
   api.event = (name, data) => {
     if (api.mode !== 'sdk' || !has('analytics.event')) return;

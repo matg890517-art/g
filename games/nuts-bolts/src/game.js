@@ -69,6 +69,8 @@ export class Session {
     this.holePops = [];
     this.ended = false; this.paused = false; this.firstTouch = false;
     this.time = 0; this.acc = 0;
+    this.adContinues = 0;                  // continues from a watched ad (src/offers.js)
+    this.played = 0;                       // s really played: from the first tap, without popups and pauses
     this.used = 0;                         // boosters used this level (each costs a star)
     this.particles = []; this.pops = []; this.hammer = null; this.drill = null; this.driver = null;
     this.shakeT = 0;
@@ -88,6 +90,7 @@ export class Session {
     dt = Math.min(dt, 0.05);
     this.time += dt;
     if (this.paused) return;
+    if (this.firstTouch && !this.ended) this.played += dt;
     // physics at a fixed 60 Hz
     this.acc += dt;
     while (this.acc >= 1 / 60) { this.board.step(); this.acc -= 1 / 60; }

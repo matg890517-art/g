@@ -1,5 +1,7 @@
 // The progress save: its fields and defaults, and the browser copy used when the game runs without
 // DareHop (page opened on its own, not on localhost). On DareHop, src/platform.js keeps the save.
+import { fixCoinAds } from './offers.js';
+
 export const SAVE_KEY = 'nuts-bolts:progress'; // DareHop storage key (slug prefix: the test site shares one origin)
 const LOCAL_KEY = 'nuts-bolts:save';           // localStorage key when there is no DareHop
 
@@ -13,6 +15,7 @@ export const DEFAULTS = {
   sound: true,
   music: true,
   tutorialSeen: false,
+  coinAdAt: 0, coinAdDay: -1, coinAdCount: 0,   // the diamond ad's limit (src/offers.js)
 };
 
 export function defaults() { return structuredClone(DEFAULTS); }
@@ -21,7 +24,7 @@ export function loadLocal(storage) {
   const base = defaults();
   try {
     const raw = storage && storage.getItem(LOCAL_KEY);
-    if (raw) { const v = JSON.parse(raw); return { ...base, ...v, boosters: { ...base.boosters, ...(v.boosters || {}) } }; }
+    if (raw) { const v = JSON.parse(raw); return fixCoinAds({ ...base, ...v, boosters: { ...base.boosters, ...(v.boosters || {}) } }); }
   } catch (_) { /* storage blocked: play without saving */ }
   return base;
 }
