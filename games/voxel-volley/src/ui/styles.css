@@ -44,12 +44,18 @@
   --s: calc(var(--s0) * var(--ui-scale));
   --u: calc(min(0.47vw, 0.84vh) * var(--ui-scale));
   --pu: calc(min(1vw, 0.6vh) * var(--ui-scale));
+  /* Owner (15 Dec): Home, Missions and the Coins popup were too big. Their own smaller units; the px
+     floors keep buttons and text usable on phones. */
+  --s-menu: max(min(var(--s), 4.6px), calc(var(--s0) * 0.48));
+  --u-card: max(min(var(--u), 2.3px), calc(var(--u) * 0.72));
+  --pu-coins: max(2.6px, min(var(--pu), 3.1px), calc(var(--pu) * 0.8));
 }
 @media (orientation: portrait) {
   :root {
     --s0: min(1vw, 0.5625vh);
     --u: calc(min(1vw, 0.5vh) * var(--ui-scale));
     --pu: calc(min(1vw, 0.46vh) * var(--ui-scale));
+    --s-menu: calc(var(--s0) * 0.62);
   }
 }
 
@@ -304,10 +310,22 @@ button {
   font-size: calc(var(--bh) * 0.3);
 }
 
+/* The smaller menu unit, and round buttons that stay easy to tap. */
+.home,
+.page,
+.hangar .topbar {
+  --s: var(--s-menu);
+}
+.home .topbar .b.ib,
+.page .topbar .b.ib,
+.hangar .topbar .b.ib {
+  --bh: max(38px, calc(var(--s) * 6.5));
+}
+
 /* Home (4-home.png): logo, PLAY and the two buttons stacked on the right half. */
 .home .menu {
   position: absolute;
-  right: calc(var(--s) * 4 + var(--safe-r));
+  right: calc(var(--s0) * 7 + var(--safe-r));
   top: calc(50% + var(--s) * 1.5);
   transform: translateY(-50%);
   display: flex;
@@ -316,7 +334,9 @@ button {
   gap: calc(var(--s) * 1.6);
   width: calc(var(--s) * 48);
 }
+/* The logo keeps its size; only buttons and text got smaller. */
 .home .logo {
+  --s: calc(var(--s0) * var(--ui-scale));
   width: calc(var(--s) * 38);
   height: auto;
   margin-bottom: calc(var(--s) * 0.4);
@@ -442,7 +462,7 @@ button {
 /* Missions: a cream panel of glossy cards. */
 .missions-panel {
   --pw: calc(var(--u) * 7);
-  width: calc(var(--u) * 210);
+  width: calc(var(--u) * 170);
   max-width: 100%;
   margin: 0 auto;
   padding: calc(var(--u) * 2);
@@ -453,9 +473,9 @@ button {
   gap: calc(var(--u) * 3);
 }
 .mcard {
-  --bh: calc(var(--u) * 37);
+  --bh: calc(var(--u-card) * 37);
   width: 100%;
-  font-size: calc(var(--u) * 4.8);
+  font-size: calc(var(--u-card) * 4.8);
   padding: 0;
 }
 .mcard .in {
@@ -509,7 +529,7 @@ button {
 /* World name above each world's missions. */
 .missions-grid .world-head {
   grid-column: 1 / -1;
-  font-size: calc(var(--u) * 6);
+  font-size: calc(var(--u-card) * 6);
   color: #fff;
   text-shadow: var(--txt-out);
   text-align: left;
@@ -525,8 +545,8 @@ button {
     gap: calc(var(--u) * 3.5);
   }
   .mcard {
-    --bh: calc(var(--u) * 38);
-    font-size: calc(var(--u) * 5.2);
+    --bh: calc(var(--u-card) * 38);
+    font-size: calc(var(--u-card) * 5.2);
   }
 }
 
@@ -1322,8 +1342,26 @@ button {
   width: auto;
 }
 /* Coin shop: packs as a 2-column grid of cards (coin, amount, name, price). */
+.coins-pop {
+  --pu: var(--pu-coins);
+}
+/* Only the packs scroll: a scrolling popup would cut off the ribbon and the close button. */
 .coins-pop .popup {
+  max-height: calc(100% - var(--pu) * 12);
+}
+.coins-pop .popup .packs {
+  flex: 0 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.coins-pop .ribbon .txt {
+  font-size: calc(var(--pu) * 9);
+}
+.coins-pop .popup .btns .b {
+  --bh: calc(var(--pu) * 12);
+  font-size: calc(var(--pu) * 5);
 }
 .popup p.coins-note {
   font-size: calc(var(--pu) * 3.8);
@@ -1334,8 +1372,8 @@ button {
   gap: calc(var(--pu) * 1.2);
 }
 .watch-coins .b {
-  --bh: calc(var(--pu) * 13);
-  font-size: calc(var(--pu) * 5.6);
+  --bh: calc(var(--pu) * 12);
+  font-size: calc(var(--pu) * 4.8);
 }
 .watch-coins .b .ico {
   height: 0.9em;
@@ -1360,11 +1398,11 @@ button {
   min-width: 0;
 }
 .pack .coin {
-  height: calc(var(--pu) * 11);
+  height: calc(var(--pu) * 9);
   width: auto;
 }
 .pack .amt {
-  font-size: calc(var(--pu) * 6.4);
+  font-size: calc(var(--pu) * 5.4);
   line-height: 1;
 }
 .pack .pt {
