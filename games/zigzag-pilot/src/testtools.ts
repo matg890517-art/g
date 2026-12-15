@@ -17,7 +17,7 @@ import { platform } from './platform';
 
 const q = new URLSearchParams(location.search);
 
-export const VERSION = '1.2.1';
+export const VERSION = '1.3.0';
 
 export const test = {
   /** Test tools are off on DareHop for real players. */
@@ -37,6 +37,8 @@ export const test = {
   },
   /** TEST bar shown in a level. */
   get bar() { return this.allowed && this.mode; },
+  /** 1.3: no ads with ?autoplay or in TEST MODE. */
+  get noAds() { return this.autoplay || this.bar; },
   /** Called when TEST MODE changes (scenes redraw). */
   onChange: null as null | (() => void),
   toggle() {

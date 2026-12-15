@@ -2,7 +2,13 @@
 
 > Copied from the claude.ai project "Game EcoSystem" (claude/zigzag-pilot-status.md) on 2026-12-08. This repo copy is now the source of truth; newer versions are in `../CHANGELOG.md`. Other project docs: claude/zigzag-pilot-new-elements-ideas.md, claude/zigzag-pilot-effects-art-request.md, claude/space-waves-reference-analysis.md, claude/neon-challenge-legends-reference-analysis.md.
 
-One-button wave flyer for DareHop (hold = up 45°, release = down 45°). Original track: our requirements doc (Zigzag Pilot — Game Requirements v1, Dec 3 2026) → 36 WebP designs → asset sheets + manifest → build. Space Waves / Neon Challenge Legends were studied only for the genre; nothing from them is in the build. In the repo: 1.2.1. Test site: https://matg890517-art.github.io/g/play.html?g=zigzag-pilot
+One-button wave flyer for DareHop (hold = up 45°, release = down 45°). Original track: our requirements doc (Zigzag Pilot — Game Requirements v1, Dec 3 2026) → 36 WebP designs → asset sheets + manifest → build. Space Waves / Neon Challenge Legends were studied only for the genre; nothing from them is in the build. In the repo: 1.3.0. Test site: https://matg890517-art.github.io/g/play.html?g=zigzag-pilot
+
+## 1.3.0 — 2026-12-15: DareHop ads
+- **Break ad** (`run_end`): on Next, Retry, Back to level and Practice again in a result window, after a cleared level or a crash with at least 15 s flown in that run. Most crashes are quicker, and their Retry stays instant. Not on Restart in Pause, Home, Shop or the Practice button of the crash window.
+- **Ad revive** (`revive`): **Revive · WATCH AD** beside the Coin revive in Classic and Endless, once per run, only when no free checkpoint continue is waiting. Counted apart (`Run.adRevives`), so the Coin price stays 50, 100, 200.
+- **Coin ad** (`coins`): +150 Coins in the Coins window, 10 minutes apart, 5 per local day; the limit is in the save (`coinAdAt`, `coinAdDay`, `coinAdCount`), the stricter one wins on a save conflict.
+- Off with `?autoplay` and in TEST MODE; hidden without the SDK or on hosts without ads. Code: `src/adflow.ts`, `src/engine/rules.ts` ("1.3 ads"). Not tested in a browser: the look of the new buttons and the Coin ad row in both orientations.
 
 ## 1.2.0 — 2026-12-06: DareHop Coins and Coin packs, cover, test tools
 - **DareHop Coins:** signed-in player with `economy.balance.read` sees DareHop Coins; earned/spent go out with each save as one `coinsDelta`; conflicts retry without double counting; older save coins moved once; guests keep coins in their save.
@@ -40,6 +46,7 @@ Steep, bonus, checkpoint and warp rings; gentler boost (1.15×); 3-2-1 launch; r
 4. Confirm or change the Coin packs above before entering them on the Coins tab.
 
 ## Next
+- Owner playtest of the ads on the test portal (both orientations).
 - Set up the Coins grants and packs on DareHop, then test a buy in the preview.
 - Owner playtest on a phone (sound on).
 - Blockers (owner to pick).

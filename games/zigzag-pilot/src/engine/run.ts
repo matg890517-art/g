@@ -39,6 +39,10 @@ export class Run {
   minX = -Infinity;
   /** 1.0.6: revives used in this run (each costs more, rules.reviveCost). */
   revives = 0;
+  /** 1.3: revives from a watched ad, counted apart so an ad never raises the Coin price. */
+  adRevives = 0;
+  /** 1.3: seconds really flown in this run, all its lives together (a break ad never follows a very short run). */
+  flown = 0;
   /**
    * 1.0.7 (owner): the game launches itself after a 3-2-1 countdown, so presses do not start it;
    * the scene calls launch(). Off by default (the doc's press-to-start rules and tests).
@@ -81,6 +85,7 @@ export class Run {
       this.started = true;
       held = true; // the starting press counts as holding
     }
+    this.flown += Math.min(dt, 0.1);
     this.acc += Math.min(dt, 0.1) * this.ship.spd; // 1.0.7 boost ring
     while (this.acc >= SUBSTEP - 1e-9) {
       this.acc -= SUBSTEP;
@@ -151,17 +156,17 @@ export class Run {
   }
 
   /**
-   * 1.0.6: after a crash in Classic or Endless (paid for by the caller), the ship comes back at a
+   * 1.0.6: after a crash in Classic or Endless (paid for by the caller, or 1.3 by a watched ad), the ship comes back at a
    * safe point a little behind the crash and waits for a press.
    */
-  revive(): boolean {
+  revive(byAd = false): boolean {
     if (this.mode === 'practice' || !this.ship.crashed) return false;
     let p = revivePoint(this.world, this.ship.x, this.ship.y, this.minX);
     // 1.0.9: nothing safe between the warp exit and the crash: come back at the exit ring itself.
     if (this.warpTo && p.x < this.minX) p = { x: this.warpTo.x, y: this.warpTo.y };
     // 1.0.7: rings already flown through stay used and their effect stays (reversed controls, speed).
     this.put(snap(this.ship, p.x, p.y));
-    this.revives += 1;
+    if (byAd) this.adRevives += 1; else this.revives += 1;
     return true;
   }
 

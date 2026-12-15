@@ -1,4 +1,4 @@
-# Zigzag Pilot — v1.2.1
+# Zigzag Pilot — v1.3.0
 
 A one-button wave flyer for DareHop. Hold to fly up at 45°, release to dive at 45°. 72 original Classic levels in four chapters (unlock in order), Practice with your own checkpoint, Endless, and a coin shop with six cosmetic ships. Signed-in DareHop players use their DareHop Coins and can buy Coin packs. Landscape and portrait.
 
@@ -25,7 +25,7 @@ npm run release      # build, test, zip and run DareHop's 6 checks
 | --- | --- | --- |
 | Build | `npm run build` | `dist/`. Type check, Vite build, then `tools/postbuild.mjs` (see Build notes). |
 | Test | `npm test` | Vitest: `tests/doc-cases.test.ts` (cases 1–32), `tests/levels.test.ts` and `tests/atlas-frames.test.ts` (every frame the code uses is in the atlas). |
-| Zip | `npm run zip` | `release/zigzag-pilot-1.2.1-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
+| Zip | `npm run zip` | `release/zigzag-pilot-1.3.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
 | Checks | `npm run checks` | DareHop's six upload checks on the zip. It must print **6/6**. |
 
 ### Testing levels and rounds
@@ -46,7 +46,7 @@ In the games monorepo: `pnpm install` at the root, then `pnpm dev zigzag-pilot`,
 
 All together: http://localhost:5173/?unlock&level=12&autoplay&speed=4. There is no `?seed`: the 72 levels are fixed files, and Endless already starts the same way every run.
 
-**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.2.1**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
+**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.3.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
 - every level is open in Level Select;
 - a **TEST** bar sits at the bottom of every level: **◀ Prev**, **Win**, **Lose**, **Next ▶**.
 
@@ -108,14 +108,14 @@ Endless: fly as far as you can; the tunnel never ends.
 Spend coins in the Shop on six ships, or on a revive when you crash.
 ```
 
-Also true for this build (in `darehop-manifest.json`, used by `npm run checks`): devices Desktop and Mobile, language English (`en`), SDK 1.0, both orientations, no ads. Coins are earned in the game; signed-in players can also buy DareHop Coin packs (DareHop's own Coins, through the SDK; no outside payment).
+Also true for this build (in `darehop-manifest.json`, used by `npm run checks`): devices Desktop and Mobile, language English (`en`), SDK 1.0, both orientations, DareHop ads (through the SDK: a break ad between runs, one ad revive per run, a Coin ad in the Coins window; no ad network code in the game). Coins are earned in the game; signed-in players can also buy DareHop Coin packs (DareHop's own Coins, through the SDK; no outside payment).
 
 **Cover image:** `cover.jpg` (1200 × 1200, 0.2 MB) is in the zip root, so DareHop uses it if no cover is uploaded. To upload it on the store page, use `release/cover.jpg`. It is square for the portal tile; the logo, ship, trail, coins and ring all sit in the middle band, so the 16:9 crop behind the player keeps them. Rebuild it with `python3 tools/make_cover.py` (made only from our own art).
 
 ### Upload steps
 
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
-2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.2.1-darehop.zip`.
+2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.3.0-darehop.zip`.
 3. Wait for the automatic checks: all six must be green.
 4. Store page: upload `release/cover.jpg` as the cover (PNG, JPG or WebP, 2 MB at most).
 5. Open the preview and play a level in landscape and in portrait, then send the version to review.
