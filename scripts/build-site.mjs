@@ -1,4 +1,4 @@
-// Builds the test site: every game's Pages build (no DareHop SDK) + the portal, into site/.
+// Builds the test site: every game's Pages build (shared preview SDK) + the portal, into site/.
 //   node scripts/build-site.mjs              build all games (unchanged games come from .site-cache/)
 //   node scripts/build-site.mjs stretchbug   rebuild only these games, reuse the cache for the rest
 // Writes site/games.json (title, version, sizes …) that the portal reads.
@@ -67,6 +67,16 @@ for (const slug of readdirSync(join(ROOT, 'games')).sort()) {
     console.log(`cache ${slug} ${pkg.version} (${hash})`);
   }
   cpSync(cached, join(SITE, 'games', slug), { recursive: true });
+
+  // Override only the published preview copy, including on cache hits.
+  const sdk = join(SITE, 'games', slug, '__darehop', 'sdk.js');
+  // Some Pages builds (Milo & Toto) strip the host script entirely.
+  const index = join(SITE, 'games', slug, 'index.html');
+  const html = readFileSync(index, 'utf8');
+  if (!html.includes('__darehop/sdk.js')) {
+    writeFileSync(index, html.replace('</head>', '<script src="./__darehop/sdk.js"></script>\n</head>'));
+  }
+  cpSync(join(ROOT, 'scripts', 'darehop-sdk.js'), sdk);
 
   const meta = pkg.darehop ?? {};
   let cover = null;

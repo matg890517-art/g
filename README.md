@@ -59,6 +59,10 @@ The source zip holds the **last commit**, not files you haven't committed: commi
 
 ## Portal
 
+The site builder installs the shared SDK 1.2 from `scripts/darehop-sdk.js` in each game preview, including cached builds. Game source and release ZIPs are unchanged.
+
+In **Settings → Test ads**, select a completed or dismissed ad, no fill, an error, or ads off. Reload after toggling ads off or on so the game reads `DareHop.ads.enabled` again. Break ads wait one minute from initialization and two minutes after any shown ad. Uncheck **Pace break ads** to test immediately. A simulated ad lasts three seconds. Dismissing early grants no reward. The game must request an ad to trigger the simulation.
+
 - **Cards** (`index.html`): cover, version, category, and how much one load downloads (gzip).
 - **Play page** (`play.html`): the game in an iframe, the game's test switches as checkboxes, a 16:9 / 9:16 view to check both layouts, Reload, Full screen.
 - **Traffic** (home page panel): what this browser downloaded this month and today, game loads, and per game (cached files count 0). Per browser only: GitHub shows no bandwidth number for Pages; its soft limit is 100 GB per month for all visitors together.
