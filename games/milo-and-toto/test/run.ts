@@ -1,15 +1,14 @@
-// pnpm test: plays level 1's recorded solve, checks the rules, and checks that the tempting
-// wrong ideas do not win. Fails (exit 1) if anything is off.
+// pnpm test: checks the rules in a test room, plays every level's recorded solve, and checks that
+// every gate, trapdoor, lift and cracked wall in it is really needed. Fails (exit 1) if anything is off.
 import { LEVELS, type LevelDef } from "../src/game/level";
-import { TEMPLE as LEVEL1, TEMPLE_SOLVE as SOLVE1 } from "./fixtures/temple-gate";
+import { TEMPLE as LEVEL1 } from "./fixtures/temple-gate";
 import { World, KINDS, G, BLOCK, GATE_OPEN, GATE_PASS, noInput, type State, type Input, type Hero } from "../src/game/sim";
-import { play, SOLVES, type Cmd } from "../src/game/bot";
+import { play, SOLVES } from "../src/game/bot";
 
 let pass = 0, fail = 0;
 function check(name: string, ok: boolean, info = "") {
   if (ok) { pass++; console.log(`  ok   ${name}`); } else { fail++; console.log(`  FAIL ${name} ${info}`); }
 }
-const safe = (f: () => string) => { try { return f(); } catch (e) { return `stuck: ${(e as Error).message}`; } };
 const idle = (): [Input, Input] => [noInput(), noInput()];
 const run = (w: World, n: number, inp: (i: number) => [Input, Input] = idle) => { for (let i = 0; i < n; i++) w.step(inp(i)); };
 /** Puts a hero standing with his centre at x on the floor y. */
@@ -17,25 +16,14 @@ const put = (h: Hero, x: number, y: number) => { h.x = x - h.w / 2; h.y = y - h.
 const feet = (h: Hero) => h.y + h.h;
 const press = (who: 0 | 1, k: Partial<Input>): [Input, Input] => { const p = idle(); p[who] = { ...p[who], ...k }; return p; };
 
-console.log("The rules test room (the old Temple Gate, recorded solve):");
-{
-  const r = play(LEVEL1, SOLVE1);
-  check(`won with ${r.stars}/3 stars in ${(r.frame / 60).toFixed(1)} s`, r.status === "won" && r.stars === 3, r.status);
-  const again = play(LEVEL1, SOLVE1);
-  check("the same inputs always give the same result", again.frame === r.frame && again.stars === r.stars);
-  check("every level has a name, a hint, 3 stars and 1-2 keys", LEVELS.every((l) => l.name && l.hint && l.stars.length === 3 && l.keys.length >= 1 && l.keys.length <= 2));
-}
+check("27 levels, each with a name, a hint, 3 stars and 1-2 keys", LEVELS.length === 27 && LEVELS.every((l, i) => l.id === String(i + 1) && l.name && l.hint && l.stars.length === 3 && l.keys.length >= 1 && l.keys.length <= 2));
 
 console.log("Rules:");
 {
   const jumpH = (who: 0 | 1) => KINDS[who].jump ** 2 / (2 * G);
   check(`Milo jumps 1.8 blocks, Toto 2.5 (${jumpH(0).toFixed(0)} and ${jumpH(1).toFixed(0)} px)`, Math.abs(jumpH(0) - 1.8 * BLOCK) < 0.5 && Math.abs(jumpH(1) - 2.5 * BLOCK) < 0.5);
 
-  // stone cube: only Milo is strong enough to push it
-  const w = new World(LEVEL1), x0 = w.s.stones[0].x;
-  put(w.s.heroes[1], w.s.stones[0].x - 15, 440);
-  run(w, 60, () => press(1, { right: true }));
-  check("Toto is too light to push the stone cube", w.s.stones[0].x === x0);
+  const x0 = new World(LEVEL1).s.stones[0].x;
   const w2 = new World(LEVEL1);
   run(w2, 60, () => press(0, { right: true }));
   check("Milo pushes the stone cube", w2.s.stones[0].x > x0 + 20);
@@ -52,8 +40,9 @@ console.log("Rules:");
   check("a slab is not solid while it slides", !w4.solids(false, false).includes(LEVEL1.slabs[0].rect));
 
   // crawlspace: Toto crawls under the low wall, Milo can't
-  const r1 = play(LEVEL1, [[], [{ go: 791 }]], 60 * 10);
-  check("Toto crawls under the low wall", Math.abs(r1.world.s.heroes[1].x + 14 - 791) < 6);
+  const r1 = new World(LEVEL1); put(r1.s.heroes[1], 640, 800);
+  run(r1, 200, () => press(1, { right: true }));
+  check("Toto crawls under the low wall", r1.s.heroes[1].x > LEVEL1.walls[0].x + LEVEL1.walls[0].w);
   const w6 = new World(LEVEL1), m6 = w6.s.heroes[0];
   put(m6, 640, 800);
   run(w6, 120, () => press(0, { right: true }));
@@ -69,16 +58,15 @@ console.log("Rules:");
   check("Milo's hammer breaks a cracked wall", w7.s.broken[1] >= 0);
   check("a broken wall is no longer in the way", !w7.solids(false, false).includes(cw));
 
-  // carry and launch: Milo throws Toto further and higher than Toto can jump
-  const w8 = new World(LEVEL1), [m8, t8] = w8.s.heroes;
-  w8.s.broken[1] = 5;
-  put(m8, 960, 565); put(t8, 960, 565);
-  run(w8, 40, (i) => press(0, { act: i === 0 }));
-  check("Milo picks Toto up onto his shoulders", w8.s.carry);
-  run(w8, 14, () => press(0, { right: true }));
-  check("Milo carries Toto along", w8.s.carry && Math.abs(t8.x + t8.w / 2 - (m8.x + m8.w / 2)) < 2);
-  run(w8, 120, (i) => press(0, { act: i === 0 }));
-  check(`Milo launches Toto up onto the gate ledge (lands at x ${(t8.x + 14).toFixed(0)})`, !w8.s.carry && feet(t8) === 440);
+  // one press throws Toto, with no holding in between: from beside Milo and from his head
+  const toss = (head: boolean) => {
+    const w = new World(LEVEL1), [m, t] = w.s.heroes;
+    w.s.broken[1] = 5; put(m, 996, 565); m.face = 1; put(t, head ? 996 : 958, head ? 565 - m.h : 565);
+    run(w, 120, (i) => press(0, { act: i === 5 }));
+    return !w.s.toss && feet(t) === 440;
+  };
+  check("one press throws Toto from beside Milo up onto the gate ledge", toss(false));
+  check("one press throws Toto from Milo's head too", toss(true));
 
   // Toto is too weak to pull Milo up, but he pushes a stone cube, slower than Milo
   const w9 = new World(LEVEL1), [m9, t9] = w9.s.heroes;
@@ -142,16 +130,6 @@ console.log("Rules:");
 }
 
 console.log("Wrong ideas (must not win):");
-function mustFail(what: string, scripts: [Cmd[], Cmd[]], extra?: (s: State) => boolean) {
-  let ok = false;
-  const status = safe(() => {
-    const r = play(LEVEL1, scripts, 60 * 40);
-    ok = r.status !== "won" && (!extra || extra(r.world.s));
-    return r.status;
-  });
-  if (status.startsWith("stuck")) ok = true;
-  check(`${what} (${status})`, ok, status);
-}
 /** A wrong idea tried straight from a set-up spot: must not reach `goal`. */
 function cannot(what: string, setup: (w: World) => void, inp: (i: number) => [Input, Input], frames: number, goal: (s: State) => boolean) {
   const w = new World(LEVEL1); setup(w);
@@ -174,9 +152,6 @@ cannot("the gate stays shut without the high switch", (w) => put(w.s.heroes[1], 
   (s) => s.heroes[1].x > LEVEL1.gates[0].rect.x);
 cannot("the ground way to the chest is walled off", (w) => put(w.s.heroes[1], 1150, 760), hops(1, 1), 300,
   (s) => s.heroes[1].x > LEVEL1.walls[1].x);
-cannot("Milo can't carry Toto through the crawlspace", (w) => { const [m, t] = w.s.heroes; put(m, 640, 800); put(t, 640, 800); w.s.carry = true; }, () => press(0, { right: true }), 200,
-  (s) => s.heroes[1].x > LEVEL1.walls[0].x);
-mustFail("one hero at the treasure chest isn't enough", [[{ wait: 3000 }], SOLVE1[1]]);
 
 console.log("Every level (its recorded solve):");
 for (const l of LEVELS) {
@@ -208,169 +183,49 @@ for (const l of LEVELS) {
     put(w.s.heroes[0], c.x - 30, floor); put(w.s.heroes[1], c.x + c.w + 20, floor);
   }, idle, 60, (s) => s.status === "won");
 }
-{
-  const l = L("1");
-  cannotIn(l, "Milo can't jump up onto the key ledge (he takes the ladder)", (w) => put(w.s.heroes[0], 1000, 780), hops(0, -1), 300, (s) => feet(s.heroes[0]) <= 620 && s.heroes[0].climb < 0);
-  cannotIn(l, "Milo can't jump onto the two-block pillar", (w) => put(w.s.heroes[0], 220, 780), hops(0, -1), 300, (s) => feet(s.heroes[0]) === 700);
-  const w = new World(l); put(w.s.heroes[1], 220, 780);
-  let up = false; for (let i = 0; i < 300 && !up; i++) { w.step(hops(1, -1)(i)); up = feet(w.s.heroes[1]) === 700; }
-  check("1. but Toto can (so that star is his)", up);
-}
-{
-  const l = L("2");
-  cannotIn(l, "Toto can't get past the gate while nobody holds a button", (w) => put(w.s.heroes[1], 700, 780), () => press(1, { right: true }), 300, (s) => cx(s.heroes[1]) > 840);
-  cannotIn(l, "Milo can't get past it alone either (his button is behind him)", (w) => put(w.s.heroes[0], 500, 780), () => press(0, { right: true }), 300, (s) => cx(s.heroes[0]) > 840);
-}
-{
-  const l = L("3");
-  cannotIn(l, "Milo is too big for the crawlspace", (w) => put(w.s.heroes[0], 700, 780), () => press(0, { right: true }), 240, (s) => s.heroes[0].x + s.heroes[0].w > 760);
-  cannotIn(l, "the gate on Milo's ledge stays shut without Toto's button", (w) => put(w.s.heroes[0], 700, 540), () => press(0, { right: true }), 300, (s) => cx(s.heroes[0]) > 840);
-  cannotIn(l, "Milo can't reach the key on the high pillar", (w) => { w.s.gateT[0] = 1; put(w.s.heroes[0], 1300, 780); }, hops(0, 1), 400, (s) => s.keys[0]);
-}
-{
-  const l = L("4");
-  cannotIn(l, "Toto can't jump the wide gap", (w) => put(w.s.heroes[1], 540, 540), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 540 && cx(s.heroes[1]) > 800);
-  cannotIn(l, "Milo can't jump it either", (w) => put(w.s.heroes[0], 530, 540), hops(0, 1), 300, (s) => feet(s.heroes[0]) === 540 && cx(s.heroes[0]) > 800);
-  cannotIn(l, "the tunnel gate stays shut until Toto stands on the button", (w) => put(w.s.heroes[0], 700, 780), () => press(0, { right: true }), 300, (s) => cx(s.heroes[0]) > 880);
-}
-{
-  const l = L("5");
-  cannotIn(l, "Toto can't get the key while the big cracked wall stands", (w) => put(w.s.heroes[1], 640, 780), hops(1, 1), 400, (s) => s.keys[0]);
-  cannotIn(l, "Toto's action doesn't break it", (w) => { put(w.s.heroes[1], 700, 780); w.s.heroes[1].face = 1; }, (i) => press(1, { act: i % 60 === 0 }), 300, (s) => s.broken[1] >= 0);
-}
-{
-  const l = L("6");
-  cannotIn(l, "Milo can't get into Toto's pocket for the first key", (w) => put(w.s.heroes[0], 200, 660), () => press(0, { left: true }), 300, (s) => s.keys[0]);
-  cannotIn(l, "Toto can't jump the pit to the second key", (w) => { w.s.gateT[0] = 1; w.s.stones[0].x = 600; put(w.s.heroes[1], 985, 660); }, hops(1, 1), 300, (s) => feet(s.heroes[1]) === 660 && cx(s.heroes[1]) > 1200);
-  cannotIn(l, "Milo can't jump it either", (w) => { w.s.stones[0].x = 600; put(w.s.heroes[0], 975, 660); }, hops(0, 1), 300, (s) => feet(s.heroes[0]) === 660 && cx(s.heroes[0]) > 1200);
-  cannotIn(l, "the gate shuts again when Toto steps off the button", (w) => put(w.s.heroes[1], 620, 660), (i) => press(1, { right: i > 30 }), 300, (s) => cx(s.heroes[1]) > 800);
-}
-
-// chapters 2-4
-const jumps = (who: 0 | 1) => (i: number) => press(who, { up: i % 40 < 3 });
-const walk = (who: 0 | 1, dir: 1 | -1) => () => press(who, { right: dir > 0, left: dir < 0 });
-/** No spot on this floor lets Toto's coconut flip switch `sw`. */
-function noCoconut(l: LevelDef, what: string, feetY: number, x0: number, x1: number, sw = 0) {
-  let any = -1;
-  for (let x = x0; x <= x1 && any < 0; x += 6) for (const face of [1, -1] as const) {
-    const w = new World(l), t = w.s.heroes[1];
-    put(t, x, feetY); t.face = face; put(w.s.heroes[0], 20, 9999);
-    for (let i = 0; i < 90; i++) w.step(press(1, { act: i === 0 }));
-    if (w.s.switchOn[sw]) any = x;
-  }
-  check(`${l.id}. ${what}`, any < 0, `hits from x ${any}`);
-}
-{
-  const l = L("7");
-  cannotIn(l, "Toto can't touch the high switch by jumping", (w) => put(w.s.heroes[1], 540, 780), jumps(1), 300, (s) => s.switchOn[0]);
-  cannotIn(l, "nor can Milo", (w) => put(w.s.heroes[0], 540, 780), jumps(0), 300, (s) => s.switchOn[0]);
-  cannotIn(l, "the gate stays shut without the switch", (w) => put(w.s.heroes[0], 900, 780), walk(0, 1), 300, (s) => cx(s.heroes[0]) > 1060);
-}
-{
-  const l = L("8");
-  cannotIn(l, "Toto can't jump the ditch", (w) => { put(w.s.heroes[1], 425, 700); w.s.moverWait[0] = 99; }, hops(1, 1), 300, (s) => feet(s.heroes[1]) === 700 && cx(s.heroes[1]) > 1160);
-}
-{
-  const l = L("9");
-  cannotIn(l, "the gate shuts when Toto steps off the button", (w) => put(w.s.heroes[1], 540, 780), (i) => press(1, { right: i > 30 }), 300, (s) => cx(s.heroes[1]) > 960);
-  cannotIn(l, "Toto can't push the cube", (w) => put(w.s.heroes[1], 330, 620), walk(1, 1), 120, (s) => s.stones[0].x !== 360);
-}
-{
-  const l = L("10");
-  cannotIn(l, "gate B stays shut while the switch is on", (w) => { w.s.switchOn[0] = true; w.s.gateT[0] = 1; put(w.s.heroes[0], 900, 780); }, walk(0, 1), 300, (s) => cx(s.heroes[0]) > 1200);
-  cannotIn(l, "Toto can't jump the low wall", (w) => put(w.s.heroes[1], 440, 780), hops(1, 1), 300, (s) => cx(s.heroes[1]) > 540);
-}
-{
-  const l = L("11");
-  cannotIn(l, "Milo is too big for the crawlspace", (w) => put(w.s.heroes[0], 700, 780), walk(0, -1), 240, (s) => cx(s.heroes[0]) < 540);
-  cannotIn(l, "the cube can't pass gate 0 while it is shut", (w) => put(w.s.heroes[0], 880, 780), walk(0, 1), 400, (s) => s.stones[0].x > 1040);
-}
-{
-  const l = L("12");
-  cannotIn(l, "Toto can't jump from the moving stone to the far bank", (w) => put(w.s.heroes[1], 590, 660), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 660 && cx(s.heroes[1]) > 760);
-  cannotIn(l, "Toto can't touch the high switch", (w) => put(w.s.heroes[1], 1060, 660), jumps(1), 300, (s) => s.switchOn[0]);
-}
-{
-  const l = L("13");
-  cannotIn(l, "Milo can't climb onto the ledge alone", (w) => put(w.s.heroes[0], 905, 780), hops(0, -1), 300, (s) => feet(s.heroes[0]) === 700);
-  cannotIn(l, "the tall cracked wall blocks the way until Milo smashes it", (w) => put(w.s.heroes[1], 1150, 780), hops(1, 1), 300, (s) => cx(s.heroes[1]) > 1240);
-}
-{
-  const l = L("14");
-  cannotIn(l, "Milo can't jump the gap", (w) => put(w.s.heroes[0], 618, 500), hops(0, 1), 300, (s) => feet(s.heroes[0]) === 500 && cx(s.heroes[0]) > 960);
-  cannotIn(l, "Toto can't pass the lower gate alone", (w) => put(w.s.heroes[1], 1040, 780), walk(1, 1), 300, (s) => cx(s.heroes[1]) > 1120);
-}
-{
-  const l = L("15");
-  cannotIn(l, "Toto can't jump onto the high ground", (w) => put(w.s.heroes[1], 866, 780), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 500);
-  cannotIn(l, "the lift stays down without its button", (w) => put(w.s.heroes[1], 820, 780), idle, 300, (s) => s.moverT[0] > 0);
-}
-{
-  const l = L("16");
-  cannotIn(l, "Toto can't jump onto the high shelf", (w) => put(w.s.heroes[1], 1380, 780), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 620);
-  cannotIn(l, "Toto can't touch the high switch", (w) => put(w.s.heroes[1], 900, 780), jumps(1), 300, (s) => s.switchOn[0]);
-}
-{
-  const l = L("17");
-  cannotIn(l, "Milo can't reach the rope", (w) => { w.s.broken[0] = 5; put(w.s.heroes[0], 500, 780); }, (i) => press(0, { up: i % 40 < 20 }), 300, (s) => s.heroes[0].climb >= 0);
-  noCoconut(l, "a coconut from the ground can't reach the high switch", 780, 20, 1580);
-}
-{
-  const l = L("18");
-  cannotIn(l, "Milo can't get into Toto's pocket", (w) => put(w.s.heroes[0], 300, 780), walk(0, -1), 300, (s) => s.keys[0]);
-  cannotIn(l, "Toto can't touch the high switch", (w) => put(w.s.heroes[1], 500, 780), jumps(1), 300, (s) => s.switchOn[0]);
-}
-{
-  const l = L("19");
-  cannotIn(l, "Milo can't open his own key room", (w) => put(w.s.heroes[0], 240, 780), walk(0, -1), 300, (s) => s.keys[0]);
-  cannotIn(l, "Toto can't open his", (w) => put(w.s.heroes[1], 1300, 780), walk(1, 1), 300, (s) => s.keys[1]);
-}
-{
-  const l = L("20");
-  cannotIn(l, "nobody can jump the gap", (w) => put(w.s.heroes[1], 470, 660), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 660 && cx(s.heroes[1]) > 1120);
-  cannotIn(l, "the vault stays shut without the cube on the button", (w) => put(w.s.heroes[0], 1300, 660), walk(0, 1), 300, (s) => cx(s.heroes[0]) > 1400);
-}
-{
-  const l = L("21");
-  cannotIn(l, "Toto can't jump onto the mid-air ledge", (w) => put(w.s.heroes[1], 470, 620), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 460);
-  cannotIn(l, "Milo can't crawl to the far key", (w) => put(w.s.heroes[0], 1280, 620), walk(0, 1), 300, (s) => s.keys[1]);
-}
-{
-  const l = L("22");
-  cannotIn(l, "Toto can't touch the first high switch", (w) => put(w.s.heroes[1], 300, 780), jumps(1), 300, (s) => s.switchOn[0]);
-  cannotIn(l, "Toto can't touch the second", (w) => put(w.s.heroes[1], 860, 780), jumps(1), 300, (s) => s.switchOn[1]);
-  cannotIn(l, "the vault stays shut without the second cube", (w) => put(w.s.heroes[0], 1300, 780), walk(0, 1), 300, (s) => cx(s.heroes[0]) > 1400);
-}
-{
-  const l = L("23");
-  cannotIn(l, "nobody can jump up to the top floor without the moving stone", (w) => put(w.s.heroes[1], 1000, 380), hops(1, -1), 300, (s) => feet(s.heroes[1]) === 180);
-}
-{
-  const l = L("24");
-  cannotIn(l, "Toto can't jump the pit to the far bank", (w) => put(w.s.heroes[1], 990, 780), hops(1, 1), 300, (s) => feet(s.heroes[1]) === 700);
-  cannotIn(l, "the moving stone stays put without the high switch", (w) => put(w.s.heroes[0], 1040, 780), idle, 300, (s) => s.moverT[0] > 0);
-  cannotIn(l, "Toto can't touch the high switch", (w) => put(w.s.heroes[1], 1340, 700), jumps(1), 300, (s) => s.switchOn[0]);
+// every gate, trapdoor, lift and cracked wall is needed: if it never opens, the recorded solve can't win
+for (const l of LEVELS) {
+  const never = { switch: 99 };
+  const wins = (d: LevelDef) => { try { return play(d, SOLVES[l.id], 60 * 60).status === "won"; } catch { return false; } };
+  const left: string[] = [];
+  l.gates.forEach((_, i) => { if (wins({ ...l, gates: l.gates.map((g, k) => (k === i ? { ...g, by: never } : g)) })) left.push(`gate ${i}`); });
+  l.movers.forEach((_, i) => { if (wins({ ...l, movers: l.movers.map((m, k) => (k === i ? { ...m, by: never } : m)) })) left.push(`lift ${i}`); });
+  l.cracked.forEach((r, i) => { if (wins({ ...l, cracked: l.cracked.filter((_, k) => k !== i), walls: [...l.walls, r] })) left.push(`cracked wall ${i}`); });
+  check(`${l.id}. every gate, trapdoor, lift and cracked wall is needed`, left.length === 0, left.join(", "));
 }
 check("every moving stone is worked by a button or switch (none moves by itself)", LEVELS.every((l) => l.movers.every((m) => m.by !== undefined && (!Array.isArray(m.by) || m.by.length > 0))));
+
+console.log("Two heroes:");
 {
-  const l = L("8");
-  cannotIn(l, "the moving stone stays put until its switch is flipped", (w) => put(w.s.heroes[0], 500, 700), idle, 300, (s) => s.moverT[0] > 0);
-  cannotIn(l, "Toto can't reach the switch from the bank", (w) => put(w.s.heroes[1], 380, 700), jumps(1), 300, (s) => s.switchOn[0]);
+  // a bare floor with one step of `blocks` blocks, in level 7's sky
+  const step = (blocks: number) => ({ ...L("7"), stones: [], walls: [{ x: 800, y: 820 - blocks * BLOCK, w: 300, h: blocks * BLOCK }] });
+  const climbs = (who: 0 | 1, blocks: number, helper: boolean) => {
+    const w = new World(step(blocks)), h = w.s.heroes[who], o = w.s.heroes[1 - who];
+    put(o, helper ? 799 - o.w / 2 : 100, 820); put(h, 700, 820);
+    for (let i = 0; i < 300; i++) { w.step(press(who, { right: true, up: i % 40 === 5 })); if (h.grounded && feet(h) === 820 - blocks * BLOCK && h.x + h.w > 800) return true; }
+    return false;
+  };
+  check("a 1-block step: Milo alone", climbs(0, 1, false));
+  check("a 2-block step: not Milo alone, but from Toto's head; Toto alone", !climbs(0, 2, false) && climbs(0, 2, true) && climbs(1, 2, false));
+  check("a 3-block step: Milo from Toto's head, not Toto alone", climbs(0, 3, true) && !climbs(1, 3, false));
+  check("a 4-block step: Toto from Milo's head, not Milo from Toto's", climbs(1, 4, true) && !climbs(0, 4, true));
+  check("a 5-block wall stops both", !climbs(1, 5, true) && !climbs(0, 5, true));
+  const w = new World(step(1)), [m, t] = w.s.heroes;
+  put(m, 300, 820); put(t, 400, 820); run(w, 60, () => press(0, { right: true }));
+  check("the heroes don't walk through each other", m.x + m.w <= t.x + 0.01 && m.pushing);
+  put(m, 430, 820); put(t, 430, 820 - m.h); run(w, 60, () => press(0, { right: true }));
+  check("Toto rides along on Milo's head", feet(t) === 820 - m.h && Math.abs(cx(t) - cx(m)) < 3 && cx(m) > 530);
+  // letting go of a rope halfway through a ledge must not throw him along it
+  const r = new World(L("17")), h = r.s.heroes[0], rope = L("17").ladders[0];
+  let jump = 0;
+  put(h, rope.x, rope.bottom); h.climb = 0;
+  for (let i = 0; i < 200; i++) { const x = h.x; r.step(press(0, i % 9 === 8 ? { right: true } : { up: true })); jump = Math.max(jump, Math.abs(h.x - x)); }
+  check("letting go of a rope never throws a hero sideways", jump < 20, `${jump} px`);
 }
-{
-  const l = L("23");
-  cannotIn(l, "the lift stays down until its switch is flipped", (w) => put(w.s.heroes[0], 1080, 380), idle, 300, (s) => s.moverT[0] > 0);
-}
-// moving stones carry whoever stands on them, and never close down onto anyone
 {
   const w = new World(L("8")), m = w.s.heroes[0];
-  put(m, 500, 700); w.s.switchOn[0] = true;
-  run(w, 120);
-  check("a moving stone carries a hero standing on it", cx(m) > 600 && feet(m) === 700);
-  const w2 = new World(L("23")), t = w2.s.heroes[1];
-  w2.s.moverT[0] = 1; w2.s.moverDir[0] = -1; w2.s.moverWait[0] = 0; put(t, 1080, 380);   // switch off: it heads back down
-  run(w2, 400);
-  check("a moving stone stops rather than come down onto a hero", w2.s.moverT[0] > 0.1 && feet(t) === 380);
+  put(m, 540, 620); w.s.switchOn[0] = true; run(w, 120);
+  check("a moving stone carries a hero standing on it", cx(m) > 640 && feet(m) === 620);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -1,4 +1,4 @@
-# Choices made without a requirements doc (1.0.0–4.1.0)
+# Choices made without a requirements doc (1.0.0–5.0.0)
 
 - **Start.** The owner removed the old Milo & Toto from the catalog and asked for a new one as 1.0.0. The game is new code, built around the owner's level picture and sprite sheet. Only the DareHop shell (SDK hookup, saves, test switches, build checks) is reused from the old project.
 - **Art.** The sprites are cut from the owner's sheet with their white background removed. The background is the owner's level picture with the pieces that move or change taken out. So the ledges, crates, statue, ladders and portal are painted, and the game's solid shapes are placed exactly on them. Only the PNGs the game draws are shipped.
@@ -41,3 +41,9 @@
   - **High switches** hang under stone so only a coconut reaches them, which keeps Toto's coconut useful.
   - **The map.** Only the first 24 of the 27 stones show until the owner's 24-stone map arrives.
   - **Difficulty.** Every level is checked to be solvable with all stars, and that the obvious shortcuts fail. How hard they feel is left to the owner's playtest.
+- **27 levels and new hero actions (5.0.0).** The owner settled the actions: Toto never pulls Milo up, both heroes push cubes, one press throws Toto, and the heroes are solid to each other. This replaces the pull, the carry and the old level list above. Choices made here:
+  - **Every level is new.** Names from the owner's plan stay; Trapdoor Maze, The Sealed Halls and Guardian Stones are new names, and The Lost Treasure is now level 27.
+  - **Toto's push** is 60 px/s against Milo's 100.
+  - **The throw** works when Toto is within 1.5 blocks beside Milo on the same floor, or on his head. A cracked wall in front of Milo comes first.
+  - **Trapdoors** are drawn in code. They are the only new object.
+  - **The map** shows all 27 stones of the owner's picture, so no 24-stone map is needed.

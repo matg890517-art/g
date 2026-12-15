@@ -3,7 +3,7 @@
 // tools/make-svg-art.ts (button, switches, gate, coconut).
 import { CELL, TOP, COLS, ROWS, LEVELS, type LevelDef } from "./level";
 const LEVEL_NUMBER = (id: string) => LEVELS.findIndex((q) => q.id === id) + 1 || id;
-import { BLOCK, SMASH_TIME, PICKUP_TIME, THROW_RELEASE, type World, type Hero } from "./sim";
+import { BLOCK, SMASH_TIME, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
 const files = import.meta.glob("../art/*.png", { eager: true, import: "default" }) as Record<string, string>;
@@ -37,8 +37,7 @@ const ANCHOR: Record<string, number> = {
   "milo-push-1": 83, "milo-push-2": 83,
   "milo-smash-1": 125, "milo-smash-2": 135, "milo-smash-3": 175, "milo-smash-4": 140,
   "milo-smash-5": 160, "milo-smash-6": 150, "milo-smash-7": 140, "milo-smash-8": 130,
-  "carry-pick-1": 85, "carry-pick-2": 85, "carry-pick-3": 95, "carry-1": 95,
-  "carry-throw-1": 85, "carry-throw-2": 80, "milo-throw": 75,
+  "milo-throw": 75,
 };
 // when both heroes reach the chest it bursts open; the card waits a moment so the gold can be seen
 export const ENDING_TIME = 1.6;
@@ -293,7 +292,6 @@ export class View {
     for (const h of s.heroes) {
       if (h.landT > this.landWas[h.who] + 0.01) this.puff(h.x + h.w / 2, h.y + h.h + 3, h.who === 0 ? 74 : 54);
       this.landWas[h.who] = h.landT;
-      if (h.who === 1 && s.carry) continue;                 // on Milo's shoulders: part of Milo's picture
       this.hero(h, w, won);
     }
     if (milo.pushing) this.stone(w, dt);
@@ -371,12 +369,10 @@ export class View {
     if (h.climb >= 0) return `${p}-climb-${1 + (Math.floor(h.walkT * 4) % 16)}`;   // back view, hand over hand: one frame per 10 px climbed
     if (h.who === 0) {
       if (h.act === "smash") return `milo-smash-${1 + Math.min(7, Math.floor((h.actT / SMASH_TIME) * 8))}`;
-      if (h.act === "pickup") return `carry-pick-${1 + Math.min(2, Math.floor((h.actT / PICKUP_TIME) * 3))}`;
-      if (h.act === "throw") return h.actT < THROW_RELEASE ? (h.actT < THROW_RELEASE / 2 ? "carry-throw-1" : "carry-throw-2") : "milo-throw";
-      if (s.carry) return "carry-1";
+      if (h.act === "throw") return "milo-throw";
     } else {
       if (h.act === "coco" && h.actT < 0.25) return "toto-cheer";
-      if (h.fly) return `toto-fly-${1 + (Math.floor(t * 10) % 3)}`;
+      if (h.fly || s.toss) return `toto-fly-${1 + (Math.floor(t * 10) % 3)}`;
       if (h.crawl) return h.vx !== 0 ? `toto-crawl-${1 + (Math.floor(h.walkT * 2.5) % 3)}` : "toto-crawl-1";
     }
     if (!h.grounded) return `${p}-jump`;
@@ -392,10 +388,9 @@ export class View {
     const k = SCALE[name] ?? (h.who === 0 ? MILO_K : TOTO_K);
     const anchorX = ANCHOR[name] ?? img.width / 2;
     const back = h.climb >= 0;                            // the climb frames show the hero's back: never mirrored
-    const sway = h.who === 0 && w.s.carry && h.vx !== 0 && h.grounded ? Math.abs(Math.sin(h.walkT * Math.PI)) * 3 : 0;   // carrying: a heavy step
     const fly = name.startsWith("toto-fly");
     c.save();
-    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : h.y + h.h + 2 - sway);
+    c.translate(h.x + h.w / 2, fly ? h.y + h.h / 2 + img.height * k / 2 : h.y + h.h + 2);
     c.scale(k * (back ? 1 : h.face), k);
     c.drawImage(img, -anchorX, -img.height);
     c.restore();

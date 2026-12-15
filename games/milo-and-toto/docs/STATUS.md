@@ -1,5 +1,8 @@
 # Milo & Toto status
 
+- 2026-12-14 · **5.0.0:** 27 newly designed levels and the final hero actions (see CHANGELOG). 153 tests pass and the type check is clean. A search robot also looked for shortcuts; the ones it found were closed. In level 14 its last runs, after the final layout change, never reached the chest, so they say little about that level. Checked in the local browser: the 27-stone map and the opening view of levels 3, 11 and 13–27, with no console errors.
+
+  Not checked: playing the levels by hand, how hard they feel, and the portrait layout.
 - 2026-12-14 · **4.1.0:** the owner's notes on the look:
   - open gates show no dark doorway and have no side posts;
   - a separate 1-block gate, so gates are never stretched;

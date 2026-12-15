@@ -1,5 +1,20 @@
 # Milo & Toto changelog
 
+## 5.0.0 · 27 new levels and the final hero actions (2026-12-14)
+
+- **27 levels**, all newly designed, in four chapters (6, 6, 6 and 9). The map shows all 27 stones, and each level shows its name while you play.
+- **Hero actions, as the owner settled them:**
+  - The heroes no longer walk through each other. Each can stand on the other's head and ride along.
+  - Milo passes a 2-block step from Toto's head; Toto then jumps up by himself. Many levels use this.
+  - Toto no longer pulls Milo up.
+  - Toto pushes stone cubes too, slower than Milo.
+  - One press throws Toto, from beside Milo or from his head. The pick-up and hold step is gone.
+  - Pushing against a wall while standing on a cube slides the cube out from under the hero.
+- **Trapdoors**, worked by a button or switch.
+- Fixed: letting go of a rope or ladder halfway through a ledge could throw the hero far sideways.
+- Removed the art and sounds of the pull and the carry.
+- Tests: 153 checks. Every level's recorded solve wins with 3/3 stars and every key, and needs every gate, trapdoor, lift and cracked wall in the level.
+
 ## 4.1.0 · Gates, ladders and moving stones, after the owner's look (2026-12-14)
 
 - **Gates:**
