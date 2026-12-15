@@ -7,6 +7,7 @@
  * effects and the background music, all made with Web Audio so the game ships no audio files.
  */
 import { TH } from "./state.ts";
+import { stricterLimit } from "./offers.ts";
 
 // ---------- Small helpers ----------
 TH.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
@@ -98,6 +99,21 @@ const sdk = TH.sdk = {
     if (active) DareHop.game.gameplayStart();
     else DareHop.game.gameplayStop();
   },
+  /** DareHop shows ads here. False on older hosts and without the SDK: "Watch ad" buttons stay hidden. */
+  get adsEnabled(): boolean {
+    const ads = sdk.ready ? DareHop.ads : undefined;
+    return ads?.enabled === true && typeof ads.rewarded === "function";
+  },
+  /** DareHop plays and paces the ad and pauses and mutes the game meanwhile. Never throws. */
+  async ad(kind: "break" | "rewarded", placement: string): Promise<{ rewarded: boolean; shown: boolean; status: string }> {
+    if (!sdk.adsEnabled) return { rewarded: false, shown: false, status: "disabled" };
+    try {
+      const result: { rewarded?: boolean; shown: boolean; status: string } = await DareHop.ads[kind](placement);
+      return { rewarded: result?.rewarded === true, shown: result?.shown === true, status: result?.status ?? "error" };
+    } catch {
+      return { rewarded: false, shown: false, status: "error" };
+    }
+  },
   event(name: string, data: object) {
     if (sdk.ready) void DareHop.analytics?.event(name, data).catch(() => {});
   },
@@ -119,6 +135,7 @@ function fresh() {
     adventure: { stars: {}, bonusReplace: 0 },
     daily: { lastDone: "", streak: 0, bestStreak: 0, day: "", dayBest: 0 },
     rewards: { lastClaim: "", day: 0 },
+    coinAd: { at: 0, day: -1, count: 0 },
     themes: { owned: ["sunny"], current: "sunny" },
     tutorial: false,
   };
@@ -248,7 +265,8 @@ TH.syncProfile = async function () {
     }
     const changed = Object.keys(best).some(mode => best[mode] !== cloud.best[mode]);
     const pushLocal = local.t > cloud.t;
-    Object.assign(profile, newest, { best, coins: walletBalance === undefined ? newest.coins : local.coins });
+    const coinAd = stricterLimit(local.coinAd, cloud.coinAd);
+    Object.assign(profile, newest, { best, coinAd, coins: walletBalance === undefined ? newest.coins : local.coins });
     saveLocal();
     if (changed || pushLocal) TH.save();
   } catch {
