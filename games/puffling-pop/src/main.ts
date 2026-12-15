@@ -4,6 +4,7 @@ import font800Url from "@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2
 import { platform } from "./platform/platform";
 import { readSwitches, switches } from "./platform/switches";
 import { store } from "./game/save";
+import { ads } from "./game/ads";
 import { sfx } from "./game/audio";
 import { BootScene, HomeScene, LevelsScene } from "./game/menus";
 import { PlayScene } from "./game/play";
@@ -48,6 +49,9 @@ async function main(): Promise<void> {
     fps: { target: 60 },
   });
 
+  // While an ad is asked for or plays, the game takes no taps (it comes back with the answer).
+  ads.lockInput = (on) => { game.input.enabled = !on; };
+
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -68,7 +72,8 @@ async function main(): Promise<void> {
   platform.on("pause", () => {
     sfx.paused = true;
     sfx.apply();
-    if (playActive()) play().openPause();
+    // Around an ad the game already waits behind its popup: no pause popup on top of it.
+    if (playActive() && !ads.busy) play().openPause();
   });
   platform.on("resume", () => { sfx.paused = false; sfx.apply(); });
   platform.on("player", () => {

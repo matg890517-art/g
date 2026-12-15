@@ -2,7 +2,7 @@
 
 A bubble shooter for DareHop. Baby puffins are trapped in bubbles on a windy sea cliff: aim, bounce off the walls and match 3 of a colour to free every puffling before the shots run out. 40 levels in two chapters: "Cliffside" (stone and ice bubbles) and "Lighthouse Bay" (fire and fish bubbles).
 
-Version 1.2.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.0 · landscape and portrait.
+Version 1.3.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.2 · landscape and portrait.
 
 - Coin packs to enter in the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md)
@@ -70,11 +70,23 @@ pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire,
 
 ## Upload steps
 
-1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.2.0-darehop.zip`.
+1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.3.0-darehop.zip`.
 2. Developer console → New game → fill the form above → **Save and upload a build**.
-3. Upload `puffling-pop-1.2.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.2.0 is the first upload: New game.)
+3. Upload `puffling-pop-1.3.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.3.0 is the first upload: New game.)
 4. Coins tab: enter the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the game save.
 5. Open the preview, play a level, then send it to review.
+
+## Ads (SDK 1.2)
+
+DareHop plays the ads over the game, paces them, and pauses and mutes the game meanwhile. The game only asks (`src/game/ads.ts`):
+
+| Ad | When | What the player gets |
+|---|---|---|
+| `ads.break("level_end")` | Next, play again or Try again after a try of 5+ shots | Nothing; the next try starts after it, ad or no ad |
+| `ads.rewarded("extra_shots")` | Out of shots, once per try, after the free +5 | +5 shots; the Coin price stays |
+| `ads.rewarded("coins")` | Coins popup, 5 a day, 10 minutes apart | 25 Coins |
+
+Rewards only for an ad watched to the end. The buttons show only where DareHop shows ads, never with `?autoplay` or in the editor. `pnpm dev` plays the SDK's pretend ad; add `?darehop_ads=nofill`, `dismiss` or `off` for the other outcomes.
 
 ## Testing levels and rounds
 
@@ -123,7 +135,7 @@ __bubble.run             // the running level (board, queue, score)
 
 **DareHop events in debug mode:** `DareHop.debug.emit("pause")` opens the pause popup and stops sound; `DareHop.debug.emit("settings", { muted: true, language: "en" })` mutes.
 
-**What `pnpm test` checks** (67 tests): every rule in the test cases (shot snapping, wall bounce = aim line, 3+ pop, 2 don't, falling, pufflings freed by a pop next to them or by falling, stone, ice, fire blasts and chains, fish caught by a pop or a fall (+3 shots), rainbow and long aim (counts, unlock levels, a rainbow shot is free), shots and losing, stars, queue colours, seeds, revive and help prices, level format) and that all 40 levels are valid, sit in two chapters of 20, bring new bubble types at levels 6 / 11 / 21 / 27, and can each be won by the bot (at least 1 of 20 seeds). It can't check fun or difficulty: the level curve was tuned with a bot that aims like a careful player, so it still needs a hand playtest on a phone.
+**What `pnpm test` checks** (86 tests; `tests/ads.test.ts` covers the ads): every rule in the test cases (shot snapping, wall bounce = aim line, 3+ pop, 2 don't, falling, pufflings freed by a pop next to them or by falling, stone, ice, fire blasts and chains, fish caught by a pop or a fall (+3 shots), rainbow and long aim (counts, unlock levels, a rainbow shot is free), shots and losing, stars, queue colours, seeds, revive and help prices, level format) and that all 40 levels are valid, sit in two chapters of 20, bring new bubble types at levels 6 / 11 / 21 / 27, and can each be won by the bot (at least 1 of 20 seeds). It can't check fun or difficulty: the level curve was tuned with a bot that aims like a careful player, so it still needs a hand playtest on a phone.
 
 ## Project layout
 
