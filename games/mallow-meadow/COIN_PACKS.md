@@ -26,7 +26,7 @@ Before these show up in the game, ops must grant `economy.balance.read` and `eco
 
 | Spend | Coins |
 | --- | --- |
-| +5 moves on Out of Moves (the main purchase; the first one each day is free) | 300 |
+| +5 moves on Out of Moves (the main purchase; the first one each day is free; where DareHop shows ads, one more per level for a watched ad, which does not change the price) | 300 |
 | Booster: Breeze, Extra Moves | 150 |
 | Booster: Trowel, Striped Seed | 200 |
 | Booster: Garden Rake, Watering Can, Bomb Bulb | 250 |
@@ -37,6 +37,7 @@ Before these show up in the game, ops must grant `economy.balance.read` and `eco
 | Each star when a level is won | 10 |
 | First time a level is cleared | +20 |
 | So a 3★ first clear / a 3★ replay | 50 / 30 |
+| Coin ad in the Coins window (where DareHop shows ads) | 50 each, 10 minutes apart, 5 a day = at most 250 a day |
 
 - **Smallest pack:** the Seed Pouch (600) buys the most common purchase, +5 moves, twice.
 - **Playing instead of buying:** 600 coins is about 15 level wins at 40 coins each.

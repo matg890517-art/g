@@ -277,7 +277,10 @@ export class Game {
   }
 
   /** Second chance: +5 moves (doc: specified). Price and the free daily chance are handled by the economy. */
-  addMoves(n: number) { this.movesLeft += n; this.extraMovesGranted += n; }
+  addMoves(n: number) {
+    this.movesLeft += n; this.extraMovesGranted += n;
+    if (this.undoSnap) this.undoSnap.movesLeft += n; // an undo afterwards keeps them
+  }
 
   /** Pre-game booster: put a special on a random plain candy cell. */
   placeStartSpecial(kind: SpecialKind): Pos | null {

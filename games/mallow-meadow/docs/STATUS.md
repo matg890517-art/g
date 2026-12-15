@@ -4,7 +4,7 @@
 
 Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMENTS-v1.md (Dec 4, 2026), designs 01–12 (24 images), mallow-meadow-assets-v1 pack.
 
-**On DareHop (test):** live as 1.4.1 (first release Dec 7, 2026), Coins enabled. Console: https://dev.test.darehop.com/console/games/90ed4f56-d387-44d6-a66f-005dfa8de832 · In the repo: 1.4.2.
+**On DareHop (test):** live as 1.4.1 (first release Dec 7, 2026), Coins enabled. Console: https://dev.test.darehop.com/console/games/90ed4f56-d387-44d6-a66f-005dfa8de832 · In the repo: 1.5.0.
 
 ## Coin packs (set on DareHop Dec 7, 2026 by Claude, owner's Windows Chrome)
 
@@ -19,6 +19,11 @@ Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMEN
 - Not checked yet: buying a pack inside the live game.
 
 ## Versions
+- **1.5.0 (repo, 15 Dec):** DareHop ads (owner asked for ads in every game). Code: `src/state/ads.ts`, numbers in `AD_RULES` (`src/config/rules.ts`), tests `tests/unit/ads.test.ts`.
+  - Break ad: Next and Retry on Level Complete, Retry on Level Failed; not after fewer than 5 moves, not on Restart from Pause or Map, not in tester mode (`?unlock`, `?tester`).
+  - "Watch ad · +5" on Out of Moves: after the free daily chance, once per level attempt, beside the 300 coins.
+  - "Watch ad · +50" in the Coins window: 5 a day, 10 minutes apart, limit kept in the save.
+  - Not checked in a browser: owner playtest (test portal: Settings → Test ads), both orientations.
 - **1.4.2 (repo, 8 Dec):** added to the monorepo (save key `mallow-meadow:progress`, old `progress` read once; console helper `__mm`; switches `?unlock`, `?level=N`, `?tester`).
 - **1.4.1 (Dec 6):** square store cover `cover.jpg` 1200 × 1200 made from the pack's art (`tools/make_cover.py`); COIN_PACKS.md; full New game form values in the README. Known gap: the rule TEST TOOLS asks for `?autoplay`, `?speed` and `__mm.goto()/win()`; the game has its own tester mode instead.
 - **1.4.0:** DareHop Coins (coinsDelta with each save; existing coins moved over once; save-id guard against double counting); Coins window with up to 3 packs; sign-in reload banner. Code: `src/state/wallet.ts`, `src/platform/darehop.ts`.

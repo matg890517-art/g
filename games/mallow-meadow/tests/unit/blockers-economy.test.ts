@@ -119,10 +119,9 @@ describe("Level design scope (doc: Level design scope)", () => {
 });
 
 describe("Economy (doc: Economy and progression)", () => {
-  it("R-E1 no lives, premium currency, ads or real-money purchases", () => {
+  it("R-E1 no lives, premium currency or real-money purchases", () => {
     expect(ECONOMY.lives).toBe(false);
     expect(ECONOMY.premiumCurrency).toBe(false);
-    expect(ECONOMY.ads).toBe(false);
     expect(ECONOMY.realMoney).toBe(false);
     expect(Object.keys(newProgress())).not.toContain("lives");
     expect(Object.keys(newProgress())).not.toContain("gems");
