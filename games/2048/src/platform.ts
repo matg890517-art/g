@@ -61,6 +61,8 @@ class Platform {
   private unsure: { wid: string; delta: number } | null = null; // a save that got no answer
   /** Called when DareHop's balance changes (after a save or a purchase). */
   onCoins: () => void = () => {};
+  /** Called with the stored save when another tab or device wrote in between, before this one is written over it. */
+  onConflict: (stored: unknown) => void = () => {};
   signedIn = false;
   /** DareHop's environment ("portal" = real players, "preview" = console preview or the test portal, "debug"); null without the SDK. */
   environment: string | null = null;
@@ -175,11 +177,17 @@ class Platform {
                   this.onCoins();
                 }
                 this.revision = cur?.revision ?? this.revision;
+                this.onConflict(cur?.value);
               } catch { /* keep going */ }
               this.unsure = null;
             } else {
               // Another tab or device wrote in between: this device's newest state wins.
               this.revision = Number(e.details?.currentRevision ?? this.revision);
+              try {
+                const cur = await this.dh.storage.get(key);
+                this.revision = cur?.revision ?? this.revision;
+                this.onConflict(cur?.value);
+              } catch { /* keep going */ }
             }
             continue;
           }

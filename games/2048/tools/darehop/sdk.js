@@ -40,7 +40,7 @@
  *   DareHop.analytics.event(name, data) -> { accepted, persisted }
  *   DareHop.economy.getCoins() -> { coins }  (this game's Coins; needs the economy.balance.read grant)
  *   DareHop.economy.getPackages() -> { packages }  (Coin packages: fixed Credits for fixed Coins)
- *   DareHop.economy.buyPackage(packageId) -> { packageId, coins, coinsTotal, creditsSpent }  (the player confirms in a DareHop dialog)
+ *   DareHop.economy.buyPackage(packageId) -> { purchaseId, packageId, coins, coinsTotal, creditsSpent }  (the player confirms in a DareHop dialog)
  *   DareHop.ads.enabled -> whether this portal shows ads (known after init)
  *   DareHop.ads.break(placement) -> { shown, status }  (between levels; DareHop paces it, pauses and mutes the game; never rejects)
  *   DareHop.ads.rewarded(placement) -> { rewarded, shown, status }  (the player chose to watch; reward only if rewarded; never rejects)
@@ -359,7 +359,7 @@
         if (!pack) return fail("package_not_found", "No Coin package " + p.packageId);
         var total = debugAddCoins(pack.coins);
         debugLog("buyPackage " + pack.id + ": +" + pack.coins + " Coins (debug mode: no Credits are spent)");
-        return Promise.resolve({ packageId: pack.id, coins: pack.coins, coinsTotal: total, creditsSpent: pack.credits });
+        return Promise.resolve({ purchaseId: "debug_" + Date.now().toString(36), packageId: pack.id, coins: pack.coins, coinsTotal: total, creditsSpent: pack.credits });
       }
       // Ads in debug mode: a pretend ad with the host's events (see debugAd).
       case "ads.break": case "ads.rewarded": {
@@ -554,7 +554,7 @@
        * for the player. Rejects with "cancelled" when they decline, "insufficient_credits" when they
        * lack the Credits, and "package_not_found" for an unknown id.
        * @param {string} packageId A package id from getPackages().
-       * @returns {Promise<{packageId: string, coins: number, coinsTotal: number, creditsSpent: number}>}
+       * @returns {Promise<{purchaseId: string, packageId: string, coins: number, coinsTotal: number, creditsSpent: number}>} purchaseId matches the developer console's purchase log
        */
       buyPackage: function (packageId) { return call("economy.buyPackage", { packageId: String(packageId) }); },
     }),
@@ -713,4 +713,6 @@
   }
 
   window.DareHop = Object.freeze(api);
+  // The same SDK under the FairPlay name, for games written against the FairPlay site's docs. DareHop stays for shipped games.
+  if (!window.FairPlay) window.FairPlay = window.DareHop;
 })();

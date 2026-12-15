@@ -25,12 +25,13 @@ import num2048Url from "./assets/svg/sheet/tile-2048-numbered.svg?url";
 import coinUrl from "./assets/svg/coin.svg?url";
 import coinStackUrl from "./assets/svg/coin-stack.svg?url";
 import { breakDue, canWatchForChance, canWatchForUndo, rewardChance, rewardUndo } from "./rewards";
+import { COIN_AD_COINS, COIN_AD_PER_DAY, coinAdState, coinAdText, mergeCoinAds, watchCoinAd } from "./coinAd";
 import { BOARD_FACTOR, MILESTONE_MAX, boardNote, chancePrice, endBonus, milestoneFor, mergeCoins, milestonesReached, undoPrice } from "./coins";
 
 /** A CSS url() that is safe inside a double-quoted HTML attribute (data URIs carry quotes). */
 const cssUrl = (u: string) => `url(&quot;${u.replace(/"/g, "%22")}&quot;)`;
 
-export const VERSION = "1.9.0";
+export const VERSION = "1.10.0";
 
 // ---------- icons (inlined so they take the text colour) ----------
 const iconFiles = import.meta.glob("./assets/svg/icons/*.svg", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -74,6 +75,7 @@ async function boot() {
     player: (d: { reloadRecommended?: boolean; status?: string }) => { if (d?.reloadRecommended) askReload(d.status === "signed_in"); },
   });
   platform.onCoins = updateCoins;
+  platform.onConflict = (stored) => mergeCoinAds(save, normalizeSave(stored));
   sound.setHostMuted(info.muted);
   exposeTestHook();
   save = normalizeSave(await platform.load(SAVE_KEY));
@@ -802,10 +804,10 @@ $("end").addEventListener("click", (e) => {
 /** "Watch an ad: +1 undo" in the coins popup: a free undo, used at once, when the ad was watched to the end. */
 async function watchForUndo(btn: HTMLButtonElement) {
   if (!game || adBusy || !canWatchForUndo(game, mode)) return;
-  adBusy = true;
+  popupAdBusy(true);
   btn.disabled = true;
   const r = await platform.adRewarded("undo");
-  adBusy = false;
+  popupAdBusy(false);
   platform.event("ad_reward", { item: "undo", status: r.status, size });
   if (!game) return;
   if (!r.rewarded) {
@@ -818,6 +820,50 @@ async function watchForUndo(btn: HTMLButtonElement) {
   modalClose?.();
   doUndo();
 }
+/** An ad asked for in a popup: until the answer, the popup takes no taps and stays open. */
+function popupAdBusy(on: boolean) {
+  adBusy = on;
+  $("modal-root").inert = on;
+}
+const popupAdGate = { get busy() { return adBusy; }, set busy(on: boolean) { popupAdBusy(on); } };
+
+/** Shows the coin ad button's state: ready, counting down to the next one, or used up for today. */
+function showCoinAd(btn: HTMLButtonElement) {
+  const st = coinAdState(save, new Date());
+  const { label, note } = coinAdText(st);
+  btn.disabled = !st.ready;
+  btn.querySelector<HTMLElement>(".ic")!.hidden = !st.ready;
+  btn.querySelector(".t")!.textContent = label;
+  const el = document.getElementById("watch-coins-note");
+  if (el) el.textContent = note;
+}
+
+/** "Watch an ad: +30 coins" in the coins popup: coins only when the ad was watched to the end. */
+async function watchForCoins(btn: HTMLButtonElement) {
+  const asked = watchCoinAd(save, popupAdGate, () => platform.adRewarded("coins"));
+  if (adBusy) btn.disabled = true;
+  const r = await asked;
+  if (!r) return;
+  platform.event("ad_reward", { item: "coins", status: r.answer.status });
+  showCoinAd(btn);
+  if (!r.answer.rewarded) {
+    const el = document.getElementById("watch-coins-note");
+    if (el) el.textContent = rewardMiss(r.answer, "coins");
+    return;
+  }
+  if (!r.coins) return;
+  addCoins(r.coins);
+  persist();
+  updateCoins();
+  sound.coin();
+  const wallet = document.getElementById("wallet-n");
+  if (wallet) wallet.textContent = fmt(coinBalance());
+  const note = document.getElementById("coin-note");
+  if (note) { note.textContent = `+${r.coins} coins! You have ${fmt(coinBalance())} now.`; note.hidden = false; }
+  // "No moves left" behind the popup: its second chance may be affordable now.
+  if (game) $("end").querySelector("[data-a=chance]")?.classList.toggle("short", coinBalance() < chancePrice(game.chances));
+}
+
 /** The note under a "Watch an ad" button when no reward came. */
 function rewardMiss(r: { shown: boolean }, what: string): string {
   return r.shown ? `The ad was closed early, so no ${what}.` : "No ad right now. Try again later.";
@@ -924,12 +970,23 @@ function showCoins(note = "", wanted: "undo" | "" = "") {
     (note ? `<p class="note" id="coin-note">${note}</p>` : `<p class="note" id="coin-note" hidden></p>`) +
     (watch ? `<button class="btn pri wide watch-undo" id="watch-undo"><span class="ic">${icon("play")}</span>Watch an ad: +1 undo</button><p class="reward-note" id="watch-undo-note" hidden></p>` : "") +
     `<h3>Get coins</h3>` +
+    (platform.adsEnabled ? `<button class="btn sec wide watch-coins" id="watch-coins"><span class="ic">${icon("play")}</span><span class="t"></span></button><p class="reward-note" id="watch-coins-note"></p>` : "") +
     `<div class="packs" id="packs">${live ? `<p class="packs-empty">Loading coin packs…</p>` : `<p class="packs-empty">${packsUnavailable()}</p>`}</div>` +
     `<button class="link-btn" id="coin-rules">How to earn and spend coins</button>`,
   [{ label: "Done", kind: "pri" }]);
   document.getElementById("coin-rules")!.onclick = () => { sound.tap(); showHowTo(false, coinRulesPage()); };
   const wb = document.getElementById("watch-undo") as HTMLButtonElement | null;
   if (wb) wb.onclick = () => { sound.tap(); void watchForUndo(wb); };
+  const cb = document.getElementById("watch-coins") as HTMLButtonElement | null;
+  if (cb) {
+    cb.onclick = () => { sound.tap(); void watchForCoins(cb); };
+    showCoinAd(cb);
+    // Only the countdown needs the timer; it ends with the popup.
+    const timer = window.setInterval(() => {
+      if (!cb.isConnected) clearInterval(timer);
+      else if (cb.disabled && !adBusy) showCoinAd(cb);
+    }, 500);
+  }
   if (live) void fillPacks();
 }
 
@@ -1076,6 +1133,7 @@ const RULE_PAGES: { id: string; title: string; html: () => string }[] = [
         `<tr><td>First 512, 1024, 2048, 4096 in a game</td><td>${[512, 1024, 2048, 4096].map((v) => milestoneFor(v, 4)).join(", ")}, then ×2 up to ${fmt(MILESTONE_MAX)}</td></tr>` +
         `<tr><td>End of a game</td><td>1 for every 200 points</td></tr>` +
         `<tr><td>Achievements (Stats)</td><td>${ACHIEVEMENTS.length} to unlock, each pays once</td></tr>` +
+        (platform.adsEnabled ? `<tr><td>Watch an ad in the Coins window</td><td>${COIN_AD_COINS}, up to ${COIN_AD_PER_DAY} a day</td></tr>` : "") +
         `</table>` +
         `<p class="small">Boards pay differently for first tiles and the end of a game: 3×3 ×${f[3]}, 4×4 ×${f[4]}, 5×5 ×${f[5]}, 6×6 ×${f[6]}. Merge coins are the same everywhere.</p>` +
         `<p class="small">You can also buy coin packs with DareHop Credits in the Coins window (tap your coins) when you play on DareHop signed in.</p>`;
@@ -1302,7 +1360,7 @@ function bindUi() {
     sound.unlock();
     if (paused) return;
     if (modalOpen) {
-      if (e.code === "Escape" && modalClose) { e.preventDefault(); modalClose(); }
+      if (e.code === "Escape" && modalClose && !$("modal-root").inert) { e.preventDefault(); modalClose(); }
       return;
     }
     if (screen !== "game") return;
