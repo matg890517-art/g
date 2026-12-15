@@ -34,6 +34,12 @@ interface DareHopSdk {
     getPackages(): Promise<{ packages: CoinPackage[] }>;
     buyPackage(id: string): Promise<{ coinsTotal: number }>;
   };
+  /** SDK 1.2; missing on older hosts. The calls never reject. */
+  ads?: {
+    enabled: boolean;
+    break(placement: string): Promise<{ shown: boolean; status: string }>;
+    rewarded(placement: string): Promise<{ rewarded: boolean; shown: boolean; status: string }>;
+  };
   analytics: { event(name: string, data: object): Promise<unknown> };
   on(event: string, callback: (data?: any) => void): void;
 }

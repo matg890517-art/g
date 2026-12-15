@@ -24,6 +24,14 @@ Also included:
 
 The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Tap the Coins counter to see packages supplied by DareHop. Guests use the local in-game balance.
 
+## Ads
+
+DareHop plays the ads (SDK 1.2); on older hosts and without the SDK the buttons are hidden and no ad is asked for.
+
+- **Between runs.** A break ad may play after a finished run, on the way to the next one (Restart, Play, Retry or Next on a result card), when the run had at least 20 seconds of play. Never during a run, from Pause, or on the way to the menu.
+- **Replace, Adventure only.** When the Replaces are used up, one ad per level try deals new pieces. The other modes keep best scores, and Daily is the same for everyone, so they have no such ad.
+- **Coins.** The Coins popup has an ad worth 50 Coins (a first clear of an Adventure level pays 50–70), 5 a day, 10 minutes apart.
+
 ## Art
 
 Every sprite is drawn straight from the sheets in `src/assets/`. Nothing is cut out of them.
@@ -46,6 +54,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 | `DareHop.game.gameplayStart()` / `gameplayStop()` | Track active play and breaks |
 | `DareHop.storage.get/set("profile")` | Save progress with a revision check and apply changes to the Coin balance |
 | `DareHop.economy.getCoins()` / `getPackages()` / `buyPackage(id)` | Read the balance and packages, and open the host’s purchase dialog |
+| `DareHop.ads.break("run_end")` / `rewarded("replace" or "coins")` | See [Ads](#ads) |
 | `DareHop.analytics.event(...)` | `run_start`, `game_over`, `daily_complete`, `daily_reward` |
 | `DareHop.on("pause" / "resume" / "settings" / "player")` | Sync pause, mute, and player state |
 
@@ -55,7 +64,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 pnpm dev tile-harbor
 pnpm --filter tile-harbor test
 pnpm --filter tile-harbor build:pages
-pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.1.2-darehop.zip
+pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.2.0-darehop.zip
 ```
 
 Manifest values for the developer console:
@@ -78,3 +87,4 @@ Manifest values for the developer console:
 - 2026-12-11 · 1.1.0 · Added the playable tutorial, continuous Adventure map and blocker goals, generated board grids, and revised the HUD, including an all-mode high score.
 - 2026-12-11 · 1.1.1 · Formatted the bundled Fredoka license references as plain text for DareHop validation.
 - 2026-12-11 · 1.1.2 · Switched to current DareHop SDK calls and added a Coin package picker backed by the SDK.
+- 2026-12-15 · 1.2.0 · Added DareHop ads: a break ad between runs, one extra Replace per Adventure try, and a Coin ad in the Coins popup (+50, 5 a day, 10 minutes apart).

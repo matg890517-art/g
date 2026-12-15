@@ -10,6 +10,7 @@ import "./engine";
 import "./game";
 import "./screens";
 import { TH } from "./state";
+import { adBusy } from "./offers";
 const S = TH.screens;
 const stage = document.getElementById("stage")!;
 
@@ -53,7 +54,7 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("pointerdown", function () { TH.audioUnlock(); }, { once: true });
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape") {
+  if (e.key === "Escape" && !adBusy()) {
     var top = TH.topPopup();
     if (top && top.opts.close) top.close();
     else if (TH.game.tutorial != null) S.finishTutorial();
