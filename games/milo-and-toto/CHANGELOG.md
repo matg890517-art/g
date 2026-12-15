@@ -1,5 +1,14 @@
 # Milo & Toto changelog
 
+## 5.2.0 · New title screen, HUD and menus from the owner's art (2026-12-14)
+
+- **Title screen:** the owner's jungle picture, the Milo & Toto logo, and START and LEVELS buttons. START goes to the first unfinished level; LEVELS opens the map. Small buttons open "How to play" and switch the sound.
+- **HUD:** carved signs for the stars, the keys and the level's name, and a wooden pause button. It only shows while a level is on.
+- **Cards:** a mossy wooden sign with the PAUSED, LEVEL COMPLETE! and TREASURE FOUND! banners (the last one for level 27) and picture buttons.
+- New star and key pictures, the same in the level and in the HUD.
+- **Smaller files:** the game's pictures went from about 22 MB to about 5 MB. Sprites are 256-colour PNGs; the big paintings are WebP.
+- Fixed the test-site build: merging #123 had left old lines in `src/game/view.ts`.
+
 ## 5.1.0 · Balance poses when one stands on the other (2026-12-14)
 
 - While one hero stands still on the other's head, the owner's two five-pose loops play: Milo holds Toto up with both hands, or Toto crouches and strains under Milo.

@@ -10,6 +10,16 @@ import { View, loadArt, ENDING_TIME } from "./game/view";
 import { runner, SOLVES, type Runner } from "./game/bot";
 import { sfx, setMuted, isMuted, hold, unlock } from "./game/sound";
 import starUrl from "./art/star.png";
+import starOffUrl from "./art/star-off.png";
+import resumeUrl from "./ui/btn-resume.png";
+import nextUrl from "./ui/btn-next.png";
+import againUrl from "./ui/btn-again.png";
+import continueUrl from "./ui/btn-continue.png";
+import pausedUrl from "./ui/paused.png";
+import completeUrl from "./ui/complete.png";
+import treasureUrl from "./ui/treasure.png";
+import soundOnUrl from "./ui/sound-on.png";
+import soundOffUrl from "./ui/sound-off.png";
 import { STONES, mapUrl } from "./screens/map";
 // the owner's celebration (8 frames: grin, fist, high five, jump, thumbs up) plays on the level-complete card
 const CELEBRATE = Object.entries(import.meta.glob("./art/celebrate-*.png", { eager: true, import: "default" }) as Record<string, string>)
@@ -19,7 +29,17 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>("stage");
 const mapEl = $("map");
 const titleEl = $("title"), cardEl = $("card"), pauseBtn = $<HTMLButtonElement>("pause-btn");
-const playBtn = $<HTMLButtonElement>("play");
+const playBtn = $<HTMLButtonElement>("play"), levelsBtn = $<HTMLButtonElement>("levels"), howEl = $("how-screen");
+/** The big button on the card: which picture, and what a screen reader says. */
+const MAIN = { resume: [resumeUrl, "Resume"], next: [nextUrl, "Next level"], again: [againUrl, "Play again"], continue: [continueUrl, "Continue"] };
+const BANNER = { paused: [pausedUrl, "Paused"], complete: [completeUrl, "Level complete!"], treasure: [treasureUrl, "Treasure found!"] };
+const starRow = (got: number) => [0, 1, 2].map((i) => { const im = new Image(); im.src = i < got ? starUrl : starOffUrl; im.alt = ""; return im; });
+function showSound() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".sound-btn")) {
+    const im = b.querySelector("img")!, off = isMuted();
+    im.src = off ? soundOffUrl : soundOnUrl; im.alt = off ? "Sound is off" : "Sound is on"; b.title = off ? "Turn sound on" : "Turn sound off";
+  }
+}
 
 // ---------- save ----------
 const SAVE_KEY = "milo-toto.v1";
@@ -54,6 +74,9 @@ const switches = { autoplay: false, speed: 1, level: null as number | null, unlo
 /** A level is open once the one before it is finished (or with ?unlock). */
 const isOpen = (i: number) => i === 0 || switches.unlock || save.best[LEVELS[i - 1].id] !== undefined;
 
+/** The first level without a best yet, or the last one: where Start goes and where the heroes stand on the map. */
+const currentLevel = () => LEVELS.reduce((c, l, i) => (save.best[l.id] !== undefined && i + 1 < LEVELS.length ? i + 1 : c), 0);
+
 const keys = new Set<string>();
 const inputFor = (who: 0 | 1): Input => {
   const i = noInput();
@@ -76,22 +99,29 @@ function startLevel(i: number) {
 function setMode(m: Mode) {
   mode = m;
   pauseBtn.hidden = m !== "play";
+  view.showHud = m !== "title" && m !== "map";
   if (m === "play") { cardEl.hidden = true; platform.gameplayStart(); canvas.focus(); }
   else platform.gameplayStop();
   hold(m === "paused");
 }
 
-function showCard(o: { title: string; text: string; main: string; stars?: number; restart?: boolean; duo?: boolean }) {
+function showCard(o: { banner?: keyof typeof BANNER; title?: string; text: string; main: keyof typeof MAIN; stars?: number; restart?: boolean; duo?: boolean }) {
+  const banner = $<HTMLImageElement>("card-banner");
+  banner.hidden = !o.banner;
+  if (o.banner) [banner.src, banner.alt] = BANNER[o.banner];
+  banner.classList.toggle("round", o.banner === "paused");
   $("card-duo").hidden = !o.duo;
   celebrate(!!o.duo);
-  $("card-title").textContent = o.title;
+  $("card-title").textContent = o.title ?? "";
+  $("card-title").hidden = !o.title;
   $("card-text").textContent = o.text;
-  $("card-main").textContent = o.main;
+  const main = $("card-main").querySelector("img")!;
+  [main.src, main.alt] = MAIN[o.main];
   $("card-restart").hidden = o.restart === false;
   const st = $("card-stars");
   st.hidden = o.stars === undefined;
-  st.replaceChildren(...[0, 1, 2].map((i) => { const im = new Image(); im.src = starUrl; im.alt = ""; if (i >= (o.stars ?? 0)) im.className = "off"; return im; }));
-  $("card-sound").textContent = `Sound: ${isMuted() ? "off" : "on"}`;
+  st.replaceChildren(...starRow(o.stars ?? 0));
+  showSound();
   cardEl.hidden = false;
   $<HTMLButtonElement>("card-main").focus();
 }
@@ -114,7 +144,7 @@ function celebrate(on: boolean) {
 function pause() {
   if (mode !== "play") return;
   setMode("paused");
-  showCard({ title: `Level ${levelIndex + 1} · ${world.level.name}`, text: `Hint: ${world.level.hint}`, main: "Resume" });
+  showCard({ banner: "paused", title: `${levelIndex + 1}. ${world.level.name}`, text: `Hint: ${world.level.hint}`, main: "resume" });
 }
 function resume() { if (mode === "paused") setMode("play"); }
 
@@ -136,8 +166,7 @@ function showMap() {
   setMode("map");
   cardEl.hidden = true; titleEl.hidden = true; mapEl.hidden = false;
   const box = $("map-stones");
-  let current = 0;                                   // the first level without a best yet, or the last one
-  LEVELS.forEach((l, i) => { if (save.best[l.id] !== undefined && i + 1 < LEVELS.length) current = i + 1; });
+  const current = currentLevel();
   box.replaceChildren(...STONES.slice(0, Math.max(LEVELS.length, 1)).map(([x, y], i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "stone-btn"; b.style.left = `${x}%`; b.style.top = `${y}%`;
@@ -152,7 +181,7 @@ function showMap() {
       const best = save.best[level.id];
       if (best !== undefined) {
         const st = document.createElement("span"); st.className = "stars";
-        st.append(...[0, 1, 2].map((k) => { const im = new Image(); im.src = starUrl; im.alt = ""; if (k >= best) im.className = "off"; return im; }));
+        st.append(...starRow(best));
         b.append(st);
       }
       b.onclick = () => { unlock(); void platform.roundStart(); startLevel(i); };
@@ -171,7 +200,6 @@ function showBest() {
   const done = LEVELS.filter((l) => save.best[l.id] !== undefined).length;
   const stars = LEVELS.reduce((n, l) => n + (save.best[l.id] ?? 0), 0);
   $("best").textContent = done === 0 ? "" : `${done} of ${LEVELS.length} levels · ${stars} of ${LEVELS.length * 3} ★`;
-  playBtn.textContent = "Play";
 }
 
 async function won() {
@@ -187,7 +215,7 @@ async function won() {
 function cardFor(stars: number) {
   const next = levelIndex + 1 < LEVELS.length;
   const more = next ? "" : " You found the lost treasure of the jungle temple!";
-  showCard({ title: "Treasure found!", text: (stars === 3 ? "All three stars!" : "Can you find all three stars?") + more, main: next ? "Next level" : "Play again", stars, restart: next, duo: true });
+  showCard({ banner: next ? "complete" : "treasure", text: (stars === 3 ? "All three stars!" : "Can you find all three stars?") + more, main: next ? "next" : "again", stars, restart: next, duo: true });
 }
 
 // ---------- loop ----------
@@ -214,7 +242,7 @@ const GAME_KEYS = new Set(["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "ArrowLeft", 
 addEventListener("keydown", (e) => {
   unlock();
   if (GAME_KEYS.has(e.code) && mode === "play") e.preventDefault();
-  if (e.code === "Escape") { e.preventDefault(); if (mode === "play") pause(); else if (mode === "paused") resume(); else if (mode === "map") toTitle(); return; }
+  if (e.code === "Escape") { e.preventDefault(); if (!howEl.hidden) showHow(false); else if (mode === "play") pause(); else if (mode === "paused") resume(); else if (mode === "map") toTitle(); return; }
   if (e.code === "KeyR" && mode === "play") { restart(); return; }
   keys.add(e.code);
 });
@@ -222,7 +250,8 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); pause(); });
 
 pauseBtn.onclick = () => pause();
-playBtn.onclick = () => { unlock(); showMap(); };
+playBtn.onclick = () => { unlock(); void platform.roundStart(); startLevel(currentLevel()); };
+levelsBtn.onclick = () => { unlock(); showMap(); };
 $("card-main").onclick = () => {
   if (mode === "paused") resume();
   else if (mode === "won") { void platform.roundStart(); if (levelIndex + 1 < LEVELS.length) startLevel(levelIndex + 1); else restart(); }
@@ -232,20 +261,25 @@ $("card-restart").onclick = () => { if (mode === "won") void platform.roundStart
 $("card-menu").onclick = () => showMap();
 $("map-back").onclick = () => toTitle();
 $<HTMLImageElement>("map-bg").src = mapUrl;
-$("card-sound").onclick = () => { setMuted(!isMuted()); $("card-sound").textContent = `Sound: ${isMuted() ? "off" : "on"}`; };
+for (const b of document.querySelectorAll<HTMLButtonElement>(".sound-btn")) b.onclick = () => { setMuted(!isMuted()); showSound(); };
+const showHow = (on: boolean) => { howEl.hidden = !on; titleEl.hidden = on; $<HTMLButtonElement>(on ? "how-back" : "how").focus(); };
+$("how").onclick = () => showHow(true);
+$("how-back").onclick = () => showHow(false);
+showSound();
 
 // ---------- boot ----------
 async function boot() {
   platform.loading(0);
   await platform.init();
   setMuted(platform.muted);
-  platform.onMute((m) => setMuted(m));
+  showSound();
+  platform.onMute((m) => { setMuted(m); showSound(); });
   let hostPaused = false;
   platform.onPause(() => { hold(true); if (mode === "play") { hostPaused = true; pause(); } });
   platform.onResume(() => { hold(false); if (hostPaused) { hostPaused = false; resume(); } });
   platform.onPlayer(() => {
     setMode(mode === "play" ? "paused" : mode);
-    showCard({ title: "Signed in", text: "Reload to play with your saved stars.", main: "Reload", restart: false });
+    showCard({ title: "Signed in", text: "Continue to load your saved stars.", main: "continue", restart: false });
     $("card-main").onclick = () => location.reload();
   });
 
@@ -258,8 +292,7 @@ async function boot() {
   save = cleanSave(loaded.value); revision = loaded.revision;
   platform.loading(1);
 
-  playBtn.disabled = false;
-  playBtn.textContent = "Play";
+  playBtn.disabled = levelsBtn.disabled = false;
   showBest();
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (sw.level !== null || sw.autoplay) { void platform.roundStart(); startLevel((sw.level ?? 1) - 1); }

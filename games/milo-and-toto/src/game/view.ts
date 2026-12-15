@@ -6,9 +6,9 @@ const LEVEL_NUMBER = (id: string) => LEVELS.findIndex((q) => q.id === id) + 1 ||
 import { BLOCK, SMASH_TIME, type World, type Hero } from "./sim";
 
 export const W = 1600, H = 900;
-const files = import.meta.glob("../art/*.png", { eager: true, import: "default" }) as Record<string, string>;
+const files = import.meta.glob("../art/*.{png,webp}", { eager: true, import: "default" }) as Record<string, string>;
 const URLS: Record<string, string> = {};
-for (const [path, url] of Object.entries(files)) URLS[path.replace(/^.*\/(.*)\.png$/, "$1")] = url;
+for (const [path, url] of Object.entries(files)) URLS[path.replace(/^.*\/(.*)\.\w+$/, "$1")] = url;
 type Art = Record<string, HTMLImageElement>;
 
 export async function loadArt(progress: (p: number) => void): Promise<Art> {
@@ -77,6 +77,7 @@ export class View {
   private gotKey: boolean[] = [];
   private terrain: { id: string; canvas: HTMLCanvasElement } | null = null;
   time = 0;
+  showHud = false;                   // only while a level is on (not behind the title)
   constructor(private canvas: HTMLCanvasElement, private art: Art) {
     this.ctx = canvas.getContext("2d")!;
   }
@@ -275,7 +276,7 @@ export class View {
 
     // ---- stars ----
     l.stars.forEach((sp, i) => {
-      if (!s.stars[i]) { const sw = 36 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * 162 / 170); }
+      if (!s.stars[i]) { const sw = 38 + (reduceMotion ? 0 : Math.sin(t * 4 + i) * 2); c.drawImage(a.star, sp.x - sw / 2, sp.y - sw * 0.48 + bob * 0.6, sw, sw * a.star.height / a.star.width); }
       else if (!this.gotStar[i]) { this.gotStar[i] = true; this.burst(sp.x, sp.y, "#fff3a0", 18); }
     });
 
@@ -330,7 +331,7 @@ export class View {
     }
     c.globalAlpha = 1;
     this.sparks = this.sparks.filter((sp) => sp.t > 0);
-    this.hud(w);
+    if (this.showHud) this.hud(w);
   }
 
   /** The owner's treasure chest: closed (one padlock) until both heroes reach it, then it pops open, glowing with gold. */
@@ -424,29 +425,30 @@ export class View {
     c.restore();
   }
 
+  /** The owner's carved signs along the top: the stars, the keys and the level's name. */
   private hud(w: World) {
-    const c = this.ctx, a = this.art;
+    const c = this.ctx, a = this.art, l = w.level, hh = 72, y = 8;
+    const icon = (im: HTMLImageElement, x: number, cy: number, iw: number, on = true) => {   // centred; faint while still to be found
+      const ih = iw * im.height / im.width;
+      c.globalAlpha = on ? 1 : 0.38; c.drawImage(im, x - iw / 2, cy - ih / 2, iw, ih); c.globalAlpha = 1;
+    };
+    const sign = (im: HTMLImageElement, x: number) => { const sw = hh * im.width / im.height; c.drawImage(im, x, y, sw, hh); return sw; };
+    let x = 12;
+    const sw = sign(a["hud-stars"], x);
+    w.s.stars.forEach((got, i) => icon(a[got ? "star" : "star-off"], x + sw * (0.27 + i * 0.23), y + hh * 0.53, 27));
+    x += sw + 6;
+    const nk = l.keys.length, kw = sign(a[nk === 1 ? "hud-key1" : "hud-key2"], x);
+    l.keys.forEach((_, i) => icon(a[nk === 1 ? "key" : i === 0 ? "key-green" : "key-orange"], x + kw * (nk === 1 ? 0.5 : i === 0 ? 0.3 : 0.69), y + hh * (nk === 1 ? 0.46 : 0.48), nk === 1 ? 35 : 33, w.s.keys[i]));
+    x += kw + 6;
+    // the name sign: its two mossy ends keep their shape, only the plain middle grows with the name
+    const im = a["hud-name"], k = hh / im.height, end = 132, title = `${LEVEL_NUMBER(l.id)}. ${l.name}`;
     c.save();
-    // the level's number and name, always on screen
-    const l = w.level, n = LEVEL_NUMBER(l.id);
-    c.textBaseline = "top"; c.lineJoin = "round";
-    const x0 = 18 + 196 + 14 + l.keys.length * 56 + 22;
-    c.font = "700 30px Fredoka, system-ui, sans-serif";
-    c.lineWidth = 7; c.strokeStyle = "rgba(24,38,32,0.9)"; c.strokeText(`Level ${n}:`, x0, 14); c.fillStyle = "#ffd84a"; c.fillText(`Level ${n}:`, x0, 14);
-    c.font = "600 24px Fredoka, system-ui, sans-serif";
-    c.lineWidth = 6; c.strokeText(l.name, x0, 46); c.fillStyle = "#fff8e6"; c.fillText(l.name, x0, 46);
-    const nk = w.level.keys.length;
-    c.fillStyle = "rgba(24,38,32,0.78)";
-    roundRect(c, 18, 16, 196 + 14 + nk * 56, 56, 18); c.fill();
-    w.s.stars.forEach((got, i) => { c.globalAlpha = got ? 1 : 0.32; c.drawImage(a.star, 32 + i * 56, 22, 44, 42); });
-    w.level.keys.forEach((_, i) => {
-      const im = a[nk === 1 ? "key" : i === 0 ? "key-green" : "key-orange"], kw = 46, kh = kw * im.height / im.width;
-      c.globalAlpha = w.s.keys[i] ? 1 : 0.32; c.drawImage(im, 222 + i * 56, 44 - kh / 2, kw, kh);
-    });
+    c.font = "700 24px Fredoka, system-ui, sans-serif"; c.textBaseline = "middle"; c.textAlign = "center";
+    const mid = Math.max(20, c.measureText(title).width + 44 - 2 * end * k), e = end * k;
+    c.drawImage(im, 0, 0, end, im.height, x, y, e, hh);
+    c.drawImage(im, end, 0, im.width - 2 * end, im.height, x + e - 0.5, y, mid + 1, hh);
+    c.drawImage(im, im.width - end, 0, end, im.height, x + e + mid, y, e, hh);
+    c.fillStyle = "#4a2810"; c.fillText(title, x + e + mid / 2, y + hh * 0.56);
     c.restore();
   }
-}
-
-function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }

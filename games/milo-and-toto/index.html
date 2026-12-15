@@ -12,41 +12,58 @@
   <div id="stage-wrap" class="stage-wrap">
     <canvas id="stage" width="1600" height="900" aria-label="Milo and Toto in the jungle temple"></canvas>
 
-    <button id="pause-btn" class="round-btn pause-btn" type="button" aria-label="Pause (Esc)" title="Pause (Esc)" hidden>II</button>
+    <button id="pause-btn" class="img-btn icon pause-btn" type="button" title="Pause (Esc)" hidden><img src="./src/ui/pause.png" alt="Pause (Esc)"></button>
 
-    <section id="title" class="screen title" aria-labelledby="title-name">
-      <div class="title-card">
-        <h1 id="title-name">Milo <span>&amp;</span> Toto</h1>
-        <p class="title-sub">27 levels · The Lost Jungle Treasure</p>
-        <div class="heroes"><img src="./src/art/milo-idle-1.png" alt="Milo the gorilla"><img src="./src/art/toto-idle-1.png" alt="Toto the monkey"></div>
-        <button id="play" class="wood-btn" type="button" disabled>Loading…</button>
-        <p id="best" class="best"></p>
+    <section id="title" class="screen title" aria-label="Title screen">
+      <img class="map-bg" src="./src/ui/title-bg.webp" alt="">
+      <h1 class="logo"><img src="./src/ui/logo.png" alt="Milo &amp; Toto: Lost Treasure"></h1>
+      <div class="title-actions">
+        <button id="play" class="img-btn" type="button" disabled><img src="./src/ui/btn-start.png" alt="Start"></button>
+        <button id="levels" class="img-btn" type="button" disabled><img src="./src/ui/btn-levels.png" alt="Levels"></button>
+      </div>
+      <p id="best" class="best">Loading…</p>
+      <div class="title-icons">
+        <button id="how" class="img-btn icon" type="button" title="How to play"><img src="./src/ui/help.png" alt="How to play"></button>
+        <button class="img-btn icon sound-btn" type="button"><img alt=""></button>
+      </div>
+    </section>
+
+    <section id="how-screen" class="screen title card-screen" aria-labelledby="how-title" hidden>
+      <img class="map-bg" src="./src/ui/title-bg.webp" alt="">
+      <div class="panel how-card">
+        <h2 id="how-title">How to play</h2>
         <div class="controls">
-          <div><b>Milo</b> big &amp; strong<br>A D walk · W jump / climb · S climb down<br>E smash a cracked wall · throw Toto</div>
-          <div><b>Toto</b> small &amp; quick<br>← → walk · ↑ jump / climb · ↓ crawl / climb down<br>walk into a cube to push it · Enter throw a coconut</div>
+          <div><img src="./src/art/milo-idle-1.png" alt=""><b>Milo</b> big &amp; strong
+            <p><kbd>A</kbd> <kbd>D</kbd> walk</p><p><kbd>W</kbd> jump, climb up</p><p><kbd>S</kbd> climb down</p><p><kbd>E</kbd> smash a cracked wall, or throw Toto</p></div>
+          <div><img src="./src/art/toto-idle-1.png" alt=""><b>Toto</b> small &amp; quick
+            <p><kbd>←</kbd> <kbd>→</kbd> walk</p><p><kbd>↑</kbd> jump, climb up</p><p><kbd>↓</kbd> crawl, climb down</p><p><kbd>Enter</kbd> throw a coconut</p></div>
         </div>
+        <p class="how-tip">Walk into a stone cube to push it. Stand on each other's heads to get higher. Find every key, then meet at the chest.</p>
+        <p class="how-tip"><kbd>Esc</kbd> pause and hint · <kbd>R</kbd> restart</p>
+        <div class="card-actions"><button id="how-back" class="img-btn" type="button"><img src="./src/ui/btn-back.png" alt="Back"></button></div>
       </div>
     </section>
 
     <section id="map" class="screen map" aria-labelledby="map-title" hidden>
       <img id="map-bg" class="map-bg" alt="">
-      <h2 id="map-title" class="map-title">Pick a level</h2>
+      <h2 id="map-title" class="panel map-title">Pick a level</h2>
       <div id="map-stones" class="map-stones"></div>
       <div id="map-heroes" class="map-heroes" aria-hidden="true"><img src="./src/art/milo-idle-1.png" alt=""><img src="./src/art/toto-idle-1.png" alt=""></div>
-      <button id="map-back" class="plain-btn map-back" type="button">Title</button>
+      <button id="map-back" class="img-btn icon map-back" type="button" title="Title screen"><img src="./src/ui/home.png" alt="Title screen"></button>
     </section>
 
-    <section id="card" class="screen card-screen" hidden>
-      <div class="card">
+    <section id="card" class="screen card-screen" role="dialog" aria-labelledby="card-title" hidden>
+      <div class="panel card">
+        <img id="card-banner" class="card-banner" alt="" hidden>
         <h2 id="card-title">Paused</h2>
-        <img id="card-duo" class="card-duo" src="./src/art/celebrate-1.png" alt="Milo and Toto celebrating with a high five" hidden>
-        <div id="card-stars" class="card-stars" hidden></div>
+        <div class="card-win"><img id="card-duo" class="card-duo" src="./src/art/celebrate-1.png" alt="Milo and Toto celebrating with a high five" hidden>
+          <div id="card-stars" class="card-stars" hidden></div></div>
         <p id="card-text"></p>
         <div class="card-actions">
-          <button id="card-main" class="wood-btn" type="button">Resume</button>
-          <button id="card-restart" class="plain-btn" type="button">Restart</button>
-          <button id="card-sound" class="plain-btn" type="button">Sound: on</button>
-          <button id="card-menu" class="plain-btn" type="button">Map</button>
+          <button id="card-main" class="img-btn big" type="button"><img alt="Resume"></button>
+          <button id="card-restart" class="img-btn" type="button"><img src="./src/ui/btn-restart.png" alt="Restart"></button>
+          <button id="card-menu" class="img-btn" type="button"><img src="./src/ui/btn-map.png" alt="Level map"></button>
+          <button class="img-btn icon sound-btn" type="button"><img alt=""></button>
         </div>
       </div>
     </section>
