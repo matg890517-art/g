@@ -8,11 +8,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="top">
-    <h1>FairPlay games</h1>
-    <span class="sub">FairPlay test builds. Test players, Credits, and Coins stay in this browser. No real money.</span>
-  </header>
-  <section class="traffic-panel" id="traffic">
+  <header class="top"><a class="brand" href="./"><span class="brand-mark">F ▶</span><span><b>FairPlay</b><small>GAME STUDIO</small></span></a><span class="sub">Test builds · Local test data · No real money</span><button class="btn" id="homeSettings">⚙ Settings</button></header><aside class="side-settings" id="sideSettings"><button class="side-scrim" id="sideScrim"></button><section class="side-panel"><div class="side-head"><h2>Quick settings</h2><button class="btn" id="closeSettings">Close</button></div><p>Portal preferences for this browser.</p><label class="side-option"><input id="compactCards" type="checkbox"> Compact game cards</label><label class="side-option"><input id="rememberSearch" type="checkbox"> Remember game search</label></section></aside><section class="welcome"><p class="eyebrow">DAREHOP ARCADE</p><h2>Pick a game. Jump right in.</h2><p>Browse and open any game in the FairPlay test player.</p><div class="browse-tools"><label class="search-box"><span>⌕</span><input id="gameSearch" type="search" placeholder="Search games..." aria-label="Search games"></label><label class="category-filter"><span>Genre</span><select id="categoryFilter"><option value="">All games</option></select></label><span id="resultCount" class="result-count"></span></div></section><section class="traffic-panel" id="traffic">
     <div class="row"><b class="grow">Your traffic on this site (this browser)</b><button class="btn" type="button" id="resetTraffic">Reset</button></div>
     <div class="nums" id="trafficNums"></div>
     <div class="nums" id="siteNums" style="margin-top:10px"></div>
@@ -32,19 +28,48 @@
     fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
       const grid = document.getElementById('grid');
       if (!data.games.length) { grid.outerHTML = '<p class="empty">No games yet.</p>'; return; }
-      grid.innerHTML = data.games.map((g) => `
+      const search = document.getElementById('gameSearch');
+      const category = document.getElementById('categoryFilter');
+      const count = document.getElementById('resultCount');
+      [...new Set(data.games.map((g) => g.category).filter(Boolean))].sort().forEach((c) => {
+        const option = document.createElement('option'); option.value = c; option.textContent = c; category.append(option);
+      });
+      const render = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const filtered = data.games.filter((g) => (!category.value || g.category === category.value) &&
+          (!query || [g.title, g.short, g.category, g.slug].some((x) => String(x || '').toLocaleLowerCase().includes(query))));
+        count.textContent = filtered.length + ' of ' + data.games.length + ' games';
+        grid.innerHTML = filtered.map((g) => `
         <article class="card">
-          <a class="cover" href="play.html?g=${encodeURIComponent(g.slug)}" style="${g.cover ? `background-image:url('${esc(g.cover)}')` : ''}" aria-label="Play ${esc(g.title)}"></a>
+          <a class="cover" href="play.html?g=${encodeURIComponent(g.slug)}" style="${g.cover ? `background-image:url('${esc(g.cover)}')` : ''}" aria-label="Play ${esc(g.title)}">
+            <span class="cover-play" aria-hidden="true">▶</span><span class="cover-tag">${esc(g.category || 'Game')}</span>
+          </a>
           <div class="body">
-            <h2>${esc(g.title)}</h2>
-            <div class="meta">${esc(g.version)} · ${esc(g.category)} · ${mb(g.transferBytes)} per load</div>
+            <div class="card-heading"><h2>${esc(g.title)}</h2><span class="version">v${esc(g.version)}</span></div>
+            <div class="meta">${mb(g.transferBytes)} download</div>
             <div class="short">${esc(g.short)}</div>
             <div class="actions">
-              <a class="btn primary" href="play.html?g=${encodeURIComponent(g.slug)}">Play</a>
-              <a class="btn" href="games/${encodeURIComponent(g.slug)}/?v=${encodeURIComponent(g.version)}" target="_blank" rel="noopener">Full screen</a>
+              <a class="btn primary" href="play.html?g=${encodeURIComponent(g.slug)}">Play test</a>
+              <a class="btn" href="games/${encodeURIComponent(g.slug)}/?v=${encodeURIComponent(g.version)}" target="_blank" rel="noopener">Full screen ↗</a>
             </div>
           </div>
         </article>`).join('');
+        if (!filtered.length) grid.innerHTML = '<p class="empty">No games found. Try another search or genre.</p>';
+      };
+      search.addEventListener('input', render); category.addEventListener('change', render); render();
+      const side = document.getElementById('sideSettings');
+      const toggleSide = (open) => { side.classList.toggle('open', open); if(open) document.getElementById('closeSettings').focus(); };
+      document.getElementById('homeSettings').addEventListener('click', () => toggleSide(true));
+      document.getElementById('closeSettings').addEventListener('click', () => toggleSide(false));
+      document.getElementById('sideScrim').addEventListener('click', () => toggleSide(false));
+      document.addEventListener('keydown', (e) => { if(e.key === 'Escape') toggleSide(false); });
+      document.getElementById('compactCards').checked = localStorage.getItem('fairplay:compact') === 'true';
+      document.body.classList.toggle('compact-cards', document.getElementById('compactCards').checked);
+      document.getElementById('compactCards').addEventListener('change', (e) => { document.body.classList.toggle('compact-cards', e.target.checked); localStorage.setItem('fairplay:compact', e.target.checked); });
+      document.getElementById('rememberSearch').checked = localStorage.getItem('fairplay:remember') === 'true';
+      document.getElementById('rememberSearch').addEventListener('change', (e) => localStorage.setItem('fairplay:remember', e.target.checked));
+      if (document.getElementById('rememberSearch').checked) { search.value = localStorage.getItem('fairplay:search') || ''; render(); }
+      search.addEventListener('input', () => { if(document.getElementById('rememberSearch').checked) localStorage.setItem('fairplay:search', search.value); });
 
       document.getElementById('foot').textContent =
         `${data.games.length} games · site ${mb(data.siteBytes)} · built ${new Date(data.builtAt).toLocaleString()}`;
