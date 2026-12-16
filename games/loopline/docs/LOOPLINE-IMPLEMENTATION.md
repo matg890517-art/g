@@ -1,6 +1,6 @@
 # LOOPLINE implementation
 
-[LOOPLINE V4](LOOPLINE-V4-SPECIFICATION.md) is the source for the 120 authored rows. `src/level-data.ts` preserves their IDs, map family and variant, direction, initial slots, ordered queue, scenery IDs, speed, reward and focus. `src/levels.ts` builds the paths from those records. The existing Phaser frame loop, Three.js stage, model cache, camera controls, crash system and DareHop SDK adapter remain in use.
+[LOOPLINE V4](LOOPLINE-V4-SPECIFICATION.md) is the source for the 120 authored rows. `src/level-data.ts` preserves their IDs, map family and variant, direction, initial slots, ordered queue, scenery IDs, speed, reward and focus. `src/levels.ts` builds the paths from those records. The frame loop (`src/frame-loop.ts`), Three.js stage, model cache, camera controls, crash system and DareHop SDK adapter remain in use.
 
 ## Geometry and authored tuning
 
