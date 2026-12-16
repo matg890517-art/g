@@ -3,7 +3,7 @@ import { deliveryHelp, helpPages, taxiHelp } from './help.ts';
 import { renderHelpCard } from './help-deck.ts';
 import { renderSkinList } from './skin-list.ts';
 import { createImpactAudio } from './audio.ts';
-import Phaser from 'phaser';
+import { startFrameLoop } from './frame-loop.ts';
 import { CRASH_REVEAL_SECONDS } from './crash.ts';
 import { createStage, type ViewAction } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
@@ -718,51 +718,39 @@ async function boot() {
     throw error;
   }
 
-  class LooplineScene extends Phaser.Scene {
-    create() {
-      el<HTMLProgressElement>('loading-progress').value = 100;
-      el('loading-screen').hidden = true;
-      platform.loading(1);
-      if (!hostPaused && (selectedTestLevel || autoplay)) startLevel(selectedTestLevel?.id ?? 1);
-      else if (testUnlock) showMap();
-      else showSplash();
-    }
+  el<HTMLProgressElement>('loading-progress').value = 100;
+  el('loading-screen').hidden = true;
+  platform.loading(1);
+  if (!hostPaused && (selectedTestLevel || autoplay)) startLevel(selectedTestLevel?.id ?? 1);
+  else if (testUnlock) showMap();
+  else showSplash();
 
-    update(_time: number, delta: number) {
-      if (onMap || introPending) return;
-      if (running()) {
-        const dt = Math.min(delta / 1000, 0.05);
-        for (let i = 0; i < speed; i++) {
-          if (autoReleases && traffic.canMerge()) traffic.request();
-          traffic.update(dt * Math.min(1, speed - i));
-        }
-      } else if (traffic.state === 'failed' && !hostPaused && !lesson.open && !garage.open && !document.hidden) {
-        if (hitStop > 0) hitStop -= Math.min(delta / 1000, .05);
-        else traffic.update(delta / 1000);
+  const stopFrames = startFrameLoop(delta => {
+    if (onMap || introPending) return;
+    if (running()) {
+      const dt = Math.min(delta / 1000, 0.05);
+      for (let i = 0; i < speed; i++) {
+        if (autoReleases && traffic.canMerge()) traffic.request();
+        traffic.update(dt * Math.min(1, speed - i));
       }
-      if (playedImpacts < traffic.impacts.length) {
-        if (playedImpacts === 0 && !motion.matches) hitStop = .08;
-        audio.impact();
-        playedImpacts = traffic.impacts.length;
-      }
-      sync();
-      stage.render(motion.matches);
+    } else if (traffic.state === 'failed' && !hostPaused && !lesson.open && !garage.open && !document.hidden) {
+      if (hitStop > 0) hitStop -= Math.min(delta / 1000, .05);
+      else traffic.update(delta / 1000);
     }
-  }
-
-  const engine = new Phaser.Game({
-    type: Phaser.HEADLESS,
-    parent: 'clock',
-    width: 1,
-    height: 1,
-    banner: false,
-    audio: { noAudio: true },
-    scene: LooplineScene,
+    if (playedImpacts < traffic.impacts.length) {
+      if (playedImpacts === 0 && !motion.matches) hitStop = .08;
+      audio.impact();
+      playedImpacts = traffic.impacts.length;
+    }
+    sync();
+    stage.render(motion.matches);
   });
+  // Keyboard play should work at once when the game runs inside DareHop's frame.
+  window.focus();
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;
     platform.gameplay(false);
-    engine.destroy(true);
+    stopFrames();
     stage.dispose();
     audio.dispose();
   });

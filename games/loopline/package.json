@@ -1,6 +1,6 @@
 {
   "name": "loopline",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,6 @@
     "switches": ["level", "unlock", "autoplay", "speed"]
   },
   "dependencies": {
-    "phaser": "4.3.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

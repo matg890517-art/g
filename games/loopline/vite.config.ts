@@ -33,8 +33,7 @@ function dareHop(pages: boolean): Plugin {
     renderChunk(code) {
       return code
         .replace(/\bwindow\.top\b/g, 'window')
-        .replace(/new Function\(\s*["']return this["']\s*\)\(\)/g, 'globalThis')
-        .replace(/https?:\/\/phaser\.io\/?/g, 'phaser.io');
+        .replace(/new Function\(\s*["']return this["']\s*\)\(\)/g, 'globalThis');
     },
   };
 }
@@ -48,7 +47,6 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       output: {
         codeSplitting: { groups: [
-          { name: 'phaser', test: /[\/]node_modules[\/]phaser[\/]/ },
           { name: 'three', test: /[\/]node_modules[\/]three[\/]/ },
         ] },
       },
