@@ -1,0 +1,10 @@
+/* What the play page adds to the shared preview (preview.css): the game's test switches, the traffic line and messages. */
+.pl-switches{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.pl-switches label{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-weight:600}
+.pl-switches input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand-dark)}
+.pl-switches :is(input[type=number],select){height:40px;padding:0 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:14px}
+.pl-switches input[type=number]{width:92px}
+.pl-traffic{color:var(--ink2);font-size:13px;white-space:nowrap}
+.pl-message{max-width:560px;margin:12vh auto;padding:0 20px;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+/* A phone: one row that scrolls sideways, so the game stays near the top. */
+@media (max-width:700px){.pl-traffic{white-space:normal}.pl-switches{flex:none;flex-wrap:nowrap;overflow-x:auto}.pl-switches label{flex:none}}
