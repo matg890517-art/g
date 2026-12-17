@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { PRICE, REWARD, packsError, wallet } from '../coins';
-import { watchForCoins } from '../ads';
+import { adBusy, watchForCoins } from '../ads';
 import { coinAdLabel, coinAdState } from '../coin-ad-limit';
 import { platform } from '../platform/darehop';
-import { getProgress } from '../save';
+import { getProgress, saveForLogin } from '../save';
 import { tester } from '../tester';
 import { musicDuck, sfx } from '../audio';
 import { FONT, NAVY } from './theme';
@@ -136,7 +136,23 @@ export function openCoinShop(scene: Phaser.Scene, opts: { reason?: string; onClo
     c.once('destroy', () => tick.remove());
   }
 
-  if (!wallet.canBuy) {
+  if (platform.canLogin) {
+    // Guests: Log in, and what it does, in place of the packs
+    text(buyTop + 22, wallet.buyNote, 30);
+    c.add(button(scene, {
+      x: cx, y: buyTop + 120, w: 340, h: 92, texture: 'btn_pill_cream_normal', pressed: 'btn_pill_cream_pressed',
+      text: 'Log in', textSize: 40, onClick: async () => {
+        if (busy || adBusy() || platform.loginOpen) return;
+        scene.input.enabled = false;
+        const r = await platform.login(saveForLogin);
+        platform.event('login', { from: 'coins', status: r });
+        if (r !== 'done') scene.input.enabled = true;   // after a login DareHop starts the game again: no more taps
+        if (status.active) status.setText({ done: 'Loading your account…', cancelled: '', not_saved: "Your game couldn't be saved. Try again.", error: "Login didn't work. Please try again." }[r]);
+      },
+    }));
+    text(buyTop + 232, 'Your progress and coins go with you. If your account already has a Stretchbug save, that one is used.', 28);
+    statusUnder(buyTop + 276);
+  } else if (!wallet.canBuy) {
     text(buyTop + 60, wallet.buyNote, 32);
   } else {
     // Coin packs from DareHop. Every outcome says what happened (1.3.8): the packs, "none set up", or the reason

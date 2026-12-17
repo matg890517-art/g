@@ -9,6 +9,9 @@ export interface AdResult { shown: boolean; status: DareHopAdStatus }
 /** `rewarded` only when the player watched the ad to the end. */
 export interface RewardedResult extends AdResult { rewarded: boolean }
 
+/** How DareHop's login window ended. "done": DareHop starts the game again, signed in. */
+export type LoginResult = 'done' | 'cancelled' | 'not_saved' | 'error';
+
 export interface PlatformHooks {
   mute(muted: boolean): void;
   pause(): void;
@@ -29,6 +32,8 @@ let playing = false;
 let paused = false;
 /** Play went on while DareHop still paused the game: gameplayStart is sent when it resumes. */
 let startOnResume = false;
+/** DareHop's login window is open, or the player logged in and DareHop is about to start the game again. */
+let loggingIn = false;
 
 const localKV = (() => {
   try { const k = window.localStorage; k.getItem('x'); return k; } catch { return null; }
@@ -52,6 +57,16 @@ export const platform = {
   async init(hooks: PlatformHooks): Promise<void> {
     const d = sdk();
     if (!d) return;
+    // Before init(), so an event that comes while the game still starts is not missed.
+    let muteSeen = false;
+    d.on('settings', (s) => { muteSeen = true; hooks.mute(!!s.muted); });
+    d.on('pause', () => { if (!paused) { paused = true; hooks.pause(); } });
+    d.on('resume', () => {
+      if (!paused) return;
+      paused = false;
+      hooks.resume();
+      if (startOnResume) platform.gameplay(true);
+    });
     try {
       const info = await d.init();
       ready = true;
@@ -60,16 +75,37 @@ export const platform = {
       caps = new Set(info.capabilities || []);
       platform.player = info.player ? { status: info.player.status, storage: info.player.storage } : null;
       if (caps.has('storage.read') && caps.has('storage.write')) platform.store = new Store(new SdkBackend(d));
-      hooks.mute(!!info.settings?.muted);
-      d.on('settings', (s) => hooks.mute(!!s.muted));
-      d.on('pause', () => { paused = true; hooks.pause(); });
-      d.on('resume', () => {
-        paused = false;
-        hooks.resume();
-        if (startOnResume) platform.gameplay(true);
-      });
+      if (!muteSeen) hooks.mute(!!info.settings?.muted);
     } catch (e) {
       console.warn('[stretchbug] DareHop init failed, using browser storage:', (e as { code?: string })?.code);
+    }
+  },
+
+  /** True for a guest on a DareHop that can log players in from the game (SDK 1.3). */
+  get canLogin(): boolean {
+    return platform.player?.status === 'guest' && typeof platform.sdk?.player?.login === 'function';
+  },
+  /** True while DareHop's login window is open, and after a login until DareHop starts the game again. */
+  get loginOpen(): boolean { return loggingIn; },
+
+  /**
+   * Waits for `save` (3 s at most), then opens DareHop's login window. From then on nothing is written: after a login
+   * DareHop moves the guest save to the account (when it has none) and starts the game again, and this page must not
+   * write the guest save once more. When the window is closed or fails, waiting saves go out. Never throws.
+   */
+  async login(save: () => Promise<boolean>): Promise<LoginResult> {
+    if (!platform.canLogin || loggingIn) return 'cancelled';
+    loggingIn = true;
+    const saved = await Promise.race([save().catch(() => false), new Promise<boolean>((r) => setTimeout(() => r(false), 3000))]);
+    if (!saved) { loggingIn = false; return 'not_saved'; }
+    platform.store.hold(true);
+    try {
+      await platform.sdk!.player.login();
+      return 'done';
+    } catch (e) {
+      loggingIn = false;
+      platform.store.hold(false);
+      return (e as { code?: string })?.code === 'cancelled' ? 'cancelled' : 'error';
     }
   },
 

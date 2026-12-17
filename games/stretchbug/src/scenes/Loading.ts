@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { ASSETS, FIRST, loadAsset } from '../assets';
 import { platform } from '../platform/darehop';
-import { loadProgress } from '../save';
+import { hasSave, loadProgress, saveProgress } from '../save';
+import { hooks } from '../main-hooks';
 import { loadMusic, setMusic, setSound } from '../audio';
 import { wallet } from '../coins';
-import { saveProgress } from '../save';
 import { FONT, NAVY } from '../ui/theme';
 import { addBg } from '../ui/widgets';
 import { app } from '../app';
@@ -54,9 +54,10 @@ export class Loading extends Phaser.Scene {
     setSound(prog.sound);
     void loadMusic();
     setMusic(prog.music);
-    if (await wallet.setup(prog)) void saveProgress(prog);   // welcome gift or device Coins moved to DareHop
+    if (await wallet.setup(prog) && hasSave()) void saveProgress(prog);   // Coins in the save move to DareHop once
     FlowerFx.light = prog.effects === 'light' || tester.flat;
     platform.loading(1);
+    hooks.loaded();
     // test switch ?level=N (and ?autoplay alone): straight into a level (src/tester.ts)
     const lv = tester.startLevel || (tester.autoplay ? Math.max(1, Math.min(app.levelId || 1, LEVEL_COUNT)) : 0);
     if (lv) {

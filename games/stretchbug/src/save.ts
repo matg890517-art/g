@@ -1,9 +1,9 @@
 import { platform } from './platform/darehop';
 import { LEVEL_COUNT } from './rules/levels';
-import { wallet } from './coins';
+import { wallet, type Purse } from './coins';
 import { stricterCoinAds, type CoinAdLimit } from './coin-ad-limit';
 
-export interface Progress extends CoinAdLimit {
+export interface Progress extends CoinAdLimit, Purse {
   v: 1;
   unlocked: number;
   complete: Record<string, number>;
@@ -14,8 +14,6 @@ export interface Progress extends CoinAdLimit {
   /** @deprecated see hintsDay */
   hintsLeft?: number;
   howtoSeen: boolean;
-  /** The DareHop account got its welcome Coins (device Coins are tracked on the device). */
-  coinGift?: boolean;
   /** Settings > Flowers: 'light' = fewer flower effects and none drifting behind the buttons (slow phones). */
   effects?: 'full' | 'light';
 }
@@ -54,20 +52,34 @@ export async function loadProgress(): Promise<Progress> {
 
 export function getProgress(): Progress { return cache; }
 
-/** Saves progress; the save also carries the player's Coin change when Coins live on DareHop. */
-export async function saveProgress(p: Progress = cache): Promise<void> {
+/** True when this player has a stored save. */
+export const hasSave = (): boolean => platform.store.revision(KEY) > 0;
+
+/** Set by the first save of this visit. */
+let touched = false;
+/** Before a login: stores the newest progress, unless there is none. False when it can't be stored. */
+export async function saveForLogin(): Promise<boolean> { return hasSave() || touched ? saveProgress() : true; }
+
+/** Saves progress (true when stored); the save also carries the player's Coin change when Coins live on DareHop. */
+export async function saveProgress(p: Progress = cache): Promise<boolean> {
   cache = p;
+  touched = true;
   // the newest progress wins, but the Coin ad limit of another tab or device still counts
-  await platform.store.save(KEY, p, wallet, (stored) => {
-    try { stricterCoinAds(p, (typeof stored === 'string' ? JSON.parse(stored) : stored) as Progress | null); } catch { /* unreadable */ }
+  return platform.store.save(KEY, p, wallet, (stored) => {
+    try {
+      const other = (typeof stored === 'string' ? JSON.parse(stored) : stored) as Progress | null;
+      stricterCoinAds(p, other);
+      wallet.otherSaved(other);
+    } catch { /* unreadable */ }
   });
 }
 
 /** Settings > Reset progress: levels and stars start over. Coins, the Coin ad limit, sound/music/flowers settings and the How to Play flag stay. */
 export async function resetProgress(): Promise<void> {
-  const keep = { sound: cache.sound, music: cache.music, coinGift: cache.coinGift, effects: cache.effects, howtoSeen: cache.howtoSeen,
+  const keep = { sound: cache.sound, music: cache.music, coinGift: cache.coinGift, effects: cache.effects, howtoSeen: cache.howtoSeen, coins: cache.coins, coinsFrom: cache.coinsFrom,
     coinAdAt: cache.coinAdAt, coinAdDay: cache.coinAdDay, coinAdCount: cache.coinAdCount };
   cache = { ...defaultProgress(), ...keep };
+  wallet.follow(cache);
   await saveProgress(cache);
 }
 

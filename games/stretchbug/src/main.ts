@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { app } from './app';
 import { wallet } from './coins';
 import { LEVEL_COUNT } from './rules/levels';
-import { getProgress, resetProgress } from './save';
+import { audioState } from './audio';
+import { getProgress, resetProgress, saveProgress } from './save';
 import { tester } from './tester';
 import { hooks, setGame } from './main-hooks';
 import { platform } from './platform/darehop';
@@ -117,10 +118,16 @@ function installTestConsole(game: Phaser.Game) {
     win() { const p = play(); if (!p.scene.isActive()) return 'open a level first'; void p.testSolve(); return 'solving'; },
     /** make the open level stuck */
     lose() { const p = play(); if (!p.scene.isActive()) return 'open a level first'; p.testLose(); return 'stuck'; },
-    setCoins(n: number) { wallet.testSet(n); return wallet.balance; },
+    setCoins(n: number) { wallet.testSet(n); void saveProgress(); return wallet.balance; },
+    /** DareHop's Coins, login and pause as the game sees them */
+    wallet,
+    platform,
+    /** what can be heard: audio clock state, master level (0 = muted), held by DareHop's pause or a hidden tab */
+    get sound() { return audioState(); },
+    game,
     async resetSave() { await resetProgress(); tester.set(false); location.reload(); },
   };
-  console.info('[Stretchbug] test console: __sb.goto(12), __sb.win(), __sb.lose(), __sb.unlockAll(), __sb.setCoins(500), __sb.resetSave()');
+  console.info('[Stretchbug] test console: __sb.goto(12), __sb.win(), __sb.lose(), __sb.unlockAll(), __sb.setCoins(500), __sb.sound, __sb.resetSave()');
 }
 
 main();

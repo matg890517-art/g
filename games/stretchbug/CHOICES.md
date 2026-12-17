@@ -26,6 +26,10 @@ Choices the owner did not specify, so they can be checked and changed. Owner dec
 - **Coin ad:** 30 Coins = two levels at 3 stars, or one Hint step. The limit survives Reset progress, so a reset gives no extra ads.
 - **Coins popup open during a DareHop pause:** no Pause menu opens behind it any more; play is already stopped.
 
+## Login (1.5.0, 16 Dec 2026)
+- **Log in sits in the Coins popup only**, as a cream button where the Coin packs are for signed-in players. It is never pushed during play. The line under it says before the login that an account's own save wins.
+- **Guest Coins moved into the progress save**, because DareHop moves only the save. When the account has its own save, the guest Coins stay with the guest save (before, they were added to any account used on the device).
+
 ## Look and feel
 - **Cut art was redrawn as SVG** in the same look: tray, Loading bar, How to Play arrow, and the whole navy icon family, so no icon looks different from the others.
 - **Bug head** (owner asked for animated SVG without the green block). The details are Claude's:
