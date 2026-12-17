@@ -48,7 +48,7 @@ function placeBoard() {
   renderer.resize({ x: r.left + (r.width - w) / 2, y: r.top + (r.height - h) / 2, w, h, pad: w * f }, Math.min(2.5, window.devicePixelRatio || 1));
   if (session) session.visibleBottom = renderer.toBoard(0, renderer.rect.y + renderer.rect.h + renderer.rect.pad)[1];
 }
-addEventListener('resize', layout);
+addEventListener('resize', () => { layout(); if (modal) fitModal(); });      // an open popup fits again after turning the phone
 
 function show(name) {
   screen = name;
