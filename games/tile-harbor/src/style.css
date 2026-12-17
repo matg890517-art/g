@@ -290,6 +290,7 @@ canvas.env.env-night { filter: brightness(0.55) saturate(1.1) hue-rotate(10deg);
 .watch-row { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 12px; }
 .gb.watch { height: 76px; font-size: 30px; }
 .coin-store-status { margin: 10px 0; }
+.login-note { margin: 14px 0 0; }
 .coin-store-packs { width: 100%; display: grid; gap: 10px; }
 .coin-store-pack { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px;
   color: #fff; background: #164665; border-radius: 14px; font-size: 25px; text-align: left; }

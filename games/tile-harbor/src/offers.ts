@@ -59,12 +59,11 @@ export function adBusy() { return busy; }
 
 /** One request at a time. Until it is answered, no button, key or drag on the stage does anything. */
 async function ask(kind: "break" | "rewarded", placement: string) {
-  const stage = document.getElementById("stage")!;
   busy = true;
-  stage.inert = true;
+  TH.hold("ad", true);
   const result = await TH.sdk.ad(kind, placement);
   busy = false;
-  stage.inert = false;
+  TH.hold("ad", false);
   if (kind === "rewarded") TH.sdk.event("ad_reward", { placement, status: result.status });
   return result;
 }

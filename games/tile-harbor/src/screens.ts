@@ -8,7 +8,8 @@
 import { TH, type CoinPackage } from "./state";
 import { RECORD_MODES } from "./engine";
 import { SPRITES } from "./atlas";
-import { coinAdLabel, coinAdState, nextRun, watchForCoins, watchForReplace } from "./offers";
+import type { LoginResult } from "./core";
+import { adBusy, coinAdLabel, coinAdState, nextRun, watchForCoins, watchForReplace } from "./offers";
 const P = TH.profile;
 const S: Record<string, any> = TH.screens = { current: "menu" };
 
@@ -108,6 +109,7 @@ S.coins = async function () {
   if (!popup.isOpen()) return;
   const packages = result.packages ?? [];
   status.textContent = result.message ?? (packages.length ? "" : "DareHop has no Coin packages for Tile Harbor yet.");
+  if (TH.sdk.canLogin) popup.inner.append(...loginRow(status));
   if (!packages.length) return;
   const list = TH.el("div", "coin-store-packs") as HTMLElement;
   for (const pack of packages) {
@@ -135,6 +137,23 @@ S.coins = async function () {
   }
   popup.inner.appendChild(list);
 };
+
+/** Guests: the Log in button of the Coins popup and what it does. */
+function loginRow(status: HTMLElement) {
+  const button = TH.gb("Log in", async () => {
+    if (adBusy()) return;
+    button.disabled = true;
+    status.textContent = "Saving your game…";
+    const result: LoginResult = await TH.login();
+    button.disabled = result === "done";
+    status.textContent = {
+      done: "Loading your account…", cancelled: "Log in to DareHop to buy Coins.",
+      not_saved: "Your game could not be saved. Please try again.", error: "The login did not work. Please try again.",
+    }[result];
+    TH.sdk.event("login", { from: "coins", status: result });
+  }, "blue watch");
+  return [button, TH.el("p", "note login-note", "Your progress and coins go with you. If your account already has a Tile Harbor save, that one is used.")];
+}
 
 /** "Watch ad · +50 Coins" in the Coins popup: ready, counting down to the next one, or used up for today. */
 function coinAdRow(popup) {
@@ -404,7 +423,7 @@ S.newBest = function (score, next) {
   function go() { if (done || !p.isOpen()) return; done = true; p.close(); if (next) next(); }
   p.el.addEventListener("click", go);
   p.el.style.cursor = "pointer";
-  setTimeout(go, 2600);
+  TH.later(go, 2600);
 };
 
 S.levelComplete = function () {
