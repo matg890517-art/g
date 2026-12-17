@@ -23,8 +23,13 @@ function ctx() {
 }
 function apply() {
   if (!ac) return;
+  // The volume is set at once, and the context stops too, so music and effects wait where they are. suspend()
+  // or resume() is always called, whatever ac.state says: it lags behind, and the browser runs the calls in
+  // order, so the last mute or pause wins.
   const silent = st.muted || st.paused;
-  master.gain.setTargetAtTime(silent ? 0 : 1, ac.currentTime, 0.03);
+  master.gain.value = silent ? 0 : 1;
+  const p = silent ? ac.suspend() : ac.resume();
+  if (p && p.catch) p.catch(() => {});                            // refused before the first tap: unlock() asks again
   sfxBus.gain.setTargetAtTime(st.sound ? 0.7 : 0, ac.currentTime, 0.02);
   musicBus.gain.setTargetAtTime(st.music ? MUSIC_VOL : 0, ac.currentTime, 0.2);
   if (st.music && !cur) playMusic(want);                          // turned back on: start what this screen wants
@@ -32,9 +37,11 @@ function apply() {
 
 export const audio = {
   // call from a user gesture
-  unlock() { const c = ctx(); if (c && c.state === 'suspended') c.resume(); if (c && !cur) playMusic(want); },
+  unlock() { if (ctx()) apply(); if (ac && !cur) playMusic(want); },
   set(opts) { Object.assign(st, opts); apply(); },
   get state() { return st; },
+  get context() { return ac; },                                    // for tests: null until the first tap
+  get volume() { return master ? master.gain.value : null; },      // 0 while muted or paused
   // which loop should play ('menu' | 'play_a' | 'play_b' | 'hurry' | null) and how loud:
   // level 1 normal, 0.4 under a popup, 0.15 after a win or fail (the track keeps its place)
   music(name, level = 1) {

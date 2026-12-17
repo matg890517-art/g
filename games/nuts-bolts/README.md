@@ -36,14 +36,14 @@ Shop then says to open the game on DareHop, and no ads are offered.
 - **URL switches:** `?unlock` opens all 100 levels, `?level=N` starts level N. Console helper: `window.__nb`.
 - **Dev tools** (level select): **Unlock all** and **+100 💎** (diamonds for boosters and continues).
 - Switches and dev tools work everywhere except DareHop's player site (SDK environment `portal`): on in
-  `preview` (console preview, the test portal), in `debug` and without the SDK.
+  `preview` (console preview, the test portal), in `test` (localhost) and without the SDK.
 - **Automatic checks:** `pnpm test:levels` (every level: holes, overlaps, a bot clears it) and
   `node tools/modecheck.mjs` (the solver finds a solution within each Move level's limit).
 
 ## Release on DareHop
 
 ```bash
-pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.1.0-darehop.zip (6/6 checks)
+pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.2.0-darehop.zip (6/6 checks)
 ```
 
 The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `vendor/` (about 2.9 MB unpacked,
@@ -76,7 +76,7 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
    are multiples of the game's prices: Undo, Unscrew, +1 Hole 50, +1 min / +5 moves 75, Hammer 100 (a win
    pays 5, new players get 50 once). Prices live in DareHop, not in the game: change them any time, and
    recheck them if ops changes the Credit rate or the Credit packs.
-3. Upload `release/nuts-bolts-1.1.0-darehop.zip`, wait for the checks, submit for review.
+3. Upload `release/nuts-bolts-1.2.0-darehop.zip`, wait for the checks, submit for review.
 4. Ops console (:3002) → review and approve, and grant `economy.balance.read` and `economy.exchange`
    (without them every player uses the game's own diamonds, and the shop shows no packs).
 
@@ -285,14 +285,27 @@ node tools/checklevels.mjs           # independent check: hidden screws, clearan
 | `economy.getCoins/getPackages/buyPackage` | Diamonds are DareHop game Coins; the shop lists the console's packages |
 | `ads.break`, `ads.rewarded` | See DareHop ads below |
 | `analytics.event` | `level_start`, `level_complete`, `level_fail`, `level_quit`, `booster_popup`, `booster_buy`, `booster_use`, `coin_purchase`, `ad_break`, `ad_reward` |
-| `on("pause"/"resume"/"settings"/"player")` | Freeze and silence; mute/language; reload prompt |
+| `player.login()` | **Log in** in the Diamond Shop, for guests (see Login below) |
+| `on("pause"/"resume"/"settings"/"player")` | Freeze and silence; mute/language; reload prompt. Listened to from the first moment of loading |
 
 **Diamond Shop.** Diamonds are this game's DareHop Coins. A signed-in player whose game has the
 `economy.balance.read` and `economy.exchange` grants sees the Coin packages from `economy.getPackages()`
 with their Credit price; buying goes through `economy.buyPackage()` (DareHop shows its own dialog), the
 diamonds are added only when DareHop confirms, and a save follows. Errors show as a toast. A guest sees
-"Sign in to DareHop to buy diamonds" instead of packs. New players with DareHop Coins get the 50-diamond
-welcome gift once, in their first save.
+"Log in to buy diamonds" and the **Log in** button instead of packs. New players with DareHop Coins get the
+50-diamond welcome gift once, in their first save.
+
+**Login** (1.2.0, SDK 1.3). Guests get a **Log in** button in the Diamond Shop (`platform.login`), hidden where
+DareHop can't log players in from a game. The game saves first and writes nothing while the window is open or
+after a login: DareHop then moves the guest save to the account (only when the account has none) and starts the
+game again. At that start the diamonds of the save go to the DareHop balance, in the same write that sets them
+to 0 in the save, so they count once. `ownCoins: true` in the save says that all its `coins` are the player's
+own; older saves lack it, and of those only what is above the 50 start diamonds moves, because those 50 may
+already be in the balance. Opening and closing the game without playing writes no save. Try it: `pnpm dev
+nuts-bolts`, then open it with `?darehop_player=guest`.
+
+**Pause and mute.** DareHop's pause stops the level, the buttons, keys and taps, and the audio context (music
+waits where it is); mute does the same to the sound only. The last event always wins (`apply()` in `src/audio.js`).
 
 **DareHop ads** (1.1.0, `src/offers.js`). DareHop plays the ads and pauses and mutes the game meanwhile; the
 game holds no ad network code. Nothing is offered on hosts without ads or without the SDK.

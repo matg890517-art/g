@@ -22,7 +22,9 @@ let modal = null;            // { onClose, back }
 let hostPaused = false;
 let curLevel = 1;
 // Ads: while one is asked for or playing, no button of the game answers (keys: see the keydown handler).
-const offers = createOffers(platform, on => { stage.inert = on; });
+const offers = createOffers(platform, () => lockUi());
+// The same while DareHop has the game paused.
+function lockUi() { stage.inert = offers.busy || hostPaused; }
 
 // ================================================================== layout
 function layout() {
@@ -46,7 +48,7 @@ function placeBoard() {
   renderer.resize({ x: r.left + (r.width - w) / 2, y: r.top + (r.height - h) / 2, w, h, pad: w * f }, Math.min(2.5, window.devicePixelRatio || 1));
   if (session) session.visibleBottom = renderer.toBoard(0, renderer.rect.y + renderer.rect.h + renderer.rect.pad)[1];
 }
-addEventListener('resize', layout);
+addEventListener('resize', () => { layout(); if (modal) fitModal(); });      // an open popup fits again after turning the phone
 
 function show(name) {
   screen = name;
@@ -222,7 +224,7 @@ async function startLevel(n) {
   closeModal(true);
   $('#confetti').innerHTML = '';
   curLevel = n;
-  save.level = n; platform.save({ minor: true });
+  if (save.level !== n) { save.level = n; platform.save({ minor: true }); }
   show('game');
   session = new Session(M, n, LEVELS[n - 1], hooks);
   updateBanner();
@@ -438,13 +440,22 @@ function openBuy(name) {
 // and bought only through platform.js. Diamonds are added only after DareHop confirms the purchase.
 function openShop(back) {
   const packs = platform.canBuy ? platform.packages : [];
-  const why = platform.mode === 'sdk' ? platform.coinsMsg : 'pm.openDareHop';
+  const login = platform.canLogin;
+  const why = login ? 'pm.logIn' : platform.mode === 'sdk' ? platform.coinsMsg : 'pm.openDareHop';
   const w = openModal(`<div class="pop">${corners}${title('diamonds')}${closeBtn}
     <div class="icon-hero"><img src="${UI}diamond.png" alt=""></div>
     <div class="cost ol"><img src="${UI}diamond.png" alt=""><span class="dia-n">${shortNum(platform.coins())}</span></div>
     ${platform.adsEnabled ? `<div class="watch-offer"><button class="btn orange md" data-k="watch"></button><p class="note"></p></div>` : ''}
     ${packs.map(p => `<div class="pack"><span class="amt"><img src="${UI}diamond.png" alt="">${p.coins.toLocaleString()}</span><button class="btn green sm" data-pack="${p.id}">${p.credits}&nbsp;<span data-i18n="credits"></span></button></div>`).join('')}
-    ${packs.length ? '' : `<p class="note" data-pm="${why}"></p>`}</div>`, { back });
+    ${packs.length ? '' : `<p class="note" data-pm="${why}"></p>`}
+    ${login ? `<div class="watch-offer login-offer"><button class="btn cream md" data-k="login"><span data-i18n="logIn"></span></button><p class="note" data-pm="pm.loginNote"></p></div>` : ''}</div>`, { back });
+  on(w, '[data-k=login]', async () => {
+    const line = w.querySelector('.login-offer .note');
+    const msg = await offers.login();
+    line.dataset.pm = msg === null ? 'pm.loginDone' : msg || 'pm.loginNote';
+    line.textContent = tm(line.dataset.pm);
+    if (line.isConnected) fitModal();
+  });
   if (platform.adsEnabled) wireDiamondAd(w.querySelector('.watch-offer'));
   for (const b of w.querySelectorAll('[data-pack]')) b.addEventListener('click', async () => {
     if (offers.busy) return;
@@ -589,7 +600,7 @@ function openSettings() {
 
 // ---- test tools: the dev bar (Unlock all, +100 diamonds) and the URL switches ?unlock and ?level=N.
 // On everywhere except DareHop's player site (SDK environment "portal"): on in "preview" (developer
-// console preview, the test portal), in "debug" and without the SDK.
+// console preview, the test portal), in "test" (localhost) and without the SDK.
 function devMode() { return platform.environment !== 'portal'; }
 function wireDev(root) {
   for (const b of root.querySelectorAll('[data-dev]')) b.addEventListener('click', () => {
@@ -686,7 +697,7 @@ function confetti() {
 function click() { audio.play('button'); }
 document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
 cv.addEventListener('pointerdown', e => {
-  if (screen !== 'game' || !session || modal) return;
+  if (screen !== 'game' || !session || modal || hostPaused) return;
   const [x, y] = renderer.toBoard(e.clientX, e.clientY);
   session.tap(x, y);
 });
@@ -708,7 +719,7 @@ $('#btn-levels-back').addEventListener('click', () => { click(); show('home'); }
 $('#btn-end-home').addEventListener('click', () => { click(); show('home'); });
 for (const b of $$('[data-shop]')) b.addEventListener('click', () => { click(); openShop(); });
 addEventListener('keydown', e => {
-  if (offers.busy) return;                                       // an ad is asked for or playing
+  if (offers.busy || hostPaused) return;                         // an ad or the login window, or DareHop paused the game
   if (e.key === 'Escape') {
     if (modal) { if (modal.next) return; closeModal(); }       // Win / Fail can't be dismissed
     else if (screen === 'game') openPause();
@@ -740,6 +751,14 @@ function frame(now) {
 
 // ================================================================== boot (REQ-PROG-1)
 async function boot() {
+  const host = {
+    mute: m => audio.set({ muted: m }),
+    pause: p => { hostPaused = p; audio.set({ paused: p }); lockUi(); updatePlaying(); },
+    merged: s => { save = s; refreshDiamonds(); },
+    note: msg => toast(tm(msg)),
+    language: code => { setLanguage(code); applyI18n(); setLevelLabel(); if (session) hooks.mode(session.mode); },
+  };
+  platform.listen(host);                                         // before the pictures load, so a pause meanwhile holds
   layout();
   const fill = $('#load-fill');
   const step = p => { fill.style.width = Math.round(p * 100) + '%'; platform.loading(p); };
@@ -754,13 +773,7 @@ async function boot() {
     document.fonts ? document.fonts.load('800 20px "Baloo 2"').catch(() => {}) : null,
   ]);
   step(0.6);
-  save = await platform.init({
-    mute: m => audio.set({ muted: m }),
-    pause: p => { hostPaused = p; audio.set({ paused: p }); updatePlaying(); },
-    merged: s => { save = s; refreshDiamonds(); },
-    note: msg => toast(tm(msg)),
-    language: code => { setLanguage(code); applyI18n(); setLevelLabel(); if (session) hooks.mode(session.mode); },
-  });
+  save = await platform.init(host);
   step(0.85);
   setLanguage(platform.language || navigator.language);
   applyI18n();
@@ -779,5 +792,5 @@ async function boot() {
 }
 boot();
 
-// debugging handle (used by the browser tests)
-window.__nb = { get session() { return session; }, get save() { return save; }, renderer, startLevel, useBooster, openBuy, openShop, openPause, openSettings, openHowTo, openOutOfTime, show, platform, get modal() { return modal; } };
+// test handle (used by the browser tests)
+window.__nb = { get session() { return session; }, get save() { return save; }, audio, get hostPaused() { return hostPaused; }, renderer, startLevel, useBooster, openBuy, openShop, openPause, openSettings, openHowTo, openOutOfTime, show, platform, get modal() { return modal; } };

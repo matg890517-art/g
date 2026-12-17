@@ -12,20 +12,26 @@
 //    are collected in `pending`, shown at once (balance + pending), and sent once, as coinsDelta,
 //    with the progress save.
 //  - Everyone else (guests, a game without the grant, the console preview) plays with the game's own
-//    coins, kept in the progress save (`coins`). They never become DareHop Coins, also not on sign-in.
+//    coins, kept in the progress save (`coins`). At the first start with DareHop Coins they move to the
+//    DareHop balance, once: the write that sets them to 0 in the save carries them as coinsDelta
+//    (`taken`, movable()).
 //  - One save per level: changes are only recorded while the player plays or shops (save()); the game
 //    sends them when a level ends (commit()), and as a last chance when the page is hidden or closed
 //    (flush()).
 //  - Coin packages (economy.exchange) are bought through DareHop's own dialog.
 //  - Saves and package purchases run one at a time, so a purchase never lands between a save and its answer.
+//
+// Login (SDK 1.3): login() saves, then opens DareHop's login window. After a login DareHop moves the guest
+// save to the account (only if the account has none) and starts the game again, so from the moment the
+// window opens this page writes nothing (`locked`).
 import { fixCoinAds, mergeCoinAds } from './offers.js';
-import { SAVE_KEY, defaults, loadLocal, writeLocal } from './save.js';
+import { DEFAULTS, SAVE_KEY, defaults, loadLocal, writeLocal } from './save.js';
 
 // SDK: window.DareHop (or a fake in tests). env: { storage, on(event, fn) } from the browser.
 export function createPlatform(SDK, env = {}) {
   const api = {
     mode: 'offline',          // 'sdk' once DareHop.init() succeeded
-    environment: null,        // 'portal' | 'preview' | 'debug'
+    environment: null,        // 'portal' | 'preview' | 'test'
     signedIn: false,
     coinsOn: false,           // the player has DareHop Coins in this game (else the game's own coins)
     coinsMsg: 'pm.openDareHop',   // why coins cannot be bought
@@ -36,7 +42,10 @@ export function createPlatform(SDK, env = {}) {
   let inflight = null;        // { id, sent, version } of a save that has not been answered, or may have arrived
   let dirty = false;          // something changed since the last save went out
   let needed = false;         // progress or coins changed (not just a setting): worth a save at level end
-  let queued = false;
+  let queued = false, writing = false;
+  let taken = 0;              // the part of `pending` that comes from the save's own coins (movable)
+  let base = 0;               // the own coins in the save as DareHop last had it
+  let locked = false;         // the login window is open, or the player logged in: nothing may be written
   let chain = Promise.resolve();                               // saves and purchases, one at a time
   let round = Promise.resolve(), sessionId = null, playing = false;
   let hooks = {};
@@ -48,6 +57,24 @@ export function createPlatform(SDK, env = {}) {
   const note = text => { if (text && hooks.note) hooks.note(text); };
 
   api.loading = p => { if (SDK && SDK.game) try { SDK.game.loading(p); } catch (e) { /* not in DareHop */ } };
+
+  const own = v => (Number.isInteger(v.coins) ? Math.max(0, v.coins) : 0);
+  // The coins of a stored save that are the player's own and not in the DareHop balance yet. Saves from
+  // before 1.2.0 have no `ownCoins` mark: with DareHop Coins they kept the 50 of the defaults, although
+  // those had been given through DareHop, so these 50 never count.
+  const movable = v => (v.ownCoins === true || !v.welcomed ? own(v) : Math.max(0, own(v) - DEFAULTS.coins));
+
+  // Another tab or device wrote the save: `stored` is what this page will write over.
+  function mergeCoins(stored) {
+    if (!stored || typeof stored !== 'object') return;
+    if (api.coinsOn) {                                         // take what that save still holds, instead of what ours held
+      pending -= taken; taken = movable(stored); pending += taken;
+    } else {                                                   // keep its coins, plus what changed here
+      state.coins = Math.max(0, own(stored) + (state.coins || 0) - base);
+      state.ownCoins = !api.signedIn || stored.ownCoins === true;
+    }
+    base = own(stored);
+  }
 
   // Progress only grows, whichever copy of the save is newer: furthest level, best stars per level.
   function grow(into, from) {
@@ -69,47 +96,59 @@ export function createPlatform(SDK, env = {}) {
     return into;
   }
 
-  // Start the SDK and load the save. h: { mute(bool), pause(bool), merged(state), note(text) }.
-  // Resolves to the save object; the game keeps that object and changes it in place.
-  api.init = async (h = {}) => {
+  // DareHop's events. Called first thing at boot, so a pause that comes while the game loads counts too.
+  // h: { mute(bool), pause(bool), language(code), merged(state), note(text) }.
+  let listening = false;
+  api.listen = h => {
     hooks = h;
+    if (listening || !usable()) return;
+    listening = true;
+    SDK.on('settings', s => { if (hooks.mute) hooks.mute(!!(s && s.muted)); if (s && s.language && hooks.language) hooks.language(s.language); });
+    SDK.on('pause', () => hooks.pause && hooks.pause(true));
+    SDK.on('resume', () => hooks.pause && hooks.pause(false));
+    SDK.on('player', d => {
+      if (d && d.reloadRecommended && !locked) note(d.status === 'signed_in' ? 'pm.signedIn' : 'pm.signedOut');
+    });
+  };
+
+  // Start the SDK and load the save. Resolves to the save object; the game keeps that object and changes
+  // it in place. Writes nothing for a new player: an empty save in an account would keep guest progress
+  // from moving there.
+  api.init = async (h = {}) => {
+    api.listen(h);
     state = defaults();
-    if (!usable()) { state = loadLocal(env.storage); welcome(); return state; }
+    let stored = null;
+    if (!usable()) { state = loadLocal(env.storage); state.welcomed = true; return state; }
     let info;
-    try { info = await SDK.init(); } catch (e) { console.warn('[nuts-bolts] DareHop init failed:', e && e.code); state = loadLocal(env.storage); welcome(); return state; }
+    try { info = await SDK.init(); } catch (e) { console.warn('[nuts-bolts] DareHop init failed:', e && e.code); state = loadLocal(env.storage); state.welcomed = true; return state; }
     api.language = info.settings && info.settings.language || null;
     api.mode = 'sdk';
     caps = new Set(info.capabilities || []);
     api.environment = info.environment;
     api.signedIn = !!(info.player && info.player.status === 'signed_in');
     if (hooks.mute) hooks.mute(!!(info.settings && info.settings.muted));
-    SDK.on('settings', s => { if (hooks.mute) hooks.mute(!!(s && s.muted)); if (s && s.language && hooks.language) hooks.language(s.language); });
-    SDK.on('pause', () => hooks.pause && hooks.pause(true));
-    SDK.on('resume', () => hooks.pause && hooks.pause(false));
-    SDK.on('player', d => {
-      if (d && d.reloadRecommended) note(d.status === 'signed_in' ? 'pm.signedIn' : 'pm.signedOut');
-    });
     if (has('storage.read')) {
       try {
         const r = await SDK.storage.get(SAVE_KEY);
         rev = r.revision || 0;
+        if (r.value && typeof r.value === 'object') stored = r.value;
         if (r.value && typeof r.value === 'object') { const d = defaults(); state = Object.assign(d, r.value, { boosters: { ...d.boosters, ...(r.value.boosters || {}) } }); fixCoinAds(state); }
       } catch (e) { console.warn('[nuts-bolts] could not load the save:', e && e.code); }
     }
     delete state.saveId;
     await setupCoins(info);
-    welcome();
+    // New players get 50 diamonds once: the coins of the save defaults. With DareHop Coins they move to the
+    // balance like every coin of the save.
+    base = state.coins;
+    if (api.coinsOn) {
+      pending = taken = stored ? movable(stored) : DEFAULTS.coins;
+      state.coins = 0;
+      state.ownCoins = true;
+      if (stored && taken) { api.save(); kick(); }
+    } else state.ownCoins = !stored || !api.signedIn || stored.ownCoins === true;
+    state.welcomed = true;
     return state;
   };
-
-  // New players get 50 diamonds once. Own-coin players have them in the save defaults; players with
-  // DareHop Coins get them as part of their first coinsDelta.
-  function welcome() {
-    if (state.welcomed) return;
-    state.welcomed = true;
-    if (api.coinsOn) pending += 50;
-    api.save();
-  }
 
   async function setupCoins(info) {
     api.coinsOn = false; api.canBuy = false; api.packages = [];
@@ -152,17 +191,20 @@ export function createPlatform(SDK, env = {}) {
     if (api.mode !== 'sdk') writeLocal(env.storage, state);
   };
   // A level ended (won or lost): send the coins and progress it changed, in one save.
-  api.commit = () => { if (needed || pending) kick(); };
+  api.commit = () => { if (needed || pending !== taken) kick(); };
   // The page is being hidden or closed: send anything not sent yet.
-  api.flush = () => { if (dirty || needed || pending) kick(); };
+  api.flush = () => { if (dirty || needed || pending !== taken) kick(); };
   // Whether there are coins or progress the game has not sent yet.
-  api.unsaved = () => api.mode === 'sdk' && (needed || pending !== 0);
+  api.unsaved = () => api.mode === 'sdk' && (needed || pending !== taken);
 
   function kick() {
     if (api.mode !== 'sdk' || !has('storage.write')) return;
-    if (queued) return;                                        // a save already waiting will take this change too
+    if (queued || locked) return;                              // a save already waiting will take this change too
     queued = true;
-    inOrder(async () => { queued = false; dirty = false; needed = false; if (!(await write())) dirty = true; });
+    inOrder(async () => {
+      queued = false; dirty = false; needed = false; writing = true;
+      try { if (!(await write())) dirty = true; } finally { writing = false; }
+    });
   }
 
   async function write() {
@@ -174,7 +216,7 @@ export function createPlatform(SDK, env = {}) {
       try {
         const r = await SDK.storage.set(SAVE_KEY, value, opts);
         rev = r.revision;
-        pending -= inflight.sent; inflight = null;
+        pending -= inflight.sent; inflight = null; taken = 0; base = value.coins;
         if (typeof r.coins === 'number') balance = r.coins;
         return true;
       } catch (e) {
@@ -186,12 +228,14 @@ export function createPlatform(SDK, env = {}) {
           rev = cur.revision || 0;
           if (cur.value && cur.value.saveId === inflight.id) {      // it arrived: its Coins are counted
             const v = inflight.version;
-            pending -= inflight.sent; inflight = null;
+            pending -= inflight.sent; inflight = null; taken = 0; base = own(cur.value);
             if (api.coinsOn) await refreshBalance();
             if (v === version) return true;                         // and nothing changed since
           } else {
             inflight = null;                                        // not stored: merge and send again
             grow(state, cur.value);
+            mergeCoins(cur.value);
+            if (api.coinsOn) await refreshBalance();
             if (hooks.merged) hooks.merged(state);
           }
         } else if (e && e.retryable) {
@@ -200,7 +244,8 @@ export function createPlatform(SDK, env = {}) {
           // DareHop took the Coin grant back: keep saving progress, with the game's own coins.
           console.warn('[nuts-bolts] DareHop Coins were switched off for this game');
           api.coinsOn = false; api.canBuy = false; api.coinsMsg = 'pm.notForGame';
-          pending = 0; inflight = null;
+          state.coins = Math.max(0, pending);                       // the save still held them: nothing is lost
+          pending = 0; taken = 0; inflight = null;
         } else {
           console.warn('[nuts-bolts] save failed:', code);
           if (code === 'not_signed_in') { note('pm.signedOut'); api.coinsOn = false; api.canBuy = false; api.coinsMsg = 'pm.signIn'; }
@@ -211,6 +256,25 @@ export function createPlatform(SDK, env = {}) {
     }
     return false;                                               // out of tries: the next commit or flush sends it
   }
+
+  // ---- login
+  // A guest, on a DareHop that can log players in from the game.
+  Object.defineProperty(api, 'canLogin', { get: () => api.mode === 'sdk' && !api.signedIn && has('storage.write') && !!SDK.player && typeof SDK.player.login === 'function' });
+  // Save, then open DareHop's login window. Resolves to null after a login (DareHop starts the game again;
+  // nothing is written any more), '' when the player closed the window, or a message for the player.
+  api.login = async () => {
+    if (!api.canLogin || locked) return '';
+    api.flush();
+    for (let i = 0; i < 60 && (queued || writing); i++) await wait(50);      // 3 s at most
+    if (queued || writing || dirty || needed) return 'pm.loginUnsaved';
+    locked = true;
+    try { await SDK.player.login(); return null; }
+    catch (e) {
+      locked = false;
+      if (dirty || needed) kick();
+      return e && e.code === 'cancelled' ? '' : 'pm.loginFailed';
+    }
+  };
 
   // Buy a Coin package. DareHop shows its own dialog with the real price.
   // Resolves to a message for the player, or null when they cancelled.
