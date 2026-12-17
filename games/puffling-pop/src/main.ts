@@ -6,6 +6,8 @@ import { readSwitches, switches } from "./platform/switches";
 import { store } from "./game/save";
 import { ads } from "./game/ads";
 import { sfx } from "./game/audio";
+import { hostState, Pausable, wireHost } from "./game/host";
+import { openCoinsPopup } from "./game/popup";
 import { BootScene, HomeScene, LevelsScene } from "./game/menus";
 import { PlayScene } from "./game/play";
 import { EditScene } from "./game/editor";
@@ -33,8 +35,6 @@ async function main(): Promise<void> {
   platform.loading(0.3);
   await Promise.all([loadFonts(), store.load()]);
   sfx.enabled = store.p.sound;
-  sfx.platformMuted = platform.muted;
-  platform.onMuteChange((m) => { sfx.platformMuted = m; sfx.apply(); });
   platform.loading(0.7);
 
   const { w, h, dpr } = size();
@@ -68,14 +68,7 @@ async function main(): Promise<void> {
   const play = () => game.scene.getScene("play") as PlayScene;
   const playActive = () => game.scene.isActive("play");
 
-  // DareHop pause: stop play and sound; resume only brings sound back (the player taps Resume).
-  platform.on("pause", () => {
-    sfx.paused = true;
-    sfx.apply();
-    // Around an ad the game already waits behind its popup: no pause popup on top of it.
-    if (playActive() && !ads.busy) play().openPause();
-  });
-  platform.on("resume", () => { sfx.paused = false; sfx.apply(); });
+  wireHost(() => game.scene.getScenes(true) as Pausable[]);
   platform.on("player", () => {
     // Small banner over the game (no browser dialogs inside DareHop's frame).
     if (document.getElementById("reload-banner")) return;
@@ -120,6 +113,13 @@ async function main(): Promise<void> {
         const c = typeof colour === "string" ? names.indexOf(colour) : colour;
         if (playActive() && c >= 0 && c <= 5) play().setNext(c);
       },
+      /** Opens the Coins popup on the screen that is open. */
+      coins() {
+        if (playActive()) play().openCoins();
+        else openCoinsPopup(game.scene.getScene(game.scene.isActive("levels") ? "levels" : "home"));
+      },
+      /** What DareHop asked for, and what the game and its sound do. */
+      host() { return { ...hostState(), play: playActive() ? play().pauseState : null }; },
       shots(n: number) { if (playActive()) play().setShots(n); },
       state() {
         if (!playActive()) return null;
@@ -137,7 +137,7 @@ async function main(): Promise<void> {
       },
     };
     (window as unknown as { __bubble: typeof helper }).__bubble = helper;
-    console.log(`[puffling] Puffling Pop ${VERSION}. Console helper: __bubble (goto, win, lose, setCoins, unlockAll, resetSave, next, shots, state, edit)`);
+    console.log(`[puffling] Puffling Pop ${VERSION}. Console helper: __bubble (goto, win, lose, setCoins, unlockAll, resetSave, next, shots, coins, host, state, edit)`);
   }
 }
 

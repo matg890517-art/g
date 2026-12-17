@@ -6,6 +6,7 @@ import { UI } from "./art";
 import { sfx } from "./audio";
 import { ads, adMiss } from "./ads";
 import { coinAdState, coinAdText } from "../logic/coin-ad";
+import { loginRows } from "../logic/coins-layout";
 
 export interface Popup {
   root: Phaser.GameObjects.Container;
@@ -50,12 +51,13 @@ export function openPopup(scene: Phaser.Scene, title: string, pwU: number, phU: 
 
 /**
  * Coins popup: the Coin ad where DareHop shows ads, and the packages DareHop sells for this game (never hardcoded
- * prices). `noAds`: opened from an editor test. `onClose`: the player closed it.
+ * prices), or Log in for guests. `noAds`: opened from an editor test. `onClose`: the player closed it.
  */
-export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts: { noAds?: boolean; onClose?: () => void } = {}): void {
+export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts: { noAds?: boolean; onClose?: () => void } = {}): Popup {
   const u = popupUnit(scene);
   const ad = ads.on && !opts.noAds;
-  const p = openPopup(scene, "Coins", 8.4, ad ? 12.6 : 10, opts.onClose);
+  const guest = platform.canLogin && !opts.noAds ? loginRows(ad) : null;
+  const p = openPopup(scene, "Coins", 8.4, guest?.height ?? (ad ? 12.6 : 10), opts.onClose);
   const balance = text(scene, 0, -p.ph / 2 + u * 1.6, `${store.coins}`, u * 0.9);
   const coin = scene.add.image(-balance.width / 2 - u * 0.6, balance.y, "coin").setDisplaySize(u * 0.8, u * 0.8);
   p.body.add([coin, balance]);
@@ -66,6 +68,11 @@ export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts:
   const close = new Button(scene, 0, p.ph / 2 - u * 1.1, u * 3.4, u * 1.05, "Close", () => p.close(), { color: UI.blue });
   p.body.add(close);
 
+  if (guest) {
+    note.setText("Log in to buy Coin packs. You also earn Coins by winning levels.");
+    addLogin(scene, p, u, guest);
+    return p;
+  }
   note.setText("Loading…");
   void platform.packages().then((packs) => {
     if (!p.root.active) return;
@@ -94,6 +101,27 @@ export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts:
       p.body.add(b);
     });
   });
+  return p;
+}
+
+const LOGIN_NOTE = "Your progress and coins go with you. If your account already has a Puffling Pop save, that one is used.";
+const LOADING = "Loading your account…";
+
+/** Guests: "Log in" and the line under it. After a login DareHop starts the game again, signed in. */
+function addLogin(scene: Phaser.Scene, p: Popup, u: number, at: { login: number; note: number }): void {
+  const note = text(scene, 0, -p.ph / 2 + u * at.note, platform.loginOpen ? LOADING : LOGIN_NOTE, u * 0.36, "#5b6475", 600).setOrigin(0.5, 0).setWordWrapWidth(p.pw * 0.84);
+  const show = (message: string | null) => {
+    if (!p.root.active) return;
+    note.setText(message === null ? LOADING : message || LOGIN_NOTE);
+    b.setDisabled(platform.loginOpen);
+  };
+  const b = new Button(scene, 0, -p.ph / 2 + u * at.login, p.pw * 0.84, u * 1.1, "Log in", async () => {
+    b.setDisabled(true);
+    const r = await ads.logIn();
+    show(r && r.done ? null : r?.message ?? "");
+  }, { color: UI.blue, textSize: u * 0.46, disabled: platform.loginOpen });
+  p.body.add([b, note]);
+  if (platform.loginOpen) void ads.login.then(show);
 }
 
 /** "Watch ad: +25 coins": ready, counting down to the next one, or used up for today. */
