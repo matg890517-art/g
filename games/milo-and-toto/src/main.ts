@@ -4,12 +4,13 @@ import "@fontsource/fredoka/700.css";
 import "./style.css";
 import { platform } from "./shell/platform";
 import { breakAd } from "./shell/break-ad";
+import { progress } from "./shell/progress";
 import { readSwitches } from "./shell/switches";
 import { LEVELS } from "./game/level";
 import { World, DT, noInput, type Input } from "./game/sim";
 import { View, loadArt, ENDING_TIME } from "./game/view";
 import { runner, SOLVES, type Runner } from "./game/bot";
-import { sfx, setMuted, isMuted, hold, unlock } from "./game/sound";
+import { sfx, setMuted, setPortalMuted, isMuted, hold, unlock, soundState } from "./game/sound";
 import starUrl from "./art/star.png";
 import starOffUrl from "./art/star-off.png";
 import resumeUrl from "./ui/btn-resume.png";
@@ -38,29 +39,9 @@ const starRow = (got: number) => [0, 1, 2].map((i) => { const im = new Image(); 
 function showSound() {
   for (const b of document.querySelectorAll<HTMLButtonElement>(".sound-btn")) {
     const im = b.querySelector("img")!, off = isMuted();
-    im.src = off ? soundOffUrl : soundOnUrl; im.alt = off ? "Sound is off" : "Sound is on"; b.title = off ? "Turn sound on" : "Turn sound off";
+    im.src = off ? soundOffUrl : soundOnUrl; im.alt = off ? "Sound is off" : "Sound is on"; b.title = platform.muted ? "Sound is off in DareHop" : off ? "Turn sound on" : "Turn sound off";
+    b.disabled = platform.muted;
   }
-}
-
-// ---------- save ----------
-const SAVE_KEY = "milo-toto.v1";
-interface Save { schema: 1; best: Record<string, number> }
-let save: Save = { schema: 1, best: {} };
-let revision = 0;
-const cleanSave = (v: unknown): Save => {
-  const out: Save = { schema: 1, best: {} };
-  const b = (v as Save | null)?.best;
-  if (b && typeof b === "object") for (const [k, n] of Object.entries(b)) if (typeof n === "number") out.best[k] = Math.max(0, Math.min(3, Math.round(n)));
-  return out;
-};
-const mergeSave = (a: unknown, b: unknown): Save => {
-  const x = cleanSave(a), y = cleanSave(b);
-  for (const [k, n] of Object.entries(y.best)) x.best[k] = Math.max(x.best[k] ?? 0, n);
-  return x;
-};
-async function store() {
-  const r = await platform.save(SAVE_KEY, save, revision, 0, (stored) => mergeSave(stored, save));
-  if (r) revision = r.revision;
 }
 
 // ---------- game state ----------
@@ -73,10 +54,10 @@ let bot: [Runner, Runner] | null = null;
 let reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const switches = { autoplay: false, speed: 1, level: null as number | null, unlock: false };
 /** A level is open once the one before it is finished (or with ?unlock). */
-const isOpen = (i: number) => i === 0 || switches.unlock || save.best[LEVELS[i - 1].id] !== undefined;
+const isOpen = (i: number) => i === 0 || switches.unlock || progress.best[LEVELS[i - 1].id] !== undefined;
 
 /** The first level without a best yet, or the last one: where Start goes and where the heroes stand on the map. */
-const currentLevel = () => LEVELS.reduce((c, l, i) => (save.best[l.id] !== undefined && i + 1 < LEVELS.length ? i + 1 : c), 0);
+const currentLevel = () => LEVELS.reduce((c, l, i) => (progress.best[l.id] !== undefined && i + 1 < LEVELS.length ? i + 1 : c), 0);
 
 const keys = new Set<string>();
 const inputFor = (who: 0 | 1): Input => {
@@ -95,6 +76,7 @@ function startLevel(i: number) {
   titleEl.hidden = true;
   mapEl.hidden = true;
   setMode("play");
+  if (platform.paused) { hostPaused = true; pause(); }   // paused by DareHop: play starts when it resumes
 }
 
 function setMode(m: Mode) {
@@ -103,7 +85,7 @@ function setMode(m: Mode) {
   view.showHud = m !== "title" && m !== "map";
   if (m === "play") { cardEl.hidden = true; platform.gameplayStart(); canvas.focus(); }
   else platform.gameplayStop();
-  hold(m === "paused");
+  hold(m === "paused" || platform.paused);
 }
 
 function showCard(o: { banner?: keyof typeof BANNER; title?: string; text: string; main: keyof typeof MAIN; stars?: number; restart?: boolean; duo?: boolean }) {
@@ -136,6 +118,7 @@ function celebrate(on: boolean) {
   let i = 0;
   img.src = CELEBRATE[0];
   celebrateTimer = window.setInterval(() => {
+    if (platform.paused) return;
     if (cardEl.hidden || img.hidden) { clearInterval(celebrateTimer); return; }
     i = (i + 1) % (CELEBRATE.length + 3);              // the last frame (thumbs up) stays a little longer
     img.src = CELEBRATE[Math.min(i, CELEBRATE.length - 1)];
@@ -147,7 +130,7 @@ function pause() {
   setMode("paused");
   showCard({ banner: "paused", title: `${levelIndex + 1}. ${world.level.name}`, text: `Hint: ${world.level.hint}`, main: "resume" });
 }
-function resume() { if (mode === "paused") setMode("play"); }
+function resume() { if (mode === "paused" && !platform.paused) setMode("play"); }
 
 function restart() { startLevel(levelIndex); }
 
@@ -179,7 +162,7 @@ function showMap() {
     } else if (level) {
       b.classList.add("open");
       b.setAttribute("aria-label", `Level ${i + 1}: ${level.name}`); b.title = level.name;
-      const best = save.best[level.id];
+      const best = progress.best[level.id];
       if (best !== undefined) {
         const st = document.createElement("span"); st.className = "stars";
         st.append(...starRow(best));
@@ -198,20 +181,22 @@ function showMap() {
 }
 
 function showBest() {
-  const done = LEVELS.filter((l) => save.best[l.id] !== undefined).length;
-  const stars = LEVELS.reduce((n, l) => n + (save.best[l.id] ?? 0), 0);
+  const done = LEVELS.filter((l) => progress.best[l.id] !== undefined).length;
+  const stars = LEVELS.reduce((n, l) => n + (progress.best[l.id] ?? 0), 0);
   $("best").textContent = done === 0 ? "" : `${done} of ${LEVELS.length} levels · ${stars} of ${LEVELS.length * 3} ★`;
 }
 
+/** The level-complete card waits until the treasure chest has opened: seconds left, and its stars. */
+let cardIn = 0, cardStars = 0;
 async function won() {
   setMode("won");
   const stars = world.starCount;
-  const id = world.level.id, at = world;
-  save.best[id] = Math.max(save.best[id] ?? 0, stars);
-  setTimeout(() => { if (mode === "won" && world === at) cardFor(stars); }, (reduceMotion ? 0.8 : ENDING_TIME) * 1000 / switches.speed);   // first the treasure chest opens
+  const id = world.level.id;
+  cardStars = stars; cardIn = (reduceMotion ? 0.8 : ENDING_TIME) / switches.speed;
+  const stored = progress.win(id, stars);
   platform.event("level_complete", { level: id, stars });
   await platform.roundEnd(100 + 25 * stars);
-  await store();
+  await stored;
 }
 function cardFor(stars: number) {
   const next = levelIndex + 1 < LEVELS.length;
@@ -222,7 +207,7 @@ function cardFor(stars: number) {
 // ---------- loop ----------
 let last = performance.now(), acc = 0;
 function frame(now: number) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = platform.paused ? 0 : Math.min(0.1, (now - last) / 1000);
   last = now;
   if (mode === "play") {
     acc += dt * switches.speed;
@@ -234,6 +219,7 @@ function frame(now: number) {
       if (world.s.status === "won") void won();
     }
   } else acc = 0;
+  if (mode === "won" && cardIn > 0 && (cardIn -= dt) <= 0) cardFor(cardStars);
   view.draw(world, mode === "paused" ? 0 : dt, reduceMotion);
   requestAnimationFrame(frame);
 }
@@ -267,7 +253,6 @@ async function afterBreak(next: number) {
   keys.clear();                                        // a key let go during the ad is not held down in the next level
   void platform.roundStart();
   startLevel(next);
-  if (platform.paused) { hostPaused = true; pause(); } // still paused by DareHop: play starts when it resumes
 }
 $("card-menu").onclick = () => showMap();
 $("map-back").onclick = () => toTitle();
@@ -276,6 +261,22 @@ for (const b of document.querySelectorAll<HTMLButtonElement>(".sound-btn")) b.on
 const showHow = (on: boolean) => { howEl.hidden = !on; titleEl.hidden = on; $<HTMLButtonElement>(on ? "how-back" : "how").focus(); };
 $("how").onclick = () => showHow(true);
 $("how-back").onclick = () => showHow(false);
+
+// ---------- login ----------
+const LOGIN_NOTE = "Your stars go with you. If your account already has a Milo & Toto save, that one is used.";
+/** Guests only, and only where DareHop can do it. */
+function showLogin() { $("login").hidden = $("login-note").hidden = !platform.canLogin; $("login-note").textContent = LOGIN_NOTE; }
+$("login").onclick = async () => {
+  titleEl.inert = true;
+  $("login-note").textContent = "Saving your stars…";
+  const r = await progress.login();
+  platform.event("login", { from: "title", status: r });
+  $("login-note").textContent = { done: "Loading your account…", cancelled: LOGIN_NOTE, not_saved: "Your stars could not be saved. Please try again.", error: "The login did not work. Please try again." }[r];
+  if (r === "done") return;                            // DareHop starts the game again
+  titleEl.inert = false;
+  $("login").focus();
+};
+for (const when of ["pagehide", "visibilitychange"]) addEventListener(when, () => { void progress.flush(); }, true);
 showSound();
 
 // ---------- boot ----------
@@ -283,29 +284,31 @@ showSound();
 let hostPaused = false;
 async function boot() {
   platform.loading(0);
-  await platform.init();
-  setMuted(platform.muted);
-  showSound();
-  platform.onMute((m) => { setMuted(m); showSound(); });
-  platform.onPause(() => { hold(true); if (mode === "play") { hostPaused = true; pause(); } });
-  platform.onResume(() => { hold(false); if (hostPaused) { hostPaused = false; resume(); } });
-  platform.onPlayer(() => {
+  platform.onMute((m) => { setPortalMuted(m); showSound(); });
+  platform.onPause(() => { hold(true); keys.clear(); if (mode === "play") { hostPaused = true; pause(); } });
+  platform.onResume(() => { if (hostPaused) { hostPaused = false; resume(); } hold(mode === "paused"); });
+  platform.onPlayer((signedIn) => {
+    if (progress.loginOpen) return;                    // the game's own login: DareHop starts the game again
+    hostPaused = false;
     setMode(mode === "play" ? "paused" : mode);
-    showCard({ title: "Signed in", text: "Continue to load your saved stars.", main: "continue", restart: false });
+    showCard({ title: signedIn ? "Signed in" : "Signed out", text: "Continue to load your saved stars.", main: "continue", restart: false });
     $("card-main").onclick = () => location.reload();
   });
+  await platform.init();
+  setPortalMuted(platform.muted);
+  showSound();
 
   const sw = readSwitches(platform.isPortal);
   switches.autoplay = sw.autoplay; switches.speed = sw.speed; switches.level = sw.level; switches.unlock = sw.unlock;
 
   const art = await loadArt((p) => platform.loading(0.2 + p * 0.7));
   view = new View(canvas, art);
-  const loaded = await platform.load(SAVE_KEY);
-  save = cleanSave(loaded.value); revision = loaded.revision;
+  await progress.load();
   platform.loading(1);
 
   playBtn.disabled = levelsBtn.disabled = false;
   showBest();
+  showLogin();
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (sw.level !== null || sw.autoplay) { void platform.roundStart(); startLevel((sw.level ?? 1) - 1); }
   else playBtn.focus();
@@ -317,9 +320,11 @@ async function boot() {
     lose: () => "no way to lose in this game: press R to start the level again",
     unlockAll: () => { switches.unlock = true; if (mode === "map") showMap(); return `all ${LEVELS.length} levels open (this visit only)`; },
     setCoins: () => "no coins in this game",
-    resetSave: async () => { save = { schema: 1, best: {} }; await platform.remove(SAVE_KEY); revision = 0; showBest(); },
+    resetSave: async () => { await progress.reset(); showBest(); },
     reduceMotion: (on: boolean) => { reduceMotion = on; },
     state: () => world.s,
+    /** DareHop's pause, mute and login as the game sees them; `sound` is what can be heard */
+    darehop: () => ({ mode, paused: platform.paused, muted: platform.muted, signedIn: platform.signedIn, canLogin: platform.canLogin, loginOpen: progress.loginOpen, sound: soundState() }),
     hold: (on: boolean) => { if (on && mode === "play") setMode("paused"); else if (!on && mode === "paused") setMode("play"); },
   };
 }
