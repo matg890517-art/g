@@ -358,7 +358,7 @@ export class Game extends BaseScene {
   }
 
   private tapRoll() {
-    if (!this.autoRoll(this.s.current)) this.rollWaiter?.('tap');
+    if (!app.platformPaused && !this.autoRoll(this.s.current)) this.rollWaiter?.('tap');
   }
 
   private waitPick(info: RollInfo) {
@@ -380,7 +380,7 @@ export class Game extends BaseScene {
 
   private tapToken(tv: TokenView) {
     const m = this.picks.get(tv);
-    if (m && this.pickWaiter) this.pickWaiter(m);
+    if (m && this.pickWaiter && !app.platformPaused) this.pickWaiter(m);
   }
 
   /**

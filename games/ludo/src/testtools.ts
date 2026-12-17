@@ -1,8 +1,9 @@
 // Test tools: the ?speed=N switch and the window.__ludo console helper. They work without the SDK, in DareHop's
-// debug mode and in "preview" hosts (DareHop console preview, the test portal); they are off only on DareHop's
+// test mode and in "preview" hosts (DareHop console preview, the test portal); they are off only on DareHop's
 // player site (SDK environment "portal"). Applied after platform.init(), once the environment is known.
 import type Phaser from 'phaser';
 import { app } from './app';
+import { audio } from './audio';
 import { platform } from './platform/darehop';
 import { VERSION } from './version';
 
@@ -26,5 +27,5 @@ export function applyTestTools(game: Phaser.Game) {
     loop.minFps = 1;
     loop._min = 1000;
   }
-  (window as unknown as { __ludo?: unknown }).__ludo = { game, app, version: VERSION };
+  (window as unknown as { __ludo?: unknown }).__ludo = { game, app, audio, version: VERSION };
 }
