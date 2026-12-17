@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.26.0 — 16 Dec 2026 (login button; pause and mute checked)
+- Guests can log in from the Coins popup (SDK 1.3). Guest Coins go to the DareHop balance once (`takeGuestCoins` in `src/platform/saveStore.ts`).
+- DareHop's pause, resume and mute are tested with a fake DareHop (`tests/host.test.ts`); faults fixed are in CHANGELOG. `__tank.status` shows the state.
+- Not seen in a browser yet: the popup at 360×640 and 740×360, the login itself, and the sound by ear.
+
 ## 0.25.2 — 15 Dec 2026 (smaller menus; owner: start, Coins and level map buttons and text too big)
 
 - Own units in `src/ui/styles.css`: `--s-menu` (Home, Missions, Hangar top bar), `--u-card` (mission cards), `--pu-coins` (Coins popup), with px floors for phones. 0.25.2: seen in a browser at 1280×800, 390×844 and 844×390; centred mission rows, plus button and scrollbars fixed.

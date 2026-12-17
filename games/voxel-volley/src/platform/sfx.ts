@@ -1,6 +1,6 @@
 /**
- * Sounds made with Web Audio at run time (no sound files). One master gain: mute sets it to 0,
- * pause suspends the AudioContext.
+ * Sounds made with Web Audio at run time (no sound files). One master gain: mute sets it to 0
+ * (sounds under way end silently), pause does too and suspends the AudioContext.
  */
 export class Sfx {
   private ctx: AudioContext | null = null;
@@ -16,29 +16,43 @@ export class Sfx {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.8;
       this.master.connect(this.ctx.destination);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (!this.suspended && this.ctx.state === "suspended") void this.ctx.resume();
+    this.apply();
+  }
+
+  /**
+   * Always asks for the wanted state, whatever `state` says: it lags behind, so after a quick pause and resume it is
+   * still the old one. The browser runs these calls in order, so the last one wins. The gain changes at once.
+   */
+  private apply() {
+    if (!this.ctx || !this.master) return;
+    this.master.gain.value = this.muted || this.suspended ? 0 : 0.8;
+    (this.suspended ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
+  /** For checks in a browser: what the sound does now. */
+  get status() {
+    return { context: this.ctx?.state ?? "none", volume: this.master?.gain.value ?? null, muted: this.muted, paused: this.suspended };
   }
 
   setMuted(m: boolean) {
     this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.8;
+    this.apply();
   }
 
   pause() {
     this.suspended = true;
-    if (this.ctx && this.ctx.state === "running") void this.ctx.suspend();
+    this.apply();
   }
 
   resume() {
     this.suspended = false;
-    if (this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
+    this.apply();
   }
 
   private ok() {

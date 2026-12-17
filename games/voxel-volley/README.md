@@ -1,11 +1,11 @@
-# Voxel Volley — v0.23.0
+# Voxel Volley — v0.26.0
 
 Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for DareHop, built from the Tank Fury study: 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells, a daily chest.
 
 - Stack: Three.js + TypeScript + Vite. Menus and HUD are HTML over the 3D canvas.
 - All 3D models are boxes built in code, all sounds are Web Audio.
 - Menus, HUD and popups use the owner's **v3 asset set** (`art/assets-v3/`, rounded arcade UI; the owner's `voxel-volley-0.15.0-asset-pack`, back as the UI in 0.17.0): shipped as PNG sprites only (no SVG in the game): blank 9-slice buttons with normal and disabled art (pressed = CSS), panels, meters, badges and icons, all with live text (Baloo 2 ExtraBold, dark outline). Screens are laid out from the owner's design images (`art/store/4-home`, `5-hud-option-a`, `6-hangar`, `6-victory`). The world is all 3D voxels (owner rule: only the UI is 2D): blasts, muzzle flashes, smoke and the aim line are 3D cubes (`src/render/effects.ts`); the 3D canyon and meadow colours follow the v3 world art. `node tools/import-ui-png.mjs` renders the PNGs the game uses (3× buttons and panels, 192 px icons, colour variants such as the blue Wind pill and the navy Hangar frame) and the cropped tank pictures into `src/assets/ui`. The pack's extras are kept for later, not used by the game: `art/hires-png/` (4× PNGs of the SVGs), `art/3d/` (57 GLB models exported from the game's own voxel code: tanks in every skin, props, effects, each world's ground, walls and scenery), `art/previews/` and `art/asset-pack/` (the pack's README, UI recipes and manifest).
-- DareHop SDK 1.2 (ads included) with a local fallback (runs without DareHop).
+- DareHop SDK 1.3 (ads and login included) with a local fallback (runs without DareHop).
 - Coins: see [COIN_PACKS.md](COIN_PACKS.md). Choices Claude made: [CHOICES.md](CHOICES.md).
 
 ## Run it
@@ -18,7 +18,7 @@ pnpm release voxel-volley    # from the repo root: build → release/*.zip → D
 pnpm build:pages             # here: test-site build (dist-pages, SDK as ./__darehop/sdk.js for the portal)
 ```
 
-`pnpm dev` serves DareHop's SDK in **debug mode** from `tools/darehop-sdk.js`, so saves, rounds and pause/mute events work as on DareHop (saves go to `localStorage` under `dh:debug:`). Without the SDK, saves go to `localStorage` under `voxel-volley:`. On the monorepo test site the game is `play.html?g=voxel-volley` (fake DareHop host, environment `preview`, switches on).
+`pnpm dev` serves DareHop's SDK in **test mode** from `tools/darehop-sdk.js`, so saves, rounds and pause/mute events work as on DareHop (saves go to `localStorage` under `dh:test:`; the player is signed in with 1000 Coins, `?darehop_player=guest` makes a guest). Without the SDK, saves go to `localStorage` under `voxel-volley:`. On the monorepo test site the game is `play.html?g=voxel-volley` (fake DareHop host, environment `preview`, switches on).
 
 ## DareHop New game form
 
@@ -76,7 +76,7 @@ Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) 
 
 ## Upload steps
 
-1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.23.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
+1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.26.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
 2. Developer console → **New game** → fill the form above → **Save and upload a build** → upload the zip.
 3. Wait for the 6 automatic checks → open the **preview** and play one mission (check pause and mute from DareHop's bar).
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).
@@ -114,17 +114,21 @@ __tank.resetSave()    // wipe progress, Coins, upgrades, skins and the daily che
 __tank.chestNextDay() // pretend a day has passed: the daily chest is ready again, the streak goes on
 __tank.battle         // the live battle: __tank.battle.enemy.hp = 1, __tank.battle.wind = 0 …
 __tank.save.data      // the save object
+__tank.status         // loop running, sound (context, volume), gameplay, pause, mute, login window
 __tank.memory()       // GPU memory counters (should not grow across restarts)
 ```
 
-DareHop events in debug mode: `DareHop.debug.emit("pause")`, `DareHop.debug.emit("resume")`, `DareHop.debug.emit("settings", { muted: true, language: "en" })`. Reset the debug save: `__tank.resetSave()` or `DareHop.debug.clearStorage()` and reload.
+DareHop events in test mode: `DareHop.test.emit("pause", { reason: "dialog" })`, `DareHop.test.emit("resume")`, `DareHop.test.emit("settings", { muted: true, language: "en" })`. What they did: `__tank.status` (loop, sound, playing, paused, muted). Reset the test save: `__tank.resetSave()` or `DareHop.test.clearStorage()` and reload.
+
+Login: guests get **Log in** in the Coins popup. The game is saved first; DareHop then moves the save to the account (only if the account has no Voxel Volley save) and starts the game again. The Coins in that save go to the DareHop balance with the write that sets them to 0 (`SaveStore.takeGuestCoins`). Analytics: `login` (from, status).
 
 Daily chest: it pops up once per visit on the home screen when it is ready (not with `?autoplay`); the chest button at the top shows a "!" until it is opened. To try a whole week in one sitting, open it, then run `__tank.chestNextDay()` and open it again.
 
 What `pnpm test` checks:
 - every mission (1–25) is won by the perfect-aim computer player on 3 fixed seeds (75 battles, headless, ~4 s);
 - the rules: a shot lands where the simulation says, direct and splash damage, crate chains, walls get holes, fuel, the boss phase, armor, turn-based recharge, rewards, same seed = same wind, the enemy's first shot misses;
-- progress: 25 missions with bosses at 5/10/15/20/25, walls and props on the road, the enemy damage curve, older 10-mission saves (a player who beat mission 10 moves on to 11), and the daily chest (one per day, the 7-day row, a missed day starts over, a clock set back opens nothing, save conflicts).
+- progress: 25 missions with bosses at 5/10/15/20/25, walls and props on the road, the enemy damage curve, older 10-mission saves (a player who beat mission 10 moves on to 11), and the daily chest (one per day, the 7-day row, a missed day starts over, a clock set back opens nothing, save conflicts);
+- login and guest Coins (saved first, nothing written after it, Coins moved once, also after conflicts and lost answers), and DareHop's pause, resume and mute, with a fake DareHop.
 
 `pnpm run balance` plays every mission 20 times with a human-like aim error and prints win rates (slow, ~2 min). Missions 1–10 are played without upgrades; from mission 11 with the upgrades a typical player has by then (Armor and Firepower 1 at 11–15, 2 at 16–20, 3 at 21–25). Last run: 80–100% on normal missions, 75–95% on bosses 5–20, 65% on the final boss.
 

@@ -61,7 +61,7 @@ describe("watching it", () => {
     const app = Object.create(App.prototype);
     const data = defaultSave();
     Object.assign(app, {
-      adBusy: false, popupLayer: { inert: false }, toast: vi.fn(), sfx: { coin: vi.fn() },
+      adBusy: false, popupLayer: { inert: false }, layer: { inert: false }, toast: vi.fn(), sfx: { coin: vi.fn() },
       platform: { event: vi.fn(), adRewarded: vi.fn(async () => answer) },
       save: { data, addCoins: (n: number) => (data.coins += n), save: vi.fn() },
     });
