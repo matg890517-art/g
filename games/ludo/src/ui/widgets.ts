@@ -3,13 +3,14 @@
 // piece shrinks to 0.95 for 0.1 s and clicks (requirements doc: feedback table, "Any button").
 
 import Phaser from 'phaser';
+import { app } from '../app';
 import { audio } from '../audio';
 import { BTN_STROKE, type BtnColour, text, INK } from './theme';
 
 /** Sprite heights of the button art (used to keep the rounded ends round when scaling). */
 const BTN_H = 142;
 
-/** Makes a container respond to taps with the standard press feedback. */
+/** Makes a container respond to taps with the standard press feedback. Not while DareHop has the game paused. */
 export function pressable(scene: Phaser.Scene, target: Phaser.GameObjects.Container, w: number, h: number, onClick: () => void, onDown?: (down: boolean) => void) {
   target.setSize(w, h);
   target.setInteractive({ useHandCursor: true });
@@ -22,7 +23,7 @@ export function pressable(scene: Phaser.Scene, target: Phaser.GameObjects.Contai
     scene.tweens.add({ targets: target, scale: base(), duration: 100, ease: 'Quad.Out' });
   };
   target.on('pointerdown', () => {
-    if (target.getData('disabled')) return;
+    if (target.getData('disabled') || app.platformPaused) return;
     down = true;
     onDown?.(true);
     scene.tweens.add({ targets: target, scale: base() * 0.95, duration: 100, ease: 'Quad.Out' });
@@ -30,6 +31,7 @@ export function pressable(scene: Phaser.Scene, target: Phaser.GameObjects.Contai
   target.on('pointerup', () => {
     if (!down) return;
     release();
+    if (app.platformPaused) return;
     audio.play('click');
     onClick();
   });

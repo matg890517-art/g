@@ -1,4 +1,4 @@
-# Ludo v1.1.0
+# Ludo v1.1.1
 
 Classic Ludo for 2–4 players on one device: against the computer, or friends passing the device.
 Built from **Ludo — Game Requirements v1 (classic rules)** (the source of truth), the ChatGPT screen
@@ -11,7 +11,7 @@ designs (landscape and portrait) and the ChatGPT sprite sheets.
 - All 18 rule test cases from the requirements doc run as automated tests (`npm test`), plus block-rule,
   save-check, Autoplay and random full-match tests.
 
-## Rules notes (v1.1.0)
+## Rules notes (v1.1.1)
 
 - **Blocks** (doc choice C5, "blocks that only stop landing"): 2+ tokens of one colour on one loop square
   (safe squares too) form a block. Tokens of other colours can't land on it, but can pass it. A block can't
@@ -22,24 +22,24 @@ designs (landscape and portrait) and the ChatGPT sprite sheets.
   Nothing is rolled while a popup is open or DareHop has the game paused. In Local the Settings row is greyed
   out ("vs Computer only").
 - **DareHop pause** holds everything: "Who starts?" waits, a match started while paused opens the Pause popup
-  at once, and gameplayStart is only sent after DareHop resumes.
+  at once, taps and keys do nothing, the sound stops, and gameplayStart is only sent after DareHop resumes.
 
 ## Run it
 
 ```bash
 pnpm install          # once, at the monorepo root
-pnpm dev ludo         # from the root: live reload; the DareHop SDK runs in debug mode on localhost
+pnpm dev ludo         # from the root: live reload; the DareHop SDK runs in test mode on localhost
 pnpm test             # in games/ludo: the 18 rule test cases + computer-player checks (Vitest)
 pnpm release ludo     # from the root: test -> build -> upload zip -> DareHop's own 6 upload checks
 pnpm build:pages      # in games/ludo: the test-site build (dist-pages/, SDK shipped as ./__darehop/sdk.js)
 ```
 
-`pnpm release ludo` writes **`release/ludo-1.1.0-darehop.zip`**, the file you upload to DareHop. Steps
+`pnpm release ludo` writes **`release/ludo-1.1.1-darehop.zip`**, the file you upload to DareHop. Steps
 on their own: `npm run build` (typecheck + Vite build to `dist/`), `npm run package` (zip), `npm run checks`
 (runs `tools/darehop/checks.ts`, copied unchanged from the darehop repo, on the zip; must say 6/6).
 
 Testing on a phone: `pnpm dev ludo` prints a Network address; open it with `?darehop_debug=1` added so the
-SDK's debug mode turns on away from localhost. In debug mode, `DareHop.debug.emit("pause")` /
+SDK's test mode turns on away from localhost. In test mode, `DareHop.test.emit("pause")` /
 `emit("settings", { muted: true, language: "en" })` in the browser console simulate DareHop.
 
 ## Testing levels and rounds
@@ -49,10 +49,11 @@ Ludo has no levels; each match is one round. Test site: `…/play.html?g=ludo` (
 - **Switches:** `?speed=N` runs matches N times faster, e.g. `http://localhost:5173/?speed=8` or
   `…/play.html?g=ludo&speed=8`. Settings → **Autoplay** (vs Computer) rolls the dice for you.
   `?unlock`, `?level`, `?autoplay`, `?seed` and `?bg` don't apply (no levels; the dice must stay fair).
-- **Console:** `__ludo.game` (Phaser), `__ludo.app` (settings, setup, saved match), `__ludo.version`.
+- **Console:** `__ludo.game` (Phaser), `__ludo.app` (settings, setup, saved match, `platformPaused`), `__ludo.audio.status` (audio
+  clock, volumes, muted, paused), `__ludo.version`.
 - **Reset the save:** clear the browser's `ludo:settings`, `ludo:setup` and `ludo:match` keys (or the portal's Reset).
 - Switches and `__ludo` are off only on DareHop's player site (SDK environment `portal`); they work without the
-  SDK, in debug mode and in preview hosts (DareHop's console preview, the test portal).
+  SDK, in test mode and in preview hosts (DareHop's console preview, the test portal).
 - **`pnpm test`** checks the rules (all 18 doc cases), the computer player, saves and 200 random full matches.
   It can't judge fun or pacing; that needs a hand playtest.
 
@@ -81,9 +82,11 @@ Press **Save and upload a build**.
 ## Upload steps
 
 1. Run `pnpm release ludo` and check the last line says **6/6 passed**.
-2. On the upload page: **Version** `1.1.0` (each upload needs a higher number than the last), **Build file**
-   `release/ludo-1.1.0-darehop.zip`.
-3. **Build summary** (shown to DareHop Support): what changed and how to test. For 1.1.0:
+2. On the upload page: **Version** `1.1.1` (each upload needs a higher number than the last), **Build file**
+   `release/ludo-1.1.1-darehop.zip`.
+3. **Build summary** (shown to DareHop Support): what changed and how to test. For 1.1.1:
+   `Pause and mute fixes. Test: mute in DareHop: effects and music stop at once; switch to another tab and back during a match: the Pause popup is open and the music goes on after it.`
+   For 1.1.0:
    `A DareHop break ad can play between matches. Test: finish a match, tap Play Again; the next match starts after the ad, or at once when there is none.`
    For 1.0.4 (same game as 1.0.3,
    save keys now `ludo:settings` / `ludo:setup` / `ludo:match`; test tools off for real players). For 1.0.3:
