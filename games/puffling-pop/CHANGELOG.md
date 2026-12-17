@@ -2,6 +2,7 @@
 
 One line per version. Earlier history: the project doc claude/puffling-pop-status.md.
 
+- 1.3.1 (2026-12-15): fixed: after Restart or Levels from the pause popup, the next try stopped taking shots after the first one (the scene clock stayed paused).
 - 1.3.0 (2026-12-15): DareHop ads (SDK 1.2). Break ad on Next, play again and Try again after a try of 5+ shots. "Watch ad: +5 shots" when out of shots, once per try after the free +5, Coin price unchanged. "Watch ad: +25 coins" in the Coins popup, 5 a day, 10 minutes apart. No ads with `?autoplay`, in the editor, or where DareHop shows none. The Coins popup now also opens on screen when the level map is scrolled, and the out-of-shots popup shows the new balance after it closes. 86 tests.
 - 1.2.2 (2026-12-09): smaller Mama and level badges on the map, moving bubble swaps, rising shell reloads, and a visible unused-shot bonus countdown on wins.
 - 1.2.1 (2026-12-09): fixed Mama’s far eye when she smiles or blinks, and kept both eyes in sync during mood changes.

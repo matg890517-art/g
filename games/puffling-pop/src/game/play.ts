@@ -93,6 +93,9 @@ export class PlayScene extends Phaser.Scene {
     this.ended = false;
     this.roundOpen = false;
     this.loseNote = "";
+    // Phaser keeps a paused clock paused when a scene starts again (Restart or Levels from the pause popup); the timer
+    // that unlocks the next shot would never run.
+    this.time.paused = false;
   }
 
   create(): void {
