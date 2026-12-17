@@ -184,7 +184,9 @@ class Platform {
           const ours = this.unsure.find((u) => u.wid === stored.value?.wid);
           if (ours) {
             // An earlier write arrived without an answer: its Coins are counted, only newer changes still have to go out.
-            this.serverCoins = Math.max(0, this.serverCoins + ours.delta);
+            if (this.info.platformCoins) {
+              try { this.serverCoins = (await this.sdk.economy.getCoins()).coins; } catch { this.serverCoins = Math.max(0, this.serverCoins + ours.delta); }
+            }
             this.arrived(ours);
             if (ours.wid === wid) return;
             continue;
