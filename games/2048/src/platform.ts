@@ -77,13 +77,14 @@ class Platform {
     if (DH && DH.mode !== "none") {
       try {
         DH.game.loading(0.3);
-        const info = await DH.init();
-        this.dh = DH;
-        this.mode = "darehop";
+        // Before init(), so a pause or mute that comes while the game loads counts too.
         DH.on("pause", on.pause);
         DH.on("resume", on.resume);
         DH.on("settings", on.settings);
         if (on.player) DH.on("player", on.player);
+        const info = await DH.init();
+        this.dh = DH;
+        this.mode = "darehop";
         this.environment = info?.environment ?? null;
         this.signedIn = info?.player?.status === "signed_in";
         const caps: string[] = info?.capabilities ?? [];
