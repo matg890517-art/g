@@ -1,4 +1,4 @@
-# Spin Rally — v0.11.1 (full v1 scope)
+# Spin Rally — v0.16.0
 
 One-finger table tennis in real 3D (Three.js + TypeScript + Vite) for DareHop. Built from the Ping Pong Go! study (stage-1 doc: https://claude.ai/artifact/8mvQNvbLA59JtjDmCeTGoX), with our own name, worlds and numbers. The 3D scene is built in code; menus, icons, bats and the cover come from our own ChatGPT design package (`art/source/`). Nothing from the reference ships.
 
@@ -19,7 +19,7 @@ From the monorepo root:
 
 ```
 pnpm install
-pnpm dev spin-rally          # live reload; the real SDK runs in debug mode (tools/darehop-sdk.js)
+pnpm dev spin-rally          # live reload; the real SDK runs in test mode (tools/darehop-sdk.js): signed in with 1000 Coins, or a guest with ?darehop_player=guest
 pnpm release spin-rally      # tests → DareHop build → release/spin-rally-<ver>-darehop.zip → DareHop's 6 checks
 pnpm site                    # test portal with every game (play.html?g=spin-rally)
 ```
@@ -100,11 +100,13 @@ __pong.autoplay(true)   // autoplay on or off mid-game
 __pong.speed(4)         // time x4
 __pong.unlockAll()      // open every level in Level Select (save unchanged)
 __pong.setCoins(1000)   // set your Coins
+__pong.coins()          // open the Coin shop (from the menus)
+__pong.host()           // pause, mute, login and sound state; send events with DareHop.test.emit('pause'), 'resume', 'settings'
 __pong.resetSave()      // back to a new save
 __pong.save, __pong.match, __pong.app   // the save, the running match, the app
 ```
 
-**Reset the save:** `__pong.resetSave()`, or Settings → Reset game data. In DareHop's debug mode `DareHop.debug.clearStorage()` also clears it; on the test link the save is `localStorage["spin-rally:save"]`.
+**Reset the save:** `__pong.resetSave()`, or Settings → Reset game data. In the SDK's test mode `DareHop.test.clearStorage()` also clears it; on the test link the save is `localStorage["spin-rally:save"]`.
 
 **What `pnpm test` checks:** the doc's test cases (stars per point and the 2/3/4/5 targets, swing power → landing depth, out / double bounce / net points, serve order every 2 points and every point from 10–10, win by 2, the rubber band ±0.025 per point capped at ±0.25, world-final bat, Coin rewards, second chance; career Coins, rank moves and seasons; target ring hits, misses and shrinking; bug squashes, waves and the clock; awards; 30 bats with pictures; saves from 0.10.0), that every aimed shot lands where it was aimed and clears the net, and that all 50 arcade levels (3 seeds each), a best-of-3 quick match per difficulty, 12 career rounds, 3 target runs and 3 bug runs are played to the end by autoplay. It can't judge fun, swipe feel or difficulty: those need a hand playtest on a phone and a computer. `scripts/sim.ts` (`npx tsx scripts/sim.ts human`) gives a rough difficulty curve with a slower, human-like autoplay.
 
@@ -113,7 +115,7 @@ __pong.save, __pong.match, __pong.app   // the save, the running match, the app
 - `src/core` — rules, ball physics in metres, CPU, autoplay, content, save (no Three.js; runs in Node)
 - `src/render` — Three.js stage (table, bats, target ring, bugs), `envs.ts` (the 10 worlds built from code shapes), palette, synth sounds
 - `src/ui` — HTML/CSS screens and popups over the canvas
-- `src/platform` — DareHop SDK 1.2 wrapper (ads included) with local fallback, saves with coinsDelta, Coins
+- `src/platform` — DareHop SDK 1.3 wrapper (ads and login included) with local fallback, saves with coinsDelta, Coins
 - `src/test-tools` — URL switches and the `__pong` helper
 - `scripts` — postbuild scan, zips, DareHop's checks.ts, tuning sim, `bat-art.ts` (draws the 22 newer bat SVGs) and `render-art.mjs` (SVG → PNG for bats and world badges)
 - `public/art/` — UI art used by the game (bats, coin, world badges, stars, round buttons), sized down from the design package

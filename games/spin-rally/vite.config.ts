@@ -2,7 +2,7 @@ import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/** Dev only: serves DareHop's SDK (debug mode) at /__darehop/sdk.js, so `pnpm dev` runs the real SDK in debug mode. */
+/** Dev only: serves DareHop's SDK (test mode) at /__darehop/sdk.js, so `pnpm dev` runs the real SDK in test mode. */
 function darehopDevSdk(): Plugin {
   const file = resolve(import.meta.dirname, 'tools/darehop-sdk.js');
   return {
