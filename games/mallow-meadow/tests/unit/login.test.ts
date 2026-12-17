@@ -20,6 +20,8 @@ class SlowContext {
   createGain() { return { gain: this.param(), connect() {} }; }
   createOscillator() { return { type: "", frequency: this.param(), connect() {}, start: () => { this.started++; }, stop() {} }; }
   private to(state: string) { return (this.queue = this.queue.then(() => new Promise<void>((r) => setTimeout(() => { this.state = state; r(); }, 2)))); }
+  /** Every suspend() and resume() so far is done. Timers can be slow (about 16 ms each on Windows), so no fixed wait. */
+  settled() { return this.queue; }
   suspend() { return this.to("suspended"); }
   resume() { return this.to("running"); }
 }
@@ -220,7 +222,7 @@ describe("DareHop's pause and mute", () => {
     expect([ctx.state, ctx.started]).toEqual(["suspended", 0]);
     f.emit("resume");
     for (const e of ["pause", "resume", "pause", "resume"]) f.emit(e);
-    await later(40);
+    await ctx.settled();
     expect([ctx.state, game.paused]).toEqual(["running", false]);
     sound.play("tap");
     expect(ctx.started).toBe(1);
