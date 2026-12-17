@@ -4,14 +4,16 @@
  *
  * It answers the same calls with the same rules as the real SDK, so the game code has one path:
  * saves go to localStorage with real revisions and save_conflict, one round at a time, no Coins
- * economy (the player counts as a guest, so Coins stay in the save), and no ads.
+ * economy (the player counts as a guest, so Coins stay in the save), no ads and no login.
  */
 import type { DareHopAdStatus, DareHopCapability, DareHopErrorCode, DareHopInit, DareHopSettings } from "./sdk-types";
 
 /** The part of the SDK the shell uses. Both the real `window.DareHop` and LocalSdk fit it. */
 export interface SdkLike {
-  readonly mode: "host" | "debug" | "none" | "local";
+  readonly mode: "host" | "test" | "none" | "local";
   init(): Promise<DareHopInit>;
+  /** SDK 1.3: login() opens DareHop's login window. Missing in older SDK files and in the local fallback. */
+  player?: { login?(): Promise<unknown> };
   storage: {
     get<T = unknown>(key: string): Promise<{ key: string; value: T | null; revision: number }>;
     set(key: string, value: unknown, opts?: { expectedRevision?: number; coinsDelta?: number }): Promise<{ key: string; revision: number; coins?: number }>;
@@ -85,7 +87,7 @@ export class LocalSdk implements SdkLike {
   async init(): Promise<DareHopInit> {
     const caps: DareHopCapability[] = ["player.read", "storage.read", "storage.write", "game.session", "game.score.submit", "analytics.event"];
     return {
-      playerId: "p_local", signedIn: false, protocol: 1, hostVersion: "local", environment: "debug", capabilities: caps,
+      playerId: "p_local", signedIn: false, protocol: 1, hostVersion: "local", environment: "test", capabilities: caps,
       player: { id: "p_local", status: "guest", storage: "local" }, settings: { ...this.settings },
     };
   }
@@ -130,7 +132,7 @@ export class LocalSdk implements SdkLike {
     end: async (sessionId: string) => {
       if (sessionId !== this.open) throw new ShellError("session_not_found", "no such round");
       this.open = null;
-      return { sessionId, status: "debug", note: null, credits: 0 };
+      return { sessionId, status: "test", note: null, credits: 0 };
     },
   };
 

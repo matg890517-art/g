@@ -1,7 +1,7 @@
 /*
  * darehop-vite.mjs — Vite plugin for DareHop games.
  *  1. Dev and preview: serves /__darehop/sdk.js from dev/sdk.js (DareHop's real SDK file), so on
- *     localhost the SDK runs in debug mode. The build never contains the SDK: DareHop serves it.
+ *     localhost the SDK runs in test mode. The build never contains the SDK: DareHop serves it.
  *  2. Build: makes the output pass DareHop's "network" and "forbidden" checks:
  *       window.top / window.parent → window, window.opener → null,
  *       new Function("return this")() → globalThis,

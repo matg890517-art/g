@@ -35,8 +35,8 @@ export function installConsoleHelper(
     helper = { state: game.state, help: listing };
   } else {
     const sdkEmit = (ev: string, d: unknown) => {
-      const dbg = (platform.sdk as any).debug ?? (platform.sdk as any);
-      if (typeof dbg.emit === "function") dbg.emit(ev, d); else console.warn("no emit() in this mode");
+      const tools = (platform.sdk as any).test ?? (platform.sdk as any);
+      if (typeof tools.emit === "function") tools.emit(ev, d); else console.warn("no emit() in this mode");
     };
     helper = {
       ...game,

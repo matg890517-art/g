@@ -85,7 +85,7 @@ async function main() {
     move: (d: Dir, cube?: 0 | 1) => game.input({ d, cube }),
     swap: () => game.swapCube(),
     solve: () => solve(game.level, game.state)?.map((m) => (m.cube === undefined ? m.d : `${m.d}${m.cube}`)).join(" ") ?? "no route",
-    state: () => ({ screen: game.screen, level: game.levelNo, name: game.level.name, piece: game.state.p, bridges: game.state.bridges, moves: game.state.moves, best: game.level.best, won: game.won, coins: shell.save.coins, save: shell.save.data, play: shell.platform.state }),
+    state: () => ({ screen: game.screen, level: game.levelNo, name: game.level.name, piece: game.state.p, bridges: game.state.bridges, moves: game.state.moves, best: game.level.best, won: game.won, coins: shell.save.coins, save: shell.save.data, play: shell.platform.state, audio: sfx.audio }),
     editor: () => void openEditor(),
     memory: () => ({ ...world.renderer.info.memory, calls: world.renderer.info.render.calls }),
   });
