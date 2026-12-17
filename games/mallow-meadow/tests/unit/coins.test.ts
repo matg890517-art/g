@@ -32,7 +32,7 @@ function fakeDareHop(opts: { coins?: number; caps?: string[]; status?: "signed_i
 }
 
 async function connect(f: ReturnType<typeof fakeDareHop>, p: Progress) {
-  (platform as any).sdk = f.sdk; (platform as any).revision = f.st.revision; wallet.unanswered = null;
+  (platform as any).sdk = f.sdk; (platform as any).revision = f.st.revision; wallet.unanswered = [];
   await wallet.init(f.sdk, f.info, p);
 }
 const write = (p: Progress) => (platform as any).write(p) as Promise<void>;

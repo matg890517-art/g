@@ -13,9 +13,9 @@ const state = (page: any) => page.evaluate(() => {
   return { moves: g.g.movesLeft, remaining: g.g.remaining(), view: g.viewMatches(), coins: mm.store.p.coins, ended: g.ended };
 });
 
-test("F1 DareHop: SDK initialised in debug mode, loading reported, save goes through DareHop storage", async ({ page }) => {
+test("F1 DareHop: SDK initialised in test mode, loading reported, save goes through DareHop storage", async ({ page }) => {
   const { errors } = await boot(page);
-  expect(await page.evaluate(() => (window as any).__mm.platform.environment)).toBe("debug");
+  expect(await page.evaluate(() => (window as any).__mm.platform.environment)).toBe("test");
   await startLevel(page, 1);
   await page.evaluate(() => { const mm = (window as any).__mm; mm.store.p.coins = 4321; mm.store.commit(); return mm.platform.flush(); });
   await page.waitForTimeout(600);
@@ -155,11 +155,11 @@ test("F8 pause: the pause button and DareHop's pause event both open Pause and s
   await boot(page);
   await startLevel(page, 2);
   await page.mouse.click(5, 5); // unlock audio
-  await page.evaluate(() => (window as any).DareHop.debug.emit("pause", { reason: "hidden" }));
-  await expect.poll(() => popupKind(page)).toBe("pause");
+  await page.evaluate(() => (window as any).DareHop.test.emit("pause", { reason: "hidden" }));
   await expect.poll(() => page.evaluate(() => (window as any).__mm.sound.ctx?.state)).toBe("suspended");
-  expect(await page.evaluate(() => (window as any).__mm.game.scene.isPaused("Game"))).toBe(true);
-  await page.evaluate(() => (window as any).DareHop.debug.emit("resume", {}));
+  expect(await page.evaluate(() => (window as any).__mm.game.isPaused)).toBe(true);
+  await page.evaluate(() => (window as any).DareHop.test.emit("resume", {}));
+  await expect.poll(() => popupKind(page)).toBe("pause");
   await click(page, "Popup", { text: "Resume" });
   await expect.poll(() => popupKind(page)).toBe(null);
   await expect.poll(() => page.evaluate(() => (window as any).__mm.sound.ctx?.state)).toBe("running");
@@ -176,9 +176,9 @@ test("F9 settings: Music and Sound switches save; DareHop mute silences everythi
   await click(page, "Popup", { frame: "ui-toggle-on", nth: 0 });
   await expect.poll(() => page.evaluate(() => (window as any).__mm.store.p.music)).toBe(false);
   expect(await page.evaluate(() => (window as any).__mm.sound.audible("sfx"))).toBe(true);
-  await page.evaluate(() => (window as any).DareHop.debug.emit("settings", { muted: true, language: "en" }));
+  await page.evaluate(() => (window as any).DareHop.test.emit("settings", { muted: true, language: "en" }));
   await expect.poll(() => page.evaluate(() => (window as any).__mm.sound.audible("sfx"))).toBe(false);
-  await page.evaluate(() => (window as any).DareHop.debug.emit("settings", { muted: false, language: "en" }));
+  await page.evaluate(() => (window as any).DareHop.test.emit("settings", { muted: false, language: "en" }));
   await expect.poll(() => page.evaluate(() => (window as any).__mm.sound.audible("sfx"))).toBe(true);
   await page.evaluate(() => (window as any).__mm.platform.flush());
   await page.waitForTimeout(500);
@@ -345,31 +345,30 @@ test.describe("touch", () => {
 
 test("F17 DareHop Coins: a signed-in player's coins live on DareHop; earning, spending and a Coin package keep both balances equal", async ({ page }) => {
   await boot(page, { query: "?darehop_player=signed_in" });
-  const st = () => page.evaluate(() => { const mm = (window as any).__mm; return { shown: mm.store.p.coins, dh: Number(localStorage.getItem("dh:debug:coins")), source: mm.wallet.source }; });
-  // A new player's starting coins are moved into DareHop once.
-  await expect.poll(async () => (await st()).dh).toBe(600);
-  expect(await st()).toEqual({ shown: 600, dh: 600, source: "darehop" });
+  const st = () => page.evaluate(async () => { const mm = (window as any).__mm; return { shown: mm.store.p.coins, dh: (await (window as any).DareHop.economy.getCoins()).coins, source: mm.wallet.source }; });
+  // The test player has 1,000 Coins. A new player's 600 starting coins move into DareHop with the first real save.
+  expect(await st()).toEqual({ shown: 1600, dh: 1000, source: "darehop" });
   // Earn: win level 1 with 3 stars (30 + first-clear bonus 20).
   await startLevel(page, 1);
   await page.evaluate(() => { const sc = (window as any).__mm.game.scene.getScene("Game"); sc.g.movesLeft = sc.g.level.moves; sc.g.level.objectives.forEach((d: any, i: number) => { sc.g.progress[i] = d.count; }); void sc.checkEnd(); });
-  await expect.poll(async () => (await st()).dh, { timeout: 15_000 }).toBe(650);
-  expect((await st()).shown).toBe(650);
+  await expect.poll(async () => (await st()).dh, { timeout: 15_000 }).toBe(1650);
+  expect((await st()).shown).toBe(1650);
   // Spend: buy a Trowel in the shop (200).
   await page.evaluate(() => { const mm = (window as any).__mm; mm.game.scene.getScenes(true).forEach((s: any) => mm.game.scene.stop(s.scene.key)); mm.game.scene.start("Map"); });
   await page.waitForTimeout(800);
   await page.evaluate(() => { const mm = (window as any).__mm; mm.store.p.coins -= 200; mm.store.commit(); });
-  await expect.poll(async () => (await st()).dh).toBe(450);
+  await expect.poll(async () => (await st()).dh).toBe(1450);
   // Buy the small Coin package (+1,000) from the Coins window.
   await page.evaluate(() => { const mm = (window as any).__mm; const map = mm.game.scene.getScene("Map"); map.scene.launch("Popup", { from: "Map", spec: { kind: "coins" } }); });
   await page.waitForTimeout(800);
   const r = await page.evaluate(async () => { const mm = (window as any).__mm; await mm.platform.flush(); return mm.wallet.buy("small", mm.store.p.coins); });
-  expect(r).toMatchObject({ result: "ok", added: 1000, coins: 1450 });
-  expect((await st()).dh).toBe(1450);
-  // Reload: the balance comes back from DareHop, not doubled.
+  expect(r).toMatchObject({ result: "ok", added: 1000, coins: 2450 });
+  expect((await st()).dh).toBe(2450);
+  // Reload: the balance comes back from DareHop (the test SDK starts again at 1,000), and nothing is added to it.
   await page.reload();
   await page.waitForFunction(() => (window as any).__mm?.game?.scene?.isActive("Home"), null, { timeout: 60_000 });
-  await expect.poll(async () => (await st()).shown).toBe(1450);
-  expect((await st()).dh).toBe(1450);
+  await expect.poll(async () => (await st()).shown).toBe(1000);
+  expect((await st()).dh).toBe(1000);
 });
 
 test("F18 coins stay in the save for a guest, and the Coins window says so", async ({ page }) => {
@@ -380,5 +379,5 @@ test("F18 coins stay in the save for a guest, and the Coins window says so", asy
   await page.waitForTimeout(800);
   const texts: string[] = await page.evaluate(() => (window as any).__mm.game.scene.getScene("Popup").children.list.flatMap((o: any) => (o.list ?? [o])).filter((o: any) => o.type === "Text").map((o: any) => o.text));
   expect(texts.join(" ")).toContain("coins are saved in this browser");
-  expect(texts.join(" ")).toContain("Coin packages are sold on DareHop");
+  expect(texts.join(" ")).toContain("Log in to buy coin packages");
 });

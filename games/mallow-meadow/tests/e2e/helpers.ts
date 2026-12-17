@@ -10,9 +10,9 @@ export async function boot(page: Page, opts: { fresh?: boolean; query?: string }
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !m.text().includes("favicon")) errors.push(m.text()); });
   page.on("request", (r) => requests.push(r.url()));
-  await page.goto(`/${opts.query ?? ""}`);
+  await page.goto(`/${opts.query ?? "?darehop_player=guest"}`); // the SDK's test player is signed in without it
   if (opts.fresh !== false) {
-    await page.evaluate(() => { window.DareHop?.debug?.clearStorage(); localStorage.clear(); });
+    await page.evaluate(() => { window.DareHop?.test?.clearStorage(); localStorage.clear(); });
     await page.reload();
   }
   await page.bringToFront();

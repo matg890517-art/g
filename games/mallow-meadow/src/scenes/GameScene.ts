@@ -99,7 +99,7 @@ export class GameScene extends BaseScene {
     // So undo has no button: two-finger tap on a touch screen, or the Z key (README).
     this.input.keyboard?.on("keydown-Z", () => this.undo());
     this.offHost = [
-      platform.on("pause", () => { if (this.scene.isActive() && !this.ended) this.pause(); }),
+      platform.on("pause", () => { if (this.scene.isActive() && !this.ended) { platform.gameplay(false); this.pause(); } }),
       platform.on("resume", () => { if (this.startOnResume && !this.ended) platform.gameplay(true); this.startOnResume = false; }),
     ];
     this.events.once("shutdown", () => { for (const off of this.offHost) off(); this.offHost = []; });

@@ -30,8 +30,10 @@ class Wallet {
   canBuy = false;
   packages: DareHopCoinPackage[] = [];
   private sdk: DareHopSDK | null = null;
-  /** A save with a coin change that got no answer: did it arrive? Settled on the next save conflict. */
-  unanswered: { sid: string; sentCoins: number } | null = null;
+  /** Saves that got no answer: did one arrive? Settled on the next save conflict. */
+  unanswered: { sid: string; sentCoins: number }[] = [];
+  /** Coins from the save (a guest's, or the starting coins) that are on their way to DareHop's balance; 0 once saved. */
+  moving = 0;
 
   /**
    * Decides where coins live, after the save is loaded. With DareHop Coins, the coins in an older save
@@ -39,6 +41,7 @@ class Wallet {
    */
   async init(sdk: DareHopSDK | null, info: DareHopInit | null, p: Progress): Promise<void> {
     this.sdk = sdk;
+    this.moving = 0;
     if (!sdk || !info) { this.set("browser", "no_portal"); return; }
     if (info.player.status !== "signed_in") { this.set("browser", "guest"); return; }
     if (!info.capabilities.includes("economy.balance.read")) {
@@ -54,7 +57,7 @@ class Wallet {
     }
     this.set("darehop", "darehop");
     this.canBuy = info.capabilities.includes("economy.exchange");
-    if (!p.dhCoins) { p.coins = this.base + p.coins; p.dhCoins = true; } // sent as +coins with the next save
+    if (!p.dhCoins) { this.moving = p.coins; p.coins = this.base + p.coins; p.dhCoins = true; } // sent as +coins with the next save
     else p.coins = this.base;
     if (this.canBuy) await this.loadPackages();
   }
@@ -78,8 +81,23 @@ class Wallet {
     return held + (liveCoins - sentCoins);
   }
 
+  /**
+   * Another tab or device saved first while this one was moving the save's coins. When it moved them already, they are
+   * in DareHop's balance and must not be added again. Otherwise the coins in its save are the ones to move. Returns
+   * what the player has now.
+   */
+  async otherSaved(stored: Progress, live: number): Promise<number> {
+    const own = live - this.base - this.moving; // earned or spent in this tab
+    this.moving = stored.dhCoins ? 0 : stored.coins;
+    if (stored.dhCoins) await this.refresh();
+    return this.base + this.moving + own;
+  }
+
   /** DareHop refused coin changes for this game (no grant after all): keep coins in the save from now on. */
-  denied() { this.set("browser", "denied"); this.canBuy = false; this.packages = []; }
+  denied(p: Progress) {
+    if (this.moving) { p.coins = Math.max(0, p.coins - this.base); p.dhCoins = false; this.moving = 0; } // nothing was moved
+    this.set("browser", "denied"); this.canBuy = false; this.packages = [];
+  }
 
   /** Re-reads the balance from DareHop (after a save that may or may not have arrived). */
   async refresh(): Promise<number | null> {
@@ -108,11 +126,13 @@ class Wallet {
     }
   }
 
-  /** One line for the Coins window: where the coins are kept. */
-  note(): string {
+  /** One line for the Coins window: where the coins are kept. `login`: the window has a Log in button. */
+  note(login = false): string {
     switch (this.reason) {
       case "darehop": return "Your coins are saved to your DareHop account.";
-      case "guest": return "Guest: coins are saved in this browser. Sign in to DareHop to keep them in your account.";
+      case "guest": return login
+        ? "Guest: coins are saved in this browser. Log in to keep them in your DareHop account."
+        : "Guest: coins are saved in this browser. Sign in to DareHop to keep them in your account.";
       case "no_grant": case "denied": return "Coins are saved with your game progress.";
       case "load_failed": return "DareHop coins could not be loaded, so coins are saved with your game progress for now.";
       default: return "Coins are saved in this browser.";
