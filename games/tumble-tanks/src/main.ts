@@ -43,7 +43,13 @@ async function start(): Promise<void> {
     banner: false,
     scene: [BootScene, MapScene, GarageScene, BattleScene, HudScene],
   });
-  app.pauseListeners.push((p) => freezeScenes(game.scene.scenes, p));
+  const hold = () => {
+    game.input.enabled = !app.platformPaused;
+    freezeScenes(game.scene.scenes, app.platformPaused);
+  };
+  app.pauseListeners.push(hold);
+  // Before every frame too: a scene can start during a pause (loading ends, an ad's answer comes before its resume).
+  game.events.on("prestep", () => app.platformPaused && hold());
   // browsers need a gesture before sound
   const unlock = () => sfx.unlock();
   window.addEventListener("pointerdown", unlock);
