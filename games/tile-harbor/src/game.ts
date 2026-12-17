@@ -76,7 +76,6 @@ interface Run {
   dailyDone?: boolean;
   time: number;
   lastTick: number;
-  startedAt: number;
   usedBonus?: number;
   best: number;
   env: string;
@@ -109,7 +108,7 @@ class HarborScene extends Phaser.Scene {
       setSheetImage(key, this.textures.get(key).getSourceImage() as CanvasImageSource);
     }
     const draw = () => {
-      if (G?.on) render(performance.now());
+      if (G?.on) render(TH.clock());
     };
     renderer.on(Phaser.Renderer.Events.POST_RENDER, draw);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -171,7 +170,7 @@ TH.startGame = function (mode: ModeId, opts: { level?: number; tutorial?: boolea
     revived: false, over: false, ended: false, won: false, replaces: M.replaces,
     adReplaces: 0, seconds: 0,
     stash: null, drag: null, anims: [], parts: [], placeFx: [], blockers: 0,
-    level: null, daily: null, time: M.time || 0, lastTick: 0, startedAt: Date.now(),
+    level: null, daily: null, time: M.time || 0, lastTick: 0,
     rnd: Math.random, best: P.best[mode] || 0, env: "", tray: [], on: false,
   };
   var seed = (Math.random() * 4294967296) >>> 0;
@@ -265,7 +264,7 @@ function refill() {
       [G.tray[i], G.tray[j]] = [G.tray[j], G.tray[i]];
     }
   }
-  G.tray.forEach(function (p, i) { if (p) p.born = performance.now() + i * 70; });
+  G.tray.forEach(function (p, i) { if (p) p.born = TH.clock() + i * 70; });
   G.sets++;
 }
 
@@ -318,7 +317,7 @@ function onDown(e: PointerEvent) {
   if (!piece) return;
   e.preventDefault();
   var from = src === "tray" ? SLOTS[idx] : STASH;
-  G.drag = { piece: piece, src: src, idx: idx, x: p.x, y: p.y, from: from, t0: performance.now(), touch: e.pointerType !== "mouse", id: e.pointerId, spot: null, moved: false, down: p };
+  G.drag = { piece: piece, src: src, idx: idx, x: p.x, y: p.y, from: from, t0: TH.clock(), touch: e.pointerType !== "mouse", id: e.pointerId, spot: null, moved: false, down: p };
   TH.sfx.pick();
   TH.vibrate(8);
 }
@@ -343,12 +342,12 @@ function onUp(e: PointerEvent) {
   if (d.src === "tray" && hitStash(p) && d.moved && (G.tutorial == null || G.tutorial === 1)) { stashPiece(d.idx); return; }
   if (d.src === "tray" && !d.moved && G.stash == null) { return; }
   if (d.moved) TH.sfx.back();
-  G.back = { piece: d.piece, x: d.x, y: d.y, to: d.from, t0: performance.now(), src: d.src, idx: d.idx };
+  G.back = { piece: d.piece, x: d.x, y: d.y, to: d.from, t0: TH.clock(), src: d.src, idx: d.idx };
 }
 /** Where the dragged piece is drawn: its centre (design px) and cell size. */
 function dragGeom(d: Drag) {
   var cw = cellW(), ch = cellH(), sh = d.piece.shape;
-  var k = TH.clamp((performance.now() - d.t0) / 120, 0, 1);
+  var k = TH.clamp((TH.clock() - d.t0) / 120, 0, 1);
   var lift = d.touch ? sh.h * ch / 2 + 110 : sh.h * ch / 2 - 10;
   return { cx: d.x, cy: d.y - lift * k, cw: cw, ch: ch };
 }
@@ -364,8 +363,8 @@ function snap(d: Drag) {
 function stashPiece(idx: number) {
   var piece = G.tray[idx];
   G.tray[idx] = G.stash;
-  if (G.tray[idx]) G.tray[idx].born = performance.now();
-  G.stash = piece; piece.born = performance.now();
+  if (G.tray[idx]) G.tray[idx].born = TH.clock();
+  G.stash = piece; piece.born = TH.clock();
   if (G.tutorial === 1) {
     G.tutorial = 2;
     showLesson();
@@ -379,7 +378,7 @@ function place(d: Drag, r: number, c: number) {
   G.board.put(sh, r, c, piece.color);
   if (d.src === "tray") G.tray[d.idx] = null; else G.stash = null;
   G.placed++; if (G.tutorial == null) TH.profile.stats.pieces++;
-  var now = performance.now();
+  var now = TH.clock();
   G.placeFx.push({ cells: sh.cells.map(function (q) { return [r + q[0], c + q[1]]; }), t0: now });
   var pts = sh.n * TH.CELL_POINTS;
   var lines = G.board.fullLines(), L = lines.rows.length + lines.cols.length;
@@ -457,7 +456,7 @@ function checkGoals() {
     const completed = G;
     completed.won = true;
     completed.over = true;
-    setTimeout(() => { if (G === completed && completed.on) TH.screens.levelComplete(); }, 700);
+    TH.later(() => { if (G === completed && completed.on) TH.screens.levelComplete(); }, 700);
   }
 }
 
@@ -470,13 +469,13 @@ function checkStuck() {
   if (anyMove()) return;
   if (G.M.zen) {
     G.tray = makeTray(G.board, G.rnd, G.M, "zen");
-    G.tray.forEach(function (p, i) { p.born = performance.now() + i * 70; });
+    G.tray.forEach(function (p, i) { p.born = TH.clock() + i * 70; });
     TH.toast("Fresh cargo!", 1200);
     return;
   }
   if (G.mode === "rush") {
     G.tray = makeTray(G.board, G.rnd, G.M, "smart");
-    G.tray.forEach(function (p, i) { p.born = performance.now() + i * 70; });
+    G.tray.forEach(function (p, i) { p.born = TH.clock() + i * 70; });
     G.time = Math.max(0, G.time - 10);
     TH.toast("No room! −10s", 1200);
     if (G.time > 0) return;
@@ -486,12 +485,12 @@ function checkStuck() {
 
 function gameOver(why) {
   if (G.over) return;
-  G.over = true; G.overAt = performance.now();
+  G.over = true; G.overAt = TH.clock();
   G.drag = null;
   TH.sfx.over(); TH.vibrate(80);
   TH.toast(why, 1100);
   const run = G;
-  setTimeout(() => { if (G === run && run.on) TH.screens.gameOver(why); }, 1200);
+  TH.later(() => { if (G === run && run.on) TH.screens.gameOver(why); }, 1200);
 }
 
 // ---------- Replace / revive ----------
@@ -501,7 +500,7 @@ TH.replacePieces = function () {
   if (G.replaces <= 0) { TH.sfx.bad(); TH.toast("No Replaces left", 1100); return; }
   if (!G.tray.some(Boolean)) return;
   var fresh = makeTray(G.board, G.rnd, G.M, G.M.zen ? "zen" : "smart");
-  for (var i = 0; i < 3; i++) if (G.tray[i]) { G.tray[i] = fresh[i]; G.tray[i].born = performance.now() + i * 60; }
+  for (var i = 0; i < 3; i++) if (G.tray[i]) { G.tray[i] = fresh[i]; G.tray[i].born = TH.clock() + i * 60; }
   if (G.M.replaces !== Infinity) {
     G.replaces--;
     if (G.level && G.usedBonus > 0 && G.replaces < G.usedBonus) {
@@ -516,7 +515,7 @@ TH.replacePieces = function () {
 TH.revive = function () {
   var n = G.n, rows = n <= 6 ? [2, 3] : [n / 2 - 2, n / 2 - 1, n / 2, n / 2 + 1].filter(function (r) { return r >= 0 && r < n; });
   if (n === 8) rows = [2, 3, 4, 5];
-  var now = performance.now();
+  var now = TH.clock();
   rows.forEach(function (r) {
     for (var c = 0; c < n; c++) {
       var v = G.board.get(r, c);
@@ -537,7 +536,7 @@ TH.endRun = function () {
   G.ended = true;
   var P = TH.profile, newBest = false;
   P.stats.games++;
-  P.stats.seconds += Math.round((Date.now() - G.startedAt) / 1000);
+  P.stats.seconds += Math.round(G.seconds);
   if (G.mode !== "adventure" || true) {
     if (G.score > (P.best[G.mode] || 0)) { P.best[G.mode] = G.score; newBest = G.score > 0 && G.mode !== "adventure"; }
     var list = P.ranking[G.mode] || (P.ranking[G.mode] = []);
@@ -617,7 +616,7 @@ TH.gameHud = hud;
 function burst(x, y, n) {
   for (var i = 0; i < n; i++) {
     var a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 260;
-    G.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t0: performance.now(), life: 600 + Math.random() * 400, s: 22 + Math.random() * 22, rot: Math.random() * 6 });
+    G.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t0: TH.clock(), life: 600 + Math.random() * 400, s: 22 + Math.random() * 22, rot: Math.random() * 6 });
   }
 }
 
@@ -761,6 +760,7 @@ function loop(delta: number) {
   if (!G?.on) { TH.sdk.gameplay(false); return; }
   var running = !G.over && !TH.popupOpen() && !TH.paused && !document.hidden;
   TH.sdk.gameplay(running && G.tutorial == null);
+  if (TH.paused) return;
   if (running) G.seconds += dt;
   if (G.mode === "rush" && running) {
     G.time -= dt;

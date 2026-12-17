@@ -17,7 +17,7 @@ export interface CoinPackage {
 }
 
 interface DareHopSdk {
-  init(): Promise<{ player: { status: string }; settings?: { muted: boolean }; capabilities?: string[] }>;
+  init(): Promise<{ player: { status: string; storage?: string }; settings?: { muted: boolean }; capabilities?: string[] }>;
   game: {
     loading(progress: number): void;
     gameplayStart(): void;
@@ -40,6 +40,8 @@ interface DareHopSdk {
     break(placement: string): Promise<{ shown: boolean; status: string }>;
     rewarded(placement: string): Promise<{ rewarded: boolean; shown: boolean; status: string }>;
   };
+  /** login: SDK 1.3; missing on older hosts. After a login DareHop starts the game again and it never settles. */
+  player?: { login?(): Promise<unknown> };
   analytics: { event(name: string, data: object): Promise<unknown> };
   on(event: string, callback: (data?: any) => void): void;
 }
