@@ -1,10 +1,10 @@
-# Mallow Meadow v1.5.0
+# Mallow Meadow v1.6.0
 
 An original casual match-3 set in a magical candy greenhouse. Players swap candy-flower pieces, make special pieces, clear blockers and collect goals across handcrafted levels. The game is built for DareHop.
 
 - **Source of truth:** `GAME-REQUIREMENTS-v1.md` (Dec 4, 2026), the 24 design images (screens 01–12, landscape and portrait), and the `mallow-meadow-assets-v1` art pack.
 - **Stack:** Phaser 4.2 + TypeScript + Vite. One static build with `index.html` at the root.
-- **Platform:** DareHop SDK 1.2 only (`/__darehop/sdk.js`), ads included. No outside network, IAP or third-party SDKs.
+- **Platform:** DareHop SDK 1.3 only (`/__darehop/sdk.js`), ads included. No outside network, IAP or third-party SDKs.
 - **DareHop checks:** 6/6 pass on the release zip, using DareHop's own `checks.ts` (`npm run release`).
 
 > **Upload:** the owner uploads the zip to DareHop. This project is tested locally only and nothing is uploaded to any `*.darehop.com` site.
@@ -15,18 +15,18 @@ An original casual match-3 set in a magical candy greenhouse. Players swap candy
 
 ```bash
 npm install
-npm run dev            # http://localhost:5173  (DareHop SDK in debug mode: saves in localStorage under dh:debug:)
-npm test               # 73 unit tests: rules, economy, levels, saves, ads
+npm run dev            # http://localhost:5173  (DareHop SDK in test mode: saves in localStorage under dh:test:)
+npm test               # 89 unit tests: rules, economy, levels, saves, ads, login, pause and mute
 npx playwright install chromium   # once, if no Chrome is installed (or set CHROME_PATH)
 npm run test:e2e       # 22 browser tests on the production build; writes the 24 screen shots to test-results/screens/
 npm run test:perf      # frame-time check with the CPU slowed 4x (roughly a mid-range phone)
 npm run compose        # write the music as MIDI from tools/songs.mjs (checks the writing first)
 npm run music          # render music-src/*.mid to the MP3 loops and jingles in public/art/music/
-pnpm release           # tests, build -> release/mallow-meadow-1.5.0-darehop.zip -> DareHop's six checks
+pnpm release           # tests, build -> release/mallow-meadow-1.6.0-darehop.zip -> DareHop's six checks
 ```
 
-- **Local SDK:** `npm run dev` and `vite preview` serve a copy of the DareHop SDK (`dev-sdk/sdk.js`) at `/__darehop/sdk.js`, so the game runs in the SDK's debug mode, as on DareHop's localhost. The build and the zip do not contain the SDK, because DareHop serves it.
-- **Debug events:** in the browser console, `DareHop.debug.emit("pause")`, `emit("resume")` and `emit("settings", { muted: true, language: "en" })` simulate the portal.
+- **Local SDK:** `npm run dev` and `vite preview` serve a copy of the DareHop SDK (`dev-sdk/sdk.js`) at `/__darehop/sdk.js`, so the game runs in the SDK's test mode, as on DareHop's localhost. The build and the zip do not contain the SDK, because DareHop serves it.
+- **Test events:** in the browser console, `DareHop.test.emit("pause")`, `emit("resume")` and `emit("settings", { muted: true, language: "en" })` simulate the portal.
 - **Rebuilding the art:** `python3 -I tools/pack_art.py <unzipped mallow-meadow-assets-v1/assets> art-added public/art` (needs Pillow).
 
 ## Testing levels and rounds
@@ -52,7 +52,7 @@ Not supported: `?autoplay`, `?speed`, `?seed` and `?bg=flat` (no in-game autopla
 - **Map TEST bar:** **First**, **« 5 pages**, **5 pages »** and **Last**.
 - **Level TEST bar:** **Win 3★ / 2★ / 1★** (finishes every goal, so the Level Complete popup, stars and coins can be checked), **Lose** (moves to 0, shows Out of Moves), **+5 moves** and **Next ▶**.
 - **Console (any build):** `__mm.game.scene.start("Game", { level: 57 })` opens a level, and `__mm.store.p.unlocked = 120; __mm.game.scene.start("Map")` opens the whole map.
-- **Reset the save:** `DareHop.debug.clearStorage(); localStorage.removeItem("mallow-meadow:progress")` in the console, then reload.
+- **Reset the save:** `DareHop.test.clearStorage(); localStorage.removeItem("mallow-meadow:progress")` in the console, then reload.
 - **`pnpm test`** (vitest) checks the rules, economy, coins and saves, and has the test bot win all 120 levels within their moves. It can't judge fun or difficulty; that needs a hand playtest. Browser tests: `pnpm test:e2e` (Playwright, Chrome).
 
 ## DareHop New game form
@@ -111,7 +111,7 @@ Description:
 **Upload steps (owner):**
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
 2. In the DareHop developer console, create the game with the form above.
-3. Upload `release/mallow-meadow-1.5.0-darehop.zip`.
+3. Upload `release/mallow-meadow-1.6.0-darehop.zip`.
 4. Upload `release/cover.jpg` as the cover (optional: the zip's own `cover.jpg` is used otherwise).
 5. Wait for the automatic checks, open the preview, play a level, then submit for review.
 6. **Coins (v1.4.0):** ask ops for the two Coin grants, `economy.balance.read` and `economy.exchange`. Then add Coin packages in the developer console (the game's page, **Coins** tab). Until both are done, players keep their coins in the save, and the Coins window explains why.
@@ -123,7 +123,7 @@ Description:
 | Call | When |
 | --- | --- |
 | `game.loading(p)`, `init()` | Boot and Loading screen. `settings.muted` is applied at once. |
-| `on("pause" / "resume")` | Suspends all audio. During a level it also opens the Pause popup, and the game waits for Resume. |
+| `on("pause" / "resume")` | Stops all audio and the whole game loop (`followHost` in `src/state/store.ts`). During a level the Pause popup is there after DareHop's resume, and the game waits for Resume. |
 | `on("settings")` | The portal mute silences music and sounds, whatever the in-game switches say. |
 | `storage.get/set("progress")` | Load at start. Save (250 ms coalesced) after every change, with `expectedRevision`. A `save_conflict` is merged (best stars, highest unlock) and retried. |
 | `game.start()` / `game.end(id, {})` | One round per level attempt. No score is sent, because scoring is TBD. The `note` is shown on Level Complete. |
@@ -133,15 +133,16 @@ Description:
 | `economy.getPackages()` / `buyPackage(id)` | The Coins window lists the game's Coin packages; a tap opens DareHop's own purchase dialog. Needs `economy.exchange`. |
 | `ads.break("level_end")` | On Next or Retry after a level of at least 5 moves. DareHop decides whether an ad plays; the game goes on either way. |
 | `ads.rewarded("extra_moves" / "coins")` | "Watch ad · +5" on Out of Moves (after the free daily chance, once per level attempt) and "Watch ad · +50" in the Coins window (5 a day, 10 minutes apart). Reward only when `rewarded` is true; the buttons are hidden when `ads.enabled` is false and in tester mode. |
+| `player.login()` | **Log in** in the Coins window, for guests (see "Login"). |
 | `on("player")` | The player signed in or out: a banner offers a reload, since saves and coins stay where they were until then. |
-| `analytics.event` | `game_loaded`, `coins_source`, `level_start`, `level_complete`, `level_failed`, `extra_moves`, `booster_buy`, `booster_use`, `coin_package`, `undo`, `ad_reward`, `ad_break` |
+| `analytics.event` | `game_loaded`, `coins_source`, `level_start`, `level_complete`, `level_failed`, `extra_moves`, `booster_buy`, `booster_use`, `coin_package`, `undo`, `ad_reward`, `ad_break`, `login` |
 
 **Coins (v1.4.0), following DareHop's `docs/sdk.md` "Coins" and `docs/ECONOMY.md` §9.** The code is in `src/state/wallet.ts`, and the save side is in `src/platform/darehop.ts`.
 
 | Player | Where coins live | The Coins window says |
 | --- | --- | --- |
 | Signed in, game has `economy.balance.read` | DareHop's Coin balance for this game | "Your coins are saved to your DareHop account." |
-| Guest | The save in this browser (DareHop gives guests no Coins) | "Guest: coins are saved in this browser. Sign in …" |
+| Guest | The save in this browser (DareHop gives guests no Coins) | "Guest: coins are saved in this browser. Log in …", with the Log in button |
 | Game without the grant, or DareHop Coins fail to load | The save | "Coins are saved with your game progress." |
 | Page opened outside DareHop | This browser | "Coins are saved in this browser." |
 
@@ -149,7 +150,9 @@ Description:
 - **Never counted twice:** each save that carries a change uses `expectedRevision` and a random save id (`sid`). If a save gets no answer, the next save conflicts. The game then reads the stored save, and if it carries the unanswered save's id, the change already arrived, so the balance is re-read from DareHop instead of sent again.
 - **Grant missing after all:** if DareHop refuses the coin change (`capability_denied`), the game saves without it and keeps coins in the save from then on.
 - **Getting coins:** clear levels (10 per star, plus 20 the first time), watch a Coin ad (50 coins, where DareHop shows ads), or buy a Coin package (Booster Shop → **Get Coins**, or tap the shop's coin counter). Coins pay for boosters and +5 moves, as before.
-- **Local test:** `npm run dev`, then open `http://localhost:5173/?darehop_player=signed_in`. DareHop's debug mode gives fake Coins and two demo packages; the console shows every coin change.
+- **Local test:** `npm run dev`, then open `http://localhost:5173/`. DareHop's test mode gives a signed-in player with 1,000 fake Coins and two demo packages; `?darehop_player=guest` makes a guest.
+
+**Login (v1.6.0, SDK 1.3).** Guests get a **Log in** button in the Coins window (`platform.login`). The game is saved first and saves nothing while the login window is open or after a login, because DareHop then moves the guest save to the account (only when the account has no Mallow Meadow save) and starts the game again. At that start the coins in the save go to the DareHop balance, in the same write that sets `dhCoins` in the save. For a new player nothing is saved until something really changes, so just opening the game never puts an empty save in an account.
 
 If the SDK is missing, for example when the page is opened on its own somewhere other than localhost, the game still runs and saves to `localStorage`.
 

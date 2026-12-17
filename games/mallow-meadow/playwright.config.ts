@@ -14,6 +14,6 @@ export default defineConfig({
     baseURL: "http://localhost:4173/",
     launchOptions: { executablePath: chrome, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   },
-  // Tests the production build (the same files as the upload zip) served locally with the debug SDK.
+  // Tests the production build (the same files as the upload zip) served locally with the SDK's test mode.
   webServer: { command: "npx vite build && node tools/postbuild.mjs && npx vite preview --port 4173 --strictPort", port: 4173, reuseExistingServer: true, timeout: 180_000 },
 });

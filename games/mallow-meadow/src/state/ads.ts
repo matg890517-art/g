@@ -11,6 +11,8 @@ import { secondChancePrice, today, type Progress } from "./progress";
 export type Lock = (on: boolean) => void;
 
 let busy = false;
+/** True while an ad is loading or playing. */
+export const adBusy = (): boolean => busy;
 
 /** One ad request at a time: null when another one is still running. */
 async function ask<T>(lock: Lock, call: () => Promise<T>): Promise<T | null> {

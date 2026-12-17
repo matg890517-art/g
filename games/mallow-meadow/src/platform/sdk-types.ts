@@ -43,6 +43,34 @@ export interface DareHopPlayer {
 /** Platform settings. `muted` takes priority over the game's own sound setting. */
 export interface DareHopSettings { muted: boolean; language: string }
 
+/**
+ * Settings of test mode. Anything left out keeps its default (the first value). An unknown setting or value
+ * makes `init` reject with "invalid_request" and a message that lists the correct ones.
+ */
+export interface DareHopTestMode {
+  /** Who plays: "signed_in" (default) or "guest". */
+  player?: "signed_in" | "guest";
+  /** The Coins the player has each time the page loads: a whole number from 0 (default 1000). Guests have no Coins. */
+  coins?: number;
+  /** What `player.login()` does: "ask" (default) shows a test login window; the others answer at once. */
+  login?: "ask" | "success" | "cancelled";
+  /** How `economy.buyPackage()` ends: "success" (default), or rejected with that error code. */
+  purchase?: "success" | "cancelled" | "insufficient_credits";
+  /** How ads end: "viewed" (default), "dismissed" (closed early, no reward), "no_fill" (no ad), "disabled" (ads are off). */
+  ads?: "viewed" | "dismissed" | "no_fill" | "disabled";
+}
+
+/** Options of `DareHop.init()`. */
+export interface DareHopInitOptions {
+  /**
+   * The settings of test mode, where the SDK answers every call itself and nothing is sent to DareHop. `true` uses
+   * every default. Test mode is always on when the game runs on your own computer; inside
+   * DareHop, the developer console's preview included, it is ignored with a console warning and DareHop answers. These are the starting settings:
+   * a click on the "Test mode" label in the game changes them while you test. With Vite, `testMode: import.meta.env.DEV` turns it off in the build by itself.
+   */
+  testMode?: boolean | DareHopTestMode;
+}
+
 /** Result of `DareHop.init()`. */
 export interface DareHopInit {
   /** @deprecated Use player.id. */
@@ -51,16 +79,21 @@ export interface DareHopInit {
   signedIn: boolean;
   protocol: number;
   hostVersion: string;
-  /** "portal" for real players, "preview" in the developer console or ops review, "debug" for local testing. */
-  environment: "portal" | "preview" | "debug";
+  /** "portal" for real players, "preview" in the developer console or ops review, "test" in test mode. */
+  environment: "portal" | "preview" | "test";
   capabilities: DareHopCapability[];
   player: DareHopPlayer;
   settings: DareHopSettings;
-  /** SDK 1.2: whether this portal shows ads. Missing on older hosts. */
-  ads?: { enabled: boolean };
+  /** Whether this portal shows ads (SDK 1.2). When false, hide your "watch an ad" buttons. */
+  ads: { enabled: boolean };
 }
 
-/** How an ad request ended. */
+/**
+ * How an ad request ended:
+ * "viewed" (played to the end), "dismissed" (the player closed it early), "too_soon" (DareHop's pacing skipped it),
+ * "no_fill" (no ad available), "disabled" (this portal shows no ads), "busy" (another ad of this game is running),
+ * "error" (it failed or took too long).
+ */
 export type DareHopAdStatus = "viewed" | "dismissed" | "too_soon" | "no_fill" | "disabled" | "busy" | "error";
 
 /** One stored save. `revision` is 0 when nothing is stored and grows by 1 on every write. */
@@ -69,7 +102,7 @@ export interface DareHopSave<T = unknown> { key: string; value: T | null; revisi
 /** Result of ending a session. */
 export interface DareHopSessionResult {
   sessionId: string;
-  /** Where the round was recorded: "none" (a signed-in player), "guest", or "preview" / "debug" when nothing is recorded. */
+  /** Where the round was recorded: "none" (a signed-in player), "guest", or "preview" when nothing is recorded. Test mode answers as for real players. */
   status: string;
   /** Text worth showing the player, or null. */
   note: string | null;
@@ -85,7 +118,7 @@ export interface DareHopCoinPackage { id: string; title: string; credits: number
 
 /** Host events and their data. */
 export interface DareHopEvents {
-  /** Pause gameplay and sound. */
+  /** Pause gameplay and sound. "ad": an ad covers the game; a resume follows when it ends. */
   pause: { reason: "hidden" | "dialog" | "ad" };
   /** You may continue. */
   resume: Record<string, never>;
@@ -99,14 +132,23 @@ export interface DareHopEvents {
 export interface DareHopSDK {
   /** Build number of the SDK script. */
   readonly version: string;
-  /** "host" inside DareHop, "debug" in local debug mode, "none" otherwise (every call fails with not_in_portal). */
-  readonly mode: "host" | "debug" | "none";
+  /** "host" inside DareHop, "test" in test mode, "none" otherwise (every call fails with not_in_portal). */
+  readonly mode: "host" | "test" | "none";
   readonly DareHopError: new (code: DareHopErrorCode, message: string, details?: Record<string, unknown>) => DareHopError;
 
   /** Handshake. Call once before anything else; later calls return the same promise. */
-  init(): Promise<DareHopInit>;
+  init(options?: DareHopInitOptions): Promise<DareHopInit>;
 
-  player: { get(): Promise<DareHopPlayer> };
+  player: {
+    get(): Promise<DareHopPlayer>;
+    /**
+     * Asks a guest to log in. Resolves at once for a signed-in player. After a login the game's page reloads with the
+     * player signed in (the promise then never settles), so save first. Rejects with "cancelled" when the player closes
+     * the window. The guest's saves move to the account only when it has none in this game. Call it from a click on a
+     * login button.
+     */
+    login(): Promise<DareHopPlayer>;
+  };
 
   storage: {
     get<T = unknown>(key: string): Promise<DareHopSave<T>>;
@@ -159,19 +201,27 @@ export interface DareHopSDK {
      * Asks the player to buy one package; DareHop shows the confirmation, so this waits for the player.
      * Rejects with "cancelled", "insufficient_credits", "wallet_locked" or "package_not_found". Needs economy.exchange.
      */
-    buyPackage(packageId: string): Promise<{ packageId: string; coins: number; coinsTotal: number; creditsSpent: number }>;
+    buyPackage(packageId: string): Promise<{ purchaseId: string; packageId: string; coins: number; coinsTotal: number; creditsSpent: number }>;
   };
 
   /**
-   * Ads (SDK 1.2; missing in older SDK files). DareHop plays the ad over the game, paces it, and pauses and
-   * mutes the game meanwhile. The calls never reject.
+   * Ads, shown by DareHop over the game: your build never loads an ad network. DareHop paces them, pauses and
+   * mutes the game while one plays (pause event, reason "ad", then resume), and the calls never reject.
    */
-  ads?: {
-    /** Whether this portal shows ads. Known after init(). */
+  ads: {
+    /** Whether this portal shows ads (false before init). */
     readonly enabled: boolean;
-    /** A break ad at a natural pause. */
+    /**
+     * A break ad at a natural pause (level end, game over, before a restart), after gameplayStop(). DareHop decides
+     * whether one plays now: none in the first minute, then at most one every 2 minutes. Continue when it settles.
+     * @param placement Where in the game, for reports: 1 to 32 letters, digits, _ or - (default "default").
+     */
     break(placement?: string): Promise<{ shown: boolean; status: DareHopAdStatus }>;
-    /** An ad the player chose to watch. Give the reward only when `rewarded` is true. */
+    /**
+     * A rewarded ad, only after the player chose to watch one ("Watch an ad for a hint"). Give the reward only
+     * when `rewarded` is true.
+     * @param placement Where in the game, for reports (default "default").
+     */
     rewarded(placement?: string): Promise<{ rewarded: boolean; shown: boolean; status: DareHopAdStatus }>;
   };
 
@@ -196,18 +246,23 @@ export interface DareHopSDK {
   save: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<{ ok: true }> };
   /** @deprecated Use analytics.event(). */
   event(name: string, data?: Record<string, unknown>): void;
-  /** @deprecated Ads are not available yet; always resolves { shown: false }. */
-  ad(o?: { kind?: "interstitial" | "rewarded" }): Promise<{ shown: false }>;
+  /** @deprecated Use ads.break() / ads.rewarded(). With kind "rewarded", `shown` is true only when the reward is earned. */
+  ad(o?: { kind?: "interstitial" | "rewarded" }): Promise<{ shown: boolean }>;
   /** @deprecated Credits can no longer buy game items directly; always rejects with not_supported. Use economy.buyPackage(). */
   spend(o: { amount: number; itemId: string }): Promise<never>;
 
-  /** Only in debug mode. */
-  debug?: {
-    /** Simulates a host event. */
-    emit<K extends keyof DareHopEvents>(name: K, data?: DareHopEvents[K]): void;
-    /** Deletes every debug save and the debug Coin balance on this origin. */
-    clearStorage(): void;
-  };
+  /** Only in test mode. */
+  readonly test?: DareHopTestTools;
+  /** @deprecated The earlier name of `test`. */
+  readonly debug?: DareHopTestTools;
+}
+
+/** Helpers for testing, `DareHop.test`. */
+export interface DareHopTestTools {
+  /** Simulates a host event. */
+  emit<K extends keyof DareHopEvents>(name: K, data?: DareHopEvents[K]): void;
+  /** Deletes every test save on this origin and gives the starting Coins back. */
+  clearStorage(): void;
 }
 
 declare global {

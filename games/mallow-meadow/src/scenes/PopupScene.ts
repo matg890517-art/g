@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { sound } from "../audio/sound";
 import { LEVEL_COUNT, levelById } from "../engine/levels";
 import { platform } from "../platform/darehop";
-import { breakAd, coinAdLabel, coinAdState, movesAdOffered, watchForCoins, watchForMoves } from "../state/ads";
+import { adBusy, breakAd, coinAdLabel, coinAdState, movesAdOffered, watchForCoins, watchForMoves } from "../state/ads";
 import {
   buyBooster, buySecondChance, IN_LEVEL_SLOTS, PRE_GAME_SLOTS, preGameUnlocked, secondChancePrice, useBoosterItem, type BoosterSlot,
 } from "../state/progress";
@@ -242,6 +242,7 @@ export class PopupScene extends BaseScene {
 
   private tutorial() {
     const P = this.portrait;
+    platform.gameplay(false);
     panel(this, P ? 540 : 962, P ? 1018 : 595, P ? 964 : 1386, P ? 1595 : 883);
     ribbon(this, P ? 540 : 960, P ? 192 : 125, P ? 807 : 768, "How to Play", P ? 80 : 72);
     const cards = P ? [[541, 563, 794, 366], [541, 959, 794, 350], [541, 1345, 794, 346]] : [[547, 526, 384, 476], [960, 526, 376, 476], [1373, 526, 384, 476]];
@@ -287,7 +288,7 @@ export class PopupScene extends BaseScene {
       text(this, x, P ? y + 131 : y + 160, "Special pieces clear more of the board.", { size: fs, weight: 600, wrap: P ? 720 : 330 });
     }
     button(this, P ? 540 : 960, P ? 1653 : 887, "primary", P ? 528 : 538, P ? 163 : 173, "Play", () => {
-      store.p.tutorialSeen = true; store.commit(); this.close();
+      store.p.tutorialSeen = true; store.commit(); platform.gameplay(true); this.close();
     }, { fontSize: P ? 86 : 90 });
   }
 
@@ -480,7 +481,7 @@ export class PopupScene extends BaseScene {
     const pillX = ad ? cx - 240 : cx; // with a Coin ad, the balance moves left and the ad button stands beside it
     const pill = coinPill(this, pillX, pillY, P ? 96 : 86, fmt(store.p.coins));
     this.coinText = pill.t;
-    text(this, cx, top + (P ? 365 : 325) + (ad ? 12 : 0), wallet.note(), { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
+    text(this, cx, top + (P ? 365 : 325) + (ad ? 12 : 0), wallet.note(platform.canLogin), { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
     const status = text(this, cx, top + statusAt, "", { size: P ? 38 : 34, weight: 600, color: "#6b2140", wrap: pw - 140 });
     let busy = false; // a purchase is waiting for DareHop
     if (ad) {
@@ -504,6 +505,22 @@ export class PopupScene extends BaseScene {
       };
       refresh();
       this.time.addEvent({ delay: 500, loop: true, callback: refresh }); // the countdown; ends with the window
+    }
+    if (platform.canLogin) {
+      // Guests: Log in, what it does, and how coins are earned, in place of the packages.
+      button(this, cx, top + (P ? 510 : 445), "blue", P ? 420 : 380, P ? 116 : 100, "Log in", async () => {
+        if (adBusy() || platform.loginOpen) return;
+        this.adLock(true);
+        const r = await platform.login();
+        platform.event("login", { from: "coins", status: r });
+        const say = (t: string) => { if (status.active) status.setText(t); };
+        if (r === "done") { say("Loading your account…"); return; } // DareHop starts the game again: no more taps
+        this.adLock(false);
+        say({ cancelled: "", not_saved: "Your game couldn't be saved, so you weren't logged in. Try again.", error: "Login didn't work. Please try again." }[r]);
+      }, { fontSize: P ? 56 : 50 });
+      text(this, cx, top + (P ? 645 : 550), "Your progress and coins go with you. If your account already has a Mallow Meadow save, that one is used.", { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
+      text(this, cx, top + (P ? 785 : 685), "Log in to buy coin packages.\nYou earn coins by clearing levels: 10 for each star, plus a bonus the first time.", { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
+      return;
     }
     if (!packs.length) {
       const why = wallet.source !== "darehop"
