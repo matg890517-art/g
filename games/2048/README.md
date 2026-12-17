@@ -195,7 +195,7 @@ Rewards only for an ad watched to the end; closed early or no ad gives a short n
 ## Testing levels and rounds
 
 2048 has no levels, so it has no URL switches (`?unlock`, `?level` …). `pnpm test` runs the rules, coin, Rush and
-music tests, and the ads and login tests (72). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
+music tests, and the ads, login and sound tests (74). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
 on everywhere except DareHop's player site (SDK environment `portal`). Saves use the keys `2048:save` and
 `2048:theme`.
 

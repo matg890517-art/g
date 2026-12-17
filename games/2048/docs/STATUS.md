@@ -9,6 +9,7 @@ Developer console (test site): https://dev.test.darehop.com/console/games/ccec23
 ## 1.11.0 — 16 Dec 2026 (login button)
 - Guests can log in from the Coins popup (SDK 1.3). First of the g games with it; the owner tries it before it is uploaded.
 - Checked in the browser with the SDK's test mode: login window closed, login with an empty account (board, score and 240 coins moved, balance 1,000 → 1,240), login with an account that has a game (that game is kept), and the popup at 360×640 and 740×360.
+- Mute and pause checked in the built game with DareHop's host code, measuring the sound that comes out: silent while paused or muted, also after quick changes; no moves while paused.
 - Not checked: the real login window on DareHop, and a real phone.
 
 ## 1.10.1 — 15 Dec 2026 (fix: Rush end screen)
