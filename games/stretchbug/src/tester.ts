@@ -22,7 +22,7 @@ const num = (k: string) => { const v = Number(q.get(k)); return Number.isFinite(
 
 export const tester = {
   /** false on DareHop's player site (real SDK, environment "portal"): no switches, no tester mode, no console helper.
-   *  Allowed without the SDK, in the SDK's debug mode, and in "preview" hosts (console preview, our test portal). */
+   *  Allowed without the SDK, in the SDK's test mode, and in "preview" hosts (console preview, our test portal). */
   get allowed(): boolean { return !platform.sdk || platform.environment !== 'portal'; },
   /** tester mode: all levels open, free Undo/Hint, TEST bar */
   get on(): boolean {

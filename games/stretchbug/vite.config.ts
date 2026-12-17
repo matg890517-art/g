@@ -46,7 +46,7 @@ const darehopSafe = (): Plugin => ({
 /**
  * Pages / portal build: the SDK ships inside the build as ./__darehop/sdk.js (relative), so the test portal can
  * act as a fake DareHop host (iframe + #host=). Opened alone on github.io the SDK is "none" and the game uses
- * its local fallback; opened alone on localhost it runs in the SDK's debug mode.
+ * its local fallback; opened alone on localhost it runs in the SDK's test mode.
  */
 const pagesSdk = (): Plugin => ({
   name: 'darehop-sdk-pages',
