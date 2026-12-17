@@ -4,6 +4,12 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.4.0 — 16 Dec 2026 (login button, pause and mute check)
+- Guests can log in from the Shop and Need more Coins popups (`game.ts` `login`, `darehop/save.ts` `login`). Coins of the guest save move to the DareHop balance at the next start, once; `coins` in a save was never a copy of the balance, so old saves move too.
+- Lost answers: two in a row no longer count a Coin change twice. Two guest tabs: Coins of both add up (before, the higher number won).
+- Pause and mute checked in the code and with a fake DareHop. Fixed: taps and keys during a DareHop pause (Undo, Hint, Restart, Esc), a pause that came before the SDK had answered, a tap during a pause starting the audio, no second try when a phone refuses to resume the sound.
+- Checks: `pnpm test` 144 (`test/login.test.ts`, `test/pause.test.ts` new), tsc clean. Not seen in a browser yet.
+
 ## 1.3.0 — 15 Dec 2026 (Coin ad)
 - "Watch an ad: +30 Coins" in the Shop and Need more Coins popups (`core/coin-ad.ts`, `game.ts` `coinAd`): 5 a day, 10 minutes apart, limit in the save (`core/progress.ts` merges two saves to the stricter one).
 - The Coins popup now scrolls on short screens and lists the ads before the packs. Not seen on a screen yet (no browser run): phone portrait and landscape with both ads and 4 packs.

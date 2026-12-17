@@ -12,20 +12,30 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private silent = false;
+  private paused = false;
 
   constructor(platform: Platform) {
     platform.onState((s) => {
       this.silent = s.silent;
-      if (!this.ctx) return;
-      this.master!.gain.value = s.silent ? 0 : 1;
-      if (s.paused) void this.ctx.suspend(); else void this.ctx.resume();
+      this.paused = s.paused;
+      this.apply();
     });
     if (typeof window !== "undefined") {
-      const unlock = () => { this.unlock(); window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); };
+      // Every time, not only the first: a phone may refuse the resume after an ad until the next tap.
+      const unlock = () => { if (this.ctx) { if (!this.paused && this.ctx.state !== "running") this.apply(); } else this.unlock(); };
       window.addEventListener("pointerdown", unlock);
       window.addEventListener("keydown", unlock);
     }
   }
+
+  /** Volume at once; suspend() or resume() always called (ctx.state lags behind, and the last call wins). */
+  private apply() {
+    if (!this.ctx) return;
+    this.master!.gain.value = this.silent ? 0 : 1;
+    void (this.paused ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+  /** For tests: the audio context's state ("none" before the first tap) and the volume. */
+  get audio() { return { context: this.ctx?.state ?? "none", volume: this.master?.gain.value ?? 0 }; }
 
   unlock() {
     if (this.ctx) return;
@@ -33,8 +43,8 @@ export class Sfx {
     if (!AC) return;
     this.ctx = new AC() as AudioContext;
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.silent ? 0 : 1;
     this.master.connect(this.ctx.destination);
+    this.apply();
   }
 
   /** Plays one or more tones in sequence. */

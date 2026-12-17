@@ -13,6 +13,7 @@ import { World } from "./render/world";
 import { UI } from "./ui/ui";
 
 export const HELP = { ...DEFAULT_HELP, hintBase: 30 };
+const LOGIN_NOTE = "Your progress and Coins go with you. If your account already has a Tipsy Tower save, that one is used.";
 export const COINS = { firstClear: 20, replay: 5, threeStars: 10 };
 
 export class Game {
@@ -27,7 +28,7 @@ export class Game {
   queued: Move | null = null;
   won = false;
   tipShown = false;
-  /** An ad request is running (Next, the free-hint ad or the Coin ad): no other ad and no keys meanwhile. */
+  /** An ad request is running (Next, the free-hint ad or the Coin ad), or the login: no other one and no keys meanwhile. */
   adBusy = false;
   /** Set while a level from the ?edit editor is played: no save, no Coins, no DareHop round. */
   test: { onExit: () => void } | null = null;
@@ -56,6 +57,7 @@ export class Game {
       buy: (id) => void g.buy(id),
       adHint: () => void g.adHint(),
       coinAd: () => void g.coinAd(),
+      login: () => void g.login(),
       closeCoins: () => { g.ui.popup(null); g.shell.platform.setMenuPause(false); },
       shop: () => void g.openCoins(true),
       settings: (on) => g.ui.popup(on ? "settings" : null),
@@ -64,6 +66,7 @@ export class Game {
     shell.save.onCoins((c) => this.ui.setCoins(c));
     if (shell.switches.any) this.ui.testBadge();
     this.ui.setDpad(true);
+    shell.platform.onState(() => this.ui.setFrozen(shell.platform.hostPaused));
     this.bindInput();
     addEventListener("resize", () => this.layout());
   }
@@ -186,7 +189,7 @@ export class Game {
   private bindInput() {
     const keys: Record<string, Dir> = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", KeyW: "U", KeyS: "D", KeyA: "L", KeyD: "R" };
     addEventListener("keydown", (e) => {
-      if (this.adBusy) return;
+      if (this.adBusy || this.shell.platform.hostPaused) return;
       if (this.screen !== "game") {
         if (this.ui.popupOpen) { if (e.code === "Escape") { this.ui.popup(null); this.shell.platform.setMenuPause(false); } return; }
         if (this.screen === "title" && (e.code === "Enter" || e.code === "Space")) this.startLevel(this.firstUnfinished());
@@ -213,7 +216,7 @@ export class Game {
     let down: { x: number; y: number; id: number } | null = null;
     el.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
     el.addEventListener("pointerup", (e) => {
-      if (!down || down.id !== e.pointerId || this.screen !== "game" || this.ui.popupOpen) { down = null; return; }
+      if (!down || down.id !== e.pointerId || this.screen !== "game" || this.ui.popupOpen || this.shell.platform.state.paused) { down = null; return; }
       const dx = e.clientX - down.x, dy = e.clientY - down.y;
       down = null;
       if (Math.hypot(dx, dy) < 24) {
@@ -325,6 +328,20 @@ export class Game {
     if (shop) this.ui.coins("Shop", packs.length ? "Coins pay for hints when a level gets tricky." : `Coins pay for hints. ${earn}`, packs);
     else this.ui.coins("Need more Coins", packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. ${earn}`, packs, this.shell.platform.adsEnabled && !this.test);
     this.offerCoinAd();
+    this.ui.setLogin(this.canLogin ? LOGIN_NOTE : null);
+  }
+
+  /** Guests can log in from every Coins popup; not while a level from the editor is played. */
+  private get canLogin() { return this.shell.platform.canLogin && !this.test; }
+
+  /** "Log in": after a login DareHop starts the game again, signed in, so the popup stays shut to taps. */
+  async login() {
+    if (this.adBusy || !this.canLogin) return;
+    this.setPopupAd(true);
+    const msg = await this.shell.save.login();
+    this.shell.platform.event("login", { from: "coins", status: msg === null ? "done" : msg ? "error" : "cancelled" });
+    this.ui.setLogin(msg === null ? "Loading your account…" : msg || LOGIN_NOTE);
+    if (msg !== null) this.setPopupAd(false);
   }
 
   /** "Watch an ad: +30 Coins" in every Coins popup while DareHop shows ads; not in the editor or with ?autoplay. */

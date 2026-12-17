@@ -6,9 +6,14 @@
  * - Coins: the game keeps a running change (earned − spent since the last save) and sends it as
  *   coinsDelta with the save, only when DareHop Coins are on (grant + signed-in player).
  *   Guests and the local fallback keep their Coins inside the save (`coins` field).
+ * - Guest Coins that came to an account with the save (DareHop moves it at login) go to the DareHop balance at the
+ *   next start, once: the write that sets `coins` to 0 carries them as coinsDelta. `coins` never holds a copy of
+ *   DareHop's balance, so whatever is in it is the player's own, in old saves too.
  * - Each write carries a random id (`sid`). On save_conflict the stored save is read: if it holds
  *   our id, the write did arrive (its answer was lost) and its Coins are already counted; otherwise
  *   the two saves are merged with the game's merge() and the write is tried again.
+ * - login() writes the newest save, opens DareHop's login window and then writes nothing more: after a login
+ *   DareHop moves the guest save and starts the game again.
  * - Writes are queued: one in flight at a time; changes made meanwhile go in the next write.
  */
 import type { Platform } from "./platform";
@@ -45,6 +50,12 @@ export class SaveStore<T> {
   private pending = 0;
   /** Balance DareHop last reported (DareHop Coins mode only). */
   private server = 0;
+  /** Coins of the save that are inside `pending`, on their way to the DareHop balance. */
+  private taken = 0;
+  /** The save's own Coins as last read or written (guests: to add up two tabs). */
+  private base = 0;
+  /** The login window is open, or the player logged in: nothing may be written. */
+  private locked = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private inFlight: Promise<void> | null = null;
   private dirty = false;
@@ -65,6 +76,12 @@ export class SaveStore<T> {
     if (this.platform.coinsEnabled) {
       try { this.server = (await this.platform.sdk.economy.getCoins()).coins; } catch { this.server = 0; }
     }
+    this.base = this.env.coins;
+    if (this.platform.coinsEnabled && this.env.coins > 0) {
+      this.take(this.env.coins);
+      this.env.coins = 0;
+      this.schedule();
+    }
     return this.env.data;
   }
 
@@ -83,6 +100,8 @@ export class SaveStore<T> {
   update(fn: (d: T) => void) { fn(this.env.data); this.schedule(); }
 
   // ---------- Coins ----------
+  /** The save that will be written over holds n Coins of the player: send those, instead of what was counted before. */
+  private take(n: number) { this.pending += n - this.taken; this.taken = n; }
   get coins(): number { return this.platform.coinsEnabled ? Math.max(0, this.server + this.pending) : this.env.coins; }
   onCoins(fn: (c: number) => void) { this.coinFns.add(fn); fn(this.coins); return () => this.coinFns.delete(fn); }
   private coinsChanged() { const c = this.coins; this.coinFns.forEach((f) => f(c)); }
@@ -139,14 +158,36 @@ export class SaveStore<T> {
   async flush(): Promise<void> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     while (this.inFlight) await this.inFlight;
-    if (!this.dirty) return;
+    if (!this.dirty || this.locked) return;
     this.dirty = false;
     this.inFlight = this.write().finally(() => { this.inFlight = null; });
     await this.inFlight;
   }
 
-  /** A write whose answer never came: its id and the Coins change it carried. */
-  private unconfirmed: { sid: string; sent: number } | null = null;
+  // ---------- login ----------
+  /** True while DareHop's login window is open, and after a login until DareHop starts the game again. */
+  get loginOpen() { return this.locked; }
+  /**
+   * Saves (3 s at most), then opens DareHop's login window. Returns null after a login (DareHop starts the game
+   * again; this page writes nothing more), "" when the player closed the window, or a message.
+   */
+  async login(): Promise<string | null> {
+    if (!this.platform.canLogin || this.locked) return "";
+    await Promise.race([this.flush(), new Promise((r) => setTimeout(r, 3000))]);
+    if (this.dirty || this.inFlight) return "Your progress couldn't be saved, so you weren't logged in. Please try again.";
+    this.locked = true;
+    try {
+      await this.platform.sdk.player!.login!();
+      return null;
+    } catch (e: any) {
+      this.locked = false;
+      void this.flush();
+      return e?.code === "cancelled" ? "" : "Login didn't work. Please try again.";
+    }
+  }
+
+  /** Writes whose answer never came (since the last one that did): their ids and the Coins change each carried. */
+  private unconfirmed: { sid: string; sent: number }[] = [];
 
   private async write() {
     const st = this.platform.sdk.storage;
@@ -156,7 +197,7 @@ export class SaveStore<T> {
       const value: SaveEnvelope<T> = { ...this.env, sid };
       try {
         const r = await st.set(this.key, value, sent ? { expectedRevision: this.rev, coinsDelta: sent } : { expectedRevision: this.rev });
-        this.rev = r.revision; this.env.sid = sid; this.pending -= sent; this.unconfirmed = null;
+        this.rev = r.revision; this.env.sid = sid; this.pending -= sent; this.unconfirmed = []; this.taken = 0; this.base = value.coins;
         if (r.coins !== undefined) this.server = r.coins;
         this.lastError = null;
         if (sent) this.coinsChanged();
@@ -165,7 +206,7 @@ export class SaveStore<T> {
         if (e?.code !== "save_conflict") {
           // No usable answer: the write may or may not have arrived. Remember it; the next
           // write will get save_conflict if it did, and we will recognise our own id.
-          this.unconfirmed = { sid, sent };
+          this.unconfirmed.push({ sid, sent });
           this.lastError = e; this.dirty = true;
           if (e?.retryable) setTimeout(() => void this.flush(), 3000);
           else console.warn("[shell] save failed", e?.code ?? e);
@@ -174,20 +215,27 @@ export class SaveStore<T> {
         let cur: { value: any; revision: number };
         try { cur = await st.get(this.key); } catch (e2) { this.lastError = e2; this.dirty = true; return; }
         this.rev = cur.revision;
-        if (this.unconfirmed && cur.value?.sid === this.unconfirmed.sid) {
+        const arrived = this.unconfirmed.find((u) => u.sid === cur.value?.sid);
+        this.unconfirmed = [];
+        if (arrived) {
           // The earlier write arrived; only its answer was lost. Its Coins change is already counted.
-          this.pending -= this.unconfirmed.sent;
-          this.env.sid = this.unconfirmed.sid;
-          this.unconfirmed = null;
+          this.pending -= arrived.sent;
+          this.env.sid = arrived.sid;
+          this.taken = 0; this.base = Math.max(0, Number(cur.value.coins) || 0);
           if (this.platform.coinsEnabled) { try { this.server = (await this.platform.sdk.economy.getCoins()).coins; this.pending = Math.max(this.pending, -this.server); } catch { /* keep */ } }
           this.coinsChanged();
           continue; // write the newer data (and any newer change) on top
         }
-        this.unconfirmed = null;
         const remote = this.fromStored(cur.value);
         const merge = this.o.merge ?? ((_r: T, l: T) => l);
         this.env.data = merge(remote.data, this.env.data);
-        if (!this.platform.coinsEnabled) this.env.coins = Math.max(this.env.coins, remote.coins);
+        if (this.platform.coinsEnabled) {
+          // Another tab may have moved the save's Coins already (then it holds none), and changed the balance.
+          this.take(remote.coins);
+          try { this.server = (await this.platform.sdk.economy.getCoins()).coins; } catch { /* keep */ }
+        } else this.env.coins = Math.max(0, remote.coins + this.env.coins - this.base);
+        this.base = remote.coins;
+        this.coinsChanged();
       }
     }
     this.dirty = true;
@@ -199,7 +247,7 @@ export class SaveStore<T> {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     while (this.inFlight) await this.inFlight;
     try { await this.platform.sdk.storage.remove(this.key); } catch { /* ignore */ }
-    this.rev = 0; this.pending = 0; this.dirty = false;
+    this.rev = 0; this.pending = 0; this.taken = 0; this.base = 0; this.unconfirmed = []; this.dirty = false;
     this.env = this.fromStored(null);
     this.coinsChanged();
   }

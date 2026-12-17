@@ -69,7 +69,7 @@ async function make(answer: { rewarded: boolean; shown: boolean; status: string 
   const platform = await Platform.create({ gameId: "t", sdk, watchVisibility: false });
   const save = new SaveStore<Progress>(platform, saveOpts);
   await save.load();
-  const ui = { setCoinAd: vi.fn(), setCoinsBusy: vi.fn(), setAdHint: vi.fn(), toast: vi.fn(), coins: vi.fn(), popup: vi.fn(), isOpen: () => false };
+  const ui = { setLogin: vi.fn(), setCoinAd: vi.fn(), setCoinsBusy: vi.fn(), setAdHint: vi.fn(), toast: vi.fn(), coins: vi.fn(), popup: vi.fn(), isOpen: () => false };
   const game = Object.create(Game.prototype) as Game;
   Object.assign(game, { shell: { platform, save, switches: { autoplay: false } }, ui, sfx: { play: vi.fn() }, adBusy: false, test: null, screen: "game", won: false, help: new LevelHelp(HELP) });
   return { game, ui, save, rewarded, sdk };
