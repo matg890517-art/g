@@ -14,6 +14,8 @@ export const BREAK_MIN_SHOTS = 5;
  */
 class Ads {
   busy = false;
+  /** The login that is open now or was the last one, for a Coins popup rebuilt meanwhile (the window was turned). */
+  login: Promise<string | null> = Promise.resolve("");
   lockInput: (on: boolean) => void = () => undefined;
 
   /** Offer ads at all: DareHop shows them here, and no bot or editor is running. */
@@ -53,6 +55,14 @@ class Ads {
     platform.event("ad_reward", { item: "extra_shots", level: run.def.id, status: r.status });
     if (r.rewarded) run.reviveByAd();
     return r;
+  }
+
+  /** Log in from the Coins popup, under the same lock as an ad: one at a time, no input, no pause popup. Null: nothing was asked. */
+  async logIn(): Promise<{ done: boolean; message: string } | null> {
+    if (this.busy || !platform.canLogin || platform.loginOpen) return null;
+    const msg = await (this.login = this.ask(() => platform.login()));
+    platform.event("login", { from: "coins", status: msg === null ? "done" : msg ? "error" : "cancelled" });
+    return { done: msg === null, message: msg ?? "" };
   }
 
   /** "Watch ad: +25 coins" in the Coins popup. Null: nothing was asked. */

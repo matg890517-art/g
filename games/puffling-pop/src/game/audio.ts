@@ -1,6 +1,8 @@
 /** Our own sounds, made with WebAudio at run time (no sound files). */
 type Kind = "shoot" | "bounce" | "stick" | "pop" | "fall" | "free" | "ice" | "win" | "lose" | "click" | "swap" | "coin" | "boom" | "catch" | "rainbow" | "aim";
 
+const VOLUME = 0.5;
+
 class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -21,16 +23,23 @@ class Sfx {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.5;
+      this.master.gain.value = this.on ? VOLUME : 0;
       this.master.connect(this.ctx.destination);
     }
     this.apply();
   }
 
   apply(): void {
-    if (!this.ctx) return;
-    if (this.on && this.ctx.state === "suspended") void this.ctx.resume();
-    if (!this.on && this.ctx.state === "running") void this.ctx.suspend();
+    if (!this.ctx || !this.master) return;
+    // Always asked, whatever `state` says: it lags behind after quick changes. The browser runs the calls in order, so
+    // the last one wins. The gain is silent at once.
+    this.master.gain.value = this.on ? VOLUME : 0;
+    void (this.on ? this.ctx.resume() : this.ctx.suspend()).catch(() => undefined);
+  }
+
+  /** For the test helper: what the sound does now. */
+  state() {
+    return { silent: !this.on, gameSound: this.enabled, hostMuted: this.platformMuted, paused: this.paused, context: this.ctx?.state ?? "none", gain: this.master?.gain.value ?? null };
   }
 
   private tone(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, delay = 0): void {

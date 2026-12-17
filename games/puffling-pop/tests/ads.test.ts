@@ -55,7 +55,7 @@ const later = (ms: number) => new Date(NOON.getTime() + ms);
 beforeEach(async () => {
   Object.assign(host, { enabled: true, status: "viewed", asked: [], hold: null, stored: null, revision: 0, deltas: [] });
   platform.sdk = sdk as unknown as DareHopSDK;
-  platform.info = { environment: "debug", signedIn: true, platformCoins: true, canBuy: true };
+  platform.info = { environment: "test", signedIn: true, platformCoins: true, canBuy: true };
   Object.assign(switches, { autoplay: false, edit: false });
   ads.lockInput = () => undefined;
   await store.load();

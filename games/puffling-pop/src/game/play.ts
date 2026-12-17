@@ -153,8 +153,7 @@ export class PlayScene extends Phaser.Scene {
     if (tip && this.testDef) {
       this.showTip(tip);
     } else if (tip && (!store.p.tips.includes(def.id) || switches.autoplay)) {
-      store.p.tips.push(def.id);
-      store.save();
+      store.p.tips.push(def.id); // goes out with the next save: looking at a level is no reason for one
       this.showTip(tip);
     } else {
       this.scheduleAuto();
@@ -176,7 +175,7 @@ export class PlayScene extends Phaser.Scene {
     if (reopen) this.reopen(reopen);
   }
 
-  private popupKind: "pause" | "win" | "lose" | "tip" | "test" | null = null;
+  private popupKind: "pause" | "win" | "lose" | "tip" | "test" | "coins" | null = null;
   private tipText = "";
   private winInfo: { stars: number; earned: number } | null = null;
 
@@ -186,6 +185,7 @@ export class PlayScene extends Phaser.Scene {
     else if (kind === "lose") this.openLose();
     else if (kind === "tip") this.showTip(this.tipText);
     else if (kind === "test") this.openTestEnd();
+    else if (kind === "coins") this.openCoins();
   }
 
   private layout(): void {
@@ -889,7 +889,12 @@ export class PlayScene extends Phaser.Scene {
     if (this.testDef) return; // editor test: not a DareHop round
     this.roundOpen = true;
     void platform.roundStart();
-    if (!platform.paused) platform.gameplayStart();
+    this.signalPlay();
+  }
+
+  /** The player can play (again). Nothing is sent for editor tests, or while DareHop has paused the game. */
+  private signalPlay(): void {
+    if (this.roundOpen && this.run.state === "play") platform.gameplayStart();
   }
 
   private endRound(): void {
@@ -1031,7 +1036,7 @@ export class PlayScene extends Phaser.Scene {
     this.setMama("idle");
     this.refreshHud();
     if (platform.paused) { this.openPause(); return; }
-    platform.gameplayStart();
+    this.signalPlay();
     this.scheduleAuto();
   }
 
@@ -1123,10 +1128,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private resumeFromPause(): void {
+    if (platform.paused) return; // DareHop still covers the game
     this.closePopup();
     this.tweens.resumeAll();
     this.time.paused = false;
-    if (this.run.state === "play") platform.gameplayStart();
+    this.signalPlay();
     this.scheduleAuto();
   }
 
@@ -1139,21 +1145,36 @@ export class PlayScene extends Phaser.Scene {
   private showTip(tip: string): void {
     this.tipText = tip;
     this.popupKind = "tip";
+    platform.gameplayStop();
     const u = popupUnit(this);
     const p = (this.popup = openPopup(this, this.run.def.name ?? `Level ${this.levelId}`, 8.4, 7));
     p.body.add(new Mama(this, -p.pw / 2 + u * 1.6, u * 0.65, u * 2.5));
     const t = text(this, u * 0.9, -u * 0.6, tip, u * 0.46, "#24324a", 600).setWordWrapWidth(p.pw - u * 4);
     p.body.add(t);
-    const ok = new Button(this, 0, p.ph / 2 - u * 1.3, u * 4, u * 1.25, "OK", () => { this.closePopup(); this.scheduleAuto(); }, { color: UI.green });
+    const ok = new Button(this, 0, p.ph / 2 - u * 1.3, u * 4, u * 1.25, "OK", () => this.closeTip(), { color: UI.green });
     p.body.add(ok);
-    if (switches.autoplay) this.time.delayedCall(700, () => { if (this.popupKind === "tip") { this.closePopup(); this.scheduleAuto(); } });
+    if (switches.autoplay) this.time.delayedCall(700, () => { if (this.popupKind === "tip") this.closeTip(); });
+  }
+
+  private closeTip(): void {
+    this.closePopup();
+    this.signalPlay();
+    this.scheduleAuto();
+  }
+
+  /** The Coins popup over a running try (the Hint button, not enough Coins): play waits until it is closed. */
+  openCoins(): void {
+    if (this.popup) return;
+    this.popupKind = "coins";
+    platform.gameplayStop();
+    this.popup = openCoinsPopup(this, () => this.refreshHud(), { noAds: !!this.testDef, onClose: () => { this.closePopup(); this.signalPlay(); } });
   }
 
   // ---------------------------------------------------------------- help
   private useHint(): void {
     if (this.busy || this.popup || this.run.state !== "play") return;
     const price = this.run.hintPrice;
-    if (price > 0 && !store.spend(price)) { openCoinsPopup(this, () => this.refreshHud(), { noAds: !!this.testDef }); return; }
+    if (price > 0 && !store.spend(price)) { this.openCoins(); return; }
     if (price > 0) store.save();
     this.run.hintsUsed++;
     platform.event("hint", { level: this.levelId, price });
@@ -1230,5 +1251,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   get seedUsed(): number { return this.seed; }
+  /** The pause popup is open: only its Resume button lets play go on. */
+  get waitsForPlayer(): boolean { return this.popupKind === "pause"; }
+  /** For the test helper. */
+  get pauseState() { return { popup: this.popupKind, clockPaused: this.time.paused }; }
 }
 
