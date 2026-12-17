@@ -6,9 +6,6 @@ import { platform } from "./platform";
 import { sfx } from "./audio";
 import { button, txt } from "./ui";
 
-/** Room the button and its line take in the popup (× the screen scale). */
-export const WATCH_COINS_H = 84;
-
 /** Adds the button (centred at x, y) and the line under it. `onPaid` runs after Coins were added. */
 export function addWatchCoins(s: Phaser.Scene, c: Phaser.GameObjects.Container, x: number, y: number, pw: number, sc: number, onPaid: () => void): void {
   const now = () => coinAdState(platform.save, new Date());

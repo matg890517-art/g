@@ -1,7 +1,8 @@
 /**
- * DareHop SDK 1.2 hookup (ads included) with a local fallback (the game runs without DareHop, saves in the browser).
+ * DareHop SDK 1.3 hookup (ads and login included) with a local fallback (the game runs without DareHop, saves in the browser).
  * Coins: guests keep Coins in the save; signed-in players with the economy grant use DareHop Coins
- * (balance from economy.getCoins, changes sent as coinsDelta with every save, never twice).
+ * (balance from economy.getCoins, changes sent as coinsDelta with every save, never twice). After a login DareHop moves
+ * the guest save to the account and starts the game again; its Coins then go to the DareHop balance once (takeSavedCoins).
  */
 import type { DareHopAdStatus, DareHopSDK, DareHopCoinPackage } from "./darehop-sdk";
 import { mergeCoinAds, type CoinAdSave } from "../core/coinAd";
@@ -25,6 +26,9 @@ export interface SaveData extends CoinAdSave {
   muted: boolean;
   saveId: string;
 }
+
+/** How long a login waits for the last save. */
+const LOGIN_SAVE_MS = 3000;
 
 export const SAVE_KEY = "progress";
 const LOCAL_KEY = "inkfist:save";
@@ -67,7 +71,7 @@ type Handler = () => void;
 
 class Platform {
   sdk: DareHopSDK | null = null;
-  env: "portal" | "preview" | "debug" | "local" = "local";
+  env: "portal" | "preview" | "test" | "local" = "local";
   caps = new Set<string>();
   signedIn = false;
   hostMuted = false;
@@ -79,6 +83,13 @@ class Platform {
   private serverCoins = 0;
   private sessionId: string | null = null;
   private saving: Promise<void> = Promise.resolve();
+  private queued = 0; // saves waiting or on their way
+  private unsaved = false; // the last save failed, or waits for the end of a login
+  private unsure: { id: string; sent: number }[] = []; // writes without an answer: they may have arrived
+  private guestCoins = 0; // Coins from the save (earned as a guest) inside pendingDelta
+  private guestCoinsOpen = true; // until it is known that the stored save holds no guest Coins any more
+  private loggingIn = false;
+  private locked = false; // saves wait: after a login this page must not write the guest save again
   save: SaveData = freshSave();
   onPause: Handler[] = [];
   onResume: Handler[] = [];
@@ -104,20 +115,22 @@ class Platform {
     const sdk = (window as any).DareHop as DareHopSDK | undefined;
     if (sdk && sdk.mode !== "none") {
       try {
+        // before init, so a pause during the start is not missed
+        sdk.on("pause", () => { this.paused = true; this.onPause.forEach((f) => f()); });
+        sdk.on("resume", () => { this.paused = false; this.onResume.forEach((f) => f()); });
         const info = await sdk.init();
         this.sdk = sdk;
         this.env = info.environment;
         this.caps = new Set(info.capabilities);
         this.signedIn = info.player.status === "signed_in";
         this.hostMuted = !!info.settings?.muted;
-        sdk.on("pause", () => { this.paused = true; this.onPause.forEach((f) => f()); });
-        sdk.on("resume", () => { this.paused = false; this.onResume.forEach((f) => f()); });
         sdk.on("settings", (s) => { this.hostMuted = !!s.muted; this.onMute.forEach((f) => f(this.hostMuted)); });
-        sdk.on("player", (p) => this.onPlayer.forEach((f) => f(!!p.reloadRecommended)));
+        sdk.on("player", (p) => { if (!this.loggingIn) this.onPlayer.forEach((f) => f(!!p.reloadRecommended)); }); // after the game's own login DareHop starts it again
       } catch (e) {
         console.warn("DareHop init failed, running locally", e);
         this.sdk = null;
         this.env = "local";
+        this.paused = false;
       }
     }
     await this.load();
@@ -129,11 +142,16 @@ class Platform {
         const r = await this.sdk.storage.get<SaveData>(SAVE_KEY);
         this.rev = r.revision;
         this.save = sanitize(r.value);
+        this.guestCoinsOpen = this.save.coins > 0;
       } catch (e) {
         console.warn("load failed", e);
       }
       if (this.economy) {
         try { this.serverCoins = (await this.sdk.economy.getCoins()).coins; } catch { /* keep 0 */ }
+        if (this.save.coins > 0) {
+          this.takeSavedCoins(this.save.coins);
+          void this.persist();
+        }
       }
     } else {
       try { this.save = sanitize(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")); } catch { this.save = freshSave(); }
@@ -153,8 +171,50 @@ class Platform {
 
   /** Writes the save. Economy mode sends the Coin change once, guarded by expectedRevision. */
   persist(): Promise<void> {
-    this.saving = this.saving.then(() => this.persistNow()).catch((e) => console.warn("save failed", e));
+    if (this.locked) { this.unsaved = true; return Promise.resolve(); }
+    this.queued++;
+    this.saving = this.saving.then(() => this.persistNow())
+      .then(() => { this.unsaved = false; }, (e) => { this.unsaved = true; console.warn("save failed", e); })
+      .then(() => { this.queued--; });
     return this.saving;
+  }
+
+  /**
+   * The save's own Coins are always Coins earned as a guest (the DareHop balance is never copied into it). They move to
+   * the DareHop balance with the write that empties them. `stored` = the Coins in the save that write replaces.
+   */
+  private takeSavedCoins(stored: number) {
+    this.pendingDelta += stored - this.guestCoins;
+    this.guestCoins = stored;
+    this.save.coins = 0;
+  }
+
+  // ---- login (SDK 1.3)
+  /** A guest on a DareHop that can log players in from the game. */
+  get canLogin(): boolean { return !!this.sdk && !this.signedIn && typeof this.sdk.player?.login === "function"; }
+  /** From the tap on Log in until it was cancelled or failed; stays true after a login (DareHop starts the game again). */
+  get loginOpen(): boolean { return this.loggingIn; }
+
+  /** Saves, then opens DareHop's login window. Null = logged in, "" = the player closed it, else a message. Never throws. */
+  async login(): Promise<string | null> {
+    if (!this.canLogin || this.loggingIn) return "";
+    this.loggingIn = true;
+    if (this.unsaved) void this.persist();
+    const until = Date.now() + LOGIN_SAVE_MS;
+    while (this.queued > 0 && Date.now() < until) await Promise.race([this.saving, new Promise((r) => setTimeout(r, 50))]);
+    if (this.queued > 0 || this.unsaved) {
+      this.loggingIn = false;
+      return "Your game couldn't be saved, so you weren't logged in. Please try again.";
+    }
+    this.locked = true;
+    try {
+      await this.sdk!.player.login();
+      return null;
+    } catch (e: any) {
+      this.locked = this.loggingIn = false;
+      if (this.unsaved) void this.persist();
+      return e?.code === "cancelled" ? "" : "Login didn't work. Please try again.";
+    }
   }
 
   private async persistNow() {
@@ -169,26 +229,42 @@ class Platform {
       try {
         const opts: { expectedRevision: number; coinsDelta?: number } = { expectedRevision: this.rev };
         if (this.economy && sent !== 0) opts.coinsDelta = sent;
+        this.unsure.push({ id, sent });
         const r = await this.sdk.storage.set(SAVE_KEY, this.save, opts);
         this.rev = r.revision;
+        this.unsure = [];
         if (this.economy) {
           this.pendingDelta -= sent;
+          this.guestCoins = 0;
+          this.guestCoinsOpen = false;
           if (typeof r.coins === "number") this.serverCoins = r.coins;
         }
         return;
       } catch (e: any) {
         if (e?.code !== "save_conflict") throw e;
-        // someone else wrote (another tab or a repeated request): read, check our id, merge, retry
+        // someone else wrote (another tab), or an earlier write arrived without an answer: read, check our ids, merge, retry
         const cur = await this.sdk.storage.get<SaveData>(SAVE_KEY);
         this.rev = cur.revision;
         const other = sanitize(cur.value);
-        if (other.saveId === id) {
+        const arrived = this.unsure.find((u) => u.id === other.saveId);
+        this.unsure = [];
+        if (arrived) {
           // our write arrived; its Coin change is already counted
-          if (this.economy) this.pendingDelta -= sent;
-          return;
+          if (this.economy) {
+            this.pendingDelta -= arrived.sent;
+            this.guestCoins = 0;
+            this.guestCoinsOpen = false;
+            try { this.serverCoins = (await this.sdk.economy.getCoins()).coins; } catch { this.serverCoins = Math.max(0, this.serverCoins + arrived.sent); }
+          }
+          if (arrived.id === id) return;
+          continue; // the newer state still has to go out
         }
         this.save = mergeSaves(this.save, other);
         if (this.economy) {
+          // guest Coins move only while the stored save still holds them: another tab may have moved them first
+          if (this.guestCoinsOpen) this.takeSavedCoins(other.coins);
+          this.guestCoinsOpen = this.guestCoins > 0;
+          this.save.coins = 0;
           try { this.serverCoins = (await this.sdk.economy.getCoins()).coins; } catch { /* keep */ }
         }
       }
@@ -278,8 +354,8 @@ class Platform {
     this.sessionId = null;
     try { return (await this.sdk.game.end(id, { score: Math.max(0, Math.floor(score)) })).note; } catch { return null; }
   }
-  /** Sent once per change, so the game can call them freely. */
-  gameplayStart() { if (this.playing) return; this.playing = true; try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
+  /** Sent once per change, so the game can call them freely. No start while DareHop has paused the game. */
+  gameplayStart() { if (this.playing || this.paused) return; this.playing = true; try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
   gameplayStop() { if (!this.playing) return; this.playing = false; try { this.sdk?.game.gameplayStop(); } catch { /* ignore */ } }
   event(name: string, data?: Record<string, unknown>) { try { this.sdk?.analytics.event(name, data); } catch { /* ignore */ } }
 

@@ -4,6 +4,16 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.7.0 — 16 Dec 2026 (login button, pause and mute check)
+- Guests can log in from the Coins popup of the menu and of a stage (`src/game/loginRow.ts`, `platform.login`). Rows: `loginLayout` in `src/core/shopLayout.ts`.
+- `save.coins` only ever held Coins earned as a guest, never a copy of the DareHop balance, so old saves are safe to move: `takeSavedCoins` in `platform.ts` adds them with the write that sets them to 0.
+- Login from a stage ends that run (the page starts again). Its Coins are saved before; when the window is closed they go back to the run.
+- Pause and mute: sound follows DareHop on every screen (before: pause only in a stage). Mute also silences sounds already playing. Tests in `test/login.test.ts`.
+- Not seen in a browser yet. Not checked: the real login window on DareHop, a real phone.
+
+## 1.6.2 — 15 Dec 2026 (Coins popup)
+- The Coin ad had left too little room, so Back covered the fourth pack. Rows now come from `src/core/shopLayout.ts` (tested); packs show DareHop's Credits price. Not seen in a browser.
+
 ## 1.6.1 — 15 Dec 2026 (fix: reload question)
 - "Later" dropped the popup under the reload question, so the run waited for a choice that was not on screen. `afterReload` in `HudScene` brings it back; tests in `test/ads.test.ts`.
 

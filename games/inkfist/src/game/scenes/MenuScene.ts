@@ -123,7 +123,7 @@ export class MenuScene extends Phaser.Scene {
     if (art.pickups) this.add.image(30 * sc, by, "coin").setDisplaySize(30 * sc, 30 * sc);
     else coinIcon(this, 30 * sc, by, 13 * sc);
     txt(this, 50 * sc, by, String(platform.coins()), 26 * sc, "#efe6d2", "800").setOrigin(0, 0.5);
-    if (platform.economy || adsOn()) button(this, 200 * sc, by, 150 * sc, 50 * sc, "Get Coins", () => this.openShop(), { size: 20 * sc });
+    if (platform.economy || adsOn() || platform.canLogin) button(this, 200 * sc, by, 150 * sc, 50 * sc, "Get Coins", () => this.openShop(), { size: 20 * sc });
     this.muteBtn = button(this, W - 40 * sc, by, 56 * sc, 50 * sc, "♪", () => { platform.save.muted = !platform.save.muted; platform.persist(); this.applyMute(); }, { size: 24 * sc });
     const dw = 130 * sc;
     const canTrain = TALENTS.some((t) => { const c = talentCost(t.id, platform.save.talents[t.id] ?? 0); return c !== null && c <= platform.coins(); });

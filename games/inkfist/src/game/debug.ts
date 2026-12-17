@@ -2,6 +2,7 @@
 import type Phaser from "phaser";
 import { platform } from "./platform";
 import { SW } from "./switches";
+import { sfx } from "./audio";
 import { STAGES, PROPS, TALENTS, WEAPONS, talentMax, type WeaponType } from "../core/data";
 import { GEAR, gearDef, itemStats } from "../core/gear";
 import type { PlayScene } from "./scenes/PlayScene";
@@ -21,7 +22,7 @@ export function installDebug(game: Phaser.Game) {
     get save() { return platform.save; },
     get sim() { return playing() ? play().sim : null; },
     help() {
-      return "stage(n) / goto(n) · win() · lose() / die() · xp(n) · give('sword'|'axe'|'bow'|'crate'|'bench'…) · coins / setCoins(n) · talent('health'|'power'|'healing'|'block'|'recovery'|'stash'|'stuff'|'stature', n) · talents · gear · giveGear('strawhat'|'knuckles'…, rarity 0–4, level) · unlockAll() · god(on) · state() · resetSave()";
+      return "stage(n) / goto(n) · win() · lose() / die() · xp(n) · give('sword'|'axe'|'bow'|'crate'|'bench'…) · coins / setCoins(n) · talent('health'|'power'|'healing'|'block'|'recovery'|'stash'|'stuff'|'stature', n) · talents · gear · giveGear('strawhat'|'knuckles'…, rarity 0–4, level) · unlockAll() · god(on) · shop() · host() · state() · resetSave()";
     },
     stage: startStage,
     goto: startStage,
@@ -78,6 +79,19 @@ export function installDebug(game: Phaser.Game) {
     },
     unlockAll() { SW.unlock = true; if (game.scene.isActive("menu")) game.scene.getScene("menu").scene.restart(); return "all stages open (this session; save not changed)"; },
     god(on = true) { SW.god = on; if (playing()) (play().sim as any).god = on; return `god ${on}`; },
+    /** Opens the Coins popup (menu, or a stage waiting for a get-up). */
+    shop() {
+      const scene = game.scene.getScene(playing() ? "hud" : "menu") as any;
+      if (playing()) scene.openPopup("shop"); else scene.openShop();
+      return "Coins popup open";
+    },
+    /** What DareHop asked for, and what the game and its sound do. */
+    host() {
+      return {
+        paused: platform.paused, hostMuted: platform.hostMuted, signedIn: platform.signedIn, canLogin: platform.canLogin, loginOpen: platform.loginOpen,
+        stage: playing() ? { hostPaused: play().hostPaused, paused: play().paused, time: play().sim.time } : null, sound: sfx.state(),
+      };
+    },
     state() {
       if (!playing()) return { screen: "menu", save: platform.save, coins: platform.coins() };
       const s = play().sim;

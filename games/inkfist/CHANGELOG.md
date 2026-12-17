@@ -2,6 +2,8 @@
 
 One line per version. Details of 0.1.0–0.3.0: the project doc claude/inkfist-status.md.
 
+- 1.7.0 (2026-12-16): Log in button for guests in the Coins popup (`DareHop.player.login()`, SDK 1.3; hidden where DareHop can't do it). The game is saved first (from a stage with the Coins found so far); after a login DareHop starts the game again, signed in. Coins earned as a guest then become DareHop Coins once (before, they stayed in the save and were not shown). Fixed: a save whose answer was lost could send its Coins twice; muting did not silence a sound that was already playing; rain, snow and ink drops moved on while DareHop had paused the game; a pause during the start could be missed. SDK copy is 1.3. 116 tests (19 new).
+- 1.6.2 (2026-12-15): fixed the Coins popup: Back no longer covers the fourth pack, and each pack shows its amount, name and price in Credits.
 - 1.6.1 (2026-12-15): fixed: "Later" on the reload question after signing in no longer leaves the run stuck; it goes back to the get-up, cards, result or pause popup. The fight pauses while the question is open.
 - 1.6.0 (2026-12-15): DareHop ads (SDK 1.2): after the free get-up, one more per stage for an ad watched to the end, next to the Coin one (Coin prices unchanged); "Watch ad · +50 Coins" in the Coins popup, 5 a day, 10 minutes apart; a break ad may play on Next stage / Play again / Try again after 20+ seconds of fighting, paced by DareHop. No ad buttons where DareHop shows no ads. Fix: turning the phone in the Coins popup no longer loses the get-up popup under it.
 - 1.5.0 (2026-12-09): the hero’s arms and punch reach are 25% longer, jumps reach about 27% higher, and upgrade cards show clear Press 1, Press 2 and Press 3 shortcuts.
