@@ -5,6 +5,7 @@ A paper-and-ink stickman brawler for DareHop. Punch, kick, lift and throw furnit
 Built with Phaser 4 + TypeScript + Vite; physics with Planck.js. The stickmen, their ragdolls, the HUD and all panels are drawn in code; stage backgrounds, props, pickups and ability icons are ChatGPT art (`public/art/`, WebP, see "Art" below). Sounds are made in code with WebAudio. Font: Baloo 2 (SIL Open Font License), bundled from `@fontsource/baloo-2`.
 
 - Ads (DareHop SDK 1.2, only where DareHop shows them): one get-up per stage and Coins (50, 5 a day) for a watched ad, and a break ad between stages.
+- Login (DareHop SDK 1.3): guests get **Log in** in the Coins popup. The game is saved first and saves nothing more while the window is open or after a login, because DareHop then moves the guest save to the account (only when it has no Inkfist save) and starts the game again. Guest Coins go to the DareHop balance once, with the save that sets them to 0. Analytics: `login` (from, status).
 - Version: see `package.json` (semver). Changes: [CHANGELOG.md](CHANGELOG.md).
 - Coin packages for the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Choices Claude made without the requirements doc: [CHOICES.md](CHOICES.md)
@@ -21,7 +22,7 @@ pnpm site               # all games in the test portal at http://localhost:8080
 
 Inside `games/inkfist/`: `pnpm test`, `pnpm build` (DareHop build in `dist/`), `pnpm build:pages` (test-site build in `dist-pages/`, ships the SDK as `./__darehop/sdk.js` so the portal can act as DareHop), `pnpm check` (DareHop's own checks on the release zip).
 
-Test site: `https://matg890517-art.github.io/g/play.html?g=inkfist`. On localhost the DareHop SDK runs in its debug mode (saves in this browser under `dh:debug:`).
+Test site: `https://matg890517-art.github.io/g/play.html?g=inkfist`. On localhost the DareHop SDK runs in its test mode (saves in this browser under `dh:test:`, signed in with 1,000 Coins; `?darehop_player=guest` makes a guest).
 
 Versions: [CHANGELOG.md](CHANGELOG.md).
 
@@ -108,12 +109,14 @@ __brawl.gear              // the bag: every piece, its stats, which are worn
 __brawl.giveGear('knuckles', 2, 5) // add a piece (id, rarity 0–4, level); ids: strawhat, scholarcap, papermask, kabuto, wraps, knuckles, gauntlets, bracers
 __brawl.unlockAll()       // every stage open this session
 __brawl.god(true)
+__brawl.shop()            // open the Coins popup (menu, or a stage waiting for a get-up)
+__brawl.host()            // what DareHop asked for (pause, mute, login) and what the game and its sound do
 __brawl.state()           // stage, HP, level, abilities, kills, Coins, enemies left, portal
 __brawl.resetSave()       // fresh save
 __brawl.save / __brawl.sim / __brawl.app
 ```
 
-Reset the save: `__brawl.resetSave()`, or on localhost `DareHop.debug.clearStorage()` and reload.
+Reset the save: `__brawl.resetSave()`, or on localhost `DareHop.test.clearStorage()` and reload.
 
 What `npm test` checks:
 - The bot clears all 7 stages at seeds 1 and 2 with `?god` off and no talents (it may use the one free get-up, like a player).

@@ -27,7 +27,13 @@ async function boot() {
   platform.loading(0.6);
   readSwitches();
   installKeyboard();
-  sfx.muted = platform.hostMuted || platform.save.muted;
+  // sound follows DareHop on every screen; the scenes only add what they draw
+  const applySound = () => { sfx.muted = platform.hostMuted || platform.save.muted; };
+  applySound();
+  sfx.setPaused(platform.paused);
+  platform.onMute.push(applySound);
+  platform.onPause.push(() => sfx.setPaused(true));
+  platform.onResume.push(() => sfx.setPaused(false));
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,

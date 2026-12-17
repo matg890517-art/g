@@ -1,9 +1,21 @@
 /** Sound effects made in code with WebAudio (no sound files). Follows mute and DareHop pause. */
+const VOLUME = 0.5;
+
 class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  muted = false;
+  private off = false;
   paused = false;
+
+  get muted() { return this.off; }
+  /** Silences sounds that are already playing too. */
+  set muted(m: boolean) {
+    this.off = m;
+    if (this.master) this.master.gain.value = m ? 0 : VOLUME;
+  }
+
+  /** For the test helper: what the sound does now. */
+  state() { return { muted: this.off, paused: this.paused, context: this.ctx?.state ?? "none", gain: this.master?.gain.value ?? null }; }
 
   private ensure(create = false) {
     if (this.ctx || !create) return this.ctx;
@@ -11,7 +23,7 @@ class Sfx {
       const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
       this.ctx = new AC();
       this.master = this.ctx!.createGain();
-      this.master.gain.value = 0.5;
+      this.master.gain.value = this.off ? 0 : VOLUME;
       this.master.connect(this.ctx!.destination);
     } catch { this.ctx = null; }
     return this.ctx;
@@ -19,7 +31,9 @@ class Sfx {
 
   unlock() {
     const c = this.ensure(true);
-    if (c && c.state === "suspended" && !this.paused) c.resume().catch(() => {});
+    if (!c) return;
+    if (this.paused) c.suspend().catch(() => {});
+    else c.resume().catch(() => {});
   }
 
   setPaused(p: boolean) {

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { PlayScene, RunEnd } from "./PlayScene";
 import { ABILITIES, HERO, STAGES } from "../../core/data";
-import { BACK_H, PACK_GAP, PACK_H, SHOP_PACKS, shopLayout } from "../../core/shopLayout";
+import { BACK_H, loginLayout, PACK_GAP, PACK_H, SHOP_PACKS, shopLayout } from "../../core/shopLayout";
 import { COL } from "../draw";
 import { button, coinIcon, dimmer, isTouch, panel, txt, type Button } from "../ui";
 import { touch, mouse, clearTouch, takeTap, clearTaps } from "../controls";
@@ -10,6 +10,7 @@ import { sfx } from "../audio";
 import { SW } from "../switches";
 import { adBusy, adsOn, BREAK_AD_MIN_SECONDS, runAd } from "../ads";
 import { addWatchCoins } from "../watchCoins";
+import { addLogin } from "../loginRow";
 import { art } from "../art";
 import { GEAR, gearDef } from "../../core/gear";
 
@@ -515,7 +516,7 @@ export class HudScene extends Phaser.Scene {
     c.add(b);
     if (cost > coins) {
       b.setEnabled(false);
-      if (platform.canBuy || adsOn()) c.add(button(this, W / 2, H / 2 + 76 * sc + off / 2, bw, bh * 0.85, "Get Coins", () => this.openPopup("shop")));
+      if (platform.canBuy || adsOn() || platform.canLogin) c.add(button(this, W / 2, H / 2 + 76 * sc + off / 2, bw, bh * 0.85, "Get Coins", () => this.openPopup("shop")));
     }
     c.add(button(this, W / 2, H / 2 + ph / 2 - 48 * sc, bw, bh * 0.85, "End run (keep loot)", () => { this.closePopup(); this.play.giveUp(); }));
   }
@@ -611,7 +612,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private buildShop(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
-    buildShop(this, c, W, H, sc, () => this.closePopup());
+    buildShop(this, c, W, H, sc, () => this.closePopup(), () => this.play.bankRun());
   }
 
   private buildReload(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
@@ -625,10 +626,14 @@ export class HudScene extends Phaser.Scene {
   }
 }
 
-/** The Coins popup of the menu and of a stage: the Coin ad (where DareHop shows ads) above the packages. */
-export function buildShop(scene: Phaser.Scene, c: Phaser.GameObjects.Container, W: number, H: number, scale: number, back: () => void) {
+/**
+ * The Coins popup of the menu and of a stage: the Coin ad (where DareHop shows ads) above the packages, or above Log in
+ * for guests. `bank` puts the run's Coins in the save before a login and returns the undo.
+ */
+export function buildShop(scene: Phaser.Scene, c: Phaser.GameObjects.Container, W: number, H: number, scale: number, back: () => void, bank?: () => () => void) {
   const ad = adsOn();
-  const at = shopLayout(ad);
+  const guest = platform.canLogin ? loginLayout(ad) : null;
+  const at = guest ?? shopLayout(ad);
   const sc = Math.min(scale, (H - 12) / at.height); // fits a low phone screen too
   const pw = Math.min(W - 30, 480 * sc), ph = at.height * sc, T = H / 2 - ph / 2;
   c.add(panel(scene, W / 2, H / 2, pw, ph));
@@ -638,7 +643,10 @@ export function buildShop(scene: Phaser.Scene, c: Phaser.GameObjects.Container, 
   c.add(info);
   if (ad) addWatchCoins(scene, c, W / 2, T + at.ad * sc, pw, sc, () => info.setText(`You have ${platform.coins()} Coins`));
   c.add(button(scene, W / 2, T + at.back * sc, 200 * sc, BACK_H * sc, "Back", back));
-  fillShop(scene, c, info, W / 2, T + at.packs * sc, pw, sc, () => {});
+  if (guest) {
+    info.setText("Log in to buy Coins. You earn Coins in every stage too.");
+    addLogin(scene, c, W / 2, T + guest.login * sc, T + guest.note * sc, pw, sc, bank);
+  } else fillShop(scene, c, info, W / 2, T + shopLayout(ad).packs * sc, pw, sc, () => {});
 }
 
 /** Lists the Coin packages DareHop returns (prices are never in the game). */
