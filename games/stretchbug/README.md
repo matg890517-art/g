@@ -1,4 +1,4 @@
-# Stretchbug v1.3.9
+# Stretchbug v1.5.0
 
 Slide-to-fill puzzle for DareHop. Original levels and art. Title locked Stretchbug.
 
@@ -13,7 +13,7 @@ Proposed extras implemented in this build (still marked proposed in the requirem
 
 | | Coins |
 | --- | --- |
-| Welcome gift | 50, once per DareHop account (or per device for guests) |
+| Welcome gift | 50, once per DareHop account (or per save for guests) |
 | Clear a level | 1 star 5, 2 stars 10, 3 stars 15. A replay pays only the difference to the best (a level is worth 15 in all) |
 | Undo (one slide back; any number of times, during play) | 10 |
 | Hint (each step: 1/3, 2/3, 3/3 of the solution) | 25 |
@@ -21,8 +21,9 @@ Proposed extras implemented in this build (still marked proposed in the requirem
 
 - Signed-in players with the `economy.balance.read` grant use DareHop Coins: the game keeps the change since the last save and sends it with the progress save (`coinsDelta`), with `expectedRevision` and a random `sid` in the save so a change is never counted twice (same as DareHop's Sky Hop; tested in `tests/coins.test.ts`). Buying needs `economy.exchange`.
 - **Ads (1.4.0, DareHop SDK 1.2, only where DareHop shows ads):** "Watch ad" beside the Hint gives one step per visit to a level (it counts as a Hint for the stars), "Watch ad · +30" in the Coins popup gives 30 Coins (5 a day, 10 minutes apart), and a break ad may play on Next or Retry after a level. Rewards need an ad watched to the end.
-- Guests, players outside DareHop, and games without the grant use device Coins (browser storage). When the same device later launches signed in, those Coins move to the DareHop account.
-- Ask DareHop ops for `economy.balance.read` and `economy.exchange`, and set the Coin packs in the developer console. Until then everyone plays with device Coins.
+- Guests, players outside DareHop, and games without the grant keep their Coins in the progress save (`coins`, since 1.5; before, apart from it in browser storage, which is read once more and then removed). At the first signed-in start with DareHop Coins, the save without them and the change go to DareHop in one write, so they count once.
+- **Login (1.5.0, DareHop SDK 1.3):** guests get a **Log in** button in the Coins popup (`platform.login`, `DareHop.player.login()`). The game is saved first and saves nothing while the window is open or after a login, because DareHop then moves the guest save to the account (only when the account has no Stretchbug save) and starts the game again. Opening the game without playing writes no save, which would keep guest progress from moving. Locally: `npm run dev`, then add `?darehop_player=guest`.
+- Ask DareHop ops for `economy.balance.read` and `economy.exchange`, and set the Coin packs in the developer console. Until then everyone's Coins stay in the save.
 - Not enough Coins opens the Coins popup (balance, how to earn, prices, packs or why they can't be bought). The Coin pill on Home, Level Select and Play opens it too.
 
 **Coin packs:** see [COIN_PACKS.md](COIN_PACKS.md) for the packages to enter on the game's **Coins** tab (Handful 99 Credits → 250 Coins, Bag 499 → 1,400, Chest 999 → 3,150), the numbers behind them and a JSON copy.
@@ -34,7 +35,7 @@ Proposed extras implemented in this build (still marked proposed in the requirem
 **Music and sound (v1.3.6):** all original, made for Stretchbug, no sample files and nothing loaded from outside.
 - Background music: two MIDI songs written note by note to `claude/stretchbug-music-brief.md` by `tools/compose-music.py` (`src/assets/music/`): **Garden Morning** (menus, 96 BPM, F major, 80 s loop: kalimba, nylon guitar, bass, flute, soft shaker) and **Thinking Garden** (levels, 76 BPM, 2-minute loop: warm pad, marimba, bass, celesta, no drums). The game plays them with its own synthesised instruments (`src/music/`): seamless loops, 0.8 s crossfade between menus and levels, the level song keeps going from level to level, music drops to 40% under Pause and the Coins popup and dips under the win and stuck sounds. If a song can't load, the old simple loop plays. Replacing a song: drop a new `.mid` with the same name that follows the brief's MIDI rules.
 - Sound effects: marimba notes climbing the scale as blocks fill, a soft wooden knock on a blocked slide, two drooping notes when stuck, a celesta run on a win, bells for hints and Coins.
-- DareHop pause (or a hidden tab) suspends all sound; DareHop mute and the Music / Sound switches work as before.
+- DareHop pause stops the whole game loop and all sound (a hidden tab stops the sound too); DareHop mute and the Music / Sound switches work as before.
 - Rights: written for us in this project (Claude), no outside melodies or samples. Credit line if wanted: "Music: original for Stretchbug".
 
 **Tester mode and test switches:** see **Testing levels and rounds** below.
@@ -113,7 +114,7 @@ npm run dev        # then open http://127.0.0.1:5177/
 
 All at once: http://127.0.0.1:5177/?unlock&level=12&autoplay&speed=4
 
-**On the playable test link** (claude.ai): the link may not pass URL switches through to the game. There, open **Settings** and tap the version number at the bottom **5 times** → `v1.4.0 · TEST MODE` (the same as `?unlock`: all levels open, free Undo/Hint, TEST bar with Solve). 5 taps again turns it off.
+**On the playable test link** (claude.ai): the link may not pass URL switches through to the game. There, open **Settings** and tap the version number at the bottom **5 times** → `v1.5.0 · TEST MODE` (the same as `?unlock`: all levels open, free Undo/Hint, TEST bar with Solve). 5 taps again turns it off.
 
 **Console** (browser developer tools, Console tab)
 
@@ -122,7 +123,9 @@ __sb.goto(12)        // open level 12
 __sb.win()           // the bug solves the open level (then Level Complete)
 __sb.lose()          // the open level gets stuck (Stuck! and a restart)
 __sb.unlockAll()     // tester mode on: every level open (the save is not changed)
-__sb.setCoins(500)   // set the device Coin balance
+__sb.setCoins(500)   // set the Coins kept in the save (not DareHop Coins)
+__sb.sound           // audio state, master level (0 = muted), held by a pause
+__sb.game.isPaused   // DareHop paused the game
 __sb.save            // the progress save (levels, stars, settings)
 __sb.app             // app state (current level, layout)
 __sb.resetSave()     // clear progress and tester mode, reload
@@ -130,7 +133,7 @@ __sb.resetSave()     // clear progress and tester mode, reload
 
 **Reset the save:** `__sb.resetSave()` in the console, or Settings > Reset progress (keeps Coins and settings), or clear the site's storage in the browser.
 
-**What `npm test` checks:** every one of the 100 levels is solved by the solver, the solution is the shortest and matches the stored one, and the stored solution is played move by move to a win (`tests/rules.test.ts`); the game rules (slides, stuck, undo, stars); Coins and saves that must not count a change twice (`tests/coins.test.ts`); the two music files (tempo, loop length, instruments, note range, polyphony; `tests/music.test.ts`).
+**What `npm test` checks:** every one of the 100 levels is solved by the solver, the solution is the shortest and matches the stored one, and the stored solution is played move by move to a win (`tests/rules.test.ts`); the game rules (slides, stuck, undo, stars); Coins and saves that must not count a change twice (`tests/coins.test.ts`); login, the Coins of a guest save, pause and mute (`tests/login.test.ts`); the two music files (tempo, loop length, instruments, note range, polyphony; `tests/music.test.ts`).
 **What it can't check:** whether a level is fun or fairly hard, how the music and effects feel, and how it plays on a phone; those still need a hand playtest.
 
 ## Local
@@ -190,7 +193,7 @@ Then **Save draft**, or **Save and upload a build** to go to the upload page. Ow
 
 ## Upload steps (owner)
 
-1. Use `release/stretchbug-1.4.0-darehop.zip` (100 levels, Coins, stars, flower effects, live Home board, keeps the level on rotation, auto-restart on Stuck, swipe between packs, animated bug head, original music). Older zips (1.0.0-1.3.10) are superseded. Checks must say 6/6.
-2. On the upload page: **Version** `1.4.0`. **Build file** that zip.
-3. Coins: ask DareHop ops to grant `economy.balance.read` and `economy.exchange` to Stretchbug, and add Coin packs on the game's **Coins** tab in the developer console (the packages in [COIN_PACKS.md](COIN_PACKS.md)). Without them the game still works with device Coins.
+1. Use `release/stretchbug-1.5.0-darehop.zip` (100 levels, Coins, stars, flower effects, live Home board, keeps the level on rotation, auto-restart on Stuck, swipe between packs, animated bug head, original music). Older zips (1.0.0-1.3.10) are superseded. Checks must say 6/6.
+2. On the upload page: **Version** `1.5.0`. **Build file** that zip.
+3. Coins: ask DareHop ops to grant `economy.balance.read` and `economy.exchange` to Stretchbug, and add Coin packs on the game's **Coins** tab in the developer console (the packages in [COIN_PACKS.md](COIN_PACKS.md)). Without them the game still works with the Coins in the save.
 4. Preview inside DareHop, then submit for review when the art is accepted.

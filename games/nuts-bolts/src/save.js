@@ -10,6 +10,7 @@ export const DEFAULTS = {
   maxLevel: 1,       // furthest unlocked level
   coins: 50,         // the game's own diamonds: used only when the player has no DareHop Coins
   welcomed: false,   // the 50-diamond welcome gift was given (DareHop Coins players get it once)
+  // ownCoins: true    set by src/platform.js (1.2.0): every coin in `coins` is the player's own, none is in the DareHop balance
   stars: {},         // level -> best stars (1-3)
   boosters: { undo: 3, unscrew: 3, hammer: 3, hole: 3 },   // free booster counters, used before diamonds
   sound: true,

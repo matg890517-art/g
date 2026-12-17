@@ -27,6 +27,7 @@ export interface UIHandlers {
   buy(id: string): void;
   adHint(): void;
   coinAd(): void;
+  login(): void;
   closeCoins(): void;
   shop(): void;
   settings(on: boolean): void;
@@ -147,6 +148,10 @@ export class UI {
                 <button class="btn" data-a="watch-coins">${img(SPR.coin)}<span></span></button>
                 <p class="reward-note"></p>
               </div>
+              <div class="offer hidden" id="offer-login">
+                <button class="btn" data-a="login"><span>Log in</span></button>
+                <p class="reward-note"></p>
+              </div>
             </div>
             <div id="packs"></div>
           </div>
@@ -171,7 +176,7 @@ export class UI {
       const map: Record<string, () => void> = {
         play: this.on.play, levels: this.on.openLevels, home: this.on.backToTitle, pause: this.on.pause, resume: this.on.resume,
         undo: this.on.undo, restart: this.on.restart, "restart-p": this.on.restart, hint: this.on.hint, swap: this.on.swap, skip: this.on.skip,
-        sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins, "watch-hint": this.on.adHint, "watch-coins": this.on.coinAd,
+        sound: this.on.toggleSound, next: this.on.next, replay: this.on.replay, "levels-g": this.on.levelsFromGame, "close-coins": this.on.closeCoins, "watch-hint": this.on.adHint, "watch-coins": this.on.coinAd, login: this.on.login,
         shop: this.on.shop, settings: () => this.on.settings(true), "close-settings": () => this.on.settings(false),
         "page-prev": () => this.setPage(this.page - 1), "page-next": () => this.setPage(this.page + 1),
       };
@@ -262,7 +267,14 @@ export class UI {
     this.q("#offer-coins button span").textContent = o.label;
     this.q("#offer-coins .reward-note").textContent = o.note;
   }
-  /** While an ad loads or plays over the Coins popup, the popup takes no taps. */
+  /** The Log in button with the line under it; null hides it. */
+  setLogin(note: string | null) {
+    this.q("#offer-login").classList.toggle("hidden", note === null);
+    this.q("#offer-login .reward-note").textContent = note ?? "";
+  }
+  /** While DareHop has the game paused, nothing takes taps. */
+  setFrozen(on: boolean) { this.root.inert = on; }
+  /** While an ad or the login window loads or shows over the Coins popup, the popup takes no taps. */
   setCoinsBusy(on: boolean) { this.q("#coins-pop").inert = on; }
   testBadge() { if (!document.getElementById("test-badge")) this.root.appendChild(h(`<div id="test-badge">TEST</div>`)); }
 

@@ -133,6 +133,7 @@ class AudioEngine {
     this.sfxGain.connect(this.ctx.destination);
     this.musicGain.connect(this.ctx.destination);
     this.apply();
+    if (this.platformPaused) this.clock();
     const render = async (key: string, dur: number, fn: (c: Ctx, o: AudioNode) => unknown) => {
       try {
         const off = new OfflineAudioContext(1, Math.ceil(dur * RATE) + 64, RATE);
@@ -164,39 +165,57 @@ class AudioEngine {
         if (this.wanted === k && !this.playingTrack) this.music(k);
       }
     })();
-    const unlock = () => { this.resumeClock(); };
+    const unlock = () => { if (!this.platformPaused) this.clock(); };
     window.addEventListener('pointerdown', unlock, { capture: true });
     window.addEventListener('keydown', unlock, { capture: true });
   }
 
-  private resumeClock() {
+  /**
+   * Stops or starts the audio clock. Always calls suspend() or resume(): ctx.state lags behind, so a check of it
+   * leaves the game silent after a quick pause and resume. The browser runs the calls in order; the last one wins.
+   */
+  private clock() {
     const ctx = this.ctx;
-    if (!ctx || this.platformPaused) return;
-    const startMusic = () => { if (this.wanted && !this.playingTrack) this.music(this.wanted); };
-    if (ctx.state !== 'running') ctx.resume().then(startMusic, () => {}); else startMusic();
+    if (!ctx) return;
+    if (this.platformPaused) { ctx.suspend().catch(() => {}); return; }
+    ctx.resume().then(() => { if (this.wanted && !this.playingTrack) this.music(this.wanted); }, () => {});
   }
 
   private apply() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.sfxGain.gain.setTargetAtTime(this.soundOn && !this.platformMuted ? 0.9 : 0, t, 0.02);
-    this.musicGain.gain.setTargetAtTime(this.musicOn && !this.platformMuted ? MUSIC_LEVEL : 0, t, 0.05);
+    const silent = this.platformMuted || this.platformPaused;
+    // Off at once, on with a short fade.
+    const set = (g: AudioParam, level: number, fade: number) => {
+      g.cancelScheduledValues(t);
+      if (level) g.setTargetAtTime(level, t, fade); else g.setValueAtTime(0, t);
+    };
+    set(this.sfxGain.gain, this.soundOn && !silent ? 0.9 : 0, 0.02);
+    set(this.musicGain.gain, this.musicOn && !silent ? MUSIC_LEVEL : 0, 0.05);
+  }
+
+  /** For tests: the audio clock, the two volumes (0 = silent) and the music that plays. */
+  get status() {
+    return {
+      context: this.ctx?.state ?? 'none', sfx: this.sfxGain?.gain.value ?? 0, music: this.musicGain?.gain.value ?? 0,
+      track: this.playingTrack, muted: this.platformMuted, paused: this.platformPaused,
+    };
   }
 
   setSound(on: boolean) { this.soundOn = on; this.apply(); }
   setMusic(on: boolean) { this.musicOn = on; this.apply(); }
   setPlatformMuted(m: boolean) { this.platformMuted = m; this.apply(); }
-  /** DareHop pause: silence everything by stopping the audio clock. */
+  /** DareHop pause: volume off at once, and the audio clock stops, so music goes on where it was. */
   setPlatformPaused(p: boolean) {
     this.platformPaused = p;
-    if (!this.ctx) return;
-    if (p) this.ctx.suspend().catch(() => {}); else this.resumeClock();
+    this.apply();
+    this.clock();
   }
 
   play(name: Sfx, volume = 1) {
     const ctx = this.ctx;
     const buf = this.buffers.get(name);
-    if (!ctx || !buf || ctx.state !== 'running' || !this.soundOn || this.platformMuted) return;
+    if (!ctx || !buf || ctx.state !== 'running' || !this.soundOn || this.platformMuted || this.platformPaused) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();

@@ -1121,6 +1121,10 @@ html, body { touch-action: manipulation; }
 .watch-coins { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3em 1em; margin: 8px 0; font-size: clamp(13px, 2cqw, 28px); font-weight: 800; }
 #ui .watch-coins .start-button { font-size: clamp(16px, 2.7cqw, 35px); padding: .35em 1.2em; min-height: 44px; min-width: 12em; }
 #ui .watch-coins .start-button:disabled { filter: grayscale(1); opacity: .7; cursor: default; }
+.login-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3em 1em; margin: 8px 0; font-size: clamp(13px, 2cqw, 28px); font-weight: 700; text-align: center; }
+.login-row small { flex: 1 1 15em; max-width: 30em; }
+#ui .login-row .start-button { font-size: clamp(16px, 2.7cqw, 35px); padding: .35em 1.2em; min-height: 44px; min-width: 9em; }
+#ui .login-row .start-button:disabled { filter: grayscale(1); opacity: .7; cursor: default; }
 .coin-shop .packs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1cqw; }
 .coin-shop .coin-pack { display: grid; justify-items: center; gap: .7cqw; padding: .85cqw; }
 .coin-pack .orange-label { width: 87%; }

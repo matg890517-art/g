@@ -1,6 +1,6 @@
 # Tumble Tanks — suggested Coin packages
 
-Type these into the developer console → **Coins** tab. The game never hardcodes prices: its "Get Coins" popup lists whatever `economy.getPackages()` returns (and only shows when the game has the `economy.exchange` grant and the player is signed in).
+Type these into the developer console → **Coins** tab. The game never hardcodes prices: its "Get Coins" popup lists whatever `economy.getPackages()` returns (and only shows when the game has the `economy.exchange` grant and the player is signed in; guests see "Log in" there).
 
 ## Packages
 

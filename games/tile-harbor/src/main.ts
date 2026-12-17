@@ -10,7 +10,6 @@ import "./engine";
 import "./game";
 import "./screens";
 import { TH } from "./state";
-import { adBusy } from "./offers";
 const S = TH.screens;
 const stage = document.getElementById("stage")!;
 
@@ -54,7 +53,7 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("pointerdown", function () { TH.audioUnlock(); }, { once: true });
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && !adBusy()) {
+  if (e.key === "Escape" && !stage.inert) {
     var top = TH.topPopup();
     if (top && top.opts.close) top.close();
     else if (TH.game.tutorial != null) S.finishTutorial();
@@ -63,31 +62,24 @@ document.addEventListener("keydown", function (e) {
 });
 
 // ---------- Pausing ----------
-TH.paused = false;
-function setPaused(on) {
-  TH.paused = on;
-  document.getElementById("veil").classList.toggle("on", on);
-  TH.suspendAudio(on);
-}
-TH.sdk.on("player", TH.onPlayerChange);
-TH.sdk.on("pause", function () { setPaused(true); });
-TH.sdk.on("resume", function () { setPaused(false); void TH.refreshWallet(); });
-TH.sdk.on("settings", (settings: { muted: boolean }) => { TH.setPortalMute(settings.muted); });
+TH.listen();
 document.addEventListener("visibilitychange", function () {
+  TH.updateAudio();
   if (document.hidden) {
-    TH.suspendAudio(true);
+    TH.saveNow();
     if (S.current === "game" && TH.game.on && !TH.game.over && !TH.popupOpen()) S.pause();
-  } else if (!TH.paused) { TH.suspendAudio(false); void TH.refreshWallet(); }
+  } else if (!TH.paused) void TH.refreshWallet();
 });
+window.addEventListener("pagehide", function () { TH.saveNow(); });
 
 // ---------- Boot ----------
 TH.hydrate(document);
-stage.inert = true;
+TH.hold("boot", true);
 TH.gameInit()
   .then(() => TH.sdk.init())
   .then(() => TH.syncProfile())
   .then(() => {
     S.show("menu");
     window.addEventListener("resize", TH.fit);
-    stage.inert = false;
+    TH.hold("boot", false);
   });

@@ -349,6 +349,20 @@ export class PlayScene extends Phaser.Scene {
     platform.roundEnd(this.sim.score());
   }
 
+  /** Before a login (the page starts again after it): the Coins found so far go into the save. Returns the undo. */
+  bankRun(): () => void {
+    const sim = this.sim, n = sim.runCoins;
+    if (this.ended || n <= 0) return () => {};
+    platform.addCoins(n);
+    sim.runCoins = 0;
+    void platform.persist();
+    return () => {
+      platform.addCoins(-n);
+      sim.runCoins += n;
+      void platform.persist();
+    };
+  }
+
   toMenu() {
     if (!this.ended) {
       // leaving mid-run counts as ending the round; Coins picked up so far are kept
@@ -502,7 +516,7 @@ export class PlayScene extends Phaser.Scene {
     // particles
     const fx = this.fxG;
     fx.clear();
-    const pdt = this.paused || this.ended ? 0 : dt;
+    const pdt = this.paused || this.hostPaused || this.ended ? 0 : dt;
     const pen = penOf(fx);
     this.trailG.clear();
     this.fx.update(pdt, (x) => sim.groundAt(x));

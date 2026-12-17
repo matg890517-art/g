@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
 
-/** Dev / preview only: serves DareHop's SDK at /__darehop/sdk.js so debug mode works locally. It is never copied into a build. */
+/** Dev / preview only: serves DareHop's SDK at /__darehop/sdk.js so test mode works locally. It is never copied into a build. */
 function darehopSdk(): Plugin {
   const serve = (server: { middlewares: { use: Function } }): void => {
     server.middlewares.use((req: { url?: string }, res: any, next: () => void) => {

@@ -31,7 +31,7 @@ import { BOARD_FACTOR, MILESTONE_MAX, boardNote, chancePrice, endBonus, mileston
 /** A CSS url() that is safe inside a double-quoted HTML attribute (data URIs carry quotes). */
 const cssUrl = (u: string) => `url(&quot;${u.replace(/"/g, "%22")}&quot;)`;
 
-export const VERSION = "1.10.0";
+export const VERSION = "1.11.0";
 
 // ---------- icons (inlined so they take the text colour) ----------
 const iconFiles = import.meta.glob("./assets/svg/icons/*.svg", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -72,7 +72,7 @@ async function boot() {
     pause: () => setPaused(true),
     resume: () => setPaused(false),
     settings: (s: { muted?: boolean }) => { sound.setHostMuted(!!s?.muted); refreshSound(); },
-    player: (d: { reloadRecommended?: boolean; status?: string }) => { if (d?.reloadRecommended) askReload(d.status === "signed_in"); },
+    player: (d: { reloadRecommended?: boolean; status?: string }) => { if (d?.reloadRecommended && !platform.loginOpen) askReload(d.status === "signed_in"); },
   });
   platform.onCoins = updateCoins;
   platform.onConflict = (stored) => mergeCoinAds(save, normalizeSave(stored));
@@ -82,6 +82,12 @@ async function boot() {
   applyTheme(save.theme);
   sound.setUserMuted(save.muted);
   size = save.lastSize;
+  // Coins earned as a guest came along in the save: they become DareHop Coins once, with this save.
+  if (platform.coinsOn && save.coins > 0) {
+    platform.takeSavedCoins(save.coins);
+    save.coins = 0;
+    platform.save(SAVE_KEY, save);
+  }
   try { await document.fonts.load("800 20px 'Baloo 2'"); } catch { /* ignore */ }
 
   bindUi();
@@ -954,7 +960,7 @@ const COIN_SOURCE: Record<typeof platform.coinSource, string> = {
 function packsUnavailable(): string {
   switch (platform.coinSource) {
     case "darehop": return "No coin packs are on sale for 2048 yet.";
-    case "guest": return "Sign in to DareHop to buy coin packs.";
+    case "guest": return platform.canLogin ? "Log in to buy coin packs." : "Sign in to DareHop to buy coin packs.";
     case "not_granted": return "Coin packs aren't on sale for 2048 yet.";
     case "error": return "Coin packs couldn't be loaded. Reload the game to try again.";
     default: return "Coin packs are sold when you play 2048 on DareHop.";
@@ -967,10 +973,12 @@ const coinRulesPage = () => Math.max(0, RULE_PAGES.findIndex((p) => p.id === "he
 /** The Coins popup: balance, where coins are kept, coin packs, and a link to how coins work. */
 function showCoins(note = "", wanted: "undo" | "" = "") {
   const live = platform.coinsOn && platform.packsOn;
+  const login = platform.canLogin;
   const watch = wanted === "undo" && !!game && platform.adsEnabled && canWatchForUndo(game, mode);
   modal(`<h2>Coins</h2>` +
     `<div class="wallet"><img src="${coinUrl}" alt=""><b id="wallet-n">${fmt(coinBalance())}</b></div>` +
-    `<p class="coin-source" data-source="${platform.coinSource}">${COIN_SOURCE[platform.coinSource]}</p>` +
+    `<p class="coin-source" data-source="${platform.coinSource}">${login ? "You're playing as a guest, so coins are kept in this browser. Log in to keep them in your DareHop account." : COIN_SOURCE[platform.coinSource]}</p>` +
+    (login ? `<button class="btn sec wide login" id="login">Log in</button><p class="reward-note" id="login-note">${LOGIN_NOTE}</p>` : "") +
     (note ? `<p class="note" id="coin-note">${note}</p>` : `<p class="note" id="coin-note" hidden></p>`) +
     (watch ? `<button class="btn pri wide watch-undo" id="watch-undo"><span class="ic">${icon("play")}</span>Watch an ad: +1 undo</button><p class="reward-note" id="watch-undo-note" hidden></p>` : "") +
     `<h3>Get coins</h3>` +
@@ -979,6 +987,8 @@ function showCoins(note = "", wanted: "undo" | "" = "") {
     `<button class="link-btn" id="coin-rules">How to earn and spend coins</button>`,
   [{ label: "Done", kind: "pri" }]);
   document.getElementById("coin-rules")!.onclick = () => { sound.tap(); showHowTo(false, coinRulesPage()); };
+  const lb = document.getElementById("login") as HTMLButtonElement | null;
+  if (lb) lb.onclick = () => { sound.tap(); void logIn(lb); };
   const wb = document.getElementById("watch-undo") as HTMLButtonElement | null;
   if (wb) wb.onclick = () => { sound.tap(); void watchForUndo(wb); };
   const cb = document.getElementById("watch-coins") as HTMLButtonElement | null;
@@ -992,6 +1002,21 @@ function showCoins(note = "", wanted: "undo" | "" = "") {
     }, 500);
   }
   if (live) void fillPacks();
+}
+
+const LOGIN_NOTE = "Your progress and coins go with you. If your account already has a 2048 game, that one is used.";
+
+/** The Log in button of the Coins popup. After a login DareHop starts the game again, signed in. */
+async function logIn(btn: HTMLButtonElement) {
+  if (adBusy) return;
+  btn.disabled = true;
+  persist();
+  const msg = await platform.login(SAVE_KEY);
+  platform.event("login", { from: "coins", status: msg === null ? "done" : msg ? "error" : "cancelled" });
+  const note = document.getElementById("login-note");
+  if (msg === null) { if (note) note.textContent = "Loading your account…"; return; }
+  btn.disabled = false;
+  if (note) note.textContent = msg || LOGIN_NOTE;
 }
 
 async function fillPacks() {
@@ -1416,7 +1441,8 @@ function bindUi() {
   });
 
   window.addEventListener("resize", () => requestAnimationFrame(fitBoard));
-  window.addEventListener("pagehide", () => persist());
+  // Only when a board was open: an empty save in an account would keep guest progress from moving there after a login.
+  window.addEventListener("pagehide", () => { if (game) persist(); });
 }
 
 /** Test helper `window.__g2048`: on everywhere except DareHop's player site (SDK environment "portal"). */

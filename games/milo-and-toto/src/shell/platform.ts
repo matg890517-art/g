@@ -1,10 +1,10 @@
-// DareHop SDK 1.2 hookup with a local fallback.
+// DareHop SDK 1.3 hookup with a local fallback.
 // SHARED-SHELL SLOT: session 7's darehop-game-shell.zip can replace this file; the rest of the game
 // only uses the methods below (init, loading, gameplay, round, load/save, coins, events).
 /// <reference path="./sdk.d.ts" />
 import type { DareHopAdStatus, DareHopSDK, DareHopCoinPackage } from "./sdk.d";
 
-export type Env = "portal" | "preview" | "debug" | "local";
+export type Env = "portal" | "preview" | "test" | "local";
 
 type Listener = () => void;
 
@@ -21,30 +21,42 @@ class Platform {
   private pauseL: Listener[] = [];
   private resumeL: Listener[] = [];
   private muteL: ((m: boolean) => void)[] = [];
-  private playerL: Listener[] = [];
+  private playerL: ((signedIn: boolean) => void)[] = [];
+  private rounds: Promise<unknown> = Promise.resolve();
 
   async init(): Promise<void> {
     const dh = (window as unknown as { DareHop?: DareHopSDK }).DareHop;
     if (dh && dh.mode !== "none") {
+      // Before init, so a pause or mute that comes while the game loads is not missed.
+      let muteSeen = false;
+      dh.on("pause", () => this.setPaused(true));
+      dh.on("resume", () => this.setPaused(false));
+      dh.on("settings", (s) => { muteSeen = true; this.muted = s.muted; this.muteL.forEach((f) => f(s.muted)); });
+      dh.on("player", (p) => this.playerL.forEach((f) => f(p.status === "signed_in")));
       try {
         const info = await dh.init();
         this.sdk = dh;
         this.env = info.environment;
         this.signedIn = info.player.status === "signed_in";
         this.caps = info.capabilities;
-        this.muted = info.settings.muted;
-        dh.on("pause", () => { this.paused = true; this.pauseL.forEach((f) => f()); });
-        dh.on("resume", () => { this.paused = false; this.resumeL.forEach((f) => f()); });
-        dh.on("settings", (s) => { this.muted = s.muted; this.muteL.forEach((f) => f(s.muted)); });
-        dh.on("player", () => this.playerL.forEach((f) => f()));
+        if (!muteSeen) this.muted = info.settings.muted;
         return;
       } catch (e) { console.warn("[milo-toto] DareHop init failed, running locally", e); }
     }
     this.sdk = null;
     this.env = "local";
     // Without DareHop: pause when the tab is hidden.
-    document.addEventListener("visibilitychange", () => (document.hidden ? this.pauseL : this.resumeL).forEach((f) => f()));
+    document.addEventListener("visibilitychange", () => this.setPaused(document.hidden));
   }
+  /** Two pauses in a row, or a resume without a pause, do nothing. */
+  private setPaused(on: boolean) {
+    if (this.paused === on) return;
+    this.paused = on;
+    (on ? this.pauseL : this.resumeL).forEach((f) => f());
+  }
+
+  /** A guest on a DareHop that can log players in from the game (SDK 1.3). */
+  get canLogin() { return !!this.sdk && !this.signedIn && typeof this.sdk.player?.login === "function"; }
 
   /** Real players on DareHop: test switches are ignored. */
   get isPortal() { return this.env === "portal"; }
@@ -55,18 +67,23 @@ class Platform {
   gameplayStart() { if (!this.playing && !this.paused) { this.playing = true; this.sdk?.game.gameplayStart(); } }
   gameplayStop() { if (this.playing) { this.playing = false; this.sdk?.game.gameplayStop(); } }
 
-  async roundStart() {
+  /** One after the other, so a round that ends at once is not left open. */
+  roundStart(): Promise<void> {
+    const r = this.rounds.then(() => this.openRound()); this.rounds = r; return r;
+  }
+  roundEnd(score: number | null): Promise<string | null> {
+    const r = this.rounds.then(() => this.closeRound(score)); this.rounds = r; return r;
+  }
+  private async openRound() {
     if (!this.sdk) return;
-    try {
-      if (this.session) await this.roundEnd(null);
-      this.session = (await this.sdk.game.start()).sessionId;
-    } catch (e) {
-      const d = (e as { details?: { sessionId?: string } }).details;
-      if (d?.sessionId) { try { await this.sdk.game.end(d.sessionId); } catch { /* ignore */ } }
-      this.session = null;
+    if (this.session) await this.closeRound(null);
+    const start = async () => { this.session = (await this.sdk!.game.start()).sessionId; };
+    try { await start(); } catch (e) {
+      const d = (e as { details?: { sessionId?: string } }).details;   // left open by an earlier page
+      if (d?.sessionId) { try { await this.sdk.game.end(d.sessionId); await start(); } catch { /* no round */ } }
     }
   }
-  async roundEnd(score: number | null): Promise<string | null> {
+  private async closeRound(score: number | null): Promise<string | null> {
     if (!this.sdk || !this.session) return null;
     const id = this.session; this.session = null;
     try { const r = await this.sdk.game.end(id, score === null ? {} : { score }); return r.note; } catch { return null; }
@@ -97,8 +114,7 @@ class Platform {
         } catch (e) {
           const err = e as { code?: string };
           if (err.code !== "save_conflict") { console.warn("[milo-toto] save failed", e); return null; }
-          const cur = await this.sdk.storage.get(key);
-          v = merge(cur.value); rev = cur.revision;
+          try { const cur = await this.sdk.storage.get(key); v = merge(cur.value); rev = cur.revision; } catch { return null; }
         }
       }
       return null;
@@ -136,7 +152,7 @@ class Platform {
   onPause(f: Listener) { this.pauseL.push(f); }
   onResume(f: Listener) { this.resumeL.push(f); }
   onMute(f: (m: boolean) => void) { this.muteL.push(f); }
-  onPlayer(f: Listener) { this.playerL.push(f); }
+  onPlayer(f: (signedIn: boolean) => void) { this.playerL.push(f); }
 }
 
 export const platform = new Platform();

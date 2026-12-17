@@ -44,25 +44,28 @@ class Sound {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
+      this.master.gain.value = this.portalMuted ? 0 : 1; // before the first sound
       this.master.connect(this.ctx.destination);
       this.sfxBus = this.ctx.createGain(); this.sfxBus.connect(this.master);
       this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = MUSIC_LEVEL; this.musicBus.connect(this.master);
       this.apply();
       void this.switchTo(this.wanted);
     }
-    if (this.ctx.state === "suspended" && !this.platformPaused) void this.ctx.resume();
+    this.setPlatformPaused(this.platformPaused);
   }
 
   setPlatformPaused(p: boolean) {
     this.platformPaused = p;
     if (!this.ctx) return;
+    // No look at ctx.state first: it lags behind, and the browser runs these in order, so the last one wins.
     if (p) void this.ctx.suspend(); else void this.ctx.resume();
   }
 
   apply() {
     if (!this.master || !this.sfxBus || !this.musicBus || !this.ctx) return;
     const t = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(this.portalMuted ? 0 : 1, t, 0.02);
+    // At once, not as a fade: a mute that comes during a pause must hold from the first sample after it.
+    this.master.gain.value = this.portalMuted ? 0 : 1;
     this.sfxBus.gain.setTargetAtTime(this.soundOn ? 0.9 : 0, t, 0.02);
     this.musicBus.gain.setTargetAtTime(this.musicOn ? MUSIC_LEVEL : 0, t, 0.05);
   }
@@ -103,7 +106,8 @@ class Sound {
   }
 
   play(s: Sfx, n = 0) {
-    if (!this.ctx || !this.audible("sfx")) return;
+    // While DareHop pauses the game the audio clock stands still: sounds started now would all play at once later.
+    if (!this.ctx || this.platformPaused || !this.audible("sfx")) return;
     switch (s) {
       case "tap": this.tone(880, 0.07, { type: "triangle", gain: 0.15 }); break;
       case "select": this.tone(hz(7), 0.09, { type: "sine", gain: 0.18 }); break;

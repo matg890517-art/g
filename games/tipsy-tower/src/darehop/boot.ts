@@ -29,7 +29,7 @@ export async function bootShell<T>(o: { gameId: string; save: SaveOptions<T>; se
   const save = new SaveStore<T>(platform, o.save);
   await save.load();
   platform.loading(0.4);
-  platform.onPlayer((d) => { if (d.reloadRecommended) offerReload(); });
+  platform.onPlayer((d) => { if (d.reloadRecommended && !save.loginOpen) offerReload(); });
   if (typeof window !== "undefined") {
     // Write any pending change when the page is hidden or closed.
     window.addEventListener("pagehide", () => void save.flush());

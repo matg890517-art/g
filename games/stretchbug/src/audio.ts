@@ -29,11 +29,12 @@ function ac(): AudioContext {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 3; comp.knee.value = 12;
     comp.connect(ctx.destination);
-    master = ctx.createGain(); master.connect(comp);
+    master = ctx.createGain(); master.gain.value = portalMuted ? 0 : 1; master.connect(comp);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
     const verb = makeReverb(ctx, 1.4); const wet = ctx.createGain(); wet.gain.value = 0.18;
     sfxBus.connect(verb); verb.connect(wet); wet.connect(master);
     player = new MusicPlayer(ctx, master);
+    if (held.portal || held.hidden) void ctx.suspend();
   }
   return ctx;
 }
@@ -48,8 +49,12 @@ export function loadMusic(): Promise<void> {
   return loading;
 }
 
+/** For tests and the test console. */
+export const audioState = () => ({ state: ctx?.state ?? null, level: master?.gain.value ?? null, muted: portalMuted, held: { ...held }, music: player?.playing ?? null });
+
 export function setPortalMuted(m: boolean) {
   portalMuted = m;
+  if (master) master.gain.value = m ? 0 : 1;   // at once; the music's own fade alone would be heard
   if (m) stopMusic(); else if (wanted) startMusic(wanted);
 }
 export function setSound(on: boolean) { soundOn = on; }
@@ -58,7 +63,8 @@ export function setMusic(on: boolean) {
   if (!on || portalMuted) stopMusic(); else startMusic(wanted ?? 'menu');
 }
 
-function ok(): boolean { return !portalMuted && soundOn; }
+/** Not while sound is held: the audio clock stands still then, and everything started meanwhile would play at once later. */
+function ok(): boolean { return !portalMuted && soundOn && !held.portal && !held.hidden; }
 function okMusic(): boolean { return !portalMuted && musicOn; }
 
 // ------------------------------------------------------------------------------------------ sound effects
@@ -120,6 +126,7 @@ function fallback(mode: 'menu' | 'play') {
   let i = 0;
   const tick = () => {
     if (!okMusic()) { stopFallback(); return; }
+    if (held.portal || held.hidden) return;
     const o = c.createOscillator(); const g = c.createGain();
     o.type = 'sine'; o.frequency.value = notes[i++ % notes.length];
     g.gain.value = 0.025; g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.35);
@@ -158,6 +165,7 @@ export function resumeAudio() {
 export function suspendAudio(s: boolean, why: keyof typeof held = 'portal') {
   held[why] = s;
   if (!ctx) return;
+  // No look at ctx.state first: it lags behind, and the browser runs these in order, so the last one wins.
   try { if (held.portal || held.hidden) ctx.suspend(); else ctx.resume(); } catch { /* */ }
 }
 if (typeof document !== 'undefined') {

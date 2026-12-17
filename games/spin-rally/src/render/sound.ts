@@ -1,4 +1,6 @@
-// All sounds are made in code with WebAudio (no files). Master gain 0 when muted; the context is suspended on pause.
+// All sounds are made in code with WebAudio (no files). Muted or paused: master gain 0 and the context suspended.
+const VOLUME = 0.8;
+
 export class Sound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -18,23 +20,27 @@ export class Sound {
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      this.apply();
     }
-    if (this.ctx.state === 'suspended' && !this.paused) void this.ctx.resume();
+    this.apply();
   }
 
   setMuted(m: boolean) { this.muted = m; this.apply(); }
-  setPaused(p: boolean) {
-    this.paused = p;
-    if (!this.ctx) return;
-    if (p) void this.ctx.suspend(); else void this.ctx.resume();
-  }
+  setPaused(p: boolean) { this.paused = p; this.apply(); }
+  private get silent() { return this.muted || this.paused; }
+  /**
+   * Suspends or resumes every time, whatever `ctx.state` says: it lags behind after quick changes. The browser runs the
+   * calls in order, so the last one wins. The gain is silent at once.
+   */
   private apply() {
-    if (this.master && this.ctx) this.master.gain.setValueAtTime(this.muted ? 0 : 0.8, this.ctx.currentTime);
+    if (!this.master || !this.ctx) return;
+    this.master.gain.value = this.silent ? 0 : VOLUME;
+    void (this.silent ? this.ctx.suspend() : this.ctx.resume()).catch(() => undefined);
   }
+  /** For the console helper: what the sound does now. */
+  state() { return { muted: this.muted, paused: this.paused, context: this.ctx?.state ?? 'none', gain: this.master?.gain.value ?? null }; }
 
   private tone(freq: number, dur: number, type: OscillatorType, vol: number, at = 0, slide = 0) {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.master || this.silent) return;
     const t = this.ctx.currentTime + at;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -50,7 +56,7 @@ export class Sound {
   }
 
   private click(vol: number, freq: number, dur = 0.05) {
-    if (!this.ctx || !this.master || !this.noise || this.muted) return;
+    if (!this.ctx || !this.master || !this.noise || this.silent) return;
     const t = this.ctx.currentTime;
     const s = this.ctx.createBufferSource();
     s.buffer = this.noise;

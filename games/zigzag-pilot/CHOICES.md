@@ -268,7 +268,7 @@ Owner, Dec 6: "update 2 things: * the connection with darehop(coin pack enable) 
 - **Errors:** every SDK error has its own sentence; the slow (10 s), connection and unknown errors get a Retry button; "pack not found" reloads the list. Nothing is cached between openings (the Stretchbug 1.3.8 lesson).
 - **Entry points:** a small + on the coin counter (Home, Select Level, Shop, in levels) and **Get Coins** in place of Revive when the revive costs more than the player has. No other prompts to buy.
 - **Cover:** 1200 × 1200 JPEG composed by `tools/make_cover.py` from the game's own atlas, logo and backdrop. Square for the portal tile; the subject is inside y 262–938 so the 16:9 crop behind the player keeps it. Also put in the zip root, so DareHop has it even if none is uploaded.
-- **Test tools are off when** the SDK is present and its environment is not `preview` or `debug` (also when the SDK's handshake fails). DareHop's preview keeps them, so the owner can test there. `setCoins` refuses to touch DareHop Coins outside local debug mode, and `resetSave` keeps them.
+- **Test tools are off when** the SDK is present and its environment is not `preview` or `test` (also when the SDK's handshake fails). DareHop's preview keeps them, so the owner can test there. `setCoins` refuses to touch DareHop Coins outside local test mode, and `resetSave` keeps them.
 - **TEST MODE** lasts until a reload (not saved), so a test session can't leak into normal play.
 - **No `?seed`:** the levels are fixed files and Endless starts the same way each run.
 
@@ -289,3 +289,18 @@ Owner, Dec 15: ads in every game (a break ad, a rewarded ad for help, a Coin ad)
 
 ### Not changed
 Physics, revive and ship prices, coin rewards. The save has three optional new fields.
+
+---
+
+## 1.4.0: Log in, pause and mute
+
+Owner, Dec 16: guests should be able to log in from the game; also check pause and mute.
+
+### My choices
+- **Where:** only in the Coins window, where a guest used to read "Sign in to DareHop to buy Coin packs". The button is purple, so the ad's cyan button stays the main one. Nothing asks for a login during play.
+- **Which coins are guest coins:** a save with `coinsMoved` holds only a copy of the DareHop balance, so its coins are never added. Without that mark (a guest's save, or one from before 1.2) they were earned in the save and are added once.
+- **Save id:** every write has an `id`, so the game can tell that a write arrived although its answer got lost.
+- **After DareHop's pause** the Pause window stays until the player taps Resume, as before (C9): a one-button flyer must not start by itself.
+
+### Not changed
+Physics, levels, prices, rewards. The save has one optional new field (`id`).

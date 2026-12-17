@@ -1,5 +1,12 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.16.0 — 16 Dec 2026 (Log in, SDK 1.3)
+- "Log in" for guests in the Coin shop (`logIn` in `src/game.ts`, `login` in `src/platform/platform.ts`): save, login, then no more writes. Guest Coins become DareHop Coins once, also after a lost answer or a save from another tab.
+- No save from only opening the game or closing the first help.
+- Pause and mute checked and fixed (`src/render/sound.ts`, `hostPause` and `hostResume` in `src/game.ts`).
+- 152/152 tests; DareHop checks 6/6. Not seen in a browser yet: the Coin shop for guests at 360x640 and 740x360, the real login window, sound after mute and pause.
+- Open: logging in from a lost match that is not settled yet drops that loss, like closing the game does.
+
 ## 0.15.0 — 15 Dec 2026 (Coin ad)
 - "Watch ad · +30" in the Coin shop: 5 per local day, 10 minutes apart (`src/core/coin-ad.ts`; `coinAd` in `src/game.ts`). Paid through `earn` + `save`, so DareHop gets `coinsDelta`. Apart from the ad second chance.
 - The limit is in the save. Reset game data keeps it, and after a save conflict the stricter limit of both saves wins.

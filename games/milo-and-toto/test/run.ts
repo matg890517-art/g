@@ -5,6 +5,7 @@ import { TEMPLE as LEVEL1 } from "./fixtures/temple-gate";
 import { World, KINDS, G, BLOCK, GATE_OPEN, GATE_PASS, noInput, type State, type Input, type Hero } from "../src/game/sim";
 import { play, SOLVES } from "../src/game/bot";
 import { adTests } from "./ads";
+import { loginTests } from "./login";
 
 let pass = 0, fail = 0;
 function check(name: string, ok: boolean, info = "") {
@@ -257,6 +258,9 @@ console.log("Two heroes:");
 
 console.log("Break ad:");
 await adTests(check);
+
+console.log("Login, pause and mute:");
+await loginTests(check);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

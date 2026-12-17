@@ -12,9 +12,11 @@
  * to the framing page, which answers with exactly one response. While a request waits for the
  * player (a "progress" message with state "waiting_for_player"), its timeout is stopped.
  *
- * Outside a DareHop frame, the SDK runs in debug mode on localhost / file: pages or with
- * ?darehop_debug=1: it answers every call itself, with the same rules, so games can be built and
- * tested without DareHop. Debug mode never turns on inside a frame.
+ * Test mode: on the developer's own computer (localhost, a file: page) there is no DareHop, so the SDK answers every
+ * call itself, with the same rules. init({ testMode: { player: "guest" } }) chooses the starting settings, and a
+ * "Test mode" label in the game opens a menu to change them while testing. Inside a DareHop page the SDK always asks
+ * that page: in the developer console's preview the console answers with a fake player, over the same messages as on
+ * the live site, and testMode is ignored.
  *
  * The SDK's earlier calls (sessionStart, sessionEnd, save.get/set, loading, event, ad, spend, and
  * the "mute" event) are still accepted as deprecated shortcuts onto the current API (see the end of
@@ -24,12 +26,11 @@
 /*! DareHop game SDK
  * One script, served at /__darehop/sdk.js. The older path /__darehop/sdk-v1.js is this same file.
  * Store pages declare SDK 1.0. Calls return promises, except loading, gameplay markers, and analytics, which are fire and forget.
- *   DareHop.init() -> { protocol, hostVersion, environment, capabilities, player, settings }  (call once)
+ *   DareHop.init({ testMode }) -> { protocol, hostVersion, environment, capabilities, player, settings }  (call once; testMode is optional and only for testing)
  *   DareHop.player.get() -> { id, status, storage }
+ *   DareHop.player.login() -> { id, status, storage }  (asks a guest to log in; call it from a click; after a login the game reloads with the player signed in)
  *   DareHop.storage.get(key) -> { key, value, revision }
- *   DareHop.storage.set(key, value, opts) -> { key, revision, coins? }  (opts.expectedRevision is optional;
- *     opts.coinsDelta is how the game's Coins changed since its last save: plus for Coins the player earned
- *     in the game, minus for Coins spent on items. DareHop adds it to the Coin balance with the save.)
+ *   DareHop.storage.set(key, value, opts) -> { key, revision, coins? }  (opts.expectedRevision is optional; opts.coinsDelta is how the game's Coins changed since its last save: plus for Coins the player earned in the game, minus for Coins spent on items. DareHop adds it to the Coin balance with the save)
  *   DareHop.storage.remove(key, opts) -> { key, removed }
  *   DareHop.game.loading(progress) -> (0 to 1; allowed before init)
  *   DareHop.game.gameplayStart() -> (the player is actively playing)
@@ -56,7 +57,7 @@
   // Message format number on every message (the `v` field; docs/SDK_Protocol.md §2).
   var PROTOCOL = 1;
   // Internal build number of this script, sent at init so a host can refuse an SDK newer than itself.
-  var VERSION = "1.2";
+  var VERSION = "1.3";
   // Default time a request may take, in ms (protocol §4).
   var TIMEOUT_MS = 30000;
   // Error codes worth retrying after a delay (protocol §9).
@@ -79,12 +80,17 @@
   var parentWin = window.parent;
   // Whether this page runs inside a frame.
   var framed = parentWin !== window;
-  // Query parameters (debug switches).
+  // Query parameters (the older switches of test mode).
   var query = new URLSearchParams(location.search);
-  // Debug mode needs an unframed page on a local address, or an explicit ?darehop_debug=1.
+  // Whether the game is opened on the developer's computer.
   var localPage = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  // "host" = talk to the framing page; "debug" = answer locally; "none" = every call fails.
-  var mode = framed && hostOrigin ? "host" : !framed && (localPage || query.get("darehop_debug") === "1") ? "debug" : "none";
+  // Whether a DareHop page frames this game.
+  var hosted = framed && !!hostOrigin;
+  // "host" = talk to the framing page; "test" = answer locally; "none" = every call fails.
+  // Test mode is on from the start on a local page that nothing frames, or with the older switch ?darehop_debug=1.
+  var mode = hosted ? "host" : !framed && (localPage || query.get("darehop_debug") === "1") ? "test" : "none";
+  // Where init({ testMode }) counts: only where no DareHop page answers, on the developer's computer.
+  var testAllowed = !hosted && (mode === "test" || localPage);
 
   // ---------- errors ----------
 
@@ -154,8 +160,8 @@
    * @returns {Promise<*>}
    */
   function request(method, params) {
-    if (mode === "debug") return debugCall(method, params || {});
-    if (mode !== "host") return fail("not_in_portal", "DareHop SDK: not running inside DareHop. Open the game on localhost, or add ?darehop_debug=1, to use debug mode.");
+    if (mode === "test") return testCall(method, params || {});
+    if (mode !== "host") return fail("not_in_portal", "DareHop SDK: not running inside DareHop. Open the game on localhost to use test mode.");
     return new Promise(function (resolve, reject) {
       var id = "r" + (++seq);
       pending[id] = { resolve: resolve, reject: reject, method: method, timer: null };
@@ -167,7 +173,7 @@
   // Messages from the host: responses, progress and events.
   window.addEventListener("message", function (e) {
     // Only the framing page, from the origin named in the hash, on our channel, in this message format.
-    if (mode !== "host" || e.source !== parentWin || e.origin !== hostOrigin) return;
+    if (!hosted || e.source !== parentWin || e.origin !== hostOrigin) return;
     var d = e.data;
     if (!d || d.channel !== CHANNEL || d.v !== PROTOCOL) return;
     if (d.kind === "response") {
@@ -188,84 +194,386 @@
     }
   });
 
-  // ---------- debug mode (local answers, same rules) ----------
+  // ---------- test mode settings ----------
 
-  // Debug player: guest unless ?darehop_player=signed_in.
-  var debugSigned = query.get("darehop_player") === "signed_in";
-  // Debug session state.
-  var debugOpen = null, debugN = 0;
-  // localStorage prefixes for debug saves (values and revisions), kept apart from real saves.
-  var DV = "dh:debug:v:", DR = "dh:debug:r:";
-  // localStorage key of the debug Coin balance.
-  var DC = "dh:debug:coins";
-  // Demo Coin packages in debug mode. Real packages come from the game's developer settings in DareHop.
-  var DEBUG_PACKAGES = [
+  // The choices of each setting, the default first. `coins` is checked apart: a whole number from 0.
+  var TEST_CHOICES = {
+    player: ["signed_in", "guest"],
+    login: ["ask", "success", "cancelled"],
+    purchase: ["success", "cancelled", "insufficient_credits"],
+    ads: ["viewed", "dismissed", "no_fill", "disabled"],
+  };
+  var TEST_COINS = 1000;
+  // The settings in use (null until init, and when test mode is off).
+  var test = null;
+  // sessionStorage key of the choices made in the menu, or by the fake login: they win over the code until the tab is closed.
+  var TEST_MENU = "dh:test:menu";
+
+  /**
+   * Reads the `testMode` value given to init.
+   * @param {boolean|number|Object} v true (or 1) for every default, or an object with the settings to change.
+   * @returns {Object} Every setting, with defaults filled in.
+   * @throws {DareHopError} invalid_request naming the correct settings or values.
+   */
+  function readTestMode(v) {
+    var out = { coins: TEST_COINS }, k;
+    for (k in TEST_CHOICES) out[k] = TEST_CHOICES[k][0];
+    if (v === true || v === 1) return out;
+    var quote = function (x) { return '"' + x + '"'; };
+    if (typeof v !== "object" || Object.prototype.toString.call(v) === "[object Array]") throw new DareHopError("invalid_request", 'testMode must be true, false, or an object such as { player: "guest" }');
+    for (k in v) {
+      if (!Object.prototype.hasOwnProperty.call(v, k) || v[k] === undefined) continue;
+      if (k === "coins") {
+        if (!(typeof v.coins === "number" && Math.floor(v.coins) === v.coins && v.coins >= 0 && v.coins <= 1e12)) throw new DareHopError("invalid_request", "testMode.coins must be a whole number from 0");
+      } else if (!Object.prototype.hasOwnProperty.call(TEST_CHOICES, k)) {
+        throw new DareHopError("invalid_request", "testMode has no setting " + quote(k) + ". Use: player, coins, login, purchase, ads");
+      } else if (TEST_CHOICES[k].indexOf(v[k]) < 0) {
+        throw new DareHopError("invalid_request", "testMode." + k + " cannot be " + (typeof v[k] === "string" ? quote(v[k]) : String(v[k])) + ". Use: " + TEST_CHOICES[k].map(quote).join(", "));
+      }
+      out[k] = v[k];
+    }
+    return out;
+  }
+
+  /**
+   * The settings when the code gives none: the defaults, or the older URL switches ?darehop_player=guest|signed_in
+   * and ?darehop_ads=off|nofill|dismiss, which some game projects still use.
+   * @returns {Object} Every setting.
+   */
+  function urlSettings() {
+    var out = readTestMode(true), ads = { off: "disabled", nofill: "no_fill", dismiss: "dismissed" }[query.get("darehop_ads")];
+    if (query.get("darehop_player") === "guest") out.player = "guest";
+    if (ads) out.ads = ads;
+    return out;
+  }
+  /** @returns {Object|null} The choices made in the menu in this tab, or null when there are none. */
+  function menuChoices() {
+    try { var c = JSON.parse(ss().getItem(TEST_MENU)); readTestMode(c); return c; } catch (e) { return null; }
+  }
+  /**
+   * Remembers one choice for the next loads in this tab.
+   * @returns {boolean} false when the browser blocks sessionStorage.
+   */
+  function saveChoice(name, value) {
+    var c = menuChoices() || {}; c[name] = value;
+    try { ss().setItem(TEST_MENU, JSON.stringify(c)); return true; } catch (e) { return false; }
+  }
+  /**
+   * Sets test mode up at init, and turns it on when the code asks for it and this page allows it.
+   * @param {Object} [opts] The argument of init.
+   * @throws {DareHopError} invalid_request for a wrong setting (only where test mode is allowed, so a mistake never breaks the live game).
+   */
+  function setUpTestMode(opts) {
+    var o = opts && typeof opts === "object" ? opts : {};
+    var warn = function (t) { (console.warn || console.error).call(console, "DareHop SDK: " + t); };
+    if (o.testMode === undefined && o.testmode !== undefined) warn("init() has no option \"testmode\". Write testMode, with a capital M.");
+    if (o.testMode && !testAllowed) return warn("testMode is ignored here. It works only on your own computer; inside DareHop, the preview included, DareHop answers.");
+    // Off in the code: a local page still answers itself (nothing else could), with the defaults.
+    if (!o.testMode && mode !== "test") return;
+    var code = o.testMode ? readTestMode(o.testMode) : urlSettings(), choices = menuChoices(), k;
+    mode = "test";
+    test = {};
+    for (k in code) test[k] = choices && choices[k] !== undefined ? choices[k] : code[k];
+    useTestSaves(test.player === "signed_in");
+    testCoins = test.coins;
+    showTestLabel();
+  }
+
+  // ---------- test mode windows (drawn inside the game's page) ----------
+
+  // Base style of every element, so the game's own CSS does not change it.
+  var UI = "all:initial;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;";
+  /**
+   * Makes one element.
+   * @param {string} tag Tag name.
+   * @param {string} css Inline style, after the base style.
+   * @param {string} [text] Text content.
+   * @returns {HTMLElement}
+   */
+  function el(tag, css, text) {
+    var e = document.createElement(tag);
+    e.style.cssText = UI + css;
+    if (text) e.textContent = text;
+    return e;
+  }
+  /** Keeps clicks and keys in an element of the SDK away from the game. */
+  function notForGame(e) {
+    ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend", "keydown"].forEach(function (n) {
+      e.addEventListener(n, function (x) { if (x) x.stopPropagation(); });
+    });
+  }
+  /**
+   * Opens a window that covers the game. A <dialog> is drawn above everything, a game in fullscreen too.
+   * @param {HTMLElement[]} children What it shows.
+   * @param {function(): void} [onEscape] Called when the Escape key is pressed.
+   * @param {string} [css] More style for the window.
+   * @returns {function(): void} Closes it. Does nothing when the page has no document body yet.
+   */
+  function cover(children, onEscape, css) {
+    if (typeof document === "undefined" || !document.body) return function () {};
+    var d = el("dialog", "position:fixed;top:0;left:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:16px;border:0;z-index:2147483647;" +
+      "display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:12px;overflow:auto;background:rgba(30,26,38,.92);text-align:center;" + (css || ""));
+    children.forEach(function (c) { d.appendChild(c); });
+    d.addEventListener("cancel", function (e) { e.preventDefault(); if (onEscape) onEscape(); });
+    notForGame(d);
+    document.body.appendChild(d);
+    if (d.showModal) d.showModal();
+    return function () { if (d.close) d.close(); if (d.parentNode) d.parentNode.removeChild(d); };
+  }
+  /** A line of text in a window. */
+  function line(text, big) { return el("div", "text-align:center;color:#fff;font-size:" + (big ? "22px;font-weight:700" : "14px;line-height:20px;max-width:340px") + ";", text); }
+  /** A button in a window. `small` makes a menu button. */
+  function button(text, main, fn, small) {
+    var b = el("button", "cursor:pointer;text-align:center;font-weight:600;border:1px solid #fff;" + (small ? "padding:5px 9px;border-radius:7px;font-size:12px;line-height:16px;" : "min-width:120px;padding:10px 18px;border-radius:10px;font-size:15px;") + (main ? "background:#fff;color:#1e1a26;" : "background:transparent;color:#fff;"), text);
+    b.addEventListener("click", fn);
+    return showFocus(b);
+  }
+  /** Shows which element has the keyboard (the base style removes the browser's own ring). */
+  function showFocus(e) {
+    e.addEventListener("focus", function () { e.style.outline = "2px solid #5cc8e6"; e.style.outlineOffset = "2px"; });
+    e.addEventListener("blur", function () { e.style.outline = "none"; });
+    return e;
+  }
+  // The "Test mode" label, and the texts of the menu's choices, in the order of TEST_CHOICES.
+  var testLabel = null;
+  var MENU = {
+    player: ["Player", "Signed in", "Guest"],
+    login: ["Login", "Ask", "Success", "Cancelled"],
+    purchase: ["Purchase", "Success", "Cancelled", "Not enough Credits"],
+    ads: ["Ads", "Viewed", "Closed early", "No ad", "Off"],
+  };
+  /** Writes the label's text: who plays, and whether the menu changed the code's settings. */
+  function writeTestLabel() { if (testLabel) testLabel.textContent = "Test mode · " + (test.player === "guest" ? "guest" : "signed in") + (menuChoices() ? " · changed" : ""); }
+  /**
+   * Shows the small "Test mode" label in a corner of the game, so nobody takes these answers for real ones. A click
+   * opens the menu; it can be dragged out of the way.
+   */
+  function showTestLabel() {
+    if (typeof document === "undefined" || testLabel) return;
+    var b = testLabel = el("button", "position:fixed;left:6px;bottom:6px;z-index:2147483646;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;padding:3px 8px;border-radius:6px;background:rgba(30,26,38,.8);color:#fff;font-size:11px;line-height:16px;");
+    b.title = "Change the test settings. Drag to move.";
+    writeTestLabel();
+    // Where the pointer went down, and whether it moved since (a drag, not a click).
+    var from = null, moved = false;
+    b.addEventListener("pointerdown", function (e) {
+      var r = b.getBoundingClientRect();
+      from = { x: e.clientX, y: e.clientY, left: r.left, top: r.top }; moved = false;
+      if (b.setPointerCapture) b.setPointerCapture(e.pointerId);
+    });
+    b.addEventListener("pointermove", function (e) {
+      if (!from || (!moved && Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y) < 5)) return;
+      moved = true;
+      b.style.bottom = "auto";
+      b.style.left = Math.max(0, Math.min(window.innerWidth - b.offsetWidth, from.left + e.clientX - from.x)) + "px";
+      b.style.top = Math.max(0, Math.min(window.innerHeight - b.offsetHeight, from.top + e.clientY - from.y)) + "px";
+    });
+    ["pointerup", "pointercancel"].forEach(function (n) { b.addEventListener(n, function () { from = null; }); });
+    // Keep the keyboard with the game: otherwise its next Space or Enter would press the label.
+    b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    b.addEventListener("click", function () { if (!moved) openTestMenu(); moved = false; });
+    notForGame(showFocus(b));
+    var add = function () { document.body.appendChild(b); };
+    if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
+  }
+  /**
+   * Opens the menu that changes the test settings. The game is paused while it is open. Who plays, the Coins, and
+   * ads on or off are things a game reads at its start, so changing one of them reloads the game.
+   */
+  function openTestMenu() {
+    var closeWindow = function () {};
+    var close = function () { closeWindow(); dispatch("resume", {}); };
+    /** Applies one choice: for the next call, or with a reload. */
+    var choose = function (name, value) {
+      if (test[name] === value) return;
+      var kept = saveChoice(name, value);
+      if (name === "player" || name === "coins" || (name === "ads" && (value === "disabled" || test.ads === "disabled"))) {
+        if (kept) location.reload();
+        else draw("This browser blocks storage here, so this choice cannot survive the reload. Set it in the code: testMode: { " + name + ": " + JSON.stringify(value) + " }.");
+        return;
+      }
+      test[name] = value;
+      draw();
+    };
+    var row = function (title, items) {
+      var r = el("div", "display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;max-width:400px;");
+      r.appendChild(el("div", "width:72px;color:#fff;font-size:13px;line-height:18px;", title));
+      items.forEach(function (i) { r.appendChild(i); });
+      return r;
+    };
+    var draw = function (note) {
+      var parts = [];
+      ["player", "coins", "login", "purchase", "ads"].forEach(function (name) {
+        if (name === "coins") {
+          var n = showFocus(el("input", "width:96px;padding:5px 8px;border:1px solid #fff;border-radius:7px;background:#fff;color:#1e1a26;font-size:12px;line-height:16px;"));
+          n.type = "number"; n.min = "0"; n.step = "1"; n.value = String(test.coins);
+          n.setAttribute("aria-label", "Coins at the start");
+          var set = function () {
+            var v = Number(n.value);
+            if (n.value === "" || Math.floor(v) !== v || v < 0 || v > 1e12) return draw("Coins must be a whole number from 0.");
+            choose("coins", v);
+          };
+          n.addEventListener("keydown", function (e) { if (e.key === "Enter") set(); });
+          return parts.push(row("Coins", [n, button("Set", false, set, true)]));
+        }
+        parts.push(row(MENU[name][0], TEST_CHOICES[name].map(function (value, i) {
+          var b = button(MENU[name][i + 1], test[name] === value, function () { choose(name, value); }, true);
+          b.setAttribute("aria-pressed", String(test[name] === value));
+          return b;
+        })));
+      });
+      parts.push(line(note || "Player, Coins and ads on or off reload the game. Choices stay until you close this tab."));
+      var last = [button("Close", true, close, true), button("Hide label", false, function () { close(); testLabel.style.display = "none"; }, true)];
+      if (menuChoices()) last.push(button("Reset to code settings", false, function () { try { ss().removeItem(TEST_MENU); } catch (e) { /* nothing is kept */ } location.reload(); }, true));
+      parts.push(row("", last));
+      writeTestLabel();
+      closeWindow();
+      closeWindow = cover(parts, close, "gap:7px;padding:6px 12px;");
+    };
+    dispatch("pause", { reason: "dialog" });
+    draw();
+  }
+
+  // ---------- test mode answers (local, with DareHop's rules) ----------
+
+  // The open round, and how many rounds were started.
+  var testOpen = null, testN = 0;
+  // Saves in localStorage, apart from real saves: a guest's and an account's apart too, as on DareHop. SV and SR are the
+  // prefixes of the values and revisions of the player of this run (useTestSaves).
+  var SAVES = "dh:test:", SV = "", SR = "";
+  // The Coin balance: starts at the `coins` setting on every page load.
+  var testCoins = 0;
+  // Demo Coin packages. Real packages come from the game's developer settings in DareHop.
+  var TEST_PACKAGES = [
     { id: "small", title: "Small pack", credits: 10, coins: 1000 },
     { id: "large", title: "Large pack", credits: 50, coins: 6000 },
   ];
-  // Debug ads: how a pretend ad ends (?darehop_ads=off | nofill | dismiss; anything else plays it to the end)
-  // and how long it covers the game. A debug ad is never paced, so every call plays one.
-  var debugAds = query.get("darehop_ads") || "on";
-  var DEBUG_AD_MS = 1500;
-  // Whether a debug ad is playing (a second request meanwhile answers "busy", as on DareHop).
-  var debugAdBusy = false;
+  // How long a test ad covers the game, in ms. Test ads are never paced, so every call plays one.
+  var TEST_AD_MS = 1500;
+  // Whether a test ad is playing (a second request meanwhile answers "busy", as on DareHop).
+  var testAdBusy = false;
 
   /**
-   * Plays a pretend ad in debug mode: the same pause / mute / resume events a real host sends, then the result.
+   * Plays a test ad: a "Test ad" window covers the game, with the same pause / mute / resume events a real host
+   * sends, then the result. A rewarded ad can be closed early (no reward), as on DareHop.
    * @param {string} kind "break" or "rewarded".
    * @param {string} placement The placement name.
    * @returns {Promise<Object>} The method's result.
    */
-  function debugAd(kind, placement) {
+  function testAd(kind, placement) {
     var r = function (status, shown) {
       return kind === "break" ? { shown: shown, status: status } : { rewarded: status === "viewed" && shown, shown: shown, status: status };
     };
-    if (debugAds === "off") { debugLog("ads." + kind + " " + placement + ": disabled (?darehop_ads=off)"); return Promise.resolve(r("disabled", false)); }
-    if (debugAdBusy) return Promise.resolve(r("busy", false));
-    if (debugAds === "nofill") { debugLog("ads." + kind + " " + placement + ": no ad (?darehop_ads=nofill)"); return Promise.resolve(r("no_fill", false)); }
-    debugAdBusy = true;
-    debugLog("ads." + kind + " " + placement + ": pretend ad for " + DEBUG_AD_MS / 1000 + " s (on DareHop, break ads are paced: none in the first minute, then one every 2 minutes at most)");
+    var ends = test.ads;
+    if (ends === "disabled") { testLog("ads." + kind + " " + placement + ": ads are turned off"); return Promise.resolve(r("disabled", false)); }
+    if (testAdBusy) return Promise.resolve(r("busy", false));
+    if (ends === "no_fill") { testLog("ads." + kind + " " + placement + ": no ad available"); return Promise.resolve(r("no_fill", false)); }
+    testAdBusy = true;
+    testLog("ads." + kind + " " + placement + ": test ad for " + TEST_AD_MS / 1000 + " s (on DareHop, break ads are paced: none in the first minute, then one every 2 minutes at most)");
     // The player's own settings, restored when the ad ends.
     var own = settings || { muted: false, language: "en" };
     dispatch("pause", { reason: "ad" });
     dispatch("settings", { muted: true, language: own.language });
     return new Promise(function (resolve) {
-      setTimeout(function () {
-        debugAdBusy = false;
+      var timer, closeWindow = function () {};
+      var end = function (status) {
+        if (!testAdBusy) return;
+        testAdBusy = false;
+        clearTimeout(timer);
+        closeWindow();
         dispatch("settings", own);
         dispatch("resume", {});
-        resolve(r(debugAds === "dismiss" ? "dismissed" : "viewed", true));
-      }, DEBUG_AD_MS);
+        resolve(r(status, true));
+      };
+      timer = setTimeout(function () { end(ends); }, TEST_AD_MS);
+      if (typeof document === "undefined") return;
+      var parts = [line("Test ad", true), line(kind === "break" ? "Break ad. The game should be paused and silent now." : "Rewarded ad. Close it early to test a player who gets no reward.")];
+      if (kind === "rewarded") parts.push(button("Close", false, function () { end("dismissed"); }));
+      closeWindow = cover(parts);
     });
   }
 
-  /** @returns {Storage|null} localStorage, or null when blocked. */
-  function ls() { try { return window.localStorage; } catch (e) { return null; } }
+  // The saves when the browser blocks localStorage (a preview frame with third-party storage off): kept until the page closes.
+  var memory = {}, memoryStore = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(memory, k) ? memory[k] : null; },
+    setItem: function (k, v) { memory[k] = String(v); },
+    removeItem: function (k) { delete memory[k]; },
+    key: function (i) { return Object.keys(memory)[i] || null; },
+    get length() { return Object.keys(memory).length; },
+  };
+  /** @returns {Storage|null} localStorage, or null when blocked (memory instead, in test mode). */
+  function ls() { var s = null; try { s = window.localStorage; } catch (e) { s = null; } return s || (mode === "test" ? memoryStore : null); }
+  /** @returns {Storage|null} sessionStorage, or null when blocked. */
+  function ss() { try { return window.sessionStorage || null; } catch (e) { return null; } }
   /**
-   * Revision of a debug save key (0 when absent).
+   * Points the save functions at the guest's saves or account saves.
+   * @param {boolean} account true for the signed-in player's saves.
+   */
+  function useTestSaves(account) { SV = SAVES + (account ? "account" : "guest") + ":v:"; SR = SAVES + (account ? "account" : "guest") + ":r:"; }
+  /** A fake login: the guest's saves move to the account, but only when the account has none. */
+  function moveGuestSaves() {
+    var s = ls(), from = SAVES + "guest:v:", to = SAVES + "account:v:", keys = [];
+    for (var i = 0; i < s.length; i++) keys.push(s.key(i));
+    if (keys.some(function (k) { return k.indexOf(to) === 0; })) { testLog("login: the account already has saves, so the guest's saves stay where they are"); return; }
+    keys = keys.filter(function (k) { return k.indexOf(from) === 0; });
+    keys.forEach(function (k) {
+      var name = k.slice(from.length);
+      s.setItem(to + name, s.getItem(k)); s.setItem(SAVES + "account:r:" + name, "1");
+      s.removeItem(k); s.removeItem(SAVES + "guest:r:" + name);
+    });
+    testLog("login: " + keys.length + " guest save(s) moved to the account");
+  }
+
+  // The open login request, so a second call while the window is open gets the same answer.
+  var loginPromise = null;
+  /**
+   * player.login() in test mode: a fake login window (or the answer fixed by testMode.login). After a login the
+   * page reloads as a signed-in player, as it will on DareHop, so the promise then never settles.
+   * @returns {Promise<Object>} Rejects with "cancelled" when the player closes the window.
+   */
+  function testLogin() {
+    if (loginPromise) return loginPromise;
+    loginPromise = new Promise(function (resolve, reject) {
+      var closeWindow = function () {};
+      var no = function () { loginPromise = null; closeWindow(); dispatch("resume", {}); reject(new DareHopError("cancelled", "The player closed the login window")); };
+      var yes = function () {
+        if (!saveChoice("player", "signed_in")) {
+          loginPromise = null; closeWindow(); dispatch("resume", {});
+          return reject(new DareHopError("not_supported", 'This browser blocks storage here, so the fake login cannot survive the reload. Use testMode: { player: "signed_in" } instead.'));
+        }
+        moveGuestSaves();
+        testLog("login: reloading as a signed-in player");
+        location.reload();
+      };
+      dispatch("pause", { reason: "dialog" });
+      if (test.login === "success") return yes();
+      if (test.login === "cancelled" || typeof document === "undefined" || !document.body) return no();
+      closeWindow = cover([line("Log in", true), line("Test login window. On DareHop the real one opens here. No account is used."), button("Log in", true, yes), button("Close", false, no)], no);
+    });
+    return loginPromise;
+  }
+  /**
+   * Revision of a save key (0 when absent).
    * @param {string} key Save key.
    * @returns {number}
    */
-  function debugRev(key) {
-    var s = ls(); if (!s || s.getItem(DV + key) == null) return 0;
-    var n = Number(s.getItem(DR + key)); return n > 0 ? n : 1;
+  function testRev(key) {
+    var s = ls(); if (!s || s.getItem(SV + key) == null) return 0;
+    var n = Number(s.getItem(SR + key)); return n > 0 ? n : 1;
   }
   /**
-   * Logs one debug line.
+   * Logs one line.
    * @param {string} text What happened.
    * @param {*} [data] Extra data.
    */
-  function debugLog(text, data) { console.info("[DareHop debug] " + text, data === undefined ? "" : data); }
+  function testLog(text, data) { console.info("[DareHop test] " + text, data === undefined ? "" : data); }
   /** @returns {boolean} Whether v is a string of 1 to max characters. */
   function str(v, max) { return typeof v === "string" && v.length > 0 && v.length <= max; }
-  /** @returns {number} The debug Coin balance. */
-  function debugCoins() { var s = ls(), n = s ? Number(s.getItem(DC)) : 0; return n > 0 ? n : 0; }
   /**
-   * Adds Coins to the debug balance.
-   * @param {number} n Coins to add.
+   * Adds Coins to the balance, or takes them away; it never goes below 0.
+   * @param {number} n Coins to add (negative: take away).
    * @returns {number} The new balance.
    */
-  function debugAddCoins(n) { var t = debugCoins() + n, s = ls(); if (s) { try { s.setItem(DC, String(t)); } catch (e) { /* kept in memory only */ } } return t; }
+  function addTestCoins(n) { testCoins = Math.max(0, testCoins + n); return testCoins; }
 
   /**
    * Answers one call locally, following the protocol's rules.
@@ -273,7 +581,7 @@
    * @param {Object} p Params.
    * @returns {Promise<*>}
    */
-  function debugCall(method, p) {
+  function testCall(method, p) {
     var bad = function (m) { return fail("invalid_request", m); };
     if (METHODS.indexOf(method) < 0) {
       for (var i = 0; i < RESERVED.length; i++) if (method.indexOf(RESERVED[i]) === 0) return fail("not_supported", method + " is not available yet");
@@ -283,89 +591,92 @@
     var s = ls();
     switch (method) {
       case "core.init":
-        debugLog("init (debug mode: nothing leaves this page)");
+        testLog("init (test mode: the SDK answers every call itself)", test);
         return Promise.resolve({
-          protocol: PROTOCOL, hostVersion: VERSION, environment: "debug",
+          protocol: PROTOCOL, hostVersion: VERSION, environment: "test",
           capabilities: ["player.read", "storage.read", "storage.write", "game.session", "game.score.submit", "analytics.event",
             "economy.balance.read", "economy.exchange"],
-          player: { id: "p_debug", status: debugSigned ? "signed_in" : "guest", storage: debugSigned ? "cloud" : "local" },
+          player: { id: "p_test", status: test.player, storage: test.player === "signed_in" ? "cloud" : "local" },
           settings: settings || { muted: false, language: "en" },
-          ads: { enabled: debugAds !== "off" },
+          ads: { enabled: test.ads !== "disabled" },
         });
       case "player.get": return Promise.resolve(player);
       case "settings.get": return Promise.resolve(settings);
       case "storage.get": {
         if (!str(p.key, 64)) return bad("key must be 1 to 64 characters");
-        var raw = s && s.getItem(DV + p.key);
+        var raw = s && s.getItem(SV + p.key);
         if (raw == null) return Promise.resolve({ key: p.key, value: null, revision: 0 });
         var v = null; try { v = JSON.parse(raw); } catch (e) { v = null; }
-        return Promise.resolve({ key: p.key, value: v, revision: debugRev(p.key) });
+        return Promise.resolve({ key: p.key, value: v, revision: testRev(p.key) });
       }
       case "storage.set": {
         if (!str(p.key, 64)) return bad("key must be 1 to 64 characters");
         var json; try { json = JSON.stringify(p.value === undefined ? null : p.value); } catch (e) { return bad("value must be JSON"); }
         if (json.length > MAX_SAVE) return fail("save_too_large", "Saves are limited to 64 KB per key");
-        var cur = debugRev(p.key);
+        var cur = testRev(p.key);
         if (p.expectedRevision !== undefined && p.expectedRevision !== cur) return fail("save_conflict", "This save changed since you read it", { currentRevision: cur });
         if (p.coinsDelta !== undefined && !(typeof p.coinsDelta === "number" && Math.floor(p.coinsDelta) === p.coinsDelta && Math.abs(p.coinsDelta) <= 1e12)) return bad("coinsDelta must be a whole number");
-        if (!s) return fail("server_error", "Couldn't save on this device");
-        try { s.setItem(DV + p.key, json); s.setItem(DR + p.key, String(cur + 1)); } catch (e) { return fail("server_error", "Couldn't save on this device"); }
-        debugLog("storage.set " + p.key + " → revision " + (cur + 1));
+        try { s.setItem(SV + p.key, json); s.setItem(SR + p.key, String(cur + 1)); } catch (e) { return fail("server_error", "Couldn't save on this device"); }
+        testLog("storage.set " + p.key + " → revision " + (cur + 1));
         var saved = { key: p.key, revision: cur + 1 };
         // The change in the game's Coins, saved with it: plus earned, minus spent, never below 0. Guests have no Coins.
-        if (p.coinsDelta !== undefined && debugSigned) {
-          saved.coins = Math.max(0, debugCoins() + p.coinsDelta);
-          try { s.setItem(DC, String(saved.coins)); } catch (e) { /* kept as it was */ }
-          debugLog("storage.set: Coins " + (p.coinsDelta >= 0 ? "+" : "") + p.coinsDelta + " → " + saved.coins);
+        if (p.coinsDelta !== undefined && test.player === "signed_in") {
+          saved.coins = addTestCoins(p.coinsDelta);
+          testLog("storage.set: Coins " + (p.coinsDelta >= 0 ? "+" : "") + p.coinsDelta + " → " + saved.coins);
         }
         return Promise.resolve(saved);
       }
       case "storage.remove": {
         if (!str(p.key, 64)) return bad("key must be 1 to 64 characters");
-        var r = debugRev(p.key);
+        var r = testRev(p.key);
         if (p.expectedRevision !== undefined && p.expectedRevision !== r) return fail("save_conflict", "This save changed since you read it", { currentRevision: r });
-        if (s) { s.removeItem(DV + p.key); s.removeItem(DR + p.key); }
+        if (s) { s.removeItem(SV + p.key); s.removeItem(SR + p.key); }
         return Promise.resolve({ key: p.key, removed: r > 0 });
       }
       case "game.loading": case "game.gameplayStart": case "game.gameplayStop":
-        if (method !== "game.loading" || p.progress >= 1) debugLog(method);
+        if (method !== "game.loading" || p.progress >= 1) testLog(method);
         return Promise.resolve(null);
       case "game.sessionStart":
-        if (debugOpen) return fail("session_already_open", "A session is already open. End it before starting another.", { sessionId: debugOpen });
-        debugOpen = "debug-" + (++debugN);
-        debugLog("session started " + debugOpen);
-        return Promise.resolve({ sessionId: debugOpen });
+        if (testOpen) return fail("session_already_open", "A session is already open. End it before starting another.", { sessionId: testOpen });
+        testOpen = "test-" + (++testN);
+        testLog("session started " + testOpen);
+        return Promise.resolve({ sessionId: testOpen });
       case "game.sessionEnd":
         if (p.score !== null && !(Math.floor(p.score) === p.score && p.score >= 0 && p.score <= 1e9)) return bad("score must be a whole number from 0 to 1,000,000,000, or null");
-        if (!str(p.sessionId, 64) || p.sessionId !== debugOpen) return fail("session_not_found", "No open session with this id");
-        debugOpen = null;
-        debugLog("session ended " + p.sessionId + ", score " + p.score);
-        return Promise.resolve({ sessionId: p.sessionId, status: "debug", note: "Debug mode: nothing is recorded", credits: 0 });
+        if (!str(p.sessionId, 64) || p.sessionId !== testOpen) return fail("session_not_found", "No open session with this id");
+        testOpen = null;
+        testLog("session ended " + p.sessionId + ", score " + p.score);
+        // The result real players get.
+        return Promise.resolve({ sessionId: p.sessionId, status: test.player === "signed_in" ? "none" : "guest", note: null, credits: 0 });
       case "analytics.event":
         if (!str(p.name, 64)) return bad("name must be 1 to 64 characters");
-        debugLog("event " + p.name, p.data);
+        testLog("event " + p.name, p.data);
         return Promise.resolve({ accepted: true, persisted: false });
       case "diagnostics.error":
-        debugLog("error " + p.message);
+        testLog("error " + p.message);
         return Promise.resolve({ accepted: true, persisted: false });
-      // Economy in debug mode: fake Coins kept in localStorage, so a game can be built against the final shape.
-      // Like the real thing, Coins need a signed-in player (?darehop_player=signed_in) and no dialog is shown.
+      // Fake Coins, so a game can be built against the final shape. As on DareHop, they need a signed-in player. No dialog is shown.
       case "economy.getCoins": case "economy.getPackages": case "economy.buyPackage": {
-        if (!debugSigned) return fail("not_signed_in", "Coins need a signed-in player. In debug mode add ?darehop_player=signed_in.");
-        if (method === "economy.getCoins") return Promise.resolve({ coins: debugCoins() });
-        if (method === "economy.getPackages") return Promise.resolve({ packages: DEBUG_PACKAGES.map(function (k) { return { id: k.id, title: k.title, credits: k.credits, coins: k.coins }; }) });
+        if (test.player !== "signed_in") return fail("not_signed_in", "Coins need a signed-in player. This test player is a guest: call DareHop.player.login(), or change the player in the Test mode menu.");
+        if (method === "economy.getCoins") return Promise.resolve({ coins: testCoins });
+        if (method === "economy.getPackages") return Promise.resolve({ packages: TEST_PACKAGES.map(function (k) { return { id: k.id, title: k.title, credits: k.credits, coins: k.coins }; }) });
         if (!str(p.packageId, 64)) return bad("packageId must be 1 to 64 characters");
-        var pack = null; for (var j = 0; j < DEBUG_PACKAGES.length; j++) if (DEBUG_PACKAGES[j].id === p.packageId) pack = DEBUG_PACKAGES[j];
-        if (!pack) return fail("package_not_found", "No Coin package " + p.packageId);
-        var total = debugAddCoins(pack.coins);
-        debugLog("buyPackage " + pack.id + ": +" + pack.coins + " Coins (debug mode: no Credits are spent)");
-        return Promise.resolve({ purchaseId: "debug_" + Date.now().toString(36), packageId: pack.id, coins: pack.coins, coinsTotal: total, creditsSpent: pack.credits });
+        var pack = null; for (var j = 0; j < TEST_PACKAGES.length; j++) if (TEST_PACKAGES[j].id === p.packageId) pack = TEST_PACKAGES[j];
+        // The game's own packages are not known here, so any other id sells the small pack's Coins.
+        if (!pack) {
+          pack = { id: p.packageId, credits: TEST_PACKAGES[0].credits, coins: TEST_PACKAGES[0].coins };
+          testLog("buyPackage " + pack.id + ": not a demo package (small, large). On DareHop this id must exist on your game's Coins tab.");
+        }
+        if (test.purchase !== "success") return fail(test.purchase, test.purchase === "cancelled" ? "The player cancelled" : "The player does not have enough Credits");
+        var total = addTestCoins(pack.coins);
+        testLog("buyPackage " + pack.id + ": +" + pack.coins + " Coins (no Credits are spent)");
+        return Promise.resolve({ purchaseId: "test_" + Date.now().toString(36), packageId: pack.id, coins: pack.coins, coinsTotal: total, creditsSpent: pack.credits });
       }
-      // Ads in debug mode: a pretend ad with the host's events (see debugAd).
+      // A test ad, with the host's events (see testAd).
       case "ads.break": case "ads.rewarded": {
         var place = p.placement === undefined ? "default" : p.placement;
         if (typeof place !== "string" || !AD_PLACEMENT.test(place)) return bad("placement must be 1 to 32 letters, digits, _ or -");
-        return debugAd(method === "ads.break" ? "break" : "rewarded", place);
+        return testAd(method === "ads.break" ? "break" : "rewarded", place);
       }
     }
     return fail("unknown_method", "Unknown method " + method);
@@ -427,17 +738,23 @@
   var api = {
     /** SDK version of this script. */
     version: VERSION,
-    /** @returns {"host"|"debug"|"none"} How this SDK runs on this page. */
+    /** @returns {"host"|"test"|"none"} How this SDK runs on this page. */
     get mode() { return mode; },
     /** Error type of every rejected call. */
     DareHopError: DareHopError,
 
     /**
      * Handshake. Call once, before anything else; later calls return the same promise.
+     * @param {{testMode?: boolean|Object}} [opts] testMode: the settings of test mode, where the SDK answers every call itself. true, or
+     *   { player: "signed_in" | "guest", coins: 1000, login: "ask" | "success" | "cancelled",
+     *     purchase: "success" | "cancelled" | "insufficient_credits", ads: "viewed" | "dismissed" | "no_fill" | "disabled" }
+     *   (the first choice is the default). Test mode is always on when the game runs on your own
+     *   computer. Inside DareHop, the console preview included, this option is ignored and DareHop answers.
      * @returns {Promise<Object>} { protocol, hostVersion, environment, capabilities, player, settings }
      */
-    init: function () {
+    init: function (opts) {
       if (initPromise) return initPromise;
+      try { setUpTestMode(opts); } catch (e) { return Promise.reject(e); }
       initPromise = request("core.init", { sdkVersion: VERSION }).then(function (r) {
         ready = r; settings = r.settings; player = r.player;
         // Deprecated fields for games written against the earlier init result.
@@ -457,6 +774,24 @@
     player: Object.freeze({
       /** @returns {Promise<{id: string, status: string, storage: string}>} The player as this game sees them. */
       get: function () { return call("player.get"); },
+      /**
+       * Asks a guest to log in. A signed-in player resolves at once. After a login the game's page reloads with the
+       * player signed in, so save first. The guest's saves move to the account only when it has none in this game. Call
+       * it from a click on a login button.
+       * @returns {Promise<{id: string, status: string, storage: string}>} Rejects with "cancelled" when the player closes the window.
+       */
+      login: function () {
+        if (!ready) return fail("not_initialized", "Call DareHop.init() first");
+        if (player.status === "signed_in") return Promise.resolve(player);
+        if (mode === "test") return testLogin();
+        if (loginPromise) return loginPromise;
+        loginPromise = request("player.login").then(function (p) { loginPromise = null; player = p; return p; }, function (err) {
+          loginPromise = null;
+          // A host from before this call does not know its name.
+          throw err.code === "unknown_method" ? new DareHopError("not_supported", "player.login() is not available here yet") : err;
+        });
+        return loginPromise;
+      },
     }),
 
     storage: Object.freeze({
@@ -692,25 +1027,28 @@
   /** @deprecated Credits can no longer buy game items directly. Game Coins replace them: see economy.buyPackage(). */
   api.spend = function () { return fail("not_supported", "spend is no longer available: DareHop Credits cannot buy game items directly"); };
 
-  // Debug-only helpers (absent outside debug mode).
-  if (mode === "debug") {
-    api.debug = Object.freeze({
-      /**
-       * Simulates a host event.
-       * @param {"pause"|"resume"|"settings"|"player"} name Event name.
-       * @param {Object} [data] Event data (settings: { muted, language }; player: { status, storage, reloadRecommended }).
-       */
-      emit: function (name, data) {
-        if (!listeners[name]) throw new DareHopError("invalid_request", "Unknown event " + name);
-        dispatch(name, data || {});
-      },
-      /** Deletes every debug save and the debug Coin balance on this origin. */
-      clearStorage: function () {
-        var s = ls(); if (!s) return;
-        for (var i = s.length - 1; i >= 0; i--) { var k = s.key(i); if (k && k.indexOf("dh:debug:") === 0) s.removeItem(k); }
-      },
-    });
-  }
+  // Helpers that exist only in test mode.
+  var testTools = Object.freeze({
+    /**
+     * Simulates a host event.
+     * @param {"pause"|"resume"|"settings"|"player"} name Event name.
+     * @param {Object} [data] Event data (settings: { muted, language }; player: { status, storage, reloadRecommended }).
+     */
+    emit: function (name, data) {
+      if (!listeners[name]) throw new DareHopError("invalid_request", "Unknown event " + name);
+      dispatch(name, data || {});
+    },
+    /** Deletes every test save on this origin (those of the earlier debug mode too) and gives the starting Coins back. */
+    clearStorage: function () {
+      var s = ls();
+      for (var i = s.length - 1; i >= 0; i--) { var k = s.key(i); if (k && /^dh:(test|debug):/.test(k)) s.removeItem(k); }
+      if (test) testCoins = test.coins;
+    },
+  });
+  /** `DareHop.test`, undefined outside test mode. `DareHop.debug` is its earlier name (deprecated). */
+  ["test", "debug"].forEach(function (name) {
+    Object.defineProperty(api, name, { enumerable: true, get: function () { return mode === "test" ? testTools : undefined; } });
+  });
 
   window.DareHop = Object.freeze(api);
   // The same SDK under the FairPlay name, for games written against the FairPlay site's docs. DareHop stays for shipped games.

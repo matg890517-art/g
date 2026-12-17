@@ -51,9 +51,11 @@ class Sound {
 
   private apply(): void {
     if (!this.ctx) return;
+    // Always asked, whatever `state` says: it lags behind, so after a quick mute and unmute (or pause and resume) it is
+    // still the old one. The browser runs these calls in order, so the last one wins. The gain is silent at once.
     const silent = this.muted || this.paused;
-    if (silent && this.ctx.state === "running") void this.ctx.suspend().catch(() => {});
-    if (!silent && this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
+    this.master!.gain.value = silent ? 0 : 0.55;
+    void (silent ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
   }
 
   private get live(): boolean { return !!this.ctx && !this.muted && !this.paused; }

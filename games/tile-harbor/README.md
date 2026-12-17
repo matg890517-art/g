@@ -22,7 +22,14 @@ Also included:
 - **Continue.** Once per run (not in Zen), a free Continue clears the middle rows.
 - **Menus.** Daily login Rewards (7 days, coins), Themes (harbor environments bought with coins or unlocked in Adventure), Ranking (your top 10 runs per mode), Stats, Settings (music, sound, vibration), and a playable How to Play tutorial.
 
-The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Tap the Coins counter to see packages supplied by DareHop. Guests use the local in-game balance.
+The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Tap the Coins counter to see packages supplied by DareHop. Guests' Coins are part of their save.
+
+## Saves and login
+
+- Inside DareHop every game is saved with `DareHop.storage`: in the account for signed-in players, in this browser for guests. Outside DareHop it is saved in `localStorage`. Before 1.3 guests' games were only in `localStorage`, where DareHop cannot move them; the first start takes such a game over once.
+- Guests get a **Log in** button in the Coins popup (`DareHop.player.login()`, SDK 1.3; hidden where DareHop can't do it). The game is saved first and saves nothing after that, because DareHop moves the guest save to the account and starts the game again. An account that has a Tile Harbor save keeps its own.
+- Coins in a save move to the DareHop balance once, in the same write that sets them to 0. Opening the game without playing writes no save, because an empty one would keep guest progress from moving.
+- `pnpm dev` uses the shared `scripts/darehop-sdk.js`. While that is SDK 1.2, the button does not show locally.
 
 ## Ads
 
@@ -52,11 +59,12 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 | `DareHop.init()`, `DareHop.game.loading()` | On load |
 | `DareHop.game.start()` / `end(sessionId, { score })` | Start and finish a scored run |
 | `DareHop.game.gameplayStart()` / `gameplayStop()` | Track active play and breaks |
+| `DareHop.player.login()` | Log in button in the Coins popup, for guests |
 | `DareHop.storage.get/set("profile")` | Save progress with a revision check and apply changes to the Coin balance |
 | `DareHop.economy.getCoins()` / `getPackages()` / `buyPackage(id)` | Read the balance and packages, and open the host’s purchase dialog |
 | `DareHop.ads.break("run_end")` / `rewarded("replace" or "coins")` | See [Ads](#ads) |
 | `DareHop.analytics.event(...)` | `run_start`, `game_over`, `daily_complete`, `daily_reward` |
-| `DareHop.on("pause" / "resume" / "settings" / "player")` | Sync pause, mute, and player state |
+| `DareHop.on("pause" / "resume" / "settings" / "player")` | Pause stops play, timers, input and sound; mute is silent at once; a login or logout elsewhere asks for a reload |
 
 ## Run locally and build
 
@@ -64,7 +72,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 pnpm dev tile-harbor
 pnpm --filter tile-harbor test
 pnpm --filter tile-harbor build:pages
-pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.2.0-darehop.zip
+pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.3.0-darehop.zip
 ```
 
 Manifest values for the developer console:
@@ -88,3 +96,4 @@ Manifest values for the developer console:
 - 2026-12-11 · 1.1.1 · Formatted the bundled Fredoka license references as plain text for DareHop validation.
 - 2026-12-11 · 1.1.2 · Switched to current DareHop SDK calls and added a Coin package picker backed by the SDK.
 - 2026-12-15 · 1.2.0 · Added DareHop ads: a break ad between runs, one extra Replace per Adventure try, and a Coin ad in the Coins popup (+50, 5 a day, 10 minutes apart).
+- 2026-12-16 · 1.3.0 · Log in button for guests in the Coins popup. Guests' games are now in the DareHop save, so they move to the account, and their Coins become DareHop Coins once. An account's own save is always used; before, a newer copy in the browser replaced it. Saving goes on after a conflict or a lost answer. DareHop's pause also stops animations, end-of-run cards and keys, and mute is silent at once. Not seen in a browser yet.

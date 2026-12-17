@@ -57,6 +57,8 @@ const SKIN_FILTER: Record<string, string> = {
   gold: "hue-rotate(-20deg) saturate(1.4) brightness(1.15)",
 };
 
+const LOGIN_NOTE = "Your progress and Coins go with you. If your account already has a Voxel Volley save, that one is used.";
+
 export class App {
   screen: Screen = "home";
   battle: Battle | null = null;
@@ -73,8 +75,10 @@ export class App {
   private hintsBought = 0;
   private hintFreeUsed = false;
   private repairs: RepairUse = { freeUsed: false, bought: 0, ads: 0 };
-  /** An ad request is running: the popups wait for its answer. */
+  /** An ad request or the login window is open: everything waits for its answer. */
   private adBusy = false;
+  /** The Coins or reload popup: a battle under it waits. */
+  private hold: HTMLElement | null = null;
   private revivePromptShown = false;
   private drag: { x: number; y: number; elev: number; yaw: number; moved: boolean; id: number } | null = null;
   private keys = new Set<string>();
@@ -106,7 +110,8 @@ export class App {
     platform.onResume(() => this.onHostResume());
     platform.onMute(() => this.sfx.setMuted(this.isMuted()));
     platform.onPlayer((reload) => {
-      if (reload) this.showReload();
+      // Not for a login from the game: DareHop starts the game again by itself.
+      if (reload && !this.platform.loginOpen) this.showReload();
     });
     this.bindInput();
     // Browsers only start sound after a tap or key.
@@ -122,8 +127,9 @@ export class App {
 
   tick(dt: number) {
     const sdt = dt * this.sw.speed;
+    this.syncGameplay();
     if (this.battle && this.view) {
-      if (!this.userPaused) {
+      if (!this.waiting) {
         this.applyKeys(dt);
         this.battle.update(sdt);
         for (const e of this.battle.events.splice(0)) this.onEvent(e);
@@ -141,18 +147,38 @@ export class App {
 
   // ---------------- Pause / resume (DareHop and hidden tab) ----------------
 
-  private onHostPause() {
+  /** The battle stands still: Pause menu, DareHop's pause, or a popup over it. */
+  private get waiting(): boolean {
+    return this.userPaused || this.hostPaused || !!this.hold?.isConnected;
+  }
+
+  /** Tells DareHop whether the player is playing now (it hears only changes). */
+  private syncGameplay() {
+    const b = this.battle;
+    if (this.screen === "battle" && b && !b.result && b.phase !== "revive" && !this.waiting) this.platform.gameplayStart();
+    else this.platform.gameplayStop();
+  }
+
+  onHostPause() {
     this.hostPaused = true;
     this.engine.pause();
     this.sfx.pause();
-    this.platform.gameplayStop();
+    this.stopInput();
+    this.syncGameplay();
   }
 
   private onHostResume() {
     this.hostPaused = false;
     this.engine.resume();
     this.sfx.resume();
-    if (this.screen === "battle" && !this.userPaused && this.battle && !this.battle.result && this.battle.phase !== "revive") this.platform.gameplayStart();
+    this.syncGameplay();
+  }
+
+  /** Lets go of held keys, the drive buttons and the aim drag. */
+  private stopInput() {
+    this.keys.clear();
+    this.drag = null;
+    if (this.battle) this.battle.driveDir = 0;
   }
 
   // ---------------- Screens ----------------
@@ -456,7 +482,7 @@ export class App {
     this.screen = "battle";
     this.buildHud();
     void this.platform.roundStart();
-    this.platform.gameplayStart();
+    this.syncGameplay();
     this.platform.event("mission_start", { mission: n });
   }
 
@@ -486,6 +512,7 @@ export class App {
         e.preventDefault();
         e.stopPropagation();
         this.sfx.unlock();
+        if (this.waiting) return;
         b.driveDir = dir;
       };
       const stop = () => {
@@ -603,7 +630,7 @@ export class App {
 
   private useHint() {
     const b = this.battle;
-    if (!b || !b.canAim() || !this.view || this.view.hint) return;
+    if (!b || this.waiting || !b.canAim() || !this.view || this.view.hint) return;
     const price = this.hintPrice();
     if (price > 0) {
       if (!this.save.spend(price)) return this.showCoins(true);
@@ -618,7 +645,7 @@ export class App {
 
   private fire() {
     const b = this.battle;
-    if (!b || this.userPaused) return;
+    if (!b || this.waiting) return;
     this.sfx.unlock();
     if (b.fire() && this.view) this.view.hint = false;
   }
@@ -713,7 +740,7 @@ export class App {
     const resume = () => {
       this.closePopups();
       this.userPaused = false;
-      if (!this.hostPaused) this.platform.gameplayStart();
+      this.syncGameplay();
     };
     this.popup((box) => {
       box.classList.add("has-ribbon");
@@ -743,7 +770,7 @@ export class App {
       this.closePopups();
       this.revivePromptShown = false;
       b.revive();
-      if (!this.hostPaused) this.platform.gameplayStart();
+      this.syncGameplay();
     };
     this.popup((box) => {
       box.classList.add("has-ribbon");
@@ -811,10 +838,11 @@ export class App {
     this.startMission(n);
   }
 
-  /** Popup buttons take no taps while an ad is loading or playing. */
+  /** No button takes taps while an ad is loading or playing, or the login is open (the screen under a popup neither). */
   private setAdBusy(on: boolean) {
     this.adBusy = on;
     this.popupLayer.inert = on;
+    this.layer.inert = on;
   }
 
   private onResult() {
@@ -904,9 +932,46 @@ export class App {
       const btns = el("div", "btns");
       btns.append(btn("Close", "white", "wide", () => wrap.remove()));
       box.append(btns);
-      void this.fillPacks(packs);
+      if (this.platform.canLogin) packs.replaceWith(this.loginOffer());
+      else void this.fillPacks(packs);
     }, () => wrap.remove());
     wrap.classList.add("coins-pop");
+    this.holdBattle(wrap);
+  }
+
+  /** A popup that can open over a battle: the battle waits until it is gone. */
+  private holdBattle(wrap: HTMLElement) {
+    this.hold = wrap;
+    this.stopInput();
+    this.syncGameplay();
+  }
+
+  /** "Log in" for guests, in the Coins popup where the packs would be. */
+  private loginOffer(): HTMLElement {
+    const row = el("div", "watch-coins login-offer");
+    const note = el("p", "coins-note", LOGIN_NOTE);
+    row.append(el("p", "coins-note", "Log in to buy Coin packs."), btn("Log in", "blue", "wide", () => void this.logIn(note), "login"), note);
+    return row;
+  }
+
+  /** Saves, then opens DareHop's login window. After a login DareHop starts the game again, signed in. */
+  private async logIn(note: HTMLElement) {
+    if (this.adBusy) return;
+    this.setAdBusy(true);
+    if (!(await this.save.saveAndLock())) {
+      this.setAdBusy(false);
+      note.textContent = "Your game couldn't be saved, so you weren't logged in. Please try again.";
+      return;
+    }
+    const r = await this.platform.login();
+    this.platform.event("login", { from: "coins", status: r });
+    if (r === "done") {
+      note.textContent = "Loading your account…";
+      return; // still locked: this page must not write the guest save again
+    }
+    this.save.unlock();
+    this.setAdBusy(false);
+    note.textContent = r === "error" ? "Login didn't work. Please try again." : LOGIN_NOTE;
   }
 
   /** "Watch ad · +50" in the Coins popup: ready, counting down to the next one, or used up for today. */
@@ -958,7 +1023,7 @@ export class App {
 
   private async fillPacks(box: HTMLElement) {
     if (!this.platform.canBuyCoins) {
-      box.append(el("p", "", this.platform.env === "local" ? "Coin packs are sold on DareHop." : "Sign in on DareHop to buy Coin packs."));
+      box.append(el("p", "", this.platform.env === "local" ? "Coin packs are sold on DareHop." : this.platform.signedIn ? "No Coin packs right now." : "Sign in on DareHop to buy Coin packs."));
       return;
     }
     const list = await this.platform.getPackages();
@@ -984,13 +1049,16 @@ export class App {
   }
 
   private showReload() {
-    this.popup((box) => {
+    if (this.popupLayer.querySelector(".reload-pop")) return;
+    const wrap = this.popup((box) => {
       box.classList.add("has-ribbon");
       box.append(this.ribbon("SIGNED IN"), el("p", "", "Reload to load the progress saved in your account?"));
       const btns = el("div", "btns");
-      btns.append(btn("Reload", "green", "wide", () => location.reload()), btn("Later", "white", "wide", () => this.closePopups()));
+      btns.append(btn("Reload", "green", "wide", () => location.reload()), btn("Later", "white", "wide", () => wrap.remove()));
       box.append(btns);
     });
+    wrap.classList.add("reload-pop");
+    this.holdBattle(wrap);
   }
 
   // ---------------- Input ----------------
@@ -1000,8 +1068,8 @@ export class App {
     canvas.addEventListener("pointerdown", (e) => {
       this.sfx.unlock();
       const b = this.battle;
-      if (!b || this.userPaused || !b.canAim()) return;
-        this.drag = { x: e.clientX, y: e.clientY, elev: b.player.elev, yaw: b.player.yaw, moved: false, id: e.pointerId };
+      if (!b || this.waiting || this.adBusy || !b.canAim()) return;
+      this.drag = { x: e.clientX, y: e.clientY, elev: b.player.elev, yaw: b.player.yaw, moved: false, id: e.pointerId };
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener("pointermove", (e) => {
@@ -1023,9 +1091,16 @@ export class App {
     canvas.addEventListener("pointerup", end);
     canvas.addEventListener("pointercancel", end);
     window.addEventListener("keydown", (e) => {
-      this.keys.add(e.code);
+      if (this.hostPaused || this.adBusy) return;
       const b = this.battle;
       if (!b || this.screen !== "battle") return;
+      const esc = e.code === "KeyP" || e.code === "Escape";
+      if (this.hold?.isConnected) {
+        if (esc && this.hold.classList.contains("coins-pop")) this.hold.remove();
+        return;
+      }
+      if (this.userPaused && !esc) return;
+      this.keys.add(e.code);
       if (e.code === "Space" || e.code === "Enter") {
         e.preventDefault();
         if (this.resultShown) return;
@@ -1035,11 +1110,11 @@ export class App {
       if (e.code === "Digit2") b.arm("rocket");
       if (e.code === "Digit3") b.arm("cluster");
       if (e.code === "KeyH") this.useHint();
-      if (e.code === "KeyP" || e.code === "Escape") {
+      if (esc) {
         if (this.userPaused) {
           this.closePopups();
           this.userPaused = false;
-          this.platform.gameplayStart();
+          this.syncGameplay();
         } else this.showPause();
       }
     });

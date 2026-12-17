@@ -16,7 +16,8 @@ export interface Backend {
 
 /**
  * How a save carries the player's Coin change (DareHop Coins). `pending` is the change since the last accepted
- * save; `accepted` is told that `sent` reached DareHop (and its balance, when known); `refresh` re-reads the balance.
+ * save; `accepted` is told of every save that was stored, with the change it carried (0 too) and DareHop's balance,
+ * when known; `refresh` re-reads the balance.
  */
 export interface CoinChannel {
   pending(): number;
@@ -91,11 +92,22 @@ export class Store {
     }
   }
 
+  /** The revision of `key` as last seen (0: nothing is stored). */
+  revision(key: string): number { return this.revs.get(key) ?? 0; }
+
+  private gate: Promise<void> | null = null;
+  private openGate: (() => void) | null = null;
+  /** While on, nothing is written: saves wait in their queue. Off again: they go out. (Login, see darehop.ts.) */
+  hold(on: boolean) {
+    if (on && !this.gate) this.gate = new Promise((r) => { this.openGate = r; });
+    if (!on) { this.openGate?.(); this.gate = this.openGate = null; }
+  }
+
   /** Saves that got no answer, per key: the random id written into each and the Coin change it carried. */
   private unanswered = new Map<string, { sid: string; sent: number }[]>();
 
   /**
-   * Queues a write of `value` (null clears it). Resolves when written (or given up).
+   * Queues a write of `value` (null clears it). Resolves true when written, false when given up.
    *
    * With `coins`, the save also carries the player's Coin change since the last accepted save (DareHop adds it to
    * the balance together with the save). A change is added, so it must reach DareHop once: every write uses the
@@ -105,9 +117,10 @@ export class Store {
    *
    * `onConflict` gets the save another tab or device stored, and may change `value` before it is written again.
    */
-  save(key: string, value: unknown, coins?: CoinChannel, onConflict?: (stored: unknown) => void): Promise<void> {
+  save(key: string, value: unknown, coins?: CoinChannel, onConflict?: (stored: unknown) => void): Promise<boolean> {
     const run = async () => {
       for (let tries = 0; tries < 4; tries++) {
+        while (this.gate) await this.gate;
         const sent = coins ? coins.pending() : 0;
         const sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
         const body = value && typeof value === 'object' ? { ...(value as object), sid } : value;
@@ -115,10 +128,10 @@ export class Store {
           const r = await this.backend.set(key, body, this.revs.get(key) ?? 0, sent || undefined);
           this.revs.set(key, r.revision);
           this.unanswered.delete(key);
-          if (coins && (sent || typeof r.coins === 'number')) coins.accepted(sent, r.coins);
-          return;
+          coins?.accepted(sent, r.coins);
+          return true;
         } catch (e) {
-          const err = e as { code?: string; retryable?: boolean; details?: { currentRevision?: number } };
+          const err = e as { code?: string; retryable?: boolean; };
           if (err?.code === 'save_conflict') {
             try {
               const cur = await this.backend.get(key);
@@ -129,7 +142,9 @@ export class Store {
               onConflict?.(cur.value);
               if (coins) await coins.refresh();
             } catch {
-              if (typeof err.details?.currentRevision === 'number') this.revs.set(key, err.details.currentRevision);
+              // Not read: keep the old revision, so the next try conflicts again instead of writing over a save
+              // that may already hold this Coin change.
+              await new Promise((r) => setTimeout(r, 800 * (tries + 1)));
             }
             continue;
           }
@@ -142,9 +157,10 @@ export class Store {
             continue;
           }
           console.warn('[stretchbug] save failed', key, err?.code);
-          return;
+          return false;
         }
       }
+      return false;
     };
     const prev = this.chains.get(key) ?? Promise.resolve();
     const p = prev.then(run, run);

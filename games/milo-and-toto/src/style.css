@@ -27,6 +27,10 @@ body { display: grid; place-items: center; }
 h2 { margin: 0 0 0.5cqw; font-size: 2.4cqw; color: #ffcf3f; -webkit-text-stroke: 0.25cqw #5a3210; paint-order: stroke fill; text-shadow: 0 0.3cqw 0 #5a3210; }
 .card > p { font-size: 1.35cqw; line-height: 1.35; margin-top: 0.3cqw; margin-bottom: 0.9cqw; padding: 0 1cqw; }
 .best { font-size: 1.5cqw; font-weight: 700; margin: 0.9cqw 0 0; min-height: 2cqw; color: #fff8e6; -webkit-text-stroke: 0.28cqw #4a2810; paint-order: stroke fill; }
+/* Log in: the wooden sign, small, as a button */
+.img-btn.sign-btn { margin-top: 0.5cqw; width: 15cqw; border-style: solid; border-color: transparent; border-width: 1.9cqw 2.8cqw 1.3cqw; border-radius: 0;
+  border-image: url("./ui/panel.png") 90 132 62 132 fill stretch; font-size: 1.8cqw; font-weight: 700; line-height: 1; color: #5a3210; white-space: nowrap; }
+.login-note { max-width: 92cqw; text-align: center; }
 .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; font-size: 1.25cqw; text-align: left; }
 .controls div { position: relative; background: rgba(107, 63, 23, 0.1); border-radius: 1cqw; padding: 0.8cqw 1cqw; }
 .controls img { position: absolute; right: 0.8cqw; top: 0.6cqw; height: 4.4cqw; }

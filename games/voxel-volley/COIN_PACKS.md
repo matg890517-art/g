@@ -49,4 +49,4 @@ Normal play earns the same Coins as: small ≈ 1.5 wins · bag ≈ 8 wins · che
 
 1. Upgrades are the big Coin sink (13,800 to max all three). Keep the max at 10, or cap at 5 for v1.0 so Coins stay useful longer?
 2. Should the first repair per battle stay free, or free only once per day?
-3. The game needs the ops grants `economy.balance.read` and `economy.exchange` for DareHop Coins. Without them (and for guests) Coins live in the save and the Coins popup says "Sign in on DareHop to buy Coin packs."
+3. The game needs the ops grants `economy.balance.read` and `economy.exchange` for DareHop Coins. Without them (and for guests) Coins live in the save and the Coins popup shows no packs (guests get a "Log in" button there). Guest Coins move to the DareHop balance once, at the first start after a login.

@@ -1,7 +1,6 @@
 import { sound } from "../audio/sound";
 import { platform } from "../platform/darehop";
-import { store } from "../state/store";
-import { grantStarterBoosters } from "../state/progress";
+import { followHost, store } from "../state/store";
 import { TESTER_COINS, testerCoins, testerLevel } from "../tester";
 import { wallet } from "../state/wallet";
 import { showReloadNotice } from "../ui/notice";
@@ -70,16 +69,10 @@ export class LoadingScene extends BaseScene {
     loadAnimations(this);
     sound.prefetch("menu");
     await platform.init();
-    platform.on("pause", () => sound.setPlatformPaused(true));
-    platform.on("resume", () => sound.setPlatformPaused(false));
-    platform.on("mute", () => store.applyAudio());
-    store.set(await platform.load());
-    // Coins: DareHop Coins for a signed-in player when the game has the grant, else coins in the save.
-    await wallet.init(platform.sdk, platform.info, store.p);
-    if (wallet.deltaFor(store.p.coins) !== 0) store.commit(); // moves the save's coins into DareHop once
+    followHost(this.game);
+    await store.open();
     platform.event("coins_source", { source: wallet.source, reason: wallet.reason });
     platform.on("player", () => showReloadNotice(this.game));
-    if (grantStarterBoosters(store.p)) store.commit();
     if (testerCoins() && wallet.source === "browser" && store.p.coins < TESTER_COINS) { store.p.coins = TESTER_COINS; store.commit(); }
     this.setProgress(1);
     platform.loading(1);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 browser_check.py: plays the built game in headless Chromium (vite preview on :4173, DareHop
-debug mode) and saves screenshots of every screen and popup in landscape and portrait.
+test mode) and saves screenshots of every screen and popup in landscape and portrait.
 Usage: python3 tools/browser_check.py [out_dir]
 """
 import sys

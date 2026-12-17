@@ -31,18 +31,35 @@ class Store {
   p: Progress = fresh();
 
   constructor() {
-    // Another tab or device saved in between: ours is written over it, but the stricter Coin ad limit stays.
-    platform.onConflict = (stored) => { if (stored && typeof stored === "object") mergeCoinAds(this.p, stored as Partial<Progress>); };
+    platform.onConflict = (stored, known) => { if (stored && typeof stored === "object") this.merge(stored as Partial<Progress>, (known ?? {}) as Partial<Progress>); };
   }
 
   async load(): Promise<void> {
     const loaded = await platform.load<Progress>();
     this.p = loaded && loaded.v === 1 ? { ...fresh(), ...loaded } : fresh();
+    // Coins earned as a guest came along in the save: they become DareHop Coins once, with this save.
+    if (platform.info.platformCoins && this.p.coins > 0) {
+      platform.takeSavedCoins(this.p.coins);
+      this.p.coins = 0;
+      this.save();
+    }
+    // The welcome gift goes out with the first real save: an unplayed game writes none, because an empty save in an
+    // account would keep guest progress from moving there after a login.
     if (!this.p.starter) {
       this.p.starter = true;
       this.addCoins(START_COINS);
-      this.save();
     }
+  }
+
+  /** Another tab or device saved in between: ours is written over it, but nothing it earned is lost or counted twice. */
+  private merge(o: Partial<Progress>, known: Partial<Progress>): void {
+    const p = this.p;
+    mergeCoinAds(p, o);
+    for (const k of ["stars", "best"] as const) for (const [id, n] of Object.entries(o[k] ?? {})) p[k][Number(id)] = Math.max(p[k][Number(id)] ?? 0, n);
+    p.skipped = [...new Set([...p.skipped, ...(o.skipped ?? [])])].filter((id) => !(p.stars[id] > 0));
+    p.tips = [...new Set([...p.tips, ...(o.tips ?? [])])];
+    if (!known.starter && o.starter) this.addCoins(-START_COINS); // it gave the welcome gift already
+    if (!platform.info.platformCoins) p.coins = Math.max(0, (o.coins ?? 0) + p.coins - (known.coins ?? 0));
   }
 
   save(): void {

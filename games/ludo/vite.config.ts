@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 /**
  * Dev only: serves the DareHop SDK (copied from the darehop repo) at /__darehop/sdk.js, so the game runs in
- * the SDK's debug mode on localhost. In a build the tag stays exactly `<script src="/__darehop/sdk.js">`
+ * the SDK's test mode on localhost. In a build the tag stays exactly `<script src="/__darehop/sdk.js">`
  * and DareHop serves the real file.
  */
 const darehopSdk = (): Plugin => ({
@@ -46,7 +46,7 @@ const darehopSafe = (): Plugin => ({
 /**
  * Pages / portal build (`--mode pages`): the SDK ships inside the build as ./__darehop/sdk.js (relative), so the
  * monorepo's test portal can act as a fake DareHop host (iframe + #host=). Opened alone on github.io the SDK is
- * "none" and the game uses its browser-storage fallback; opened alone on localhost it runs in the SDK's debug mode.
+ * "none" and the game uses its browser-storage fallback; opened alone on localhost it runs in the SDK's test mode.
  */
 const pagesSdk = (): Plugin => ({
   name: 'darehop-sdk-pages',

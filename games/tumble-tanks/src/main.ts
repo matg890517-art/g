@@ -3,7 +3,7 @@ import "@fontsource/baloo-2/latin-800.css";
 import Phaser from "phaser";
 import { platform } from "./platform/platform";
 import { readSwitches, SW } from "./debug/switches";
-import { applyMute, store, wirePlatform } from "./game/app";
+import { app, applyMute, freezeScenes, store, wirePlatform } from "./game/app";
 import { sfx } from "./audio/sfx";
 import { BootScene } from "./scenes/BootScene";
 import { MapScene } from "./scenes/MapScene";
@@ -19,8 +19,9 @@ async function start(): Promise<void> {
   readSwitches(platform.isLivePortal);
   await store.load();
   store.readOnly = SW.active;
-  wirePlatform();
+  store.takeGuestCoins();
   applyMute();
+  wirePlatform();
   platform.loading(0.5);
   try {
     await Promise.race([
@@ -42,13 +43,21 @@ async function start(): Promise<void> {
     banner: false,
     scene: [BootScene, MapScene, GarageScene, BattleScene, HudScene],
   });
+  const hold = () => {
+    game.input.enabled = !app.platformPaused;
+    freezeScenes(game.scene.scenes, app.platformPaused);
+  };
+  app.pauseListeners.push(hold);
+  // Before every frame too: a scene can start during a pause (loading ends, an ad's answer comes before its resume).
+  game.events.on("prestep", () => app.platformPaused && hold());
   // browsers need a gesture before sound
   const unlock = () => sfx.unlock();
   window.addEventListener("pointerdown", unlock);
   window.addEventListener("keydown", unlock);
   installConsole(game);
   platform.onPlayer((reloadRecommended) => {
-    if (reloadRecommended) offerReload();
+    // Not for a login from the game: DareHop starts the game again by itself.
+    if (reloadRecommended && !platform.loginOpen) offerReload();
   });
 }
 

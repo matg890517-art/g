@@ -1,4 +1,4 @@
-# Zigzag Pilot — v1.3.0
+# Zigzag Pilot — v1.4.0
 
 A one-button wave flyer for DareHop. Hold to fly up at 45°, release to dive at 45°. 72 original Classic levels in four chapters (unlock in order), Practice with your own checkpoint, Endless, and a coin shop with six cosmetic ships. Signed-in DareHop players use their DareHop Coins and can buy Coin packs. Landscape and portrait.
 
@@ -14,7 +14,7 @@ Needs Node 20+.
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173  (the local DareHop SDK copy runs in debug mode)
+npm run dev          # http://localhost:5173  (the local DareHop SDK copy runs in test mode)
 npm test             # Vitest: the doc's rule test cases, all 72 levels replayed, rings, revive, save, Coins, atlas
 npm run release      # build, test, zip and run DareHop's 6 checks
 ```
@@ -25,12 +25,12 @@ npm run release      # build, test, zip and run DareHop's 6 checks
 | --- | --- | --- |
 | Build | `npm run build` | `dist/`. Type check, Vite build, then `tools/postbuild.mjs` (see Build notes). |
 | Test | `npm test` | Vitest: `tests/doc-cases.test.ts` (cases 1–32), `tests/levels.test.ts` and `tests/atlas-frames.test.ts` (every frame the code uses is in the atlas). |
-| Zip | `npm run zip` | `release/zigzag-pilot-1.3.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
+| Zip | `npm run zip` | `release/zigzag-pilot-1.4.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
 | Checks | `npm run checks` | DareHop's six upload checks on the zip. It must print **6/6**. |
 
 ### Testing levels and rounds
 
-In the games monorepo: `pnpm install` at the root, then `pnpm dev zigzag-pilot`, and open **http://localhost:5173**. The test portal: `pnpm site`, then `play.html?g=zigzag-pilot&unlock&level=12&autoplay&speed=4`. Everything below also works on the playable test link (`npm run build`, then `npx vite preview` → http://localhost:4173, or the claude.ai link). It is all **off on DareHop for real players** (SDK environment `portal`), so a real save never changes. DareHop's own preview, the monorepo test portal (`preview`), the local debug SDK and runs without the SDK keep it on.
+In the games monorepo: `pnpm install` at the root, then `pnpm dev zigzag-pilot`, and open **http://localhost:5173**. The test portal: `pnpm site`, then `play.html?g=zigzag-pilot&unlock&level=12&autoplay&speed=4`. Everything below also works on the playable test link (`npm run build`, then `npx vite preview` → http://localhost:4173, or the claude.ai link). It is all **off on DareHop for real players** (SDK environment `portal`), so a real save never changes. DareHop's own preview, the monorepo test portal (`preview`), the local test SDK and runs without the SDK keep it on.
 
 **URL switches** (combine them with `&`):
 
@@ -42,11 +42,11 @@ In the games monorepo: `pnpm install` at the root, then `pnpm dev zigzag-pilot`,
 | `?speed=N` | N physics steps per frame (1–8). The physics stays the same. | http://localhost:5173/?level=60&autoplay&speed=4 |
 | `?bg=flat` | Plain playfield background (slow computers). | http://localhost:5173/?bg=flat |
 | `?test` | TEST MODE from the start (see below). | http://localhost:5173/?test |
-| `?darehop_player=signed_in` | Local debug SDK only: a signed-in player with DareHop Coins and two demo Coin packs. | http://localhost:5173/?darehop_player=signed_in |
+| `?darehop_player=guest` | Local test SDK only: a guest, with **Log in** in the Coins window. Without it the player is signed in with 1000 Coins and demo Coin packs. | http://localhost:5173/?darehop_player=guest |
 
 All together: http://localhost:5173/?unlock&level=12&autoplay&speed=4. There is no `?seed`: the 72 levels are fixed files, and Endless already starts the same way every run.
 
-**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.3.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
+**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.4.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
 - every level is open in Level Select;
 - a **TEST** bar sits at the bottom of every level: **◀ Prev**, **Win**, **Lose**, **Next ▶**.
 
@@ -59,14 +59,15 @@ __zp.goto(40)       // open Classic level 40
 __zp.win()          // clear the level being played (pays, unlocks the next)
 __zp.lose()         // crash where the ship is
 __zp.unlockAll()    // TEST MODE on: every level open (the save is not changed)
-__zp.setCoins(5000) // coins (DareHop Coins are only changed in local debug mode)
+__zp.setCoins(5000) // coins (DareHop Coins are only changed in local test mode)
 __zp.resetSave()    // back to a new player (Sound/Music kept; DareHop Coins kept)
+__zp.status()       // sound, pause, mute, gameplay, login
 __zp.save           // the save; __zp.app, __zp.game, __zp.audio
 ```
 
 **Reset the save:** `__zp.resetSave()`, or clear the site data for localhost in the browser.
 
-**Portal events** in debug mode: `DareHop.debug.emit("pause")`, `emit("resume")` and `emit("settings", { muted: true, language: "en" })`.
+**Portal events** in test mode: `DareHop.test.emit("pause")`, `emit("resume")` and `emit("settings", { muted: true, language: "en" })`.
 
 **What `npm test` checks:** the doc's rule cases; every one of the 72 levels flown along its reference path through the real physics to the portal (it fails if any level can't be finished); rings, timers, warps, checkpoints, revive prices, saving, the DareHop Coins sync, and that every art frame exists. **What it can't check:** whether a level is fun or fairly hard. That still needs a hand playtest.
 
@@ -115,14 +116,14 @@ Also true for this build (in `darehop-manifest.json`, used by `npm run checks`):
 ### Upload steps
 
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
-2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.3.0-darehop.zip`.
+2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.4.0-darehop.zip`.
 3. Wait for the automatic checks: all six must be green.
 4. Store page: upload `release/cover.jpg` as the cover (PNG, JPG or WebP, 2 MB at most).
 5. Open the preview and play a level in landscape and in portrait, then send the version to review.
 
 ### DareHop Coins and Coin packs
 
-The game uses DareHop's Coins when the player is signed in and the game has the grant; guests keep coins in their save, as before.
+The game uses DareHop's Coins when the player is signed in and the game has the grant; guests keep coins in their save, as before. A guest can log in from the Coins window; DareHop moves the guest save to the account only if the account has none.
 
 1. **Grants:** the game needs `economy.balance.read` (show and change the player's DareHop Coins with each save) and `economy.exchange` (buy Coin packs). Ask DareHop ops to turn both on for Zigzag Pilot. Without the first, coins stay in the save; without the second, the Coins window says packs can't be bought yet.
 2. **Coin packs:** in the developer console, open **Coins** for Zigzag Pilot and add the packs from [COIN_PACKS.md](COIN_PACKS.md) (id, title, Credits, Coins). The game shows up to four, in the console's order. Nothing about packs is in the zip, so prices change without a new build.
@@ -141,7 +142,8 @@ On the first signed-in start, coins already in an older save are added to the pl
 | `src/scenes/` | `Boot` (Loading), `Menu` (Home, Select Level, Shop), `Play` (Classic, Practice, Endless HUDs and every in-level popup). |
 | `src/ui/` | UI kit over the sheets: 3- and 9-slice buttons, pills, ribbons, frames. Shared popups (Settings, How to Play). |
 | `src/render/` | World renderer (tiles, neon edges, hazards, finish gate) and textures drawn in code. |
-| `src/platform.ts` | DareHop SDK 1.0: `init`, revision-checked storage (with `coinsDelta` for DareHop Coins), Coins balance, Coin packs and buying, pause, resume, settings/mute, rounds, gameplay markers, analytics. Falls back to browser storage outside DareHop. |
+| `src/platform.ts` | DareHop SDK 1.3: `init`, revision-checked storage (with `coinsDelta` for DareHop Coins), Coins balance, Coin packs and buying, pause, resume, settings/mute, rounds, gameplay markers, analytics. Falls back to browser storage outside DareHop. |
+| `src/host.ts` | DareHop's pause, resume and mute → the sound, the flight and the scenes. |
 | `src/ui/coins.ts` | The Coins window: balance, where coins are kept, Coin packs, every error in words. |
 | `src/testtools.ts`, `src/testhelpers.ts` | Test switches, TEST MODE and `window.__zp` (off on DareHop for real players). |
 | `src/audio.ts` | Our own sound effects and two music loops (menu, play), all synthesised. |

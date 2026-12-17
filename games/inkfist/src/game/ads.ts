@@ -1,5 +1,5 @@
 /** DareHop ads: when they are offered, one request at a time, and the Coin ad. DareHop plays, paces and covers them. */
-import { platform, type AdResult } from "./platform";
+import { platform } from "./platform";
 import { SW } from "./switches";
 import { claimCoinAd, coinAdState, coinAdTexts } from "../core/coinAd";
 
@@ -12,12 +12,12 @@ export const BREAK_AD_MIN_SECONDS = 20;
 export const adsOn = (): boolean => platform.adsEnabled && !SW.autoplay && !SW.god && SW.speed === 1;
 
 let busy = false;
-/** An ad request is running: keys must wait too. */
+/** An ad request or the login window is open: keys must wait too. */
 export const adBusy = (): boolean => busy;
 
-/** Runs one ad request; the scene takes no taps until it is answered. Null = another one is still running. */
-export async function runAd<T extends AdResult>(scene: { input: { enabled: boolean } }, ask: () => Promise<T>): Promise<T | null> {
-  if (busy) return null;
+/** Runs one ad request (or the login); the scene takes no taps until it is answered. Null = another one is still running. */
+export async function runAd<T>(scene: { input: { enabled: boolean } }, ask: () => Promise<T>): Promise<T | null> {
+  if (busy) return null; // so no ad during a login and no login during an ad
   busy = true;
   scene.input.enabled = false;
   try {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const SDK = new URL("./tools/darehop/sdk.js", import.meta.url);
 
-/** In `npm run dev`, serve DareHop's debug SDK at /__darehop/sdk.js (DareHop serves the real one). */
+/** In `npm run dev`, serve DareHop's SDK (test mode) at /__darehop/sdk.js (DareHop serves the real one). */
 function devSdk(): Plugin {
   return {
     name: "darehop-dev-sdk",
@@ -18,7 +18,7 @@ function devSdk(): Plugin {
 
 /**
  * Pages / portal build: the SDK ships inside the build as ./__darehop/sdk.js (relative), so the test portal can
- * act as a fake DareHop host (iframe + #host=). Opened alone the SDK is "none" or debug and the game uses its fallback.
+ * act as a fake DareHop host (iframe + #host=). Opened alone the SDK is "none" or in test mode and the game uses its fallback.
  */
 function pagesSdk(): Plugin {
   return {

@@ -55,6 +55,10 @@ export const platform = {
     const d = sdk();
     if (!d) return;
     try {
+      // Before init(), so an event that comes while it answers counts.
+      d.on('settings', (s) => hooks.mute(!!s.muted));
+      d.on('pause', () => hooks.pause());
+      d.on('resume', () => hooks.resume());
       const info = await d.init();
       ready = true;
       platform.mode = 'sdk';
@@ -62,9 +66,6 @@ export const platform = {
       caps = new Set(info.capabilities || []);
       if (caps.has('storage.read') && caps.has('storage.write')) platform.store = new Store(new SdkBackend(d));
       hooks.mute(!!info.settings?.muted);
-      d.on('settings', (s) => hooks.mute(!!s.muted));
-      d.on('pause', () => hooks.pause());
-      d.on('resume', () => hooks.resume());
     } catch (e) {
       console.warn('[ludo] DareHop init failed, using browser storage:', (e as { code?: string })?.code);
     }

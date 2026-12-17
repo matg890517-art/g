@@ -1,4 +1,5 @@
 /**
+ * 1.4: the login from the Coins window is here too, so it never meets an ad.
  * 1.3 ads: the three requests and what follows them, without Phaser (tests run this file). One request at a time;
  * `lock` turns the scene's buttons off while it runs. DareHop plays the ad, pauses and mutes the game meanwhile.
  */
@@ -13,13 +14,19 @@ export interface AdHost {
   adRewarded(placement: string): Promise<AdResult>;
   event(name: string, data?: Record<string, unknown>): void;
 }
+export interface LoginHost {
+  readonly canLogin: boolean;
+  login(): Promise<'done' | 'cancelled' | 'error'>;
+  event(name: string, data?: Record<string, unknown>): void;
+}
+export const LOGIN_NOTE = 'Your progress and coins go with you. If your account already has a Zigzag Pilot save, that one is used.';
 export type Lock = (on: boolean) => void;
 
 /** The line for an ad that gave nothing. */
 const noReward = (r: AdResult, what: string) => (r.shown ? `The ad was closed early, so no ${what}.` : 'No ad right now. Try again in a moment.');
 
 export class AdFlow {
-  /** An ad is asked for or playing. */
+  /** An ad is asked for or playing, or the login is open. */
   busy = false;
   constructor(private host: AdHost) {}
 
@@ -60,5 +67,24 @@ export class AdFlow {
     if (!r.rewarded) return { coins: 0, line: noReward(r, 'Coins') };
     const coins = claimCoinAd(save(), new Date());
     return { coins, line: coins ? `+${coins} Coins!` : '' };
+  }
+
+  /**
+   * 1.4: saves, then opens DareHop's login window. Returns the line to show, or null if not possible now. After a login
+   * DareHop starts the game again, so taps and saving stay off.
+   */
+  async login(host: LoginHost, store: { saveAndLock(): Promise<boolean>; unlock(): void }, lock: Lock): Promise<string | null> {
+    if (this.busy || !host.canLogin) return null;
+    this.busy = true;
+    lock(true);
+    const saved = await store.saveAndLock();
+    const r = saved ? await host.login() : 'unsaved';
+    host.event('login', { from: 'coins', status: r });
+    if (r === 'done') return 'Loading your account…';
+    if (saved) store.unlock();
+    this.busy = false;
+    lock(false);
+    if (r === 'unsaved') return "Your game couldn't be saved, so you weren't logged in. Please try again.";
+    return r === 'error' ? "Login didn't work. Please try again." : LOGIN_NOTE;
   }
 }

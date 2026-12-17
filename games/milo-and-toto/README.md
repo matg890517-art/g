@@ -2,7 +2,7 @@
 
 A two-player co-op puzzle platformer on one keyboard, set in a jungle temple. Milo the gorilla is big and strong: he pushes stone cubes, smashes cracked walls and throws Toto. Toto the monkey is small and quick: he jumps high, crawls through low gaps, pushes stone cubes too (slower) and throws coconuts at switches. Both must reach the treasure chest. Each level has 3 stars.
 
-Version 5.4.0 has 27 levels in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
+Version 5.5.0 has 27 levels in four chapters. Each level has 1 or 2 keys to find before the treasure chest opens.
 
 - **Chapter 1, the jungle meadow:** 1 Jungle Courtyard, 2 Button Gate, 3 Crawlspace Crossing, 4 The Long Launch, 5 Hammer Passage, 6 Twin-Key Courtyard. One idea at a time.
 - **Chapter 2, the canopy:** 7 High Switch, 8 Moving Stone Walk, 9 Cube Press, 10 Switchback Ruins, 11 Two Routes, 12 Canopy Relay. Brings hanging switches, moving stones and split routes.
@@ -30,6 +30,8 @@ Esc pauses and shows a hint, R restarts the level.
 
 On DareHop a break ad may play between two levels (SDK 1.2, paced by DareHop). There are no other ads.
 
+Guests on DareHop get a **Log in** button on the title screen (`DareHop.player.login()`, SDK 1.3; hidden where DareHop can't do it). The stars are saved first (`src/shell/progress.ts`) and nothing is saved after that: DareHop moves the guest save to the account, only when the account has none, and starts the game again. Opening the game without finishing a level writes no save. Locally: `pnpm dev`, then add `?darehop_player=guest`.
+
 ## Development
 
 From the repository root: `pnpm dev milo-and-toto`. Inside the game folder:
@@ -51,7 +53,7 @@ URL switches work locally and are ignored for real players on DareHop.
 
 `?unlock` opens every level. `?seed` is not used (nothing is random) and `?bg` is not used (painted backgrounds).
 
-Console helper `window.__milo`: `goto(n)`, `win()`, `resetSave()`, `state()` (the live game state) and `hold(true/false)` (freeze or unfreeze the game). `unlockAll()`, `lose()` and `setCoins()` do nothing: there is one level, no way to lose and no coins (see [COIN_PACKS.md](COIN_PACKS.md)).
+Console helper `window.__milo`: `goto(n)`, `win()`, `resetSave()`, `state()` (the live game state), `darehop()` (paused, muted, login, and what can be heard) and `hold(true/false)` (freeze or unfreeze the game). `unlockAll()`, `lose()` and `setCoins()` do nothing: there is one level, no way to lose and no coins (see [COIN_PACKS.md](COIN_PACKS.md)).
 
 ## DareHop New game form
 
@@ -75,4 +77,4 @@ Console helper `window.__milo`: `goto(n)`, `win()`, `resetSave()`, `state()` (th
 
 The button, switches, gates (2-block and 1-block) and coconut are drawn in code; the ladder is the owner's picture (`src/art/ladder-top.png` and `ladder-mid.png`). Drawn parts: `pnpm art` runs `tools/make-svg-art.ts`. It writes `art/svg/`, `art/manifest.json` and `art/contact-sheet.png` for review, and the 3x PNGs in `src/art/` that the game uses. Change the script, not its output.
 
-`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.4.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.
+`pnpm release milo-and-toto` from the repository root (after committing) makes `release/milo-and-toto-5.5.0-darehop.zip`, runs DareHop's 6 checks and makes the source zip. The owner approves each upload.

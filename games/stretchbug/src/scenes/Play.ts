@@ -425,7 +425,7 @@ export class Play extends Phaser.Scene {
       if (result.stuck) { this.uiLocked = false; await this.onStuck(); return; }
     }
     this.uiLocked = false;
-    platform.gameplay(true);
+    if (!this.overlay && !this.shop) platform.gameplay(true);   // the Pause menu may have opened meanwhile
   }
 
   private openPause() {
@@ -478,6 +478,7 @@ export class Play extends Phaser.Scene {
   /** Stuck (1.3.4, owner): no Undo/Restart choice. The head shakes, "Stuck!" pops over the board, and the level
    *  starts again on its own as a new try. Undo is still on the HUD during play, before the bug is boxed in. */
   private async onStuck() {
+    if (this.pauseOpen) this.closeOverlay();   // paused in the middle of the slide that got the bug stuck
     this.uiLocked = true;
     platform.gameplay(false);
     platform.event('level_stuck', { level: this.levelId });
@@ -529,6 +530,7 @@ export class Play extends Phaser.Scene {
   private shop?: Phaser.GameObjects.Container;
 
   private async onWon() {
+    if (this.pauseOpen) this.closeOverlay();   // paused in the middle of the last slide
     this.uiLocked = true;
     platform.gameplay(false);
     const stars = starsFor(this.help);
