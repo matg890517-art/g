@@ -1,4 +1,4 @@
-# 2048 for DareHop (v1.10.0)
+# 2048 for DareHop (v1.11.0)
 
 Classic 2048 rules with our own look: glazed ceramic tiles on a sea-teal table, drawn as SVG
 from code. Four board sizes (3×3 hard, 4×4 classic, 5×5 and 6×6 relaxed), undo, sounds,
@@ -14,10 +14,10 @@ Choices the doc left open are listed in `CHOICES.md`.
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173 (DareHop SDK debug mode, saves under dh:debug:)
+npm run dev          # http://localhost:5173 (DareHop SDK test mode, saves under dh:test:)
 npm test             # 46 tests: the doc's 11 test cases + rules, saves, controls, bot benchmark
 npm run build        # type-check + build to dist/
-npm run package      # build + release/2048-1.10.0-darehop.zip (upload this to DareHop)
+npm run package      # build + release/2048-1.11.0-darehop.zip (upload this to DareHop)
 ```
 
 Local test hook (localhost only): `window.__g2048` exposes the game, the save and `move(dir)`.
@@ -167,6 +167,14 @@ save that got no answer is recognised on the next conflict). "Get coins" in the 
 Guests (DareHop drops their `coinsDelta`) and the playtest page keep coins in the game's own save.
 Analytics: `coins_spent` (item, price), `package_bought`.
 
+## Login (v1.11, SDK 1.3)
+
+Guests get a **Log in** button in the Coins popup (`platform.login`, `DareHop.player.login()`). The game is saved first and
+saves nothing while the window is open or after a login, because DareHop then moves the guest save to the account (only when
+the account has no 2048 save) and starts the game again. At the next start the coins in that save go to the DareHop balance
+with the save that sets them to 0 (`platform.takeSavedCoins`), so they count once. The server may lower them to the game's
+Coin limits, if ops set any. Locally: `npm run dev`, then open it with `?darehop_player=guest`. Analytics: `login` (from, status).
+
 ## Ads (v1.9, SDK 1.2)
 
 DareHop plays the ads over the game and paces them (none in the first minute, then at most one every 2 minutes);
@@ -187,7 +195,7 @@ Rewards only for an ad watched to the end; closed early or no ad gives a short n
 ## Testing levels and rounds
 
 2048 has no levels, so it has no URL switches (`?unlock`, `?level` …). `pnpm test` runs the rules, coin, Rush and
-music tests (46). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
+music tests, and the ads and login tests (72). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
 on everywhere except DareHop's player site (SDK environment `portal`). Saves use the keys `2048:save` and
 `2048:theme`.
 
@@ -195,7 +203,7 @@ Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 
 ## Upload
 
-1. `npm run package` → `release/2048-1.10.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
+1. `npm run package` → `release/2048-1.11.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
 2. Fill the first submit form (table above) and press **Save and upload a build** (or open the game → **Versions** later) → upload the zip.
 3. Wait for the six automatic checks (structure, size, sdk, network, forbidden, manifest).
    Checked locally with DareHop's `checks.ts`: 6/6 pass.

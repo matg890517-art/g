@@ -12,6 +12,8 @@
  * - Coins (signed-in players; grant economy.balance.read): the balance is DareHop's; coins earned
  *   or spent are added up and sent with the next save as coinsDelta, once each. Guests and the
  *   local fallback keep coins in the game's own save instead (main.ts).
+ * - login (SDK 1.3): DareHop.player.login() opens DareHop's login window. After a login DareHop starts the game
+ *   again and moves the guest save to the account if it has none; takeSavedCoins then hands over its coins.
  * Nothing here ever blocks the game: every SDK failure is caught.
  */
 
@@ -59,12 +61,14 @@ class Platform {
   private coinBase = 0;      // DareHop's balance as last reported
   private coinPending = 0;   // earned − spent, not yet sent
   private unsure: { wid: string; delta: number } | null = null; // a save that got no answer
+  private taken = 0;         // coins from the save (takeSavedCoins) inside coinPending, not yet sent
+  private loggingIn = false; // saves wait: this page must not write the guest save again after it moved
   /** Called when DareHop's balance changes (after a save or a purchase). */
   onCoins: () => void = () => {};
   /** Called with the stored save when another tab or device wrote in between, before this one is written over it. */
   onConflict: (stored: unknown) => void = () => {};
   signedIn = false;
-  /** DareHop's environment ("portal" = real players, "preview" = console preview or the test portal, "debug"); null without the SDK. */
+  /** DareHop's environment ("portal" = real players, "preview" = console preview or the test portal, "test"); null without the SDK. */
   environment: string | null = null;
 
   /** Starts the SDK (or the local fallback). Never throws. */
@@ -141,7 +145,34 @@ class Platform {
       return;
     }
     this.pending = value;
-    if (!this.writing) void this.flush(key);
+    if (!this.writing && !this.loggingIn) void this.flush(key);
+  }
+
+  // ---------- login ----------
+
+  /** True for a guest on a DareHop that can log players in from the game (SDK 1.3). */
+  get canLogin(): boolean { return !!this.dh && !this.signedIn && typeof this.dh.player?.login === "function"; }
+
+  /** True while DareHop's login window is open, and after a login until DareHop starts the game again. */
+  get loginOpen(): boolean { return this.loggingIn; }
+
+  /**
+   * Waits for the last save, then opens DareHop's login window. Returns null after a login (DareHop starts the game again),
+   * "" when the player closed the window, or a message.
+   */
+  async login(key: string): Promise<string | null> {
+    if (!this.canLogin || this.loggingIn) return "";
+    for (let i = 0; i < 60 && (this.writing || this.pending !== undefined); i++) await new Promise((r) => setTimeout(r, 50));
+    if (this.writing || this.pending !== undefined) return "Your game couldn't be saved, so you weren't logged in. Please try again.";
+    this.loggingIn = true;
+    try {
+      await this.dh.player.login();
+      return null;
+    } catch (e: any) {
+      this.loggingIn = false;
+      if (this.pending !== undefined && !this.writing) void this.flush(key);
+      return e?.code === "cancelled" ? "" : "Login didn't work. Please try again.";
+    }
   }
 
   private async flush(key: string): Promise<void> {
@@ -159,6 +190,7 @@ class Platform {
           const r = await this.dh.storage.set(key, { ...value, wid }, opts);
           this.revision = r.revision;
           this.unsure = null;
+          this.taken = 0;
           if (delta) {
             this.coinPending -= delta;
             this.coinBase = typeof r.coins === "number" ? r.coins : Math.max(0, this.coinBase + delta);
@@ -174,8 +206,9 @@ class Platform {
                 if (cur?.value?.wid === this.unsure.wid) {
                   this.coinPending -= this.unsure.delta;
                   this.coinBase = Math.max(0, this.coinBase + this.unsure.delta);
+                  this.taken = 0;
                   this.onCoins();
-                }
+                } else this.checkTaken(cur?.value);
                 this.revision = cur?.revision ?? this.revision;
                 this.onConflict(cur?.value);
               } catch { /* keep going */ }
@@ -186,6 +219,7 @@ class Platform {
               try {
                 const cur = await this.dh.storage.get(key);
                 this.revision = cur?.revision ?? this.revision;
+                this.checkTaken(cur?.value);
                 this.onConflict(cur?.value);
               } catch { /* keep going */ }
             }
@@ -214,6 +248,23 @@ class Platform {
 
   /** Adds earned (plus) or spent (minus) coins; they go out with the next save. */
   changeCoins(delta: number): void { this.coinPending += Math.trunc(delta); }
+
+  /**
+   * Moves coins kept in the save (earned as a guest) to the DareHop balance, with the next save. The caller sets them
+   * to 0 in that save, so DareHop stores both changes together.
+   */
+  takeSavedCoins(n: number): void {
+    this.taken += n;
+    this.changeCoins(n);
+  }
+
+  /** Another tab or device saved first: when it already moved the save's coins, this one must not add them again. */
+  private checkTaken(stored: any): void {
+    if (!this.taken || stored?.coins > 0) return;
+    this.coinPending -= this.taken;
+    this.taken = 0;
+    this.onCoins();
+  }
 
   async packages(): Promise<CoinPackage[]> {
     if (!this.coinsOn || !this.packsOn) return [];
