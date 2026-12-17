@@ -22,6 +22,7 @@ const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
 class Audio {
   private ctx: AudioContext | null = null;
+  private master!: GainNode;
   private sfxBus!: GainNode;
   private musicBus!: GainNode;
   private noise!: AudioBuffer;
@@ -42,8 +43,7 @@ class Audio {
         const C = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!C) return;
         this.ctx = new C();
-        const master = this.ctx.createGain();
-        master.gain.value = 0.8;
+        const master = this.master = this.ctx.createGain();
         master.connect(this.ctx.destination);
         this.sfxBus = this.ctx.createGain();
         this.musicBus = this.ctx.createGain();
@@ -53,20 +53,29 @@ class Audio {
         this.noise = this.ctx.createBuffer(1, n, n);
         const d = this.noise.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-        this.apply();
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      this.apply();
     } catch { this.ctx = null; }
   }
 
-  /** Re-applies switches, mute and pause. */
+  /**
+   * Re-applies switches, mute and pause, at once. It always asks for the wanted state, whatever `state` says: that
+   * lags behind, so after a quick pause and resume it is still the old one. The browser runs these calls in order, so
+   * the last one wins.
+   */
   apply() {
     if (!this.ctx) return;
     const g = audioGains(this.sound, this.music, this.portalMuted, this.paused);
-    const t = this.ctx.currentTime;
-    this.sfxBus.gain.setTargetAtTime(g.sfx, t, 0.02);
-    this.musicBus.gain.setTargetAtTime(g.music * 0.55, t, 0.05);
+    this.master.gain.value = this.portalMuted || this.paused ? 0 : 0.8;
+    this.sfxBus.gain.value = g.sfx;
+    this.musicBus.gain.value = g.music * 0.55;
+    (this.paused ? this.ctx.suspend() : this.ctx.resume()).catch(() => undefined);
     this.schedule();
+  }
+
+  /** For checks in a browser: what the sound does now. */
+  get status() {
+    return { context: this.ctx?.state ?? 'none', volume: this.ctx ? this.master.gain.value : null, musicRuns: this.timer != null, muted: this.portalMuted, paused: this.paused };
   }
 
   setTrack(t: Track | null) {

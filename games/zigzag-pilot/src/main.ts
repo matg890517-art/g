@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { app, sizeFor } from './app';
 import { audio } from './audio';
 import { Store } from './engine/store';
+import { freezeScenes, wireHost } from './host';
 import { platform } from './platform';
 import { BootScene } from './scenes/Boot';
 import { MenuScene } from './scenes/Menu';
@@ -38,19 +39,18 @@ async function start() {
     if (balance !== null) app.store.useDareCoins(balance);
   }
   app.applyAudio();
-  platform.onMute(() => app.applyAudio());
-  // DareHop pause / resume (or a hidden tab outside DareHop): silence audio, freeze the run.
-  platform.onPause(() => { audio.paused = true; audio.apply(); PlayScene.current?.platformPause(); });
-  platform.onResume(() => { audio.paused = false; audio.apply(); PlayScene.current?.platformResume(); });
+  // DareHop pause / resume (or a hidden tab): silence audio, freeze the run and the scenes.
+  let game: Phaser.Game | null = null;
+  wireHost(() => PlayScene.current, () => { if (game) freezeScenes(game); });
   // Fonts (Baloo 2, SIL OFL) before any text is drawn; never wait more than 3 s.
   await Promise.race([
     Promise.all([document.fonts.load("800 40px ZPX"), document.fonts.load("600 40px ZPS")]).catch(() => undefined),
     new Promise((r) => setTimeout(r, 3000)),
   ]);
   const s = sizeFor(window.innerWidth, window.innerHeight);
-  let game: Phaser.Game;
+  let g: Phaser.Game;
   try {
-    game = new Phaser.Game({
+    g = game = new Phaser.Game({
       type: Phaser.WEBGL,
       parent: 'game',
       width: s.w,
@@ -68,19 +68,20 @@ async function start() {
     noWebGL();
     return;
   }
+  g.events.on('prestep', () => freezeScenes(g));
   // 1.2 test helper window.__zp (locally and on the test link; never on DareHop for real players).
-  if (test.allowed) installTestHelpers(game);
+  if (test.allowed) installTestHelpers(g);
   // Coin balance updates (a save came back from DareHop, a Coin package was bought) → every coin pill.
-  app.store.onCoins = (c) => game.events.emit('coins', c);
+  app.store.onCoins = (c) => g.events.emit('coins', c);
   // The layout switches when the window turns.
   let last = `${s.w}x${s.h}`;
   const onResize = () => {
     const n = sizeFor(window.innerWidth, window.innerHeight);
     const key = `${n.w}x${n.h}`;
-    if (key === last) { game.scale.refresh(); return; }
+    if (key === last) { g.scale.refresh(); return; }
     last = key;
-    game.scale.setGameSize(n.w, n.h);
-    game.events.emit('relayout');
+    g.scale.setGameSize(n.w, n.h);
+    g.events.emit('relayout');
   };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', () => setTimeout(onResize, 150));

@@ -1,5 +1,5 @@
 /**
- * DareHop SDK 1.2 integration, the same shape as Ludo's: init first, revision-checked storage,
+ * DareHop SDK 1.3 integration, the same shape as Ludo's: init first, revision-checked storage,
  * pause / resume / settings events, rounds, gameplay markers, analytics. Outside DareHop (SDK
  * missing or in "none" mode) saves fall back to browser storage and the rest does nothing.
  */
@@ -65,8 +65,15 @@ class Platform {
   private d: SDK | null = null;
   /** 1.2 DareHop Coins: the grants this game has, and whether the player is signed in. */
   caps: string[] = [];
+  /** How the game was started. A login elsewhere counts from the next start: save and Coins stay where they are until then. */
   signedIn = false;
-  environment: 'portal' | 'preview' | 'debug' | 'none' = 'none';
+  /** Paused by DareHop, or the tab is hidden. */
+  paused = false;
+  private hostPaused = false;
+  /** The player logged in outside the game (DareHop's player event): no Log in button any more. */
+  private loggedInOutside = false;
+  private loggingIn = false;
+  environment: 'portal' | 'preview' | 'test' | 'none' = 'none';
   /** Coins are DareHop Coins (signed in + economy.balance.read); else they live in the save. */
   get dareCoins() { return !!this.d && this.signedIn && this.caps.includes('economy.balance.read'); }
   /** Coin packages can be bought here (also needs economy.exchange). */
@@ -75,7 +82,7 @@ class Platform {
   private sdkSeen = false;
   /**
    * The real DareHop site for real players (test tools stay off there): the SDK is present and
-   * the SDK says the environment is 'portal'. Preview (console preview, the test portal), debug and no SDK keep
+   * the SDK says the environment is 'portal'. Preview (console preview, the test portal), test and no SDK keep
    * the test tools on.
    */
   get live() { return this.sdkSeen && this.environment === 'portal'; }
@@ -84,35 +91,45 @@ class Platform {
 
   /** Handshake. Returns the storage backend to use. Never throws. */
   async init(): Promise<Backend> {
+    document.addEventListener('visibilitychange', () => this.syncPause());
+    this.syncPause();
     this.d = sdk();
     this.sdkSeen = !!this.d;
     if (this.d) {
       try {
+        // Before init: a pause that comes while the game loads must hold too.
+        this.d.on('pause', () => { this.hostPaused = true; this.syncPause(); });
+        this.d.on('resume', () => { this.hostPaused = false; this.syncPause(); });
+        this.d.on('settings', (s) => { this.muted = !!s.muted; this.muteFns.forEach((f) => f(this.muted)); });
+        this.d.on('player', (p) => { this.loggedInOutside = p.status === 'signed_in'; });
         const info = await this.d.init();
         this.muted = !!info.settings?.muted;
         this.caps = [...(info.capabilities ?? [])];
         this.signedIn = info.player?.status === 'signed_in';
         this.environment = info.environment ?? 'portal';
-        this.d.on('pause', () => this.pauseFns.forEach((f) => f()));
-        this.d.on('resume', () => this.resumeFns.forEach((f) => f()));
-        this.d.on('settings', (s) => { this.muted = !!s.muted; this.muteFns.forEach((f) => f(this.muted)); });
         this.ready = true;
         return new SdkBackend(this.d);
       } catch {
         this.d = null;
       }
     }
-    // Outside DareHop: a hidden tab pauses too.
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.pauseFns.forEach((f) => f()); else this.resumeFns.forEach((f) => f());
-    });
     return new LocalBackend();
+  }
+
+  /** Paused while DareHop says so or the tab is hidden; listeners hear only changes. */
+  private syncPause() {
+    const p = this.hostPaused || document.hidden;
+    if (p === this.paused) return;
+    this.paused = p;
+    (p ? this.pauseFns : this.resumeFns).forEach((f) => f());
   }
 
   onPause(f: Fn<void>) { this.pauseFns.push(f); }
   onResume(f: Fn<void>) { this.resumeFns.push(f); }
   onMute(f: Fn<boolean>) { this.muteFns.push(f); }
 
+  /** Gameplay as DareHop was told. */
+  get isPlaying() { return this.playing; }
   /** Live flying on/off (gameplayStart / gameplayStop), sent only on change. */
   setPlaying(on: boolean) {
     if (on === this.playing) return;
@@ -187,6 +204,26 @@ class Platform {
       const r = await this.d!.economy.buyPackage(id);
       return { coins: r.coins, total: r.coinsTotal };
     } catch (e) { return { error: codeOf(e) }; }
+  }
+
+  // ---------- 1.4 login (SDK 1.3) ----------
+  /** A guest on a DareHop that can log players in from the game. */
+  get canLogin(): boolean {
+    return !!this.d && !this.signedIn && !this.loggedInOutside && typeof this.d.player?.login === 'function';
+  }
+  /** DareHop's login window is open, or the login worked and DareHop is about to start the game again. */
+  get loginOpen() { return this.loggingIn; }
+  /** Opens DareHop's login window. After "done" DareHop starts the game again, signed in. Never throws. */
+  async login(): Promise<'done' | 'cancelled' | 'error'> {
+    if (!this.canLogin || this.loggingIn) return 'cancelled';
+    this.loggingIn = true;
+    try {
+      await this.d!.player.login();
+      return 'done';
+    } catch (e) {
+      this.loggingIn = false;
+      return (e as { code?: string })?.code === 'cancelled' ? 'cancelled' : 'error';
+    }
   }
 
   // ---------- 1.3 ads (DareHop plays them over the game, paces break ads, and pauses and mutes us meanwhile) ----------

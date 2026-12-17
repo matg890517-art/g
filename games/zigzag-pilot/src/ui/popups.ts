@@ -28,6 +28,7 @@ export function popup(sc: Phaser.Scene, f: Frame, parent: C, r: Rect, title: { c
   ribbon(sc, d, title.color, r.x + r.w / 2, title.y, title.w, title.h, title.label, title.icon);
   if (onClose) roundButton(sc, d, onClose.x, onClose.y, onClose.d, 'round_icon_button_coral', 'icon_close_x', onClose.fn);
   parent.add(layer);
+  if (platform.paused) return { layer, d }; // drawn at once: DareHop's pause stops the tweens
   layer.setAlpha(0);
   sc.tweens.add({ targets: layer, alpha: 1, duration: 140 });
   d.setScale(0.96);

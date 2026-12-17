@@ -21,6 +21,8 @@ export interface SaveData {
   howToSeen: boolean;
   /** 1.2: the coins kept in this save were handed over to DareHop Coins (done once). */
   coinsMoved?: boolean;
+  /** 1.4: which write this is, so a write whose answer got lost is recognised later. */
+  id?: string;
   /** 1.3 Coin ads: when the last one paid (ms, 0 = never), its local day number, and how many paid that day. */
   coinAdAt: number;
   coinAdDay: number;
@@ -70,5 +72,6 @@ export function migrate(raw: unknown): SaveData {
     coinAdDay: int(r.coinAdDay, -1, 1e9, -1),
     coinAdCount: int(r.coinAdCount, 0, 1e6, 0),
     ...(r.coinsMoved === true ? { coinsMoved: true } : {}),
+    ...(typeof r.id === 'string' ? { id: r.id } : {}),
   };
 }

@@ -5,6 +5,7 @@
  * Every outcome is said in words. 1.3: above the packages, a Coin ad (where DareHop shows ads).
  */
 import Phaser from 'phaser';
+import { LOGIN_NOTE } from '../adflow';
 import { app } from '../app';
 import { audio } from '../audio';
 import { COIN_AD_COINS, clock, coinAdState } from '../engine/rules';
@@ -104,7 +105,7 @@ export function coinsPopup(sc: Phaser.Scene, f: Frame, parent: C, onClose: () =>
   txt(sc, d, cx, balY + (L ? 52 : 58), where, L ? 26 : 30, { semi: true, color: '#cfc8ff' });
   const onCoins = () => drawBal();
   sc.game.events.on('coins', onCoins);
-  layer.once('destroy', () => sc.game.events.off('coins', onCoins));
+  layer.once('destroy', () => { closed = true; sc.game.events.off('coins', onCoins); });
 
   // The packs area (redrawn for each state).
   const area = sc.add.container(0, 0);
@@ -118,6 +119,18 @@ export function coinsPopup(sc: Phaser.Scene, f: Frame, parent: C, onClose: () =>
     area.removeAll(true);
     txt(sc, area, cx, top + (bottom - top) * (retry ? 0.36 : 0.45), text, L ? 34 : 38, { semi: true, color: '#e6e0ff', wrap: R.w - 120, align: 'center' });
     if (retry) button(sc, area, { x: cx, y: top + (bottom - top) * 0.7, w: 300, h: 110, color: 'cyan', label: 'Retry', onClick: () => void load() });
+  };
+
+  /** 1.4: a guest can log in here; DareHop then starts the game again, signed in. */
+  const loginOffer = () => {
+    area.removeAll(true);
+    txt(sc, area, cx, top + (L ? 34 : 60), 'Log in to buy Coin packs.', L ? 34 : 38, { semi: true, color: '#e6e0ff' });
+    button(sc, area, { x: cx, y: top + (L ? 126 : 190), w: L ? 320 : 360, h: L ? 104 : 120, color: 'purple', label: 'Log in', onClick: () => void logIn() });
+    const note = txt(sc, area, cx, top + (L ? 284 : 400), LOGIN_NOTE, L ? 32 : 36, { semi: true, color: '#cfc8ff', wrap: R.w - 120 });
+    const logIn = async () => {
+      const line = await app.ads.login(platform, app.store, (on) => { sc.input.enabled = !on; });
+      if (line !== null && note.scene) note.setText(line);
+    };
   };
 
   const showPacks = (packs: CoinPack[], note?: string) => {
@@ -144,6 +157,7 @@ export function coinsPopup(sc: Phaser.Scene, f: Frame, parent: C, onClose: () =>
 
   let packs: CoinPack[] = [];
   const load = async () => {
+    if (platform.canLogin) { loginOffer(); return; }
     message('Loading Coin packs…', false);
     const r = await platform.packages();
     if (closed) return;

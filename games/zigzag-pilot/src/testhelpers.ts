@@ -8,6 +8,7 @@
  *   __zp.unlockAll()   every level open in Level Select (TEST MODE; the save is not changed)
  *   __zp.setCoins(500) set the coin count (kept in the save)
  *   __zp.resetSave()   back to a new player's save
+ *   __zp.status()      sound, pause, mute, gameplay, login (what DareHop's events did)
  *   __zp.app / .save / .game / .audio
  */
 import Phaser from 'phaser';
@@ -25,6 +26,14 @@ export function installTestHelpers(game: Phaser.Game) {
   const zp = {
     game, app, audio, test,
     get save() { return app.save; },
+    status() {
+      const play = PlayScene.current;
+      return {
+        sound: audio.status, playing: platform.isPlaying, paused: platform.paused, muted: platform.muted, signedIn: platform.signedIn, loginOpen: platform.loginOpen,
+        scenes: ['boot', 'menu', 'play'].filter((k) => game.scene.isActive(k) || game.scene.isPaused(k)).map((k) => `${k}: ${game.scene.isPaused(k) ? 'frozen' : 'running'}`),
+        shipX: play?.shipX ?? null,
+      };
+    },
     goto(n: number) {
       if (PlayScene.current && game.scene.isActive('play')) { PlayScene.current.testGoto(n); return `level ${n}`; }
       active()?.scene.start('play', { mode: 'classic', level: Math.max(1, Math.floor(n)) });
@@ -34,8 +43,8 @@ export function installTestHelpers(game: Phaser.Game) {
     lose() { return PlayScene.current && game.scene.isActive('play') ? PlayScene.current.testLose() : false; },
     unlockAll() { if (!test.mode) test.toggle(); return 'TEST MODE on: every level open'; },
     setCoins(n: number) {
-      // DareHop Coins are real money outside debug mode: never changed from here.
-      if (app.store.dare && platform.environment !== 'debug') return 'Coins are DareHop Coins here: not changed';
+      // DareHop Coins are real money outside test mode: never changed from here.
+      if (app.store.dare && platform.environment !== 'test') return 'Coins are DareHop Coins here: not changed';
       app.save.coins = Math.max(0, Math.floor(n)); coinsChanged(); return app.save.coins;
     },
     resetSave() {

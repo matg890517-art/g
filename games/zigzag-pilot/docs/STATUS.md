@@ -2,7 +2,12 @@
 
 > Copied from the claude.ai project "Game EcoSystem" (claude/zigzag-pilot-status.md) on 2026-12-08. This repo copy is now the source of truth; newer versions are in `../CHANGELOG.md`. Other project docs: claude/zigzag-pilot-new-elements-ideas.md, claude/zigzag-pilot-effects-art-request.md, claude/space-waves-reference-analysis.md, claude/neon-challenge-legends-reference-analysis.md.
 
-One-button wave flyer for DareHop (hold = up 45°, release = down 45°). Original track: our requirements doc (Zigzag Pilot — Game Requirements v1, Dec 3 2026) → 36 WebP designs → asset sheets + manifest → build. Space Waves / Neon Challenge Legends were studied only for the genre; nothing from them is in the build. In the repo: 1.3.0. Test site: https://matg890517-art.github.io/g/play.html?g=zigzag-pilot
+One-button wave flyer for DareHop (hold = up 45°, release = down 45°). Original track: our requirements doc (Zigzag Pilot — Game Requirements v1, Dec 3 2026) → 36 WebP designs → asset sheets + manifest → build. Space Waves / Neon Challenge Legends were studied only for the genre; nothing from them is in the build. In the repo: 1.4.0. Test site: https://matg890517-art.github.io/g/play.html?g=zigzag-pilot
+
+## 1.4.0 — 2026-12-16: Log in, pause and mute
+- **Log in** for guests in the Coins window (`AdFlow.login`, `loginOffer` in `src/ui/coins.ts`). Saved first, then no more writes; guest coins move once (`src/engine/store.ts`).
+- **Pause and mute** (`src/host.ts`, `src/audio.ts`): tested with a fake DareHop (`tests/host.test.ts`). `__zp.status()` shows the state.
+- Not seen in a browser yet: the Coins window for guests in both orientations, the login itself, and the sound by ear.
 
 ## 1.3.0 — 2026-12-15: DareHop ads
 - **Break ad** (`run_end`): on Next, Retry, Back to level and Practice again in a result window, after a cleared level or a crash with at least 15 s flown in that run. Most crashes are quicker, and their Retry stays instant. Not on Restart in Pause, Home, Shop or the Practice button of the crash window.
