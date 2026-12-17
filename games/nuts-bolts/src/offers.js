@@ -102,5 +102,15 @@ export function createOffers(platform, lock = () => {}) {
     if (!r.rewarded) return { coins: 0, line: why(r) };
     return { coins: claimCoinAd(getSave(), new Date()), line: null };
   };
+
+  // "Log in" in the Diamond Shop. After a login the buttons stay off: DareHop starts the game again.
+  api.login = async () => {
+    if (api.busy) return '';
+    api.busy = true; lock(true);
+    const msg = await platform.login();
+    if (msg !== null) { api.busy = false; lock(false); }
+    platform.event('login', { from: 'shop', status: msg === null ? 'done' : msg ? 'error' : 'cancelled' });
+    return msg;
+  };
   return api;
 }
