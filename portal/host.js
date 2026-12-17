@@ -1,8 +1,8 @@
 // Fake DareHop host for the test portal.
 // The game's sdk.js runs in "host" mode inside our iframe (#host=<origin>) and sends every call here, so games
 // run their real DareHop code: player, saves with revisions, rounds, Coins, Coin packages, the purchase dialog,
-// pause / mute / sign-in events. Everything is kept in this browser's localStorage under "portal:".
-// Protocol: darehop-dev docs/SDK_Protocol.md (message format 1, host version 1.2, environment "preview").
+// the login window, pause / mute / sign-in events. Every message is also reported to ui.message (inspector.js). Everything is kept in this browser's localStorage under "portal:".
+// Protocol: darehop-dev docs/SDK_Protocol.md (message format 1, host version 1.3, environment "preview").
 (function () {
   'use strict';
   const CHANNEL = 'darehop-sdk';
@@ -64,14 +64,25 @@
     };
 
     function post(msg) { frame.contentWindow?.postMessage(Object.assign({ channel: CHANNEL, v: 1 }, msg), location.origin); }
-    function event(name, data) { post({ kind: 'event', name, data }); ui.log('event', name, data); }
+    function event(name, data) { post({ kind: 'event', name, data }); ui.message({ type: 'event', name, data }); }
+    function progress(id, state) { post({ kind: 'progress', id, state }); ui.message({ type: 'progress', id, state }); }
 
     let breakAfter;
     let adActive = false;
-    let buying = false;
+    // The buy or login window is open.
+    let dialogOpen = false;
     const effectiveSettings = () => adActive ? { ...settings(), muted: true } : settings();
     function resumeIfReady() {
-      if (!adActive && !buying && !status.paused && !document.hidden) event('resume', {});
+      if (!adActive && !dialogOpen && !status.paused && !document.hidden) event('resume', {});
+    }
+
+    /** Pauses the game and waits for the player's answer in a window. The caller resumes the game. */
+    async function inDialog(id, ask) {
+      if (adActive || dialogOpen) throw new Err('busy', 'Another dialog is open');
+      dialogOpen = true;
+      progress(id, 'waiting_for_player');
+      event('pause', { reason: 'dialog' });
+      try { return await ask(); } finally { dialogOpen = false; }
     }
 
     async function ad(reward, { placement = 'default' }) {
@@ -83,10 +94,11 @@
         return reward ? { rewarded: status === 'viewed', shown, status } : { shown, status };
       }
       const mode = ui.adMode();
-      if (adActive || buying) return result('busy');
+      if (adActive || dialogOpen) return result('busy');
       if (mode === 'disabled') return result(mode);
       if (!reward && !lastNaturalStop) return result('not_at_pause');
       if (!reward && ui.pacing() && performance.now() < breakAfter) return result('too_soon');
+      if (ui.noAdOnce?.()) return result('no_fill');
       if (mode === 'no_fill' || mode === 'error') return result(mode);
 
       adActive = true;
@@ -109,9 +121,29 @@
       'core.init'() {
         if (!initialized) breakAfter = performance.now() + 60_000;
         initialized = true;
-        return { protocol: 1, hostVersion: '1.2', environment: 'preview', capabilities: caps(), player: player(), settings: effectiveSettings(), ads: { enabled: ui.adMode() !== 'disabled' } };
+        return { protocol: 1, hostVersion: '1.3', environment: 'preview', capabilities: caps(), player: player(), settings: effectiveSettings(), ads: { enabled: ui.adMode() !== 'disabled' } };
       },
       'player.get'() { need('player.read'); return player(); },
+      async 'player.login'(p, id) {
+        need('player.read');
+        if (launch.signedIn && account().signedIn) return player();
+        if (!(await inDialog(id, () => ui.confirmLogin()))) {
+          resumeIfReady();
+          throw new Err('cancelled', 'The player closed the login window');
+        }
+        // The guest's saves move to the account only when the account has none for this game (like DareHop).
+        const from = `save:${slug}:local:`, to = `save:${slug}:cloud:`;
+        const guest = ls.keys(from);
+        let note = 'Logged in. The game started again.';
+        if (guest.length && ls.keys(to).length) note += ' The account has its own saves, so the guest’s saves did not move.';
+        else if (guest.length) {
+          for (const k of guest) { ls.set(to + k.slice(from.length), { value: ls.get(k, null)?.value ?? null, revision: 1 }); ls.del(k); }
+          note += ' The guest’s saves moved to the account.';
+        }
+        const a = account(); a.signedIn = true; saveAccount(a);
+        ui.restart(note);
+        return new Promise(() => {}); // the game starts again as the signed-in player, so this call is never answered
+      },
       'settings.get'() { return effectiveSettings(); },
       'storage.get'(p) {
         need('storage.read');
@@ -127,6 +159,7 @@
         const hasDelta = p.coinsDelta !== undefined && p.coinsDelta !== null;
         if (hasDelta) need('economy.balance.read');
         if (JSON.stringify(p.value ?? null).length > MAX_SAVE) throw new Err('save_too_large', 'Save is over 64 KB');
+        if (ui.failSaveOnce?.()) throw new Err('network_error', 'You asked for this: the save failed, and the game may try again');
         const cur = ls.get(saveKey(p.key), null);
         const rev = cur ? cur.revision : 0;
         if (p.expectedRevision !== undefined && p.expectedRevision !== null && p.expectedRevision !== rev) {
@@ -177,17 +210,13 @@
         need('economy.exchange'); needSignedIn();
         const pack = packages().find((x) => x.id === p.packageId);
         if (!pack) throw new Err('package_not_found', 'No such Coin package');
-        if (adActive || buying) throw new Err('busy', 'Another dialog is open');
-        buying = true;
-        post({ kind: 'progress', id, state: 'waiting_for_player' });
-        event('pause', { reason: 'dialog' });
         let ok;
-        try { ok = await ui.confirmPurchase(pack, account().credits); }
-        finally { buying = false; resumeIfReady(); }
+        try { ok = await inDialog(id, () => ui.confirmPurchase(pack, account().credits)); }
+        finally { resumeIfReady(); }
         if (!ok) throw new Err('cancelled', 'The player closed the purchase dialog');
         const a = account();
         if (a.credits < pack.credits) throw new Err('insufficient_credits', 'Not enough Credits');
-        post({ kind: 'progress', id, state: 'processing' });
+        progress(id, 'processing');
         a.credits -= pack.credits; saveAccount(a);
         const g = gameState(); g.coins += pack.coins; saveGame(g);
         return { packageId: pack.id, coins: pack.coins, coinsTotal: g.coins, creditsSpent: pack.credits };
@@ -208,13 +237,14 @@
       if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
       const d = e.data;
       if (!d || d.channel !== CHANNEL || d.kind !== 'request' || typeof d.method !== 'string') return;
-      if (d.method !== 'game.loading') ui.log('call', d.method, d.params);
+      ui.message({ type: 'call', id: d.id, method: d.method, params: d.params });
       Promise.resolve().then(() => handle(d.method, d.params || {}, d.id)).then(
-        (result) => { post({ kind: 'response', id: d.id, ok: true, result: result ?? null }); if (d.method !== 'game.loading') ui.log('ok', d.method, result); },
+        (result) => { post({ kind: 'response', id: d.id, ok: true, result: result ?? null }); ui.message({ type: 'answer', id: d.id, result: result ?? null }); },
         (err) => {
-          const error = { code: err.code || 'server_error', message: err.message || String(err), retryable: false, details: err.details };
+          const code = err.code || 'server_error';
+          const error = { code, message: err.message || String(err), retryable: code === 'network_error' || code === 'server_error', details: err.details };
           post({ kind: 'response', id: d.id, ok: false, error });
-          ui.log('error', d.method, error);
+          ui.message({ type: 'answer', id: d.id, error });
         },
       );
     });

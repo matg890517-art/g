@@ -6,7 +6,7 @@ All our DareHop games in one repo, plus a small test site: a portal page that sh
 - One game in the portal: `…/play.html?g=stretchbug` · with test switches: `…/play.html?g=stretchbug&unlock&level=12&autoplay&speed=4`
 - One game alone, full screen: `…/games/stretchbug/`
 
-The play page is a **fake DareHop**: the game's real SDK talks to the portal (`portal/host.js`), so it runs its DareHop code with a test player, Credits, Coins, Coin packages, the purchase dialog, cloud-style saves with revisions, rounds, and Mute / Pause / sign-in events. Everything stays in this browser; no money. **Settings** on the play page: player name, signed in or guest, Credits (plus fake Credit packs), this game's Coins, the economy grant, the **Coin packages** (Coins tab rules, starting from the game's `COIN_PACKS.md`), reset, and a log of every SDK call. Opened alone (Full screen) the game runs without DareHop (browser saves). Real servers and DareHop's upload checks are still tested on DareHop's test site before release.
+The play page is a **fake DareHop**: the game's real SDK talks to the portal (`portal/host.js`), so it runs its DareHop code with a test player, Credits, Coins, Coin packages, the purchase dialog, the login window, cloud-style saves with revisions, rounds, and Mute / Pause / sign-in events. Everything stays in this browser; no money. **Settings** on the play page: player name, signed in or guest, Credits (plus fake Credit packs), this game's Coins, the economy grant, the **Coin packages** (Coins tab rules, starting from the game's `COIN_PACKS.md`), and reset. **SDK inspector** beside the game: every SDK call and event. Opened alone (Full screen) the game runs without DareHop (browser saves). Real servers and DareHop's upload checks are still tested on DareHop's test site before release.
 
 ## Games
 
@@ -59,12 +59,14 @@ The source zip holds the **last commit**, not files you haven't committed: commi
 
 ## Portal
 
-The site builder installs the shared SDK 1.2 from `scripts/darehop-sdk.js` in each game preview, including cached builds. Game source and release ZIPs are unchanged.
+The site builder installs the shared SDK 1.3 from `scripts/darehop-sdk.js` in each game preview, including cached builds. Game source and release ZIPs are unchanged.
 
 In **Settings → Test ads**, select a completed or dismissed ad, no fill, an error, or ads off. Reload after toggling ads off or on so the game reads `DareHop.ads.enabled` again. Break ads wait one minute from initialization and two minutes after any shown ad. Uncheck **Pace break ads** to test immediately. A simulated ad lasts three seconds. Dismissing early grants no reward. The game must request an ad to trigger the simulation.
 
 - **Cards** (`index.html`): cover, version, category, and how much one load downloads (gzip).
 - **Play page** (`play.html`): the game in an iframe, the game's test switches as checkboxes, a 16:9 / 9:16 view to check both layouts, Reload, Full screen.
+- **SDK inspector** (on the play page; the button opens and closes it): every call the game makes, with what it sent, the answer or error, and the time it took, and every event the page sent. Filter by errors, calls or events; Copy gives the list as text for a bug report. **Test a problem** makes the next save fail, or the next ad not show, once.
+- **Login**: `DareHop.player.login()` opens a test login window. After a login the game starts again, signed in; the guest's saves move to the account when it has none for that game.
 - **Traffic** (home page panel): what this browser downloaded this month and today, game loads, and per game (cached files count 0). Per browser only: GitHub shows no bandwidth number for Pages; its soft limit is 100 GB per month for all visitors together.
 - The build stops if the site grows past 800 MB (Pages allows 1 GB).
 
