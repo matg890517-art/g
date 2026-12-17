@@ -14,33 +14,43 @@ class Sfx {
 
   /** Creates the audio context on the first user gesture (browsers require it). */
   unlock(): void {
-    if (this.ctx) {
-      if (this.ctx.state === "suspended" && !this.paused) void this.ctx.resume();
-      return;
-    }
+    if (this.ctx) return this.apply();
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC() as AudioContext;
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.6;
     this.master.connect(this.ctx.destination);
     const len = this.ctx.sampleRate * 0.6;
     this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.apply();
+  }
+
+  /**
+   * Always asks for the wanted state, whatever `state` says: it lags behind, so after a quick pause and resume it is
+   * still the old one. The browser runs these calls in order, so the last one wins. The gain changes at once.
+   */
+  private apply(): void {
+    if (!this.ctx || !this.master) return;
+    this.master.gain.value = this.muted || this.paused ? 0 : 0.6;
+    (this.paused ? this.ctx.suspend() : this.ctx.resume()).catch(() => undefined);
+  }
+
+  /** For checks in a browser: what the sound does now. */
+  get status() {
+    return { context: this.ctx?.state ?? "none", volume: this.master?.gain.value ?? null, muted: this.muted, paused: this.paused };
   }
 
   setMuted(m: boolean): void {
     this.muted = m;
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.6, this.ctx.currentTime, 0.02);
+    this.apply();
   }
 
   /** Pause: stop all sound (DareHop pause, tab hidden, pause popup does NOT stop UI clicks). */
   setPaused(p: boolean): void {
     this.paused = p;
-    if (!this.ctx) return;
-    if (p) void this.ctx.suspend();
-    else void this.ctx.resume();
+    this.apply();
   }
 
   play(id: SoundId, vol = 1): void {

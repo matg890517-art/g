@@ -12,7 +12,8 @@ import { isWorldEnd, LEVELS, LEVEL_COUNT, WORLDS, worldOf } from "../data/levels
 import { BREAK_AD_MIN_SECONDS, reviveOffer } from "../core/economy";
 import { SW } from "../debug/switches";
 import { platform } from "../platform/platform";
-import { adsOn, coinsOffered, runAd } from "../game/ads";
+import { adsOn, coinsOffered, loginOn, runAd } from "../game/ads";
+import { addLogin } from "../ui/login";
 import { addWatchCoins } from "../ui/watchCoins";
 import { isMuted, store, toggleMute } from "../game/app";
 import { sfx } from "../audio/sfx";
@@ -453,7 +454,7 @@ export class HudScene extends Phaser.Scene {
   platformPause(): void {
     if (!this.popup && !this.picker && this.bs.battle.state === "play") {
       this.pausedByPlatform = true;
-      this.buildPopup("pause");
+      this.buildPopup("pause", false); // drawn at once: DareHop's pause stops the tweens
     }
   }
   platformResume(): void {
@@ -679,9 +680,13 @@ export class HudScene extends Phaser.Scene {
         const balance = coinLine(-110 - off).setStroke(C.inkS, 4);
         root.add(balance);
         if (ad) addWatchCoins(this, root, -108, () => balance.setText(`${store.coins} coins`));
+        root.add(iconButton(this, pw / 2 - 20, -200 - off, "ui/close_badge", () => this.closePopup(), 26));
+        if (loginOn()) {
+          addLogin(this, root, ad ? -30 : -60, pw - 70);
+          break;
+        }
         const status = text(this, 0, 170 + off, "Loading…", { size: 20, color: C.inkS, stroke: 0 });
         root.add(status);
-        root.add(iconButton(this, pw / 2 - 20, -200 - off, "ui/close_badge", () => this.closePopup(), 26));
         void platform.getPackages().then((pk) => {
           if (!root.active) return;
           status.setText(pk.length ? "" : "Coin packs are not available right now.");

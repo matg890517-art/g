@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 
-/** Dev / preview: serve DareHop's SDK at /__darehop/sdk.js (debug mode); DareHop build: keep the tag absolute. */
+/** Dev / preview: serve DareHop's SDK at /__darehop/sdk.js (test mode); DareHop build: keep the tag absolute. */
 const darehopSdk = (): Plugin => ({
   name: "darehop-sdk-dev",
   configureServer(server) {
@@ -24,7 +24,7 @@ const darehopSdk = (): Plugin => ({
 
 /**
  * Pages / portal build: the SDK ships inside the build as ./__darehop/sdk.js (relative), so the test portal can act
- * as a fake DareHop host (iframe + #host=). Opened alone the SDK is "none" (github.io) or debug (localhost).
+ * as a fake DareHop host (iframe + #host=). Opened alone the SDK is "none" (github.io) or test (localhost).
  */
 const pagesSdk = (): Plugin => ({
   name: "darehop-sdk-pages",

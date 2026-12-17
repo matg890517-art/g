@@ -1,7 +1,7 @@
 /**
- * DareHop SDK 1.2 hookup (ads included) with a local fallback.
+ * DareHop SDK 1.3 hookup (ads and login included) with a local fallback.
  *
- * - Inside DareHop (or on localhost with /__darehop/sdk.js, debug mode) every call goes to the SDK.
+ * - Inside DareHop (or on localhost with /__darehop/sdk.js, test mode) every call goes to the SDK.
  * - Without the SDK (the playable test link, or file opened elsewhere) saves go to localStorage and
  *   rounds, analytics and Coins purchases are no-ops.
  * - gameplayStart/Stop are de-duplicated, so the game can call them freely.
@@ -35,14 +35,21 @@ export interface CoinPackage {
 const LOCAL_PREFIX = "";
 
 class Platform {
-  /** "portal" | "preview" | "debug" | "local" (no SDK). */
-  env: "portal" | "preview" | "debug" | "local" = "local";
+  /** "portal" | "preview" | "test" | "local" (no SDK). */
+  env: "portal" | "preview" | "test" | "local" = "local";
   muted = false;
+  /** How the game was started. A login elsewhere counts from the next start: saves and Coins stay where they are until then. */
   signedIn = false;
+  /** Paused by DareHop, or the tab is hidden. */
+  paused = false;
   caps: string[] = [];
   private sdk: any = null;
   private playing = false;
-  private pauseL: Listener<string>[] = [];
+  private hostPaused = false;
+  /** The player logged in outside the game (DareHop's player event): no Log in button any more. */
+  private loggedInOutside = false;
+  private loggingIn = false;
+  private pauseL: Listener<void>[] = [];
   private resumeL: Listener<void>[] = [];
   private muteL: Listener<boolean>[] = [];
   private playerL: Listener<boolean>[] = [];
@@ -69,29 +76,32 @@ class Platform {
   }
 
   async init(): Promise<void> {
+    document.addEventListener("visibilitychange", () => this.syncPause());
+    this.syncPause();
     const D = (window as any).DareHop;
-    if (!D || D.mode === "none") {
-      this.env = "local";
-      document.addEventListener("visibilitychange", () => (document.hidden ? this.emitPause("hidden") : this.emitResume()));
-      return;
-    }
+    if (!D || D.mode === "none") return;
     try {
+      // Before init: a pause that comes while the game loads must hold too.
+      const host = (paused: boolean) => () => {
+        this.hostPaused = paused;
+        this.syncPause();
+      };
+      D.on("pause", host(true));
+      D.on("resume", host(false));
+      D.on("settings", (s: { muted: boolean }) => {
+        this.muted = !!s.muted;
+        this.muteL.forEach((f) => f(this.muted));
+      });
+      D.on("player", (p: { status: string; reloadRecommended: boolean }) => {
+        this.loggedInOutside = p.status === "signed_in";
+        this.playerL.forEach((f) => f(!!p.reloadRecommended));
+      });
       const info = await D.init();
       this.sdk = D;
       this.env = info.environment;
       this.caps = info.capabilities ?? [];
       this.muted = !!info.settings?.muted;
       this.signedIn = info.player?.status === "signed_in";
-      D.on("pause", (d: { reason: string }) => this.emitPause(d?.reason ?? "dialog"));
-      D.on("resume", () => this.emitResume());
-      D.on("settings", (s: { muted: boolean }) => {
-        this.muted = !!s.muted;
-        this.muteL.forEach((f) => f(this.muted));
-      });
-      D.on("player", (p: { status: string; reloadRecommended: boolean }) => {
-        this.signedIn = p.status === "signed_in";
-        this.playerL.forEach((f) => f(!!p.reloadRecommended));
-      });
     } catch (e) {
       console.warn("[tumble-tanks] DareHop init failed, running locally", e);
       this.sdk = null;
@@ -99,7 +109,15 @@ class Platform {
     }
   }
 
-  onPause(f: Listener<string>): void {
+  /** Paused while DareHop says so or the tab is hidden; listeners hear only changes. */
+  private syncPause(): void {
+    const p = this.hostPaused || document.hidden;
+    if (p === this.paused) return;
+    this.paused = p;
+    (p ? this.pauseL : this.resumeL).forEach((f) => f());
+  }
+
+  onPause(f: Listener<void>): void {
     this.pauseL.push(f);
   }
   onResume(f: Listener<void>): void {
@@ -113,13 +131,11 @@ class Platform {
   onPlayer(f: Listener<boolean>): void {
     this.playerL.push(f);
   }
-  private emitPause(reason: string): void {
-    this.pauseL.forEach((f) => f(reason));
-  }
-  private emitResume(): void {
-    this.resumeL.forEach((f) => f());
-  }
 
+  /** Gameplay as DareHop was told. */
+  get isPlaying(): boolean {
+    return this.playing;
+  }
   gameplayStart(): void {
     if (this.playing) return;
     this.playing = true;
@@ -140,11 +156,25 @@ class Platform {
   }
 
   private openRound: string | null = null;
+  /** Round calls run one after the other, so an end never overtakes the start it belongs to. */
+  private rounds: Promise<unknown> = Promise.resolve();
+  private inTurn<T>(f: () => Promise<T>): Promise<T> {
+    const p = this.rounds.then(f);
+    this.rounds = p.catch(() => undefined);
+    return p;
+  }
   /** Starts a DareHop round (one at a time). Ends any open one first. */
-  async roundStart(): Promise<void> {
+  roundStart(): Promise<void> {
+    return this.inTurn(() => this.startRound());
+  }
+  /** Ends the open round, if any, with a score. Returns DareHop's note (preview text) if any. */
+  roundEnd(score: number): Promise<string | null> {
+    return this.inTurn(() => this.endRound(score));
+  }
+  private async startRound(): Promise<void> {
     if (!this.sdk) return;
     try {
-      if (this.openRound) await this.roundEnd(0);
+      if (this.openRound) await this.endRound(0);
       const r = await this.sdk.game.start();
       this.openRound = r.sessionId;
     } catch (e: any) {
@@ -159,8 +189,7 @@ class Platform {
       }
     }
   }
-  /** Ends the open round with a score. Returns DareHop's note (preview text) if any. */
-  async roundEnd(score: number): Promise<string | null> {
+  private async endRound(score: number): Promise<string | null> {
     if (!this.sdk || !this.openRound) return null;
     const id = this.openRound;
     this.openRound = null;
@@ -177,6 +206,29 @@ class Platform {
       this.sdk?.analytics.event(name, data);
     } catch {
       /* ignore */
+    }
+  }
+
+  // ───────────── login (SDK 1.3)
+
+  /** A guest on a DareHop that can log players in from the game. */
+  get canLogin(): boolean {
+    return !!this.sdk && !this.signedIn && !this.loggedInOutside && typeof this.sdk.player?.login === "function";
+  }
+  /** DareHop's login window is open, or the login worked and DareHop is about to start the game again. */
+  get loginOpen(): boolean {
+    return this.loggingIn;
+  }
+  /** Opens DareHop's login window. After "done" DareHop starts the game again, signed in. Never throws. */
+  async login(): Promise<"done" | "cancelled" | "error"> {
+    if (!this.canLogin || this.loggingIn) return "cancelled";
+    this.loggingIn = true;
+    try {
+      await this.sdk.player.login();
+      return "done";
+    } catch (e: any) {
+      this.loggingIn = false;
+      return e?.code === "cancelled" ? "cancelled" : "error";
     }
   }
 

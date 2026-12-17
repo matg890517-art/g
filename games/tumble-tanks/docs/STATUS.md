@@ -4,6 +4,11 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.9.0 — 16 Dec 2026 (login button; pause and mute checked)
+- Guests can log in from Get Coins in the garage and in battle (`logIn` in `src/game/ads.ts`, `src/ui/login.ts`). Guest coins go to the DareHop balance once (`takeGuestCoins` in `src/core/store.ts`).
+- DareHop's pause, resume and mute are tested with a fake DareHop (`test/host.test.ts`); faults fixed are in CHANGELOG. `__tanks.status()` shows the state.
+- Not seen in a browser yet: both popups at 360×640 and 740×360, the login itself, and the sound by ear.
+
 ## 0.8.1 — 15 Dec 2026 (fix: garage keys)
 - ← and → redrew the garage and so closed Get Coins; they are ignored while it is open, and Esc closes it (`GarageScene`). Tests in `test/ads.test.ts`.
 
