@@ -4,6 +4,9 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.6.2 — 15 Dec 2026 (Coins popup)
+- The Coin ad had left too little room, so Back covered the fourth pack. Rows now come from `src/core/shopLayout.ts` (tested); packs show DareHop's Credits price. Not seen in a browser.
+
 ## 1.6.1 — 15 Dec 2026 (fix: reload question)
 - "Later" dropped the popup under the reload question, so the run waited for a choice that was not on screen. `afterReload` in `HudScene` brings it back; tests in `test/ads.test.ts`.
 
