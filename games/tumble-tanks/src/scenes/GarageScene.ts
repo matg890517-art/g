@@ -4,7 +4,8 @@ import { BOOSTERS, PLAYER_TANKS } from "../data/tanks";
 import { SW } from "../debug/switches";
 import { store } from "../game/app";
 import { platform } from "../platform/platform";
-import { adBusy, adsOn, coinsOffered } from "../game/ads";
+import { adBusy, adsOn, coinsOffered, loginOn } from "../game/ads";
+import { addLogin } from "../ui/login";
 import { addWatchCoins } from "../ui/watchCoins";
 import { button, C, dim, iconButton, panel, popIn, text, uiScale } from "../ui/kit";
 import { ICON, size } from "../art/art";
@@ -152,6 +153,11 @@ export class GarageScene extends Phaser.Scene {
     };
     root.add(iconButton(this, 200, -190 - off, "ui/close_badge", close, 26));
     if (ad) addWatchCoins(this, root, -142, () => undefined); // the balance behind is redrawn on close
+    if (loginOn()) {
+      addLogin(this, root, ad ? -50 : -100, 390);
+      popIn(this, root, sc);
+      return;
+    }
     const status = text(this, 0, 150 + off, "Loading…", { size: 20, color: "#1a2240", stroke: 0 });
     root.add(status);
     popIn(this, root, sc);

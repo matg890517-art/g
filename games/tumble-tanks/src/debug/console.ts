@@ -1,6 +1,7 @@
 /**
  * Console helper window.__tanks (not installed for real players on DareHop).
  *   __tanks.state()        level, health, XP, abilities, enemies left
+ *   __tanks.status()       sound, pause, mute, gameplay, login
  *   __tanks.goto(n)        start level n          (alias level(n))
  *   __tanks.win() / lose() end the current level now
  *   __tanks.pick("multishot")  give an ability now
@@ -11,6 +12,7 @@
  *   __tanks.app, __tanks.save   the Phaser game and the save data
  */
 import type Phaser from "phaser";
+import { sfx } from "../audio/sfx";
 import { platform } from "../platform/platform";
 import { store } from "../game/app";
 import { SAVE_KEY } from "../core/store";
@@ -55,6 +57,11 @@ export function installConsole(game: Phaser.Game): void {
         seed: battle()!.seed,
         coins: store.coins,
       };
+    },
+    /** What pause and mute do now: the sound, gameplay as DareHop was told, DareHop's pause and mute, the login. */
+    status() {
+      const scenes = game.scene.getScenes(true);
+      return { sound: sfx.status, playing: platform.isPlaying, paused: platform.paused, frozen: scenes.map((s) => `${s.scene.key}: ${s.time.paused}`), battleTime: battle()?.battle.time ?? null, muted: platform.muted, signedIn: platform.signedIn, loginOpen: platform.loginOpen };
     },
     goto,
     level: goto,
@@ -105,7 +112,7 @@ export function installConsole(game: Phaser.Game): void {
     async resetSave() {
       await platform.remove(SAVE_KEY);
       try {
-        (window as any).DareHop?.debug?.clearStorage?.();
+        (window as any).DareHop?.test?.clearStorage?.();
       } catch {
         /* ignore */
       }
