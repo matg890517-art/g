@@ -13,7 +13,7 @@ import { World } from "./render/world";
 import { UI } from "./ui/ui";
 
 export const HELP = { ...DEFAULT_HELP, hintBase: 30 };
-const LOGIN_NOTE = "Your progress and Coins go with you. If your account already has a Tipsy Tower save, that one is used.";
+const LOGIN_NOTE = "Your progress and Coins go with you, unless your account already has a save.";
 export const COINS = { firstClear: 20, replay: 5, threeStars: 10 };
 
 export class Game {
