@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 /**
- * Dev only: serves DareHop's SDK (debug mode) at /__darehop/sdk.js when tools/darehop-sdk.js exists,
- * so `npm run dev` runs the real SDK in debug mode. The build never contains a copy of the SDK:
+ * Dev only: serves DareHop's SDK (test mode) at /__darehop/sdk.js when tools/darehop-sdk.js exists,
+ * so `npm run dev` runs the real SDK in test mode. The build never contains a copy of the SDK:
  * DareHop serves that path itself.
  */
 function darehopDevSdk(): Plugin {

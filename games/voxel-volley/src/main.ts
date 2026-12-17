@@ -36,6 +36,7 @@ async function boot() {
   await save.load();
   // Older saves may miss missions added later (and players who beat the old last mission move on).
   fixSave(save.data);
+  save.takeGuestCoins();
   platform.loading(0.7);
   setBoot(0.7);
 
@@ -43,6 +44,8 @@ async function boot() {
   const sfx = new Sfx();
   const app = new App(engine, platform, save, sfx, sw);
   engine.start((dt) => app.tick(dt));
+  // A pause that came while the game was loading.
+  if (platform.paused) app.onHostPause();
   if (sw.level !== null) app.goto(sw.level);
   else app.showHome();
 
@@ -62,6 +65,10 @@ async function boot() {
       setCoins: (n: number) => save.setCoins(n),
       resetSave: () => app.resetSave(),
       chestNextDay: () => app.chestNextDay(),
+      /** What pause and mute do now: the loop, the sound, gameplay as DareHop was told, and the login. */
+      get status() {
+        return { loop: engine.isRunning, sound: sfx.status, playing: platform.isPlaying, paused: platform.paused, muted: platform.muted, signedIn: platform.signedIn, loginOpen: platform.loginOpen };
+      },
       memory: () => engine.renderer.info.memory,
     };
   }
@@ -72,10 +79,6 @@ async function boot() {
   if (b) {
     b.style.opacity = "0";
     setTimeout(() => b.remove(), 450);
-  }
-  if (platform.paused) {
-    engine.pause();
-    sfx.pause();
   }
 }
 

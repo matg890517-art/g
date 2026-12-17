@@ -76,6 +76,7 @@ function bareApp(platform: object, battle: unknown) {
     sw: { autoplay: false },
     repairs: use(),
     popupLayer: { inert: false },
+    layer: { inert: false },
     adBusy: false,
     startMission: vi.fn(),
   });
