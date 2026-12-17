@@ -470,10 +470,12 @@ export const coinAdLabel = (st: CoinAdState) =>
   st.ready ? `${v2Icon('play')} Watch ad · ${coinArt('ico')}+${COIN_AD_COINS}` : st.left ? `Next ad in ${waitText(st.waitMs)}` : 'Come back tomorrow';
 export const coinAdNote = (st: CoinAdState) => (st.left ? `${st.left} left today` : 'No more Coin ads today');
 
-/** `watch`: the Coin ad's state, or null where no ads are shown. */
-export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean, watch: CoinAdState | null) {
+export const LOGIN_NOTE = 'Your progress and coins go with you. If your account already has a Spin Rally save, that one is used.';
+
+/** `watch`: the Coin ad's state, or null where no ads are shown. `login`: a guest who can log in from here. */
+export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean, watch: CoinAdState | null, login = false) {
   let body: string;
-  if (!canBuy) body = `<p>Coin packs are sold through your DareHop account. Sign in on DareHop to buy them.</p><p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
+  if (!canBuy) body = `<p>Coin packs are sold through your DareHop account. ${login ? 'Log in' : 'Sign in on DareHop'} to buy them.</p>${login ? `<div class="login-row"><button class="start-button" data-a="login"><span>Log in</span></button><small role="status">${LOGIN_NOTE}</small></div>` : ''}<p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
   else if (!packs) body = '<p>Loading…</p>';
   else if (!packs.length) body = '<p>No Coin packs are on sale right now.</p>';
   else body = `<div class="packs">${packs.map((p, i) => `<article class="design-card coin-pack">

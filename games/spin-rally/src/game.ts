@@ -59,7 +59,7 @@ export class Game {
   private overTimer = -1;
   private chancesUsed = 0; // free and paid second chances this match
   private adChances = 0; // second chances from a watched ad this match
-  /** An ad request is running: buttons wait for its answer. */
+  /** An ad or the login is open: buttons wait for its answer. */
   private adBusy = false;
   private coinAdTimer: ReturnType<typeof setInterval> | undefined;
   private screen = '';
@@ -95,6 +95,7 @@ export class Game {
     this.resize();
     this.startDemo();
     this.setLoop(true);
+    if (platform.paused) this.hostPause(); // DareHop paused the game while it loaded
   }
 
   // ---------- loop ----------
@@ -202,7 +203,7 @@ export class Game {
       if ((e.key === 'Escape' || e.key === 'p') && this.mode.kind !== 'menu' && this.screen === '') this.pause();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.hostPause(); else if (!this.platform || this.platform.env === 'local') this.hostResume();
+      if (document.hidden) this.hostPause(); else this.hostResume();
     });
   }
 
@@ -210,7 +211,10 @@ export class Game {
     this.platform.on('pause', () => this.hostPause());
     this.platform.on('resume', () => this.hostResume());
     this.platform.on('mute', (m) => this.sound.setMuted(m || this.save.muted));
-    this.platform.on('player', () => this.popup(V.messageView('Signed in', 'Reload the game to play with your DareHop save.', 'reload', 'Reload')));
+    this.platform.on('player', () => {
+      if (this.mode.kind !== 'menu') { this.stepping = false; this.platform.gameplay(false); }
+      this.popup(V.messageView('Signed in', 'Reload the game to play with your DareHop save.', 'reload', 'Reload'));
+    });
   }
 
   private hostPause() {
@@ -223,7 +227,7 @@ export class Game {
   }
 
   private hostResume() {
-    if (!this.hostPaused) return;
+    if (!this.hostPaused || this.platform.paused || document.hidden) return; // both DareHop and the tab can hold the game
     this.hostPaused = false;
     this.sound.setPaused(false);
     this.setLoop(true);
@@ -320,10 +324,11 @@ export class Game {
   }
 
   private play() {
+    if (this.hostPaused) { this.pause(); return; } // DareHop still holds the game: the player resumes it later
     this.closePopup();
     this.stepping = true;
     this.last = performance.now();
-    this.platform.gameplay(true);
+    this.platform.gameplay(this.match.phase !== 'over');
   }
 
   pause() {
@@ -610,9 +615,9 @@ export class Game {
     else if (view === 'help') this.popup(V.helpView(false));
   }
 
-  private async openCoins() {
+  async openCoins() {
     const watch = () => (this.platform.adsEnabled && !this.autoplay ? coinAdState(this.save, new Date()) : null);
-    this.popup(V.coinsView(this.platform.coins(this.save), null, this.platform.canBuy, watch()));
+    this.popup(V.coinsView(this.platform.coins(this.save), null, this.platform.canBuy, watch(), this.platform.canLogin));
     // Counts down to the next Coin ad while the shop is open.
     clearInterval(this.coinAdTimer);
     if (watch()) this.coinAdTimer = setInterval(() => this.refreshCoinAd(), 500);
@@ -695,6 +700,23 @@ export class Game {
     if (note !== undefined && balance) balance.outerHTML = V.coinChip(this.platform.coins(this.save));
   }
 
+  /** Coin shop: saves and opens DareHop's login. After a login DareHop starts the game again, signed in. */
+  private async logIn() {
+    if (this.adBusy || !this.platform.canLogin || this.platform.loginOpen) return;
+    const row = this.popEl.querySelector('.login-row')!;
+    const button = row.querySelector('button')!;
+    const note = row.querySelector('small')!;
+    button.disabled = true;
+    note.textContent = V.LOGIN_NOTE;
+    this.adBusy = true;
+    const message = await this.platform.login();
+    this.adBusy = false;
+    this.platform.event('login', { placement: 'coins', status: message === null ? 'done' : message ? 'error' : 'cancelled' });
+    if (message === null) { note.textContent = 'Loading your account…'; return; }
+    button.disabled = false;
+    if (message) note.textContent = message;
+  }
+
   private takeSecondChance() {
     this.match.secondChance();
     this.renderHud();
@@ -741,8 +763,7 @@ export class Game {
       case 'settings': this.show('settings'); break;
       case 'help': this.show('help'); break;
       case 'help-ok':
-        s.seenHelp = true;
-        void this.platform.save(s);
+        s.seenHelp = true; // stored with the next save: a guest who only looked must not leave an empty one
         this.play();
         break;
       case 'arcade': this.settleLoss(); this.startArcade(Number(v)); break;
@@ -790,6 +811,7 @@ export class Game {
         break;
       }
       case 'watch-chance': void this.adChance(el); break;
+      case 'login': void this.logIn(); break;
       case 'watch-coins': void this.coinAd(); break;
       case 'bat-filter':
         if (v === 'all' || v === 'coins' || v === 'world') { this.batFilter = v; this.show('bats'); }
@@ -870,6 +892,14 @@ export class Game {
   }
 
   // ---------- console helper hooks ----------
+  /** What DareHop asked for, and what the game and its sound do. */
+  hostState() {
+    const p = this.platform;
+    return {
+      paused: p.paused, muted: p.muted, canLogin: p.canLogin, loginOpen: p.loginOpen,
+      loopOn: this.loopOn, stepping: this.stepping, matchTime: this.match.time, sound: this.sound.state(),
+    };
+  }
   private settle() {
     const m = this.match;
     for (let i = 0; i < 400 && m.phase === 'point'; i++) { m.step(null); for (const e of m.events) this.onEvent(e); m.events.length = 0; }

@@ -24,6 +24,10 @@ export function installHelper(game: Game) {
     lose() { game.forceLose(); return 'Lost (arcade: a point to the CPU, levels cannot be lost; challenges: the run ends)'; },
     point(side: 'you' | 'cpu' = 'you') { game.forcePoint(side); return `Point to ${side}`; },
     setCoins(n: number) { game.platform.setCoins(game.save, Math.max(0, Math.floor(n))); void game.platform.save(game.save); return game.platform.coins(game.save); },
+    /** Opens the Coin shop (from the menus). */
+    coins() { if (game.mode.kind !== 'menu') return 'Only from the menus'; void game.openCoins(); return 'Coin shop'; },
+    /** Pause, mute, login and sound state. */
+    host() { return game.hostState(); },
     resetSave() { game.resetSave(); game.show('home'); return 'Save reset'; },
     autoplay(on = true) { game.setAutoplay(on); return `Autoplay ${on ? 'on' : 'off'}`; },
     speed(n = 1) { game.speed = Math.max(1, Math.min(8, Math.floor(n))); return `Speed x${game.speed}`; },

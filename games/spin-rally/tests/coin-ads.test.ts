@@ -154,6 +154,7 @@ describe('watching it', () => {
     claimCoinAd(other, new Date());
     store.value = other;
     store.revision = 7;
+    g.save.classic.wins = 1; // something to save: an untouched new save is not written
     await platform.save(g.save);
     expect(loadSave(store.value).coinAdCount).toBe(1);
     expect(coinAdState(g.save, new Date())).toMatchObject({ ready: false, left: 4 });
