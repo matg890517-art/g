@@ -1,5 +1,8 @@
 # Milo & Toto status
 
+- 2026-12-16 · **5.5.0:** Log in button for guests on the title screen (`src/shell/progress.ts`, `showLogin` in `src/main.ts`; tests in `test/login.ts`), and DareHop's pause and mute checked and fixed. 227 tests pass and the type check is clean.
+
+  Not seen in a browser yet: the title screen with the button, a login in the SDK's test mode, a pause while the chest opens, and the greyed sound button while DareHop mutes the game.
 - 2026-12-15 · **5.4.0:** a DareHop break ad between levels (`src/shell/break-ad.ts`, called from `afterBreak` in `src/main.ts`; tests in `test/ads.ts`). 207 tests pass and the type check is clean. The game's own pages build has no SDK, but the test site's builder adds it, so the ad can be tried in the test portal.
 
   Not checked: a real ad in a browser.

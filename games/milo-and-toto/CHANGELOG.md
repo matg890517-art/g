@@ -1,5 +1,13 @@
 # Milo & Toto changelog
 
+## 5.5.0 · Log in on the title screen (2026-12-16)
+
+- **Log in** for guests, under START and LEVELS, on the owner's wooden sign. The stars are saved first and go with the player; an account that has its own Milo & Toto save keeps that one. Needs DareHop SDK 1.3; the button is hidden where DareHop can't do it.
+- Stars that could not be saved are saved with the next try, when the page is left, or before a login. Before, they waited for the next finished level.
+- Fixed: DareHop's mute and the game's sound button were one switch, so an unmute on DareHop turned a sound on that the player had turned off. Mute now also stops sounds that are already playing.
+- Fixed: a pause from DareHop while the game was loading was missed. The treasure chest and the celebration now wait during a pause too.
+- Fixed: a round that ended very quickly could stay open on DareHop.
+
 ## 5.4.0 · Break ad between levels (2026-12-15)
 
 - DareHop may play a break ad after Next level, Play again or Restart on the level-complete card (SDK 1.2; DareHop paces it). Never during a level, after the pause card, on the way to the map, after less than 20 seconds of play, or with `?autoplay`. The next level starts whatever the answer. No other ads: the game has no Coins and its hint is free.
