@@ -74,6 +74,8 @@ export class PlayScene extends Phaser.Scene {
   private popupStack: { kind: PopupKind; data?: Outcome }[] = [];
   private camY = 0;
   private crashedAt = 0;
+  /** 1.4: ms this scene has run; unlike time.now it stands still during DareHop's pause. */
+  private clock = 0;
   private ended = false;
   private outcome: Outcome | null = null;
   private keyDown = (e: KeyboardEvent) => this.onKey(e, true);
@@ -117,7 +119,7 @@ export class PlayScene extends Phaser.Scene {
     const onCoins = (c: number) => this.hudRefs.coin?.set(c);
     this.game.events.on('coins', onCoins);
     this.events.once('shutdown', () => this.game.events.off('coins', onCoins));
-    this.countT = -1; this.countN = 0; this.readyAt = this.time.now + 600;
+    this.countT = -1; this.countN = 0; this.readyAt = this.clock + 600;
     this.ctl = new RunController(this.run, this.input2);
     this.bgLayer = this.add.container(0, 0);
     this.worldLayer = this.add.container(0, 0);
@@ -171,10 +173,13 @@ export class PlayScene extends Phaser.Scene {
     if (this.note) this.time.delayedCall(150, () => this.toast(this.note));
   }
 
+  /** Still this scene, also while DareHop's pause holds it (an ad's answer can come before its resume). */
+  private get here() { return this.sys.isActive() || this.sys.isPaused(); }
+
   // ---------------- input ----------------
   private onKey(e: KeyboardEvent, down: boolean) {
     if (PlayInput.KEYS.includes(e.code)) e.preventDefault();
-    if (e.repeat) return;
+    if (e.repeat || (down && platform.paused)) return;
     if (down && (e.code === 'Escape' || e.code === 'KeyP')) {
       if (this.popupStack.length === 0) this.openPause();
       else if (this.top() === 'pause') this.doResume();
@@ -348,6 +353,8 @@ export class PlayScene extends Phaser.Scene {
   private speed = test.speed;
 
   // ---------------- 1.2 test tools (never on DareHop for real players) ----------------
+  /** __zp.status(): how far the ship is (stands still while paused). */
+  get shipX() { return this.run.ship.x; }
   /** __zp.win(): the run ends as if the ship reached the portal. */
   testWin() {
     if (!test.allowed || this.run.over || this.popupStack.length) return false;
@@ -405,6 +412,7 @@ export class PlayScene extends Phaser.Scene {
 
   update(_t: number, dms: number) {
     const dt = Math.min(dms / 1000, 0.1);
+    this.clock += dt * 1000;
     this.countdown(dt);
     for (let k = 0; k < this.speed; k++) {
       this.autoInput();
@@ -418,7 +426,7 @@ export class PlayScene extends Phaser.Scene {
     this.updateCamera(dt);
     this.updateHud();
     this.tickStatus();
-    if (this.run.ship.crashed && this.crashedAt && this.time.now - this.crashedAt > (this.mode === 'practice' && !this.outcome ? 1050 : 1400)) { this.crashedAt = 0; this.afterCrash(); }
+    if (this.run.ship.crashed && this.crashedAt && this.clock - this.crashedAt > (this.mode === 'practice' && !this.outcome ? 1050 : 1400)) { this.crashedAt = 0; this.afterCrash(); }
   }
 
   private onEvent(e: RunEvent) {
@@ -438,7 +446,7 @@ export class PlayScene extends Phaser.Scene {
     } else if (e.type === 'crash') {
       this.crashFx();
       this.status?.destroy(); this.status = null; this.statusKey = '';
-      this.crashedAt = this.time.now;
+      this.crashedAt = this.clock;
       if (this.mode !== 'practice' || e.practiceOver) this.outcome = settleRun(app.save, this.run, e);
       if (this.outcome && this.mode !== 'practice') app.persist();
     } else if (e.type === 'finish') {
@@ -855,7 +863,7 @@ export class PlayScene extends Phaser.Scene {
     this.clearWreck();
     this.view.syncRings(this.run.ship.used); // 1.0.7
     this.statusKey = '#'; this.updateStatus();
-    this.readyAt = this.time.now + 350;
+    this.readyAt = this.clock + 350;
     this.ship.setVisible(true).setAlpha(1);
     this.shipPop.v = 0.01;
     this.placeShipSprite();
@@ -902,7 +910,7 @@ export class PlayScene extends Phaser.Scene {
   private statusKey = "";
   private static readonly COUNT_STEP = 0.62;
   private countdown(dt: number) {
-    const can = this.run.waiting && !this.run.over && !this.popupStack.length && !this.ctl.paused && !this.ctl.platformHold && this.time.now >= this.readyAt;
+    const can = this.run.waiting && !this.run.over && !this.popupStack.length && !this.ctl.paused && !this.ctl.platformHold && this.clock >= this.readyAt;
     if (!can) { if (!this.run.waiting) this.countT = -1; return; }
     const S = PlayScene.COUNT_STEP;
     if (this.countT < 0) { this.countT = 0; this.countN = 0; } else this.countT += dt;
@@ -1084,7 +1092,7 @@ export class PlayScene extends Phaser.Scene {
     const home = () => { this.endRound(false, false); this.scene.start('menu', { view: 'home' }); };
     // 1.3: from a result popup to the next run a break ad may play first; the run starts whatever the answer.
     const run = this.run;
-    const after = (go: () => void) => void app.ads.nextRun(run, test.noAds, this.adLock, () => { if (this.run === run && this.sys.isActive()) go(); });
+    const after = (go: () => void) => void app.ads.nextRun(run, test.noAds, this.adLock, () => { if (this.run === run && this.here) go(); });
     switch (kind) {
       case 'pause': {
         const R = L ? { x: 532, y: 244, w: 856, h: 648 } : { x: 92, y: 576, w: 896, h: 803 };
@@ -1235,7 +1243,7 @@ export class PlayScene extends Phaser.Scene {
   /** 1.3: flies on only after an ad watched to the end, and only if this crash is still on screen. */
   private adRevive() {
     const run = this.run;
-    const waiting = () => this.run === run && this.sys.isActive() && !!run.ship.crashed && (this.top() === 'crash' || this.top() === 'endless');
+    const waiting = () => this.run === run && this.here && !!run.ship.crashed && (this.top() === 'crash' || this.top() === 'endless');
     void app.ads.revive(run, waiting, this.adLock, () => this.flyOn(), (line) => {
       const t = this.crashLine;
       if (!t?.scene) return;

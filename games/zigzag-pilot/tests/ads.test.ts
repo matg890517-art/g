@@ -211,6 +211,7 @@ describe('Coin ad', () => {
 describe('platform', () => {
   afterEach(() => vi.unstubAllGlobals());
   const connect = async (ads: unknown) => {
+    vi.stubGlobal('document', { hidden: false, addEventListener() {} });
     vi.stubGlobal('window', { DareHop: { mode: 'host', init: async () => ({ environment: 'portal', capabilities: [] }), on: () => () => {}, ads } });
     await platform.init();
   };
