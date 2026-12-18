@@ -56,7 +56,6 @@ class Platform {
   private loggingIn = false;
   private locked = false; // saves wait: after a login this page must not write the guest save again
   private playing = false;
-  private sessionId: string | null = null;
   private onPause: Listener[] = [];
   private onResume: Listener[] = [];
   private onMute: ((m: boolean) => void)[] = [];
@@ -73,7 +72,7 @@ class Platform {
     if (!this.sdk) return;
     try {
       // before init, so a pause during the start is not missed
-      this.sdk.on("pause", () => { this.paused = true; this.onPause.forEach((f) => f()); });
+      this.sdk.on("pause", () => { this.paused = true; this.gameplayStop(); this.onPause.forEach((f) => f()); });
       this.sdk.on("resume", () => { this.paused = false; this.onResume.forEach((f) => f()); });
       const init = await this.sdk.init();
       const caps = init.capabilities;
@@ -253,28 +252,8 @@ class Platform {
     }
   }
 
-  // ---- rounds --------------------------------------------------------------
-  async roundStart(): Promise<void> {
-    if (!this.sdk) return;
-    try {
-      if (this.sessionId) await this.roundEnd(null);
-      this.sessionId = (await this.sdk.game.start()).sessionId;
-    } catch (e) {
-      const err = e as { code?: string; details?: { sessionId?: string } };
-      if (err.code === "session_already_open" && err.details?.sessionId) {
-        try { await this.sdk.game.end(err.details.sessionId); this.sessionId = (await this.sdk.game.start()).sessionId; } catch { /* give up */ }
-      }
-    }
-  }
-
-  async roundEnd(score: number | null): Promise<void> {
-    const id = this.sessionId;
-    this.sessionId = null;
-    if (!this.sdk || !id) return;
-    try { await this.sdk.game.end(id, score === null ? {} : { score: Math.max(0, Math.floor(score)) }); } catch { /* ignore */ }
-  }
-
-  /** Sent once per change; no start while DareHop has paused the game. */
+  // ---- play time ---------------------------------------------------------
+  /** DareHop counts play time between these two (no rounds or scores). Sent once per change; no start while DareHop has paused the game. */
   gameplayStart(): void { if (this.playing || this.paused) return; this.playing = true; try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
   gameplayStop(): void { if (!this.playing) return; this.playing = false; try { this.sdk?.game.gameplayStop(); } catch { /* ignore */ } }
 

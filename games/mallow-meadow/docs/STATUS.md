@@ -4,7 +4,7 @@
 
 Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMENTS-v1.md (Dec 4, 2026), designs 01–12 (24 images), mallow-meadow-assets-v1 pack.
 
-**On DareHop (test):** live as 1.4.1 (first release Dec 7, 2026), Coins enabled. Console: https://dev.test.darehop.com/console/games/90ed4f56-d387-44d6-a66f-005dfa8de832 · In the repo: 1.6.0.
+**On DareHop (test):** live as 1.4.1 (first release Dec 7, 2026), Coins enabled. Console: https://dev.test.darehop.com/console/games/90ed4f56-d387-44d6-a66f-005dfa8de832 · In the repo: 1.7.0.
 
 ## Coin packs (set on DareHop Dec 7, 2026 by Claude, owner's Windows Chrome)
 
@@ -19,6 +19,7 @@ Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMEN
 - Not checked yet: buying a pack inside the live game.
 
 ## Versions
+- **1.7.0 (repo, 18 Dec 2026):** SDK: no rounds or scores; play time from gameplayStart/Stop. Code: `gameplay` in `src/platform/darehop.ts`, `resumePlay` in `src/scenes/GameScene.ts`, tests `tests/unit/login.test.ts`.
 - **1.6.0 (repo, 16 Dec):** Log in button for guests in the Coins window (SDK 1.3), and DareHop's pause and mute checked and fixed. Code: `login` in `src/platform/darehop.ts`, `otherSaved` in `src/state/wallet.ts`, `open` and `followHost` in `src/state/store.ts`, tests `tests/unit/login.test.ts`.
   - Not seen in a browser yet: the Coins window with the button (both orientations), a login in the SDK's test mode, pause during a level, a popup and the win celebration.
   - The Playwright tests were changed for SDK 1.3 but not run.

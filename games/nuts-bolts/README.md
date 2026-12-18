@@ -43,7 +43,7 @@ Shop then says to open the game on DareHop, and no ads are offered.
 ## Release on DareHop
 
 ```bash
-pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.2.0-darehop.zip (6/6 checks)
+pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.3.0-darehop.zip (6/6 checks)
 ```
 
 The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `vendor/` (about 2.9 MB unpacked,
@@ -76,7 +76,7 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
    are multiples of the game's prices: Undo, Unscrew, +1 Hole 50, +1 min / +5 moves 75, Hammer 100 (a win
    pays 5, new players get 50 once). Prices live in DareHop, not in the game: change them any time, and
    recheck them if ops changes the Credit rate or the Credit packs.
-3. Upload `release/nuts-bolts-1.2.0-darehop.zip`, wait for the checks, submit for review.
+3. Upload `release/nuts-bolts-1.3.0-darehop.zip`, wait for the checks, submit for review.
 4. Ops console (:3002) → review and approve, and grant `economy.balance.read` and `economy.exchange`
    (without them every player uses the game's own diamonds, and the shop shows no packs).
 
@@ -90,7 +90,7 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
 | `src/solver.js`, `src/solver-worker.js` | "No way out!": proves a dead end in a background worker (the same board code as the game) |
 | `src/render.js` | Canvas: board frame, holes, planks (cached per plank), screws, hammer, chips, per-level zoom |
 | `src/main.js` | Screens, portrait/landscape layout, popups, diamonds, saving, DareHop hooks |
-| `src/platform.js` | **The only file that talks to the DareHop SDK** (adapted from Headcount Rush): save, Coins and diamond packs, rounds, pause, mute |
+| `src/platform.js` | **The only file that talks to the DareHop SDK** (adapted from Headcount Rush): save, Coins and diamond packs, play time, pause, mute |
 | `src/save.js` | Save fields and defaults |
 | `src/audio.js` | Synthesised sound effects; plays the background music loops |
 | `assets/music/` | `menu`, `play_a`, `play_b`, `hurry` MP3 loops + `music.json` (loop points) |
@@ -280,8 +280,7 @@ node tools/checklevels.mjs           # independent check: hidden screws, clearan
 |---|---|
 | `game.loading()`, `init()` | Boot. DareHop's mute and language win over the game's own. |
 | `storage.get/set("progress")` | Load at start; one save per level end, with `coinsDelta` for players with DareHop Coins |
-| `game.start()` / `end(id, { score })` | One round per level attempt; score = level number when won |
-| `game.gameplayStart/Stop()` | Playing only after the first tap, with no popup open and the level not over (T16) |
+| `game.gameplayStart/Stop()` | Play time (DareHop keeps no rounds or scores since 1.3.0; stars and levels stay in the game's save). Playing only after the first tap, with no popup open, no DareHop pause and the level not over (T16); sent only on a change |
 | `economy.getCoins/getPackages/buyPackage` | Diamonds are DareHop game Coins; the shop lists the console's packages |
 | `ads.break`, `ads.rewarded` | See DareHop ads below |
 | `analytics.event` | `level_start`, `level_complete`, `level_fail`, `level_quit`, `booster_popup`, `booster_buy`, `booster_use`, `coin_purchase`, `ad_break`, `ad_reward` |

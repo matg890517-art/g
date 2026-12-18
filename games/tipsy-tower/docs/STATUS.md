@@ -4,6 +4,10 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.5.0 — 18 Dec 2026 (SDK: no rounds or scores)
+- SDK: no rounds or scores; play time from gameplayStart/Stop. `Platform.roundStart/roundEnd` and the local `game.start/end` are gone; `gameplayStart()` now waits for the first move of a level (before: when the level appeared), and the editor's test win stops it too. `src/darehop/sdk-types.ts` is the new `sdk.d.ts`.
+- Checks: `pnpm test` 145 (play-time test in `test/pause.test.ts`), tsc clean, build ok.
+
 ## 1.4.0 — 16 Dec 2026 (login button, pause and mute check)
 - Guests can log in from the Shop and Need more Coins popups (`game.ts` `login`, `darehop/save.ts` `login`). Coins of the guest save move to the DareHop balance at the next start, once; `coins` in a save was never a copy of the balance, so old saves move too.
 - Lost answers: two in a row no longer count a Coin change twice. Two guest tabs: Coins of both add up (before, the higher number won).
@@ -34,7 +38,7 @@ Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Bui
 
 ## 1.0.0 — 8 Dec 2026 (v1.0: the requirements doc's full scope, waiting for owner play)
 - 24 levels: 16–24 found with `scripts/gen.ts` and picked by hand (24–40 moves). The search now throws out decoration: in 13–24 every switch, bridge, ice field and split pad changes the shortest route (checked by taking each away). 16 two keys, 17 close-only button, 18 split + button, 19 toggle, 20 ice + plate, 21 split, 22 plate + close-only + ice, 23 two toggles, 24 everything (40 moves).
-- `?edit` level editor (`src/editor/`, loaded only with `?edit`): paint on a 2D grid, switches/bridges, live 3D preview, Solve (fills `best`), Play with the HUD (no save, Coins or DareHop round), Export/Import of the `levels.ts` text, undo, draft in the browser. `__blox.editor()`.
+- `?edit` level editor (`src/editor/`, loaded only with `?edit`): paint on a 2D grid, switches/bridges, live 3D preview, Solve (fills `best`), Play with the HUD (no save or Coins), Export/Import of the `levels.ts` text, undo, draft in the browser. `__blox.editor()`.
 - 0.9 saves that cleared level 15 open level 16. Store description, README, COIN_PACKS (24 levels pay 720 Coins), CHOICES #12, #13, #22 updated.
 - Checks: `pnpm test` 52 (new: editor export/import of every level, painting, resize); DareHop 6/6 (437 KB zip, 12 files); headless Chrome (no screenshots): editor in landscape and portrait (load, solve, play to the hole, back, paint, undo, export, pause → Editor), save untouched by test play, 24 levels in the grid, `?level=16&autoplay&speed=8` cleared 16–24 at best moves, 30 draw calls, no console errors.
 - Not checked: a real phone or tablet; sound by ear; the editor on a touch screen; whether 16–24 are fun (needs a hand playtest).

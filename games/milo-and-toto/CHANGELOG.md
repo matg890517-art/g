@@ -1,5 +1,9 @@
 # Milo & Toto changelog
 
+## 5.6.0 Â· Play time instead of rounds (2026-12-18)
+
+- SDK: no rounds or scores; play time from gameplayStart/Stop. Play starts on the first key in a level and again after a pause; it stops at the pause card, DareHop's pause, the title, the map and level complete.
+
 ## 5.5.0 · Log in on the title screen (2026-12-16)
 
 - **Log in** for guests, under START and LEVELS, on the owner's wooden sign. The stars are saved first and go with the player; an account that has its own Milo & Toto save keeps that one. Needs DareHop SDK 1.3; the button is hidden where DareHop can't do it.

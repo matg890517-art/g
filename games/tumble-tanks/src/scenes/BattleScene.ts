@@ -95,7 +95,6 @@ export class BattleScene extends Phaser.Scene {
       this.scale.off("resize", this.layoutCamera, this);
       app.pauseListeners = app.pauseListeners.filter((f) => f !== this.pauseHook);
       platform.gameplayStop();
-      void platform.roundEnd(0); // left or restarted; a finished level has ended its round already
       this.view.destroy();
       this.battle.dispose();
       // baked ground of this level
@@ -104,7 +103,6 @@ export class BattleScene extends Phaser.Scene {
 
     // Saved with the first result, not now: an empty save in an account would keep guest progress from moving there.
     store.data.played = true;
-    void platform.roundStart();
     platform.event("level_start", { level: this.levelN, tank, seed: this.seed });
     this.scene.launch("hud", { battle: this });
     this.scene.bringToTop("hud");

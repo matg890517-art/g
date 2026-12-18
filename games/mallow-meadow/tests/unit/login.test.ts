@@ -3,6 +3,7 @@
  * the game is saved first and nothing is saved while or after the player logs in, the coins of a guest save become
  * DareHop Coins exactly once, and opening the game writes nothing for a player without a save.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const KEY = "mallow-meadow:progress";
@@ -57,7 +58,9 @@ function fakeDareHop(o: { status?: "guest" | "signed_in"; value?: unknown; coins
       },
     },
     economy: { async getCoins() { if (st.refreshFails) throw err("network_error"); return { coins: st.coins }; } },
-    game: { gameplayStart: () => { calls.push("play"); }, gameplayStop: () => { calls.push("stop"); }, start: async () => { calls.push("start"); return { sessionId: "s" + calls.length }; }, end: async (id: string) => { calls.push("end " + id); return { note: null }; } },
+    // start / end and sessionStart / sessionEnd are gone from DareHop: they are here only to catch a call.
+    game: { gameplayStart: () => { calls.push("play"); }, gameplayStop: () => { calls.push("stop"); }, start: () => { calls.push("game.start"); }, end: () => { calls.push("game.end"); } },
+    sessionStart: () => { calls.push("sessionStart"); }, sessionEnd: () => { calls.push("sessionEnd"); },
   };
   const emit = (n: string, d: unknown = {}) => { for (const f of on[n] ?? []) f(d); };
   return { sdk, st, calls, emit };
@@ -254,12 +257,30 @@ describe("DareHop's pause and mute", () => {
     expect([level(), sound.audible("sfx"), sound.audible("music")]).toEqual([1, false, true]);
   });
 
-  it("a restarted level tells DareHop stop, then play, and every round is ended", async () => {
+  it("play time: start on play, stop at pause, start again on resume, stop at level end; sent only on a change", async () => {
     const f = fakeDareHop();
     const { platform } = await open(f);
-    platform.startRound(); await later();
-    platform.startRound(); await later();
-    await platform.endRound("win");
-    expect(f.calls).toEqual(["start", "play", "stop", "play", "end s1", "start", "stop", "end s" + 6]);
+    platform.gameplay(true); platform.gameplay(true); // first tap, then more taps
+    expect(platform.inPlay).toBe(true);
+    platform.gameplay(false); platform.gameplay(false); // the game's own pause popup
+    platform.gameplay(true); // Resume
+    f.emit("pause", { reason: "hidden" }); // DareHop's pause stops it by itself
+    platform.gameplay(true); // a tap that slips in during DareHop's pause does not start it
+    f.emit("resume"); // DareHop's resume alone does not start it: the game does when play goes on
+    expect(platform.inPlay).toBe(false);
+    platform.gameplay(true); // Resume in the game
+    platform.gameplay(false); // level won or out of moves
+    await later();
+    expect(f.calls).toEqual(["play", "stop", "play", "stop", "play", "stop"]);
+  });
+
+  it("no rounds or scores: game.start, game.end, sessionStart and sessionEnd are never called", async () => {
+    const f = fakeDareHop();
+    const { platform } = await open(f);
+    platform.gameplay(true); platform.gameplay(false);
+    await later(300);
+    expect(f.calls.filter((c) => c.startsWith("game.") || c.startsWith("session"))).toEqual([]);
+    const src = ["src/platform/darehop.ts", "src/scenes/GameScene.ts", "src/scenes/PopupScene.ts"].map((p) => readFileSync(p, "utf8")).join("\n");
+    expect(src).not.toMatch(/game\.(start|end)\(|session(Start|End)|startRound|endRound/);
   });
 });

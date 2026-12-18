@@ -23,7 +23,7 @@ interface FloatText { t: Phaser.GameObjects.Text; vy: number; life: number }
 
 /** gear: the piece found on a clear (kept, or broken down into gearScrap Coins when the bag was full). */
 export type RunEnd = {
-  won: boolean; coins: number; bonus: number; kills: number; level: number; firstClear: boolean; note: string | null; canSkip: boolean;
+  won: boolean; coins: number; bonus: number; kills: number; level: number; firstClear: boolean; canSkip: boolean;
   gear?: Omit<GearItem, "u"> | null; gearScrap?: number;
 };
 
@@ -139,7 +139,6 @@ export class PlayScene extends Phaser.Scene {
     const hp = this.sim.feet(this.sim.hero);
     this.camX = X(hp.x);
 
-    platform.roundStart();
     if (!this.hostPaused) platform.gameplayStart();
     platform.event("stage_start", { stage: this.stageIndex + 1 });
     this.scene.launch("hud", { play: this });
@@ -303,12 +302,8 @@ export class PlayScene extends Phaser.Scene {
     platform.addCoins(coins);
     platform.persist();
     platform.event(won ? "stage_clear" : "stage_fail", { stage: n, kills: this.sim.kills, level: this.sim.level, time: Math.round(this.sim.time) });
-    this.ended = { won, coins: this.sim.runCoins, bonus, kills: this.sim.kills, level: this.sim.level, firstClear, note: null, canSkip, gear, gearScrap };
+    this.ended = { won, coins: this.sim.runCoins, bonus, kills: this.sim.kills, level: this.sim.level, firstClear, canSkip, gear, gearScrap };
     if (won) sfx.win(); else sfx.lose();
-    platform.roundEnd(this.sim.score()).then((note) => {
-      if (this.ended) this.ended.note = note;
-      this.events.emit("ended", this.ended);
-    });
     this.events.emit("ended", this.ended);
     if (this.bot) {
       // autoplay goes on to the next stage (or loops the last)
@@ -334,7 +329,7 @@ export class PlayScene extends Phaser.Scene {
     this.scene.restart({ stage: stageIndex });
   }
 
-  /** Restart from the pause menu: the round ends, Coins picked up so far are kept. */
+  /** Restart from the pause menu: the run ends, Coins picked up so far are kept. */
   restartMidRun() {
     this.leaveRun();
     this.restartAt(this.stageIndex);
@@ -342,11 +337,10 @@ export class PlayScene extends Phaser.Scene {
 
   private leaveRun() {
     if (this.ended) return;
-    this.ended = { won: false, coins: this.sim.runCoins, bonus: 0, kills: this.sim.kills, level: this.sim.level, firstClear: false, note: null, canSkip: false };
+    this.ended = { won: false, coins: this.sim.runCoins, bonus: 0, kills: this.sim.kills, level: this.sim.level, firstClear: false, canSkip: false };
     platform.gameplayStop();
     platform.addCoins(this.sim.runCoins);
     platform.persist();
-    platform.roundEnd(this.sim.score());
   }
 
   /** Before a login (the page starts again after it): the Coins found so far go into the save. Returns the undo. */
@@ -365,7 +359,7 @@ export class PlayScene extends Phaser.Scene {
 
   toMenu() {
     if (!this.ended) {
-      // leaving mid-run counts as ending the round; Coins picked up so far are kept
+      // leaving mid-run ends the run; Coins picked up so far are kept
       this.leaveRun();
     }
     this.scene.stop("hud");

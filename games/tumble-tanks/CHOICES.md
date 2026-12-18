@@ -20,7 +20,7 @@ Requirements: "Hills of Steel — play study and requirements (DareHop)" https:/
 | 14 | Any test switch (`?unlock ?level ?autoplay ?god ?pick ?seed`) makes the session read-only (no save writes); a "TEST" tag shows | "The save is not changed." `?speed`, `?bg=flat`, `?debug` alone keep saving. |
 | 15 | `?autoplay` also continues: after a win it starts the next level; after a loss it retries | So the owner can watch the whole world. |
 | 16 | Extra switches: `?god` (no damage), `?pick=<id>` (that card first), `?debug` (physics outlines) | From the doc (`?god`, `?pick`); `?debug` added. |
-| 17 | Round score sent to DareHop: kills × 10 + stars × 100 | Not verified by DareHop; for stats only. |
+| 17 | No score sent to DareHop (0.10.0; was kills × 10 + stars × 100 per round) | DareHop dropped rounds and scores; it counts play time from gameplayStart/Stop. Stars and levels stay in the save. |
 | 18 | Sounds made with WebAudio at run time (no files); no music in v1.0 | Own sounds, small build. Music brief can follow like Ludo's. |
 | 19 | Orientation **Both**; portrait shows ~17 m of the level, landscape ~26 m | Rotating keeps the game state. |
 | 20 | Bot (`?autoplay`, `npm test`) closes to point-blank when it can't find a shot | A human aims better; the bot only has to prove every level can be finished. |

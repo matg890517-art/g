@@ -1,4 +1,4 @@
-# Zigzag Pilot — v1.4.0
+# Zigzag Pilot — v1.5.0
 
 A one-button wave flyer for DareHop. Hold to fly up at 45°, release to dive at 45°. 72 original Classic levels in four chapters (unlock in order), Practice with your own checkpoint, Endless, and a coin shop with six cosmetic ships. Signed-in DareHop players use their DareHop Coins and can buy Coin packs. Landscape and portrait.
 
@@ -25,7 +25,7 @@ npm run release      # build, test, zip and run DareHop's 6 checks
 | --- | --- | --- |
 | Build | `npm run build` | `dist/`. Type check, Vite build, then `tools/postbuild.mjs` (see Build notes). |
 | Test | `npm test` | Vitest: `tests/doc-cases.test.ts` (cases 1–32), `tests/levels.test.ts` and `tests/atlas-frames.test.ts` (every frame the code uses is in the atlas). |
-| Zip | `npm run zip` | `release/zigzag-pilot-1.4.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
+| Zip | `npm run zip` | `release/zigzag-pilot-1.5.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
 | Checks | `npm run checks` | DareHop's six upload checks on the zip. It must print **6/6**. |
 
 ### Testing levels and rounds
@@ -46,7 +46,7 @@ In the games monorepo: `pnpm install` at the root, then `pnpm dev zigzag-pilot`,
 
 All together: http://localhost:5173/?unlock&level=12&autoplay&speed=4. There is no `?seed`: the 72 levels are fixed files, and Endless already starts the same way every run.
 
-**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.4.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
+**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.5.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
 - every level is open in Level Select;
 - a **TEST** bar sits at the bottom of every level: **◀ Prev**, **Win**, **Lose**, **Next ▶**.
 
@@ -116,7 +116,7 @@ Also true for this build (in `darehop-manifest.json`, used by `npm run checks`):
 ### Upload steps
 
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
-2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.4.0-darehop.zip`.
+2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.5.0-darehop.zip`.
 3. Wait for the automatic checks: all six must be green.
 4. Store page: upload `release/cover.jpg` as the cover (PNG, JPG or WebP, 2 MB at most).
 5. Open the preview and play a level in landscape and in portrait, then send the version to review.
@@ -142,7 +142,7 @@ On the first signed-in start, coins already in an older save are added to the pl
 | `src/scenes/` | `Boot` (Loading), `Menu` (Home, Select Level, Shop), `Play` (Classic, Practice, Endless HUDs and every in-level popup). |
 | `src/ui/` | UI kit over the sheets: 3- and 9-slice buttons, pills, ribbons, frames. Shared popups (Settings, How to Play). |
 | `src/render/` | World renderer (tiles, neon edges, hazards, finish gate) and textures drawn in code. |
-| `src/platform.ts` | DareHop SDK 1.3: `init`, revision-checked storage (with `coinsDelta` for DareHop Coins), Coins balance, Coin packs and buying, pause, resume, settings/mute, rounds, gameplay markers, analytics. Falls back to browser storage outside DareHop. |
+| `src/platform.ts` | DareHop SDK 1.3: `init`, revision-checked storage (with `coinsDelta` for DareHop Coins), Coins balance, Coin packs and buying, pause, resume, settings/mute, play-time markers (`gameplayStart/Stop` only while the ship flies; DareHop keeps no rounds or scores), analytics. Falls back to browser storage outside DareHop. |
 | `src/host.ts` | DareHop's pause, resume and mute → the sound, the flight and the scenes. |
 | `src/ui/coins.ts` | The Coins window: balance, where coins are kept, Coin packs, every error in words. |
 | `src/testtools.ts`, `src/testhelpers.ts` | Test switches, TEST MODE and `window.__zp` (off on DareHop for real players). |

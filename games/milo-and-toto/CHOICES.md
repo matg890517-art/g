@@ -22,7 +22,7 @@
   - **The switch over the gate ledge** hangs under a stone bracket so Toto can jump up to it. The high switch sits on a bracket above Toto's jump, so only a coconut thrown from the gate ledge reaches it.
 - **Sizes (2.2.0).** The owner's rule, with 1 block = 40 px: Milo is 2 blocks tall and jumps 1.8. Toto is 1.5 tall and jumps 2.5. Toto on all fours is 1 block. The stone cube is 1 block, cracked walls are 3 blocks tall (too high for either hero to jump) and the crawlspace is 1 block high. The right slab sits 2 blocks above the middle ledge, out of Milo's jump, so Toto has to pull him up.
 - **Losing.** There is nothing that can hurt the heroes. If you get stuck (say, Milo carried the stone off the button), R starts the level again.
-- **Score.** 100 for clearing the level + 25 per star, reported with the round end.
+- **Score.** None sent to DareHop (5.6.0): DareHop keeps no rounds or scores. It counts play time between gameplayStart (the first key in a level, and after a pause) and gameplayStop (pause, DareHop's pause, title, map, level complete). The best stars per level stay in the game's own save.
 - **Saves.** Key `milo-toto.v1`, best stars per level; merged on conflicts.
 - **Ads (5.4.0).** The owner asked for DareHop ads in every game. Here only a break ad between levels, because there are no Coins and the hint on the pause card is free. It may come after at least 20 seconds of play in the level: the recorded perfect solves of the first levels take 12 to 21 seconds, so anything shorter is a very quick replay.
 - **Coins.** None.

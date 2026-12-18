@@ -120,4 +120,28 @@ describe("play", () => {
     sdk.emit("pause"); game.input({ d: "R" }); expect(doMove).not.toHaveBeenCalled();
     sdk.emit("resume"); game.input({ d: "R" }); expect(doMove).toHaveBeenCalledOnce();
   });
+  it("play time: gameplayStart at the first move, gameplayStop at pause, menu and level end; no rounds", async () => {
+    const { sdk, platform } = await make();
+    const log: string[] = [];
+    const g = sdk.game as Record<string, unknown>;
+    g.gameplayStart = () => log.push("start");
+    g.gameplayStop = () => log.push("stop");
+    for (const k of ["start", "end"]) g[k] = () => { throw new Error(`game.${k} called`); };
+    for (const k of ["sessionStart", "sessionEnd"]) (sdk as unknown as Record<string, unknown>)[k] = () => { throw new Error(`${k} called`); };
+    const game = Object.create(Game.prototype) as Game, doMove = vi.fn();
+    const ui = { popupOpen: false, popup: (p: string | null) => { ui.popupOpen = !!p; }, win() {}, toast() {} };
+    Object.assign(game, { shell: { platform, save: { update() {}, earn() {}, flush: async () => {}, data: { stars: {}, best: {}, fails: {} } }, switches: {} },
+      ui, screen: "game", won: false, busy: false, doMove, test: null, level: { id: 1, best: 5 }, state: { moves: 5 }, sfx: { play() {} }, refreshHud() {} });
+    expect(log).toEqual([]);                                   // the level is shown: no play time yet
+    game.input({ d: "R" }); game.input({ d: "L" });
+    expect(log).toEqual(["start"]);                            // the first move starts it, once
+    sdk.emit("pause"); expect(log).toEqual(["start", "stop"]); // DareHop's pause
+    sdk.emit("resume"); expect(log).toEqual(["start", "stop", "start"]);
+    game.pause(true); expect(log[log.length - 1]).toBe("stop");         // the game's own pause menu
+    sdk.emit("pause"); sdk.emit("resume");                     // DareHop's resume keeps the menu's stop
+    expect(log).toEqual(["start", "stop", "start", "stop"]);
+    game.pause(false); expect(log[log.length - 1]).toBe("start");
+    game.onWin(); expect(log[log.length - 1]).toBe("stop");             // level end
+    expect(log).toEqual(["start", "stop", "start", "stop", "start", "stop"]);
+  });
 });

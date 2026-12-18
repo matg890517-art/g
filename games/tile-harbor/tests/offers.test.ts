@@ -75,7 +75,7 @@ const viewed = { rewarded: true, shown: true, status: "viewed" };
 async function connect(ads: unknown, more: object = {}) {
   const sdk = {
     init: async () => ({ player: { status: "guest" } }), ads,
-    game: { loading() {}, start: async () => ({ sessionId: "s" }), end: async () => {} },
+    game: { loading() {}, gameplayStart() {}, gameplayStop() {} },
     analytics: { event: async () => {} }, ...more,
   };
   Object.assign(globalThis, { DareHop: sdk });
@@ -187,6 +187,31 @@ test("a double tap asks once, the stage is off meanwhile, and a reward never rea
   await first;
   assert.deepEqual([adBusy(), elements.stage.inert], [false, false]);
   assert.deepEqual([run.adReplaces, other.adReplaces], [0, 0]);
+});
+
+test("play time: starts on the first move, stops at popups, a pause and game over; never rounds or scores", async () => {
+  const sent: string[] = [];
+  const removed = () => sent.push("removed"); // game.start, game.end, sessionStart, sessionEnd: kept in sdk.js only as stubs
+  await connect(undefined, {
+    game: { loading() {}, gameplayStart: () => sent.push("start"), gameplayStop: () => sent.push("stop"), start: removed, end: removed },
+    sessionStart: removed, sessionEnd: removed,
+  });
+  TH.startGame("classic");
+  TH.syncPlayTime();
+  assert.deepEqual(sent, []); // the run is open, nobody has moved yet
+  TH.replacePieces(); // the first move
+  TH.syncPlayTime(); TH.syncPlayTime();
+  assert.deepEqual(sent, ["start"]);
+  popups.push({}); TH.syncPlayTime(); // a popup or menu
+  popups = []; TH.syncPlayTime();
+  TH.paused = true; TH.syncPlayTime(); // DareHop's pause
+  TH.paused = false; TH.syncPlayTime();
+  assert.deepEqual(sent, ["start", "stop", "start", "stop", "start"]);
+  TH.game.over = true; TH.syncPlayTime(); // game over
+  TH.endRun();
+  assert.deepEqual(sent, ["start", "stop", "start", "stop", "start", "stop"]);
+  TH.startGame("classic"); TH.syncPlayTime(); // a new run waits for its first move again
+  assert.equal(sent.length, 6);
 });
 
 /** Ends an Adventure try and opens its result card. */

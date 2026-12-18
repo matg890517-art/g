@@ -25,9 +25,11 @@ function sdk(): SDK | null {
 
 let ready = false;
 let caps = new Set<string>();
-let sessionId: string | null = null;
-let round: Promise<unknown> = Promise.resolve();
 let playing = false;
+/** The game is in play (last gameplay() call), whether or not that was sent yet. */
+let wanted = false;
+/** The player has moved (or asked for a hint) in this level: play time starts only after that. */
+let touched = false;
 /** DareHop has paused the game (hidden tab, a dialog or an ad). */
 let paused = false;
 /** Play went on while DareHop still paused the game: gameplayStart is sent when it resumes. */
@@ -48,7 +50,6 @@ export const platform = {
   get sdk(): SDK | null { return ready ? sdk() : null; },
   can(cap: string) { return ready && caps.has(cap); },
   store: new Store(new LocalBackend(localKV)),
-  note: null as string | null,
 
   loading(p: number) {
     try { (window as unknown as { DareHop?: SDK }).DareHop?.game.loading(p); } catch { /* */ }
@@ -109,28 +110,27 @@ export const platform = {
     }
   },
 
-  roundStart() {
-    const d = sdk();
-    if (!ready || !d || !caps.has('game.session')) return;
-    round = round.then(async () => {
-      if (sessionId) await endRound(d, null);
-      try { sessionId = (await d.game.start()).sessionId; } catch (e) {
-        const err = e as { code?: string; details?: { sessionId?: string } };
-        if (err.code === 'session_already_open' && err.details?.sessionId) sessionId = err.details.sessionId;
-        else console.warn('[stretchbug] round start failed', err.code);
-      }
-    });
+  /** A level starts fresh: play time waits for the player's first move. */
+  levelStart() {
+    touched = false;
   },
 
-  roundEnd(score: number | null) {
-    const d = sdk();
-    if (!ready || !d) return;
-    round = round.then(() => endRound(d, score));
+  /** The player's first move or hint of the level: play time starts if the game is in play. */
+  firstInput() {
+    if (touched) return;
+    touched = true;
+    if (wanted) platform.gameplay(true);
   },
 
+  /**
+   * DareHop counts play time between gameplayStart and gameplayStop (no rounds or scores). `on`: the player can play.
+   * Sent only on a change, never before the level's first move, and a start while DareHop pauses waits for its resume.
+   */
   gameplay(on: boolean) {
     const d = sdk();
-    startOnResume = on && paused;
+    wanted = on;
+    startOnResume = on && paused && touched;
+    if (on && !touched) return;
     if (!ready || !d || on === playing || startOnResume) return;
     playing = on;
     try { if (on) d.game.gameplayStart(); else d.game.gameplayStop(); } catch { /* */ }
@@ -169,15 +169,3 @@ export const platform = {
     d.analytics.event(name, data).catch(() => {});
   },
 };
-
-async function endRound(d: SDK, score: number | null) {
-  if (!sessionId) return;
-  const id = sessionId;
-  sessionId = null;
-  try {
-    const r = await d.game.end(id, score === null ? {} : { score });
-    if (r.note) platform.note = r.note;
-  } catch (e) {
-    console.warn('[stretchbug] round end failed', (e as { code?: string })?.code);
-  }
-}

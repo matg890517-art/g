@@ -1,5 +1,9 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.17.0 — 18 Dec 2026 (play time)
+- SDK: no rounds or scores; play time from gameplayStart/Stop. `startRound`/`endRound` (game.start/game.end) removed from `src/platform/platform.ts` and `src/game.ts`; `gameplay(true)` when a match is played (`play`: start, Resume, second chance), `gameplay(false)` at pause (also DareHop's), match over, menus and before the break ad. New `sdk.d.ts`.
+- 153/153 tests; tsc clean.
+
 ## 0.16.0 — 16 Dec 2026 (Log in, SDK 1.3)
 - "Log in" for guests in the Coin shop (`logIn` in `src/game.ts`, `login` in `src/platform/platform.ts`): save, login, then no more writes. Guest Coins become DareHop Coins once, also after a lost answer or a save from another tab.
 - No save from only opening the game or closing the first help.

@@ -1,4 +1,5 @@
 // The login and the save before it, and DareHop's pause and mute, through a fake DareHop that fires the events.
+import { readFileSync } from "node:fs";
 import { platform } from "../src/shell/platform";
 import { Progress } from "../src/shell/progress";
 import { hold, setMuted, setPortalMuted, sfx, soundState, unlock } from "../src/game/sound";
@@ -26,7 +27,7 @@ export async function loginTests(check: Check) {
     const on: Record<string, (d: unknown) => void> = {};
     const f = {
       value: (o.value ?? null) as { best: Record<string, number> } | null, revision: o.value ? 1 : 0, calls: [] as string[],
-      before: null as null | (() => void), next: [] as string[], open: null as string | null, n: 0,
+      before: null as null | (() => void), next: [] as string[],
       emit: (n: string, d: unknown = {}) => on[n]?.(d),
     };
     g.window = { DareHop: {
@@ -36,9 +37,10 @@ export async function loginTests(check: Check) {
       player: o.login ? { login: () => { f.calls.push("login"); return o.login!(); } } : {},
       game: {
         gameplayStart: () => f.calls.push("play"), gameplayStop: () => f.calls.push("stop"),
-        start: async () => { await later(1); if (f.open) throw err("session_already_open", { sessionId: f.open }); f.open = `s${++f.n}`; f.calls.push("open"); return { sessionId: f.open }; },
-        end: async () => { f.open = null; f.calls.push("close"); return { note: null }; },
+        // Gone from DareHop (no rounds or scores): here only to catch a call.
+        start: () => f.calls.push("game.start"), end: () => f.calls.push("game.end"),
       },
+      sessionStart: () => f.calls.push("sessionStart"), sessionEnd: () => f.calls.push("sessionEnd"),
       storage: {
         get: async () => ({ value: structuredClone(f.value), revision: f.revision }),
         set: async (_k: string, v: typeof f.value, w: { expectedRevision: number }) => {
@@ -105,10 +107,16 @@ export async function loginTests(check: Check) {
   }
   {
     const { f } = await connect();
-    void platform.roundStart(); await platform.roundEnd(10);
-    check("a round that ends at once is closed", f.calls.join() === "open,close");
-    f.open = "old"; await platform.roundStart(); await platform.roundEnd(null);
-    check("a round left open by an earlier page is closed and a new one opened", f.calls.join() === "open,close,close,open,close");
+    platform.gameplayStop(); f.calls.length = 0;
+    platform.gameplayStart(); platform.gameplayStart();            // the first key of a level, then more keys
+    platform.gameplayStop(); platform.gameplayStart();             // the game's own pause, then Resume
+    f.emit("pause", { reason: "hidden" }); platform.gameplayStart(); // DareHop's pause stops it; no start meanwhile
+    f.emit("resume"); platform.gameplayStart();                    // play goes on after DareHop's resume
+    platform.gameplayStop();                                       // level complete
+    check("play time: start, pause, resume, DareHop's pause and resume, level end; sent only on a change", f.calls.join() === "play,stop,play,stop,play,stop", f.calls.join());
+    const src = ["../src/main.ts", "../src/shell/platform.ts"].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
+    check("no rounds or scores: game.start, game.end, sessionStart and sessionEnd are never called",
+      !f.calls.some((c) => c.startsWith("game.") || c.startsWith("session")) && !/game\.(start|end)\(|session(Start|End)|round(Start|End)/.test(src));
   }
 
   // ---------- pause and mute, wired as in main.ts ----------

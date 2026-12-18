@@ -21,7 +21,8 @@
  * The SDK's earlier calls (sessionStart, sessionEnd, save.get/set, loading, event, ad, spend, and
  * the "mute" event) are still accepted as deprecated shortcuts onto the current API (see the end of
  * this file), so games built against them keep running. `spend` answers not_supported: DareHop
- * Credits can no longer buy game items directly.
+ * Credits can no longer buy game items directly. Rounds are gone: game.start()/game.end() (and
+ * sessionStart/sessionEnd) only mark gameplay now, as gameplayStart()/gameplayStop(), and keep no score.
  */
 /*! DareHop game SDK
  * One script, served at /__darehop/sdk.js. The older path /__darehop/sdk-v1.js is this same file.
@@ -33,10 +34,8 @@
  *   DareHop.storage.set(key, value, opts) -> { key, revision, coins? }  (opts.expectedRevision is optional; opts.coinsDelta is how the game's Coins changed since its last save: plus for Coins the player earned in the game, minus for Coins spent on items. DareHop adds it to the Coin balance with the save)
  *   DareHop.storage.remove(key, opts) -> { key, removed }
  *   DareHop.game.loading(progress) -> (0 to 1; allowed before init)
- *   DareHop.game.gameplayStart() -> (the player is actively playing)
- *   DareHop.game.gameplayStop() -> (a menu, pause, or game over)
- *   DareHop.game.start() -> { sessionId }  (one open round)
- *   DareHop.game.end(sessionId, result) -> { sessionId, status, note, credits }
+ *   DareHop.game.gameplayStart() -> (the player is actively playing; DareHop's play time counts from here)
+ *   DareHop.game.gameplayStop() -> (a menu, pause, level end or game over; play time stops)
  *   DareHop.settings.get() -> { muted, language }
  *   DareHop.analytics.event(name, data) -> { accepted, persisted }
  *   DareHop.economy.getCoins() -> { coins }  (this game's Coins; needs the economy.balance.read grant)
@@ -66,7 +65,7 @@
   var RESERVED = ["wallet.", "economy.", "rewards.", "store."];
   // Every method this SDK knows.
   var METHODS = ["core.init", "player.get", "storage.get", "storage.set", "storage.remove", "game.loading",
-    "game.gameplayStart", "game.gameplayStop", "game.sessionStart", "game.sessionEnd", "settings.get",
+    "game.gameplayStart", "game.gameplayStop", "settings.get",
     "analytics.event", "diagnostics.error", "economy.getCoins", "economy.getPackages", "economy.buyPackage",
     "ads.break", "ads.rewarded"];
   // Largest save value, serialized (matches the server).
@@ -435,8 +434,6 @@
 
   // ---------- test mode answers (local, with DareHop's rules) ----------
 
-  // The open round, and how many rounds were started.
-  var testOpen = null, testN = 0;
   // Saves in localStorage, apart from real saves: a guest's and an account's apart too, as on DareHop. SV and SR are the
   // prefixes of the values and revisions of the player of this run (useTestSaves).
   var SAVES = "dh:test:", SV = "", SR = "";
@@ -594,7 +591,7 @@
         testLog("init (test mode: the SDK answers every call itself)", test);
         return Promise.resolve({
           protocol: PROTOCOL, hostVersion: VERSION, environment: "test",
-          capabilities: ["player.read", "storage.read", "storage.write", "game.session", "game.score.submit", "analytics.event",
+          capabilities: ["player.read", "storage.read", "storage.write", "analytics.event",
             "economy.balance.read", "economy.exchange"],
           player: { id: "p_test", status: test.player, storage: test.player === "signed_in" ? "cloud" : "local" },
           settings: settings || { muted: false, language: "en" },
@@ -636,18 +633,6 @@
       case "game.loading": case "game.gameplayStart": case "game.gameplayStop":
         if (method !== "game.loading" || p.progress >= 1) testLog(method);
         return Promise.resolve(null);
-      case "game.sessionStart":
-        if (testOpen) return fail("session_already_open", "A session is already open. End it before starting another.", { sessionId: testOpen });
-        testOpen = "test-" + (++testN);
-        testLog("session started " + testOpen);
-        return Promise.resolve({ sessionId: testOpen });
-      case "game.sessionEnd":
-        if (p.score !== null && !(Math.floor(p.score) === p.score && p.score >= 0 && p.score <= 1e9)) return bad("score must be a whole number from 0 to 1,000,000,000, or null");
-        if (!str(p.sessionId, 64) || p.sessionId !== testOpen) return fail("session_not_found", "No open session with this id");
-        testOpen = null;
-        testLog("session ended " + p.sessionId + ", score " + p.score);
-        // The result real players get.
-        return Promise.resolve({ sessionId: p.sessionId, status: test.player === "signed_in" ? "none" : "guest", note: null, credits: 0 });
       case "analytics.event":
         if (!str(p.name, 64)) return bad("name must be 1 to 64 characters");
         testLog("event " + p.name, p.data);
@@ -699,6 +684,15 @@
    * @returns {Promise<*>} Resolves with the result, or null on any failure.
    */
   function quiet(method, params) { return call(method, params).catch(function () { return null; }); }
+
+  // Whether the game was told, once, that rounds are gone.
+  var roundsWarned = false;
+  /** Says once, in the console, that game.start()/game.end() only mark gameplay now. */
+  function removedRounds() {
+    if (roundsWarned) return;
+    roundsWarned = true;
+    (console.warn || console.error).call(console, "DareHop SDK: game.start() and game.end() are removed. They now only mark gameplay, and no score is kept. Use game.gameplayStart() and game.gameplayStop().");
+  }
 
   /**
    * An ad call that never rejects: a failure becomes a result saying no ad played, so a game needs no try/catch
@@ -841,17 +835,20 @@
       gameplayStart: function () { quiet("game.gameplayStart"); },
       /** A break: menu, pause, level end, game over. Fire and forget. */
       gameplayStop: function () { quiet("game.gameplayStop"); },
-      /** @returns {Promise<{sessionId: string}>} A new round on the server. */
-      start: function () { return call("game.sessionStart"); },
       /**
-       * Ends a round.
-       * @param {string} sessionId The id from start().
-       * @param {{score?: number|null}} [result] A whole-number score (rounded down), or null for none.
-       * @returns {Promise<{sessionId: string, status: string, note: string|null, credits: number}>}
+       * @deprecated Rounds are gone. Use gameplayStart(). Kept so older games keep running: it marks gameplay and
+       * resolves at once, with no round on the server.
+       * @returns {Promise<{sessionId: string}>}
        */
-      end: function (sessionId, result) {
-        var s = result && typeof result.score === "number" ? Math.floor(result.score) : null;
-        return call("game.sessionEnd", { sessionId: String(sessionId), score: s });
+      start: function () { removedRounds(); quiet("game.gameplayStart"); return Promise.resolve({ sessionId: "none" }); },
+      /**
+       * @deprecated Rounds and scores are gone. Use gameplayStop(). Kept so older games keep running: it marks the end
+       * of gameplay and resolves at once; the score is not kept.
+       * @returns {Promise<{sessionId: string, status: string, note: null, credits: number}>}
+       */
+      end: function (sessionId) {
+        removedRounds(); quiet("game.gameplayStop");
+        return Promise.resolve({ sessionId: String(sessionId), status: "none", note: null, credits: 0 });
       },
     }),
 
@@ -959,56 +956,18 @@
   // ---------- deprecated shortcuts (the SDK's earlier calls) ----------
   // Games uploaded before the current API keep working through these. New games use the API above.
 
-  // The round opened through sessionStart(), so sessionEnd() can name it.
-  var legacyRound = null;
-  // sessionStart and sessionEnd run one at a time. Tic-Tac-Toe calls end() and then start()
-  // without waiting. The end must finish, with the score it was given, before the next start.
-  // Otherwise both calls end the same round and the reply from the first end erases the new one.
-  var legacyTail = Promise.resolve();
-  /**
-   * Runs `fn` after every earlier sessionStart/sessionEnd, and keeps the queue moving if `fn` fails.
-   * @param {function(): Promise<*>} fn The next shortcut call.
-   * @returns {Promise<*>} What `fn` returns.
-   */
-  function legacyQueue(fn) {
-    var run = legacyTail.then(fn, fn);
-    legacyTail = run.then(function () {}, function () {});
-    return run;
-  }
   /** @deprecated Use game.loading(progress). */
   api.loading = function (p) { api.game.loading(p); };
   /**
-   * @deprecated Use game.start(). A round still open from an earlier sessionStart() is ended first
-   * with no score, so it is not left open forever. An end that is already in flight is left as it
-   * was sent; this waits for it instead of ending that round again.
+   * @deprecated Rounds are gone. Use game.gameplayStart(). Marks gameplay and resolves at once.
    * @returns {Promise<{sessionId: string}>}
    */
-  api.sessionStart = function () {
-    return legacyQueue(function () {
-      var open = legacyRound; legacyRound = null;
-      var before = open ? call("game.sessionEnd", { sessionId: open, score: null }).catch(function () {}) : Promise.resolve();
-      return before.then(function () { return api.game.start(); }).then(function (r) { legacyRound = r.sessionId; return r; });
-    });
-  };
+  api.sessionStart = function () { return api.game.start(); };
   /**
-   * @deprecated Use game.end(sessionId, { score }).
-   * @returns {Promise<{credits: number, status: string, note: string|null}>}
+   * @deprecated Rounds and scores are gone. Use game.gameplayStop(). Marks the end of gameplay and resolves at once.
+   * @returns {Promise<{credits: number, status: string, note: null}>}
    */
-  api.sessionEnd = function (o) {
-    return legacyQueue(function () {
-      if (!legacyRound) return fail("session_not_found", "No round in progress. Call sessionStart first.");
-      var id = legacyRound;
-      legacyRound = null;
-      return api.game.end(id, o).then(function (r) {
-        return { credits: r.credits, status: r.status, note: r.note };
-      }, function (err) {
-        // The end did not land. Remember the id so a later sessionStart can close it, unless a new
-        // round was stored meanwhile.
-        if (legacyRound === null) legacyRound = id;
-        throw err;
-      });
-    });
-  };
+  api.sessionEnd = function () { return api.game.end("none").then(function (r) { return { credits: r.credits, status: r.status, note: r.note }; }); };
   /** @deprecated Use storage.get / storage.set. */
   api.save = Object.freeze({
     get: function (key) { return api.storage.get(key).then(function (r) { return r.value; }); },

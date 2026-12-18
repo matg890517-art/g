@@ -54,8 +54,8 @@ export class GameScene extends BaseScene {
   private armedFx: Phaser.GameObjects.Sprite | null = null;
   busy = false;
   ended = false;
-  /** Set when the level is won: stars, coins earned and DareHop's note for the round. */
-  result: { stars: number; coins: number; note: string | null } | null = null;
+  /** Set when the level is won: stars and coins earned. */
+  result: { stars: number; coins: number } | null = null;
   private pendingRelayout = false;
   private dragFrom: { pos: Pos; x: number; y: number } | null = null;
   private idleTimer: Phaser.Time.TimerEvent | null = null;
@@ -70,6 +70,8 @@ export class GameScene extends BaseScene {
   movesAds = 0;
   /** +5 moves arrived while DareHop still paused the game: play starts when it resumes. */
   private startOnResume = false;
+  /** The player tapped the board in this attempt: play time runs from then on, outside popups and pauses. */
+  private played = false;
 
   constructor() { super("Game"); }
 
@@ -81,14 +83,13 @@ export class GameScene extends BaseScene {
     if (pre.includes("pre2")) this.g.placeStartSpecial("stripedRow");
     if (pre.includes("pre3")) this.g.placeStartSpecial("bomb");
     this.busy = false; this.ended = false; this.selected = null; this.armed = null; this.result = null;
-    this.movesMade = 0; this.movesAds = 0; this.startOnResume = false;
+    this.movesMade = 0; this.movesAds = 0; this.startOnResume = false; this.played = false;
   }
 
   create() {
     sound.setTrack(trackForLevel(this.levelId));
     sound.prefetch("jingleWin"); sound.prefetch("jingleFail");
     this.build();
-    platform.startRound();
     platform.event("level_start", { level: this.levelId });
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -100,7 +101,7 @@ export class GameScene extends BaseScene {
     this.input.keyboard?.on("keydown-Z", () => this.undo());
     this.offHost = [
       platform.on("pause", () => { if (this.scene.isActive() && !this.ended) { platform.gameplay(false); this.pause(); } }),
-      platform.on("resume", () => { if (this.startOnResume && !this.ended) platform.gameplay(true); this.startOnResume = false; }),
+      platform.on("resume", () => { if (this.startOnResume) this.resumePlay(); this.startOnResume = false; }),
     ];
     this.events.once("shutdown", () => { for (const off of this.offHost) off(); this.offHost = []; });
     if (this.levelId === 1 && !store.p.tutorialSeen) this.time.delayedCall(250, () => openPopup(this, { kind: "tutorial" }));
@@ -283,6 +284,8 @@ export class GameScene extends BaseScene {
   private onDown(p: Phaser.Input.Pointer) {
     sound.unlock();
     if (this.busy || this.ended) return;
+    this.played = true;
+    platform.gameplay(true); // the first tap of the attempt (DareHop is told only when it changes)
     if (this.twoFingers()) { this.dragFrom = null; this.clearSelection(); this.undo(); return; }
     const pos = this.toCell(p.x, p.y);
     if (!pos) return;
@@ -595,6 +598,7 @@ export class GameScene extends BaseScene {
 
   private async win() {
     this.ended = true;
+    platform.gameplay(false);
     void sound.jingle("win");
     const stars = this.g.stars();
     const coins = completeLevel(store.p, this.levelId, stars);
@@ -607,8 +611,8 @@ export class GameScene extends BaseScene {
       this.kit.match(p.x, p.y, i % 6, 2);
     });
     punch(this, 0.003, 200);
-    const [note] = await Promise.all([platform.endRound("win"), wait(this, 600)]);
-    this.result = { stars, coins, note };
+    await wait(this, 600);
+    this.result = { stars, coins };
     openPopup(this, { kind: "complete" });
   }
 
@@ -617,7 +621,12 @@ export class GameScene extends BaseScene {
     this.g.addMoves(n);
     this.refreshHud();
     this.fxMoves();
-    if (platform.paused) this.startOnResume = true; else platform.gameplay(true);
+    if (platform.paused) this.startOnResume = true; else this.resumePlay();
+  }
+
+  /** Play goes on after a popup or DareHop's pause: play time starts again if the player already played this attempt. */
+  resumePlay() {
+    if (this.played && !this.ended) platform.gameplay(true);
   }
 
   pause() {
@@ -739,7 +748,7 @@ export class GameScene extends BaseScene {
       { label: "+5 moves", onClick: go(() => { this.g.movesLeft += 5; this.refreshHud(); }) },
       { label: "Next ▶", onClick: () => {
         if (this.levelId >= LEVEL_COUNT) return;
-        void platform.endRound("quit");
+        platform.gameplay(false);
         this.scene.stop("Popup");
         this.scene.start("Game", { level: this.levelId + 1 });
       } },

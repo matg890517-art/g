@@ -22,7 +22,8 @@ async function game(ads: unknown, opts: { coins?: number } = {}) {
       capabilities: ['storage.read', 'storage.write', 'economy.balance.read', 'analytics.event'],
     }),
     on: (name: string, fn: (d: unknown) => void) => { on[name] = fn; },
-    game: { gameplayStart: vi.fn(), gameplayStop: vi.fn() },
+    game: { gameplayStart: vi.fn(), gameplayStop: vi.fn(), start: vi.fn(), end: vi.fn() },
+    sessionStart: vi.fn(), sessionEnd: vi.fn(),
     analytics: { event: vi.fn(async () => ({})) },
     economy: { getCoins: async () => ({ coins: dh.coins }) },
     storage: {
@@ -71,6 +72,7 @@ describe('platform', () => {
   it('gameplayStart waits until DareHop resumes the game, and a stop meanwhile cancels it', async () => {
     const g = await game(answers(VIEWED));
     const starts = g.sdk.game.gameplayStart;
+    g.platform.firstInput();
     g.emit('pause'); g.platform.gameplay(true);
     expect(starts).not.toHaveBeenCalled();
     g.emit('resume');
@@ -78,6 +80,29 @@ describe('platform', () => {
     g.platform.gameplay(false);
     g.emit('pause'); g.platform.gameplay(true); g.platform.gameplay(false); g.emit('resume');
     expect(starts).toHaveBeenCalledTimes(1);
+  });
+  it('play time: starts on the first move, stops at pause and level end, again on Resume; no rounds or scores', async () => {
+    const g = await game(answers(VIEWED));
+    const { gameplayStart: starts, gameplayStop: stops } = g.sdk.game;
+    g.platform.levelStart();
+    g.platform.gameplay(true); // the level is open, nobody has moved yet
+    expect(starts).not.toHaveBeenCalled();
+    g.platform.firstInput();
+    g.platform.firstInput();
+    g.platform.gameplay(true);
+    expect(starts).toHaveBeenCalledTimes(1);
+    g.platform.gameplay(false); // Pause menu
+    g.platform.gameplay(true); // Resume
+    g.emit('pause'); g.platform.gameplay(false); // DareHop's pause (Play.onPlatformPause)
+    g.emit('resume');
+    expect([starts.mock.calls.length, stops.mock.calls.length]).toEqual([2, 2]);
+    g.platform.gameplay(true); // Resume
+    g.platform.gameplay(false); // level won or stuck
+    expect([starts.mock.calls.length, stops.mock.calls.length]).toEqual([3, 3]);
+    g.platform.levelStart(); // the next level waits for its first move again
+    g.platform.gameplay(true);
+    expect(starts).toHaveBeenCalledTimes(3);
+    for (const f of [g.sdk.game.start, g.sdk.game.end, g.sdk.sessionStart, g.sdk.sessionEnd]) expect(f).not.toHaveBeenCalled();
   });
 });
 

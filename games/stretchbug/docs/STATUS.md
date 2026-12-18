@@ -2,7 +2,7 @@
 
 > Copied from the claude.ai project "Game EcoSystem" (claude/stretchbug-review.md) on 2026-12-08. This repo copy is now the source of truth; newer versions are in `../CHANGELOG.md`.
 
-Updated: 2026-12-07 · Build then: **stretchbug-1.3.9-darehop.zip** (6/6 DareHop checks, 41/41 tests) · **Live on DareHop test: 1.3.9** · In the repo: 1.5.0 (login button; see CHANGELOG).
+Updated: 2026-12-07 · Build then: **stretchbug-1.3.9-darehop.zip** (6/6 DareHop checks, 41/41 tests) · **Live on DareHop test: 1.3.9** · In the repo: 1.6.0 (play time; see CHANGELOG).
 Game: our Longcat-style slide-to-fill puzzle (reference study: project doc claude/longcat-reference-analysis.md). Phaser 4 + TS + Vite.
 
 Links:
@@ -44,6 +44,7 @@ Claude's own choices: `CHOICES.md`.
 - **Declined:** cosmetics; Daily Puzzle.
 
 ## Versions
+- 1.6.0 (18 Dec): SDK: no rounds or scores; play time from gameplayStart/Stop. `roundStart`/`roundEnd` (game.start/game.end) removed; `levelStart` + `firstInput` in `src/platform/darehop.ts` hold the start until the first slide or hint. New `darehop-sdk.d.ts`; tests in `tests/ads.test.ts`.
 - 1.5.0 (16 Dec): Log in button for guests in the Coins popup (SDK 1.3); guest Coins are in the progress save; DareHop's pause and mute checked and fixed. Code: `login` in `src/platform/darehop.ts`, `setup` and `otherSaved` in `src/coins.ts`, `src/main-hooks.ts`; tests `tests/login.test.ts`.
   - Not seen in a browser yet: the popup with the button (both layouts, opened from a Hint without enough Coins too), a login in the SDK's test mode, a pause during a slide, a hint replay and the win celebration.
   - A level in progress is not saved, so a login during a level starts that level over.

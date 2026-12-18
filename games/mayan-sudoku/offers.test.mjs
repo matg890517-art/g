@@ -55,7 +55,7 @@ const solution = [...'5346789126721953481983425678597614234268537917139248569615
 const viewed = {rewarded: true, shown: true, status: 'viewed'};
 let runs = 0;
 
-async function play({ads, hints = 0, reserve = 0, missing = 2, shop = {}} = {}) {
+async function play({ads, hints = 0, reserve = 0, missing = 2, shop = {}, started = true} = {}) {
   const elements = {};
   function element() {
     const listeners = {};
@@ -76,7 +76,7 @@ async function play({ads, hints = 0, reserve = 0, missing = 2, shop = {}} = {}) 
   const values = solution.map((n, i) => i < missing ? 0 : n);
   const puzzle = {
     given: [...values], solution, values, level: 'Easy', date: null, notes: Array(81).fill(0), history: [],
-    hints, seconds: 100, complete: false, started: true, number: 1
+    hints, seconds: 100, complete: false, started, number: 1
   };
   const store = {[key]: JSON.stringify({
     games: [puzzle], activeGame: 0, nextGameNumber: 2, stats: {solved: 0, daily: 0, expert: 0, best: null},
@@ -90,8 +90,10 @@ async function play({ads, hints = 0, reserve = 0, missing = 2, shop = {}} = {}) 
     on: (name, fn) => { on[name] = fn; },
     game: {
       loading() {}, gameplayStart: () => calls.push('start'), gameplayStop: () => calls.push('stop'),
-      start: async () => ({sessionId: 's'}), end: async () => {}
-    }
+      // Gone from DareHop (no rounds or scores): here only to catch a call.
+      start: () => calls.push('game.start'), end: () => calls.push('game.end')
+    },
+    sessionStart: () => calls.push('sessionStart'), sessionEnd: () => calls.push('sessionEnd')
   };
   Object.assign(globalThis, {
     document: {
@@ -110,7 +112,7 @@ async function play({ads, hints = 0, reserve = 0, missing = 2, shop = {}} = {}) 
   await import('./game.js?run=' + runs++);
   const $ = id => document.getElementById(id);
   const game = {
-    $, on, calls,
+    $, on, calls, page,
     saved: () => JSON.parse(store[key]),
     coins: () => { const s = game.saved(); return 2450 + s.stats.solved * 50 + s.shop.coinAdjustment; },
     press: dataset => $('modal-body').fire('click', {target: {closest: () => ({dataset})}}),
@@ -182,6 +184,29 @@ test('while an ad runs: one request, nothing reacts, and the host resume does no
   assert.equal(g.$('modal').inert, false);
   await g.settle();
   assert.deepEqual(g.calls.slice(before), ['start']);
+});
+
+test('play time: first input, pause, resume, menu, host pause and a solved puzzle; never game.start or game.end', async () => {
+  const g = await play({hints: 2, started: false});
+  const key = name => g.page.fire('keydown', {key: name, preventDefault() {}});
+  await g.settle();
+  assert.deepEqual(g.calls, [], 'a new puzzle on screen is not play yet');
+  key('ArrowRight');
+  key('ArrowRight');
+  await g.settle(); // the platform sends them a moment later
+  assert.deepEqual(g.calls, ['start'], 'the first input starts it, once');
+  g.$('pause').onclick();
+  g.press({command: 'resume'});
+  g.on.pause();
+  g.on.resume();
+  g.$('main-menu').onclick();
+  g.press({game: '0'});
+  g.$('hint').onclick();
+  g.$('hint').onclick();
+  assert.equal(g.current().complete, true);
+  await g.settle();
+  assert.deepEqual(g.calls, ['start', 'stop', 'start', 'stop', 'start', 'stop', 'start', 'stop']);
+  assert.equal(readFileSync(new URL('./platform.js', import.meta.url), 'utf8').match(/game\.(start|end)\(|session(Start|End)/), null);
 });
 
 test('no ads on this host: the hint button is off at 0 hints, as before', async () => {

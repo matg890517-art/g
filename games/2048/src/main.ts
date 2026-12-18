@@ -11,6 +11,7 @@ import { BoardView, textColor, tileUrl } from "./board";
 import { fx } from "./fx";
 import { keyAction, keyDir, swipeDir } from "./controls";
 import { platform } from "./platform";
+import { playTimeOn } from "./playtime";
 import { sound } from "./audio";
 import { Player, type Mood } from "./music";
 import { SAVE_KEY, normalizeSave, recordScore, type SaveData, type Theme } from "./store";
@@ -31,7 +32,7 @@ import { BOARD_FACTOR, MILESTONE_MAX, boardNote, chancePrice, endBonus, mileston
 /** A CSS url() that is safe inside a double-quoted HTML attribute (data URIs carry quotes). */
 const cssUrl = (u: string) => `url(&quot;${u.replace(/"/g, "%22")}&quot;)`;
 
-export const VERSION = "1.11.0";
+export const VERSION = "1.12.0";
 
 // ---------- icons (inlined so they take the text colour) ----------
 const iconFiles = import.meta.glob("./assets/svg/icons/*.svg", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -52,6 +53,8 @@ let screen: "home" | "game" = "home";
 let paused = false;
 let modalOpen = false;
 let roundOpen = false;
+/** The player has moved since the round opened: DareHop's play time starts with the first move, not when the board opens. */
+let moved = false;
 let bestAtStart = 0;
 let bestToastShown = false;
 let endTimer = 0;
@@ -238,13 +241,18 @@ function enterGame(continued: boolean) {
 function startRound() {
   if (roundOpen) return;
   roundOpen = true;
-  platform.roundStart();
-  if (modalOpen || paused || (game && !canPlay(game))) platform.gameplay(false);
+  moved = false;
+  syncPlay();
 }
 function endRound() {
-  if (!roundOpen || !game) return;
+  if (!roundOpen) return;
   roundOpen = false;
-  platform.roundEnd(game.score);
+  moved = false;
+  syncPlay();
+}
+/** gameplayStart / gameplayStop to match the screen (platform.gameplay sends only changes). */
+function syncPlay() {
+  platform.gameplay(playTimeOn({ screen, roundOpen, moved, paused, modalOpen, canPlay: !!game && canPlay(game) }));
 }
 
 // ---------- game screen layout ----------
@@ -391,6 +399,8 @@ function doMove(dir: Dir) {
   const prevMax = game.maxTile;
   const res = move(game, dir);
   if (!res.moved) return;
+  moved = true;
+  syncPlay();
   sound.slide();
   board.animate(res);
   if (res.gained) {
@@ -434,7 +444,7 @@ function doMove(dir: Dir) {
   updateHud();
   if (res.wonNow) {
     platform.event("win", { size, mode, moves: game.moves, score: game.score });
-    if (mode !== "rush") { platform.gameplay(false); showWin(false); }
+    if (mode !== "rush") { syncPlay(); showWin(false); }
   }
   checkAch();
   if (res.overNow) endGame("moves");
@@ -530,7 +540,7 @@ function keepGoing() {
   closeEnd();
   updateHud();
   persist();
-  if (!modalOpen && !paused) platform.gameplay(true);
+  syncPlay();
 }
 
 // ---------- celebrations for 2048 and up ----------
@@ -754,7 +764,7 @@ function showOver(now = false) {
   if (!due) updateCoins();
 }
 
-/** Second chance: pay, clear the smallest tiles, keep playing (a new DareHop round). */
+/** Second chance: pay, clear the smallest tiles, keep playing (a new round). */
 function doChance() {
   if (!game || !game.over || paused || modalOpen) return;
   const price = chancePrice(game.chances);
@@ -781,7 +791,7 @@ async function watchForChance(btn: HTMLButtonElement | null) {
   playOn(rewardChance(game));
 }
 
-/** After a second chance (paid or watched): show the cleared board and start a new DareHop round. */
+/** After a second chance (paid or watched): show the cleared board and start a new round. */
 function playOn(cleared: number[]) {
   if (!game) return;
   closeEnd();
@@ -1062,7 +1072,7 @@ function modal(html: string, buttons: ModalButton[], closable = true, onClose?: 
     modalOpen = false;
     modalClose = null;
     onClose?.();
-    if (screen === "game" && game && canPlay(game) && !paused && roundOpen) platform.gameplay(true);
+    syncPlay();
   };
   if (closable) {
     const x = document.createElement("button");
@@ -1089,7 +1099,7 @@ function modal(html: string, buttons: ModalButton[], closable = true, onClose?: 
   root.onclick = (e) => { if (e.target === root && closable) close(); };
   modalOpen = true;
   modalClose = closable ? close : null;
-  platform.gameplay(false);
+  syncPlay();
   ((box.querySelector(".btn.pri") ?? box.querySelector("button")) as HTMLElement | null)?.focus({ preventScroll: true });
 }
 
@@ -1345,7 +1355,7 @@ function setPaused(p: boolean) {
   paused = p;
   sound.setPaused(p);
   $("paused").hidden = !p;
-  if (screen === "game" && game && roundOpen) platform.gameplay(!p && !modalOpen && canPlay(game));
+  syncPlay();
   if (!p) fitBoard();
 }
 
@@ -1354,7 +1364,6 @@ function goHome() {
   if (screen !== "game") return;
   clearCheer();
   endRound();
-  platform.gameplay(false);
   persist();
   showHome();
 }

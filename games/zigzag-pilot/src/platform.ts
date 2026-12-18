@@ -1,6 +1,7 @@
 /**
  * DareHop SDK 1.3 integration, the same shape as Ludo's: init first, revision-checked storage,
- * pause / resume / settings events, rounds, gameplay markers, analytics. Outside DareHop (SDK
+ * pause / resume / settings events, play-time markers (gameplayStart/Stop), analytics. DareHop keeps no
+ * rounds or scores: records stay in the game's own save. Outside DareHop (SDK
  * missing or in "none" mode) saves fall back to browser storage and the rest does nothing.
  */
 import type { Backend } from './engine/store';
@@ -61,7 +62,6 @@ class Platform {
   private resumeFns: Fn<void>[] = [];
   private muteFns: Fn<boolean>[] = [];
   private playing = false;
-  private round: Promise<string | null> | null = null;
   private d: SDK | null = null;
   /** 1.2 DareHop Coins: the grants this game has, and whether the player is signed in. */
   caps: string[] = [];
@@ -135,26 +135,6 @@ class Platform {
     if (on === this.playing) return;
     this.playing = on;
     try { if (on) this.d?.game.gameplayStart(); else this.d?.game.gameplayStop(); } catch { /* ignore */ }
-  }
-
-  /** Opens a round (ends one still open first). */
-  roundStart() {
-    const prev = this.round;
-    this.round = (async () => {
-      if (prev) await this.endOpen(prev);
-      if (!this.d) return null;
-      try { return (await this.d.game.start()).sessionId; } catch { return null; }
-    })();
-  }
-  /** Ends the open round, if any. */
-  roundEnd(score?: number) {
-    const r = this.round;
-    this.round = null;
-    if (r) void this.endOpen(r, score);
-  }
-  private async endOpen(r: Promise<string | null>, score?: number) {
-    const id = await r;
-    if (id && this.d) { try { await this.d.game.end(id, score == null ? {} : { score: Math.floor(score) }); } catch { /* ignore */ } }
   }
 
   // ---------- 1.2 DareHop Coins ----------

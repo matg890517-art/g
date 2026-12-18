@@ -264,7 +264,6 @@ export class Game {
     this.lastSwing = { vx: 0, vz: 0, t: -1e9 };
     this.closePopup();
     this.renderHud();
-    void this.platform.startRound();
     if (!this.save.seenHelp && !this.autoplay) {
       this.stepping = false;
       this.popup(V.helpView(true));
@@ -339,10 +338,7 @@ export class Game {
   }
 
   private leaveToMenu(view: string) {
-    if (this.mode.kind !== 'menu') {
-      void this.platform.endRound(null);
-      this.settleLoss();
-    }
+    if (this.mode.kind !== 'menu') this.settleLoss();
     this.platform.gameplay(false);
     this.startDemo();
     this.show(view);
@@ -427,7 +423,6 @@ export class Game {
       const r = completeLevel(this.save, level, perfect);
       this.platform.earn(this.save, r.coins);
       const awards = this.grantAwards();
-      void this.platform.endRound(level);
       void this.platform.save(this.save);
       this.platform.event('level_complete', { level, perfect, coins: r.coins });
       this.sound.coin();
@@ -446,7 +441,6 @@ export class Game {
       const price = won ? null : secondChancePrice(this.chancesUsed);
       const chance = { chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price, adChance: !won && !this.autoplay && adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled) };
       const score = { won, you: m.you, cpu: m.cpu, gamesYou: m.gamesYou, gamesCpu: m.gamesCpu, bestOf: mode.bestOf };
-      void this.platform.endRound(m.gamesYou * 100 + m.you);
       if (mode.kind === 'classic') {
         let coins = 0;
         if (won) {
@@ -482,7 +476,6 @@ export class Game {
       const r = mode.kind === 'target' ? finishTargetRun(this.save, score) : finishBugRun(this.save, score);
       this.platform.earn(this.save, r.coins);
       const awards = this.grantAwards();
-      void this.platform.endRound(score);
       void this.platform.save(this.save);
       this.platform.event(mode.kind === 'target' ? 'target_end' : 'bugs_end', { score, coins: r.coins, best: r.newBest });
       if (r.coins > 0) this.sound.coin();
@@ -642,6 +635,7 @@ export class Game {
   private async breakAd() {
     this.settleLoss(); // the player has moved on: the loss counts before the ad, not after it
     this.adBusy = true;
+    this.platform.gameplay(false); // a break: play time stops before the ad
     const r = await this.platform.adBreak('match_end');
     this.adBusy = false;
     if (r.shown) this.platform.event('ad_break', { placement: 'match_end', mode: this.mode.kind, status: r.status });
@@ -720,7 +714,6 @@ export class Game {
   private takeSecondChance() {
     this.match.secondChance();
     this.renderHud();
-    void this.platform.startRound();
     this.play();
   }
 
@@ -749,7 +742,6 @@ export class Game {
       case 'pause': this.pause(); break;
       case 'resume': this.play(); break;
       case 'restart':
-        void this.platform.endRound(null);
         this.settleLoss();
         this.restart();
         break;

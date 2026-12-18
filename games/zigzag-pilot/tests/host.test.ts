@@ -48,8 +48,10 @@ async function flying(o: { muted?: boolean; init?: () => void } = {}) {
       storage: { get: async () => ({ value: null, revision: 0 }), set: async () => ({ revision: 1 }) },
       game: {
         gameplayStart: () => told.push('play'), gameplayStop: () => told.push('stop'),
-        start: async () => { told.push('round'); return { sessionId: '1' }; }, end: async () => told.push('end'),
+        // Removed from DareHop: the game must never call them.
+        start: () => told.push('game.start'), end: () => told.push('game.end'),
       },
+      sessionStart: () => told.push('sessionStart'), sessionEnd: () => told.push('sessionEnd'),
     },
   });
   const { platform } = await import('../src/platform');
@@ -98,7 +100,7 @@ describe('pause and resume', () => {
     const t = await flying();
     t.frames(LAUNCH);
     await settle();
-    expect([t.moves(), volume() > 0, ctx.state, told]).toEqual([true, true, 'running', ['round', 'play']]);
+    expect([t.moves(), volume() > 0, ctx.state, told]).toEqual([true, true, 'running', ['play']]);
     for (const reason of ['hidden', 'dialog', 'ad']) {
       told.length = 0;
       t.s.shown.length = 0;
@@ -188,6 +190,28 @@ describe('pause and resume', () => {
     expect(t.s.here).toBe(true);
     t.sys.play.state = 'shut down';
     expect(t.s.here).toBe(false);
+  });
+});
+
+describe('play time (gameplayStart/Stop; no rounds or scores)', () => {
+  it('starts with the flight, stops for the Pause window, DareHop pause and a crash; never game.start/end', async () => {
+    const t = await flying();
+    t.frames(60);
+    expect(told).toEqual([]);                                  // the 3-2-1 count: no play time yet
+    t.frames(LAUNCH);
+    expect(told).toEqual(['play']);                            // sent once
+    t.app.save.sound = false; t.app.applyAudio();              // no click sound in this test
+    t.key('Escape'); t.frames(1);                              // the game's own Pause window
+    expect(told).toEqual(['play', 'stop']);
+    t.s.doResume(); t.frames(LAUNCH);
+    expect(told).toEqual(['play', 'stop', 'play']);
+    emit('pause'); emit('resume');                             // DareHop's pause: the Pause window stays
+    expect(told).toEqual(['play', 'stop', 'play', 'stop']);
+    t.s.doResume(); t.frames(LAUNCH);
+    expect(told).toEqual(['play', 'stop', 'play', 'stop', 'play']);
+    (t.run.ship as any).crashed = 'wall'; t.frames(1);         // game over
+    expect(told).toEqual(['play', 'stop', 'play', 'stop', 'play', 'stop']);
+    expect('roundStart' in t.platform).toBe(false);
   });
 });
 

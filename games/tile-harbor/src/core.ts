@@ -40,16 +40,8 @@ export function rng(seed: number) {
 }
 
 // ---------- DareHop SDK wrapper ----------
-let roundId: string | undefined;
-let roundQueue = Promise.resolve();
 let gameplayActive = false;
 let muteKnown = false;
-function queueRound(action: () => Promise<void>) {
-  roundQueue = roundQueue.then(action).catch((error: { code?: string }) => {
-    console.warn("Tile Harbor: DareHop round unavailable", error?.code);
-  });
-  return roundQueue;
-}
 
 const sdk = TH.sdk = {
   ready: false,
@@ -74,28 +66,7 @@ const sdk = TH.sdk = {
       console.warn("Tile Harbor: DareHop SDK initialization failed", (error as { code?: string })?.code);
     }
   },
-  start() {
-    if (!sdk.ready || !DareHop.game) return;
-    return queueRound(async () => {
-      try {
-        roundId = (await DareHop.game.start()).sessionId;
-      } catch (error) {
-        const details = error as { code?: string; details?: { sessionId?: string } };
-        if (details.code !== "session_already_open" || !details.details?.sessionId) throw error;
-        await DareHop.game.end(details.details.sessionId);
-        roundId = (await DareHop.game.start()).sessionId;
-      }
-    });
-  },
-  end(score: number) {
-    if (!sdk.ready || !DareHop.game) return;
-    return queueRound(async () => {
-      if (!roundId) return;
-      const id = roundId;
-      roundId = undefined;
-      await DareHop.game.end(id, { score: Math.floor(score) });
-    });
-  },
+  /** DareHop counts play time between gameplayStart and gameplayStop (no rounds or scores). Sent only on a change. */
   gameplay(active: boolean) {
     if (!sdk.ready || !DareHop.game || gameplayActive === active) return;
     gameplayActive = active;

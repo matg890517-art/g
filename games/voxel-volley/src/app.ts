@@ -481,7 +481,6 @@ export class App {
     this.userPaused = false;
     this.screen = "battle";
     this.buildHud();
-    void this.platform.roundStart();
     this.syncGameplay();
     this.platform.event("mission_start", { mission: n });
   }
@@ -749,11 +748,9 @@ export class App {
       btns.append(
         btn(`${icon("play")}Resume`, "green", "wide", resume),
         btn("Restart mission", "blue", "wide", () => {
-          void this.platform.roundEnd(null);
           this.startMission(this.missionIndex);
         }),
         btn(`${icon("missions")}Missions`, "white", "wide", () => {
-          void this.platform.roundEnd(null);
           this.showMissions();
         }),
       );
@@ -869,10 +866,6 @@ export class App {
     }
     this.save.addCoins(coins);
     void this.save.save();
-    const score = r.won ? r.stars * 1000 + r.hpPct : 0;
-    void this.platform.roundEnd(score).then((note) => {
-      if (note) this.toast(note);
-    });
     this.platform.event(r.won ? "mission_win" : "mission_lose", { mission: n, stars: r.stars, hp: r.hpPct, shots: b.stats.playerShots });
 
     this.popup((box) => {
@@ -1153,7 +1146,6 @@ export class App {
 
   goto(n: number) {
     this.closePopups();
-    if (this.battle && !this.battle.result) void this.platform.roundEnd(null);
     this.sessionUnlock = true;
     this.startMission(n);
   }

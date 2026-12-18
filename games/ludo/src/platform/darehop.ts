@@ -1,5 +1,5 @@
 // The one place the game talks to the DareHop SDK 1.0 (docs/sdk.md in the darehop repo):
-// loading progress, rounds, gameplay start/stop, revision-checked saves, pause / resume / mute
+// loading progress, gameplay start/stop (DareHop's play time; it keeps no rounds or scores), revision-checked saves, pause / resume / mute
 // events, analytics and the break ad (SDK 1.2). Without the SDK (page opened on its own and not on localhost) every call
 // is a no-op and saves fall back to browser storage.
 
@@ -21,8 +21,6 @@ function sdk(): SDK | null {
 
 let ready = false;
 let caps = new Set<string>();
-let sessionId: string | null = null;
-let round: Promise<unknown> = Promise.resolve();
 let playing = false;
 
 const localKV = (() => {
@@ -34,8 +32,6 @@ export const platform = {
   mode: 'local' as 'sdk' | 'local',
   environment: null as string | null,
   store: new Store(new LocalBackend(localKV)),
-  /** Set when DareHop returned a note to show the player (e.g. "Preview: nothing is recorded"). */
-  note: null as string | null,
 
   /**
    * Tells DareHop the game is up, for when the game can't run (no WebGL): the SDK handshake, DareHop.init().
@@ -71,30 +67,7 @@ export const platform = {
     }
   },
 
-  /** A DareHop round starts with each match (and when an unfinished match is continued). */
-  roundStart() {
-    const d = sdk();
-    if (!ready || !d || !caps.has('game.session')) return;
-    round = round.then(async () => {
-      if (sessionId) await endRound(d, null);
-      try { sessionId = (await d.game.start()).sessionId; } catch (e) {
-        const err = e as { code?: string; details?: { sessionId?: string } };
-        if (err.code === 'session_already_open' && err.details?.sessionId) sessionId = err.details.sessionId;
-        else console.warn('[ludo] round start failed', err.code);
-      }
-    });
-  },
-
-  /**
-   * Ends the open round: at the Result screen or when the player leaves. The requirements doc defines no
-   * score, so the game sends none (`score` stays null); DareHop records the round without one.
-   */
-  roundEnd(score: number | null) {
-    const d = sdk();
-    if (!ready || !d) return;
-    round = round.then(() => endRound(d, score));
-  },
-
+  /** gameplayStart / gameplayStop, sent only on a change. DareHop counts play time in between. */
   gameplay(on: boolean) {
     const d = sdk();
     if (!ready || !d || on === playing) return;
@@ -131,15 +104,3 @@ export const platform = {
     d.analytics.event(name, data).catch(() => {});
   },
 };
-
-async function endRound(d: SDK, score: number | null) {
-  if (!sessionId) return;
-  const id = sessionId;
-  sessionId = null;
-  try {
-    const r = await d.game.end(id, score === null ? {} : { score });
-    if (r.note) platform.note = r.note;
-  } catch (e) {
-    console.warn('[ludo] round end failed', (e as { code?: string })?.code);
-  }
-}

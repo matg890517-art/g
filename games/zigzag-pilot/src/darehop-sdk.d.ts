@@ -8,7 +8,7 @@
 /** Protocol error codes (SDK_Protocol.md §9). */
 export type DareHopErrorCode =
   | "invalid_request" | "unknown_method" | "not_supported" | "capability_denied" | "not_initialized"
-  | "unsupported_version" | "not_in_portal" | "timeout" | "session_already_open" | "session_not_found"
+  | "unsupported_version" | "not_in_portal" | "timeout"
   | "save_conflict" | "save_too_large" | "not_signed_in" | "rate_limited" | "network_error" | "server_error" | "cancelled"
   | "package_not_found" | "insufficient_credits" | "wallet_locked";
 
@@ -19,13 +19,13 @@ export interface DareHopError extends Error {
   code: DareHopErrorCode;
   /** Whether trying again later may succeed (timeout, rate_limited, network_error, server_error). */
   retryable: boolean;
-  /** Extras, e.g. `{ currentRevision }` for save_conflict or `{ sessionId }` for session_already_open. */
+  /** Extras, e.g. `{ currentRevision }` for save_conflict. */
   details: Record<string, unknown> | null;
 }
 
 /** Things a game may be allowed to do. */
 export type DareHopCapability =
-  | "player.read" | "storage.read" | "storage.write" | "game.session" | "game.score.submit" | "analytics.event"
+  | "player.read" | "storage.read" | "storage.write" | "analytics.event"
   // Granted per game by DareHop; not part of the default grant.
   | "economy.balance.read" | "economy.exchange";
 
@@ -70,20 +70,28 @@ export interface DareHopInitOptions {
   testMode?: boolean | DareHopTestMode;
 }
 
-/** Result of `DareHop.init()`. */
+/**
+ * What `DareHop.init()` resolves with. Kept for games written before: a new game only waits for `init()` and then
+ * asks with `player.get()`, `settings.get()`, `ads.enabled` and `economy.getCoins()`.
+ */
 export interface DareHopInit {
-  /** @deprecated Use player.id. */
+  /** @deprecated Use (await DareHop.player.get()).id. */
   playerId: string;
-  /** @deprecated Use player.status === "signed_in". */
+  /** @deprecated Use (await DareHop.player.get()).status === "signed_in". */
   signedIn: boolean;
+  /** @deprecated Games don't need it. */
   protocol: number;
+  /** @deprecated Games don't need it. */
   hostVersion: string;
-  /** "portal" for real players, "preview" in the developer console or ops review, "test" in test mode. */
+  /** @deprecated A game should work the same everywhere. "portal" for real players, "preview" in the developer console or ops review, "test" in test mode. */
   environment: "portal" | "preview" | "test";
+  /** @deprecated Make the call and handle its error. For Coins: economy.getCoins() fails when the player can't use them. */
   capabilities: DareHopCapability[];
+  /** @deprecated Use DareHop.player.get(). */
   player: DareHopPlayer;
+  /** @deprecated Use DareHop.settings.get(). */
   settings: DareHopSettings;
-  /** Whether this portal shows ads (SDK 1.2). When false, hide your "watch an ad" buttons. */
+  /** @deprecated Use DareHop.ads.enabled. */
   ads: { enabled: boolean };
 }
 
@@ -97,17 +105,6 @@ export type DareHopAdStatus = "viewed" | "dismissed" | "too_soon" | "no_fill" | 
 
 /** One stored save. `revision` is 0 when nothing is stored and grows by 1 on every write. */
 export interface DareHopSave<T = unknown> { key: string; value: T | null; revision: number }
-
-/** Result of ending a session. */
-export interface DareHopSessionResult {
-  sessionId: string;
-  /** Where the round was recorded: "none" (a signed-in player), "guest", or "preview" when nothing is recorded. Test mode answers as for real players. */
-  status: string;
-  /** Text worth showing the player, or null. */
-  note: string | null;
-  /** Always 0: a round pays no Credits. Coins earned in the game are sent with `storage.set` (`coinsDelta`). */
-  credits: number;
-}
 
 /**
  * A Coin package: a fixed price in Credits for a fixed number of Coins. Players cannot buy single
@@ -135,7 +132,10 @@ export interface DareHopSDK {
   readonly mode: "host" | "test" | "none";
   readonly DareHopError: new (code: DareHopErrorCode, message: string, details?: Record<string, unknown>) => DareHopError;
 
-  /** Handshake. Call once before anything else; later calls return the same promise. */
+  /**
+   * Handshake. Call once and wait for it before anything else; later calls return the same promise. Then ask for what
+   * you need: `player.get()`, `settings.get()`, `ads.enabled`, `economy.getCoins()`.
+   */
   init(options?: DareHopInitOptions): Promise<DareHopInit>;
 
   player: {
@@ -170,14 +170,14 @@ export interface DareHopSDK {
   game: {
     /** Loading progress, 0 to 1. Fire and forget; allowed before init. */
     loading(progress: number): void;
-    /** The player is actively playing. Fire and forget. */
+    /**
+     * The player is actively playing: call it on the player's first input of a level or round, and when they come back
+     * from a menu or pause. DareHop's play time counts from here (only while the tab is visible and nothing pauses the
+     * game). Fire and forget.
+     */
     gameplayStart(): void;
-    /** A break (menu, pause, level end, game over). Fire and forget. */
+    /** A break: a menu, a pause, a level end, game over. Play time stops. Call it before a break ad. Fire and forget. */
     gameplayStop(): void;
-    /** Starts a round. Only one may be open at a time. */
-    start(): Promise<{ sessionId: string }>;
-    /** Ends a round with a whole-number score (rounded down), or no score. */
-    end(sessionId: string, result?: { score?: number | null }): Promise<DareHopSessionResult>;
   };
 
   settings: { get(): Promise<DareHopSettings> };
@@ -192,7 +192,7 @@ export interface DareHopSDK {
    * Games never see the player's Credits.
    */
   economy: {
-    /** This game's Coins for this player. Needs economy.balance.read. */
+    /** This game's Coins for this player. Fails for a guest and while Coins are not turned on for the game: then hide your shop. */
     getCoins(): Promise<{ coins: number }>;
     /** The Coin packages this game sells. Needs economy.balance.read. */
     getPackages(): Promise<{ packages: DareHopCoinPackage[] }>;
@@ -237,10 +237,6 @@ export interface DareHopSDK {
 
   /** @deprecated Use game.loading(). */
   loading(progress: number): void;
-  /** @deprecated Use game.start(). Ends a round still open from an earlier sessionStart() first. */
-  sessionStart(): Promise<{ sessionId: string }>;
-  /** @deprecated Use game.end(sessionId, { score }). */
-  sessionEnd(result?: { score?: number | null }): Promise<{ credits: number; status: string; note: string | null }>;
   /** @deprecated Use storage.get() / storage.set(). */
   save: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<{ ok: true }> };
   /** @deprecated Use analytics.event(). */

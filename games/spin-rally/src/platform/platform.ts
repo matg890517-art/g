@@ -42,7 +42,6 @@ export class Platform {
   /** DareHop has paused the game (also when that came while the game loaded). */
   paused = false;
   private playing = false;
-  private roundId: string | null = null;
   private listeners: { pause: (() => void)[]; resume: (() => void)[]; mute: ((m: boolean) => void)[]; player: (() => void)[] } = { pause: [], resume: [], mute: [], player: [] };
 
   get muted() { return this.hostMuted; }
@@ -60,7 +59,7 @@ export class Platform {
     }
     try {
       // before init, so a pause during the start is not missed
-      this.sdk.on('pause', () => { this.paused = true; this.listeners.pause.forEach((f) => f()); });
+      this.sdk.on('pause', () => { this.paused = true; this.gameplay(false); this.listeners.pause.forEach((f) => f()); });
       this.sdk.on('resume', () => { this.paused = false; this.listeners.resume.forEach((f) => f()); });
       const info = await this.sdk.init();
       this.env = info.environment;
@@ -250,30 +249,12 @@ export class Platform {
     }
   }
 
-  // ---------- rounds and play ----------
+  // ---------- play time ----------
+  /** DareHop counts play time between gameplayStart and gameplayStop (no rounds or scores). Sent only on a change. */
   gameplay(on: boolean) {
     if (on === this.playing) return;
     this.playing = on;
     try { if (on) this.sdk?.game.gameplayStart(); else this.sdk?.game.gameplayStop(); } catch { /* ignore */ }
-  }
-
-  async startRound() {
-    if (!this.sdk) return;
-    if (this.roundId) await this.endRound(null);
-    try { this.roundId = (await this.sdk.game.start()).sessionId; } catch (e) {
-      const id = (e as { details?: { sessionId?: string } }).details?.sessionId;
-      if (id) { try { await this.sdk.game.end(id); } catch { /* ignore */ } try { this.roundId = (await this.sdk.game.start()).sessionId; } catch { this.roundId = null; } }
-    }
-  }
-
-  async endRound(score: number | null): Promise<string | null> {
-    if (!this.sdk || !this.roundId) return null;
-    const id = this.roundId;
-    this.roundId = null;
-    try {
-      const r = await this.sdk.game.end(id, score === null ? {} : { score: Math.max(0, Math.floor(score)) });
-      return r.note;
-    } catch { return null; }
   }
 
   // ---------- ads (SDK 1.2) ----------

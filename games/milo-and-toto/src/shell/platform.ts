@@ -1,6 +1,6 @@
 // DareHop SDK 1.3 hookup with a local fallback.
 // SHARED-SHELL SLOT: session 7's darehop-game-shell.zip can replace this file; the rest of the game
-// only uses the methods below (init, loading, gameplay, round, load/save, coins, events).
+// only uses the methods below (init, loading, gameplay, load/save, coins, events).
 /// <reference path="./sdk.d.ts" />
 import type { DareHopAdStatus, DareHopSDK, DareHopCoinPackage } from "./sdk.d";
 
@@ -17,12 +17,10 @@ class Platform {
   /** DareHop has paused the game (hidden tab, a dialog or an ad). */
   paused = false;
   private playing = false;
-  private session: string | null = null;
   private pauseL: Listener[] = [];
   private resumeL: Listener[] = [];
   private muteL: ((m: boolean) => void)[] = [];
   private playerL: ((signedIn: boolean) => void)[] = [];
-  private rounds: Promise<unknown> = Promise.resolve();
 
   async init(): Promise<void> {
     const dh = (window as unknown as { DareHop?: DareHopSDK }).DareHop;
@@ -52,6 +50,7 @@ class Platform {
   private setPaused(on: boolean) {
     if (this.paused === on) return;
     this.paused = on;
+    if (on) this.gameplayStop();                       // DareHop's pause is a break
     (on ? this.pauseL : this.resumeL).forEach((f) => f());
   }
 
@@ -63,31 +62,13 @@ class Platform {
 
   loading(p: number) { try { (window as unknown as { DareHop?: DareHopSDK }).DareHop?.game.loading(p); } catch { /* fire and forget */ } }
 
-  /** Not while DareHop pauses the game: the game starts play again when it resumes. */
+  /**
+   * Play time: DareHop keeps no rounds or scores, it only measures play between gameplayStart and gameplayStop
+   * (stars and best results stay in the game's own save). Sent only when it changes, and not while DareHop pauses
+   * the game: the game starts play again when it resumes.
+   */
   gameplayStart() { if (!this.playing && !this.paused) { this.playing = true; this.sdk?.game.gameplayStart(); } }
   gameplayStop() { if (this.playing) { this.playing = false; this.sdk?.game.gameplayStop(); } }
-
-  /** One after the other, so a round that ends at once is not left open. */
-  roundStart(): Promise<void> {
-    const r = this.rounds.then(() => this.openRound()); this.rounds = r; return r;
-  }
-  roundEnd(score: number | null): Promise<string | null> {
-    const r = this.rounds.then(() => this.closeRound(score)); this.rounds = r; return r;
-  }
-  private async openRound() {
-    if (!this.sdk) return;
-    if (this.session) await this.closeRound(null);
-    const start = async () => { this.session = (await this.sdk!.game.start()).sessionId; };
-    try { await start(); } catch (e) {
-      const d = (e as { details?: { sessionId?: string } }).details;   // left open by an earlier page
-      if (d?.sessionId) { try { await this.sdk.game.end(d.sessionId); await start(); } catch { /* no round */ } }
-    }
-  }
-  private async closeRound(score: number | null): Promise<string | null> {
-    if (!this.sdk || !this.session) return null;
-    const id = this.session; this.session = null;
-    try { const r = await this.sdk.game.end(id, score === null ? {} : { score }); return r.note; } catch { return null; }
-  }
 
   // ---------- storage ----------
   async load(key: string): Promise<{ value: unknown; revision: number }> {

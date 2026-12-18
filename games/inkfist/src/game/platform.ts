@@ -81,7 +81,6 @@ class Platform {
   private rev = 0;
   private pendingDelta = 0; // Coins earned − spent not yet sent (economy mode)
   private serverCoins = 0;
-  private sessionId: string | null = null;
   private saving: Promise<void> = Promise.resolve();
   private queued = 0; // saves waiting or on their way
   private unsaved = false; // the last save failed, or waits for the end of a login
@@ -335,25 +334,7 @@ class Platform {
     await this.persist();
   }
 
-  // ---- rounds
-  async roundStart() {
-    if (!this.sdk) return;
-    try {
-      const r = await this.sdk.game.start();
-      this.sessionId = r.sessionId;
-    } catch (e: any) {
-      if (e?.code === "session_already_open" && e.details?.sessionId) {
-        try { await this.sdk.game.end(String(e.details.sessionId)); } catch { /* ignore */ }
-        try { this.sessionId = (await this.sdk.game.start()).sessionId; } catch { /* ignore */ }
-      }
-    }
-  }
-  async roundEnd(score: number): Promise<string | null> {
-    if (!this.sdk || !this.sessionId) return null;
-    const id = this.sessionId;
-    this.sessionId = null;
-    try { return (await this.sdk.game.end(id, { score: Math.max(0, Math.floor(score)) })).note; } catch { return null; }
-  }
+  // ---- play time: DareHop keeps no rounds or scores; it counts play time between gameplayStart and gameplayStop
   /** Sent once per change, so the game can call them freely. No start while DareHop has paused the game. */
   gameplayStart() { if (this.playing || this.paused) return; this.playing = true; try { this.sdk?.game.gameplayStart(); } catch { /* ignore */ } }
   gameplayStop() { if (!this.playing) return; this.playing = false; try { this.sdk?.game.gameplayStop(); } catch { /* ignore */ } }

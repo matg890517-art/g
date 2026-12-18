@@ -81,7 +81,7 @@ function bareGame(platform: object, match = lost()) {
   const save = newSave();
   Object.assign(g, {
     platform: {
-      adsEnabled: true, event: vi.fn(), save: vi.fn(), startRound: vi.fn(),
+      adsEnabled: true, event: vi.fn(), save: vi.fn(), gameplay: vi.fn(),
       coins: () => save.coins, earn: (_s: unknown, n: number) => { save.coins += n; }, ...platform,
     },
     match, save, mode: { kind: 'classic', diff: 'easy', points: 7, bestOf: 1 },

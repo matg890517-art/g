@@ -4,6 +4,9 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.10.0 — 18 Dec 2026 (SDK: no rounds or scores)
+- SDK: no rounds or scores; play time from gameplayStart/Stop. `roundStart/roundEnd` are gone from `src/platform/platform.ts`, the scenes and the tests; `src/platform/sdk.d.ts` is the new one. Play time runs only while driving, as before; a test checks start, pause, resume, win and game over, and that `game.start/end` are never called.
+
 ## 0.9.0 — 16 Dec 2026 (login button; pause and mute checked)
 - Guests can log in from Get Coins in the garage and in battle (`logIn` in `src/game/ads.ts`, `src/ui/login.ts`). Guest coins go to the DareHop balance once (`takeGuestCoins` in `src/core/store.ts`).
 - DareHop's pause, resume and mute are tested with a fake DareHop (`test/host.test.ts`); faults fixed are in CHANGELOG. `__tanks.status()` shows the state.

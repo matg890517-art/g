@@ -1,12 +1,12 @@
 /**
  * Runs DareHop's six automatic upload checks (the platform's own checks.ts) on the release zip.
- * Usage: npx tsx tools/darehop-checks.ts [zip]   (default: release/mallow-meadow-1.6.0-darehop.zip)
+ * Usage: npx tsx tools/darehop-checks.ts [zip]   (default: release/mallow-meadow-1.7.0-darehop.zip)
  * The store-page fields are the ones in README "DareHop New game form".
  */
 import { readFileSync } from "node:fs";
 import { runBuildChecks } from "./darehop-checks/checks";
 
-const zipPath = process.argv[2] ?? "release/mallow-meadow-1.6.0-darehop.zip";
+const zipPath = process.argv[2] ?? "release/mallow-meadow-1.7.0-darehop.zip";
 const out = runBuildChecks(new Uint8Array(readFileSync(zipPath)), {
   title: "Mallow Meadow",
   short_description: "Match-3 in a magical greenhouse garden. Swap candy-flower pieces, make specials, and clear handcrafted puzzles.",

@@ -1,4 +1,4 @@
-# Mallow Meadow v1.6.0
+# Mallow Meadow v1.7.0
 
 An original casual match-3 set in a magical candy greenhouse. Players swap candy-flower pieces, make special pieces, clear blockers and collect goals across handcrafted levels. The game is built for DareHop.
 
@@ -22,7 +22,7 @@ npm run test:e2e       # 22 browser tests on the production build; writes the 24
 npm run test:perf      # frame-time check with the CPU slowed 4x (roughly a mid-range phone)
 npm run compose        # write the music as MIDI from tools/songs.mjs (checks the writing first)
 npm run music          # render music-src/*.mid to the MP3 loops and jingles in public/art/music/
-pnpm release           # tests, build -> release/mallow-meadow-1.6.0-darehop.zip -> DareHop's six checks
+pnpm release           # tests, build -> release/mallow-meadow-1.7.0-darehop.zip -> DareHop's six checks
 ```
 
 - **Local SDK:** `npm run dev` and `vite preview` serve a copy of the DareHop SDK (`dev-sdk/sdk.js`) at `/__darehop/sdk.js`, so the game runs in the SDK's test mode, as on DareHop's localhost. The build and the zip do not contain the SDK, because DareHop serves it.
@@ -111,7 +111,7 @@ Description:
 **Upload steps (owner):**
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
 2. In the DareHop developer console, create the game with the form above.
-3. Upload `release/mallow-meadow-1.6.0-darehop.zip`.
+3. Upload `release/mallow-meadow-1.7.0-darehop.zip`.
 4. Upload `release/cover.jpg` as the cover (optional: the zip's own `cover.jpg` is used otherwise).
 5. Wait for the automatic checks, open the preview, play a level, then submit for review.
 6. **Coins (v1.4.0):** ask ops for the two Coin grants, `economy.balance.read` and `economy.exchange`. Then add Coin packages in the developer console (the game's page, **Coins** tab). Until both are done, players keep their coins in the save, and the Coins window explains why.
@@ -126,8 +126,7 @@ Description:
 | `on("pause" / "resume")` | Stops all audio and the whole game loop (`followHost` in `src/state/store.ts`). During a level the Pause popup is there after DareHop's resume, and the game waits for Resume. |
 | `on("settings")` | The portal mute silences music and sounds, whatever the in-game switches say. |
 | `storage.get/set("progress")` | Load at start. Save (250 ms coalesced) after every change, with `expectedRevision`. A `save_conflict` is merged (best stars, highest unlock) and retried. |
-| `game.start()` / `game.end(id, {})` | One round per level attempt. No score is sent, because scoring is TBD. The `note` is shown on Level Complete. |
-| `gameplayStart/Stop` | Playing vs paused, popups or level end. |
+| `gameplayStart/Stop` | Play time (v1.7.0): DareHop has no rounds or scores, and a player needs play time to vote for the game. Start on the first tap of a level attempt and when play goes on after a popup or pause; stop at every popup (pause, How to Play, shop, Out of Moves), DareHop's pause, a win and a fail. Sent only when it changes (`gameplay` in `src/platform/darehop.ts`). Stars and best results stay in the game's own save. |
 | `economy.getCoins()` | At start, for a signed-in player when the game has `economy.balance.read`: the coins the player sees come from DareHop. |
 | `storage.set(…, { expectedRevision, coinsDelta })` | Every save sends how the coins changed since DareHop's last answer (plus earned, minus spent); DareHop's answer becomes the balance shown. |
 | `economy.getPackages()` / `buyPackage(id)` | The Coins window lists the game's Coin packages; a tap opens DareHop's own purchase dialog. Needs `economy.exchange`. |
