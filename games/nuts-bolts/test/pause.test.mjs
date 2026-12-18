@@ -2,6 +2,7 @@
 // (src/audio.js) and a running level (src/game.js), wired as in src/main.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Matter as M } from '../tools/matter.mjs';
 import { audio } from '../src/audio.js';
 import { Session } from '../src/game.js';
@@ -25,20 +26,20 @@ class SlowContext {
 globalThis.window = { AudioContext: SlowContext };
 globalThis.fetch = async () => { throw new Error('no music in this test'); };
 
-// A fake DareHop that fires events and writes down the rounds and the play markers.
+// A fake DareHop that fires events and writes down the play markers (and any call to the removed rounds).
 function fake(muted = false) {
   const on = { pause: [], resume: [], settings: [], player: [] }, calls = [];
-  let open = null, n = 0;
   return {
     calls, fire: (name, data = {}) => on[name].forEach(f => f(data)), listeners: name => on[name].length,
     sdk: {
       mode: 'host', on: (name, f) => on[name].push(f),
-      init: async () => ({ environment: 'portal', capabilities: ['game.session'], player: { status: 'guest', storage: 'local' }, settings: { muted } }),
+      init: async () => ({ environment: 'portal', capabilities: [], player: { status: 'guest', storage: 'local' }, settings: { muted } }),
       game: {
         gameplayStart: () => calls.push('play'), gameplayStop: () => calls.push('stop'),
-        start: async () => { assert.equal(open, null); open = 's' + ++n; calls.push('start'); return { sessionId: open }; },
-        end: async id => { assert.equal(id, open); open = null; calls.push('end'); },
+        // Gone from DareHop (no rounds or scores): here only to catch a call.
+        start: () => calls.push('game.start'), end: () => calls.push('game.end'),
       },
+      sessionStart: () => calls.push('sessionStart'), sessionEnd: () => calls.push('sessionEnd'),
     },
   };
 }
@@ -102,11 +103,18 @@ test('a paused level stands still: timer, planks and taps; it goes on without a 
   s.paused = false; s.update(600);                                 // the first frame after a long pause
   assert.ok(s.played - before[1] <= 0.05 + 1e-9); assert.ok(before[0] - s.timer <= 1);
 });
-test('play markers are sent on changes only, and rounds stay balanced', async () => {
-  const D = fake(), p = createPlatform(D.sdk); await p.init(wire());
-  p.startRound(); p.playing(true); p.playing(true); p.playing(false); p.playing(false); p.playing(true);
-  p.startRound(); p.endRound(2); p.endRound(null);
+test('play time: first tap, pause, resume, DareHop\'s pause and resume, level end; sent on changes only', async () => {
+  const D = fake(), p = createPlatform(D.sdk);
+  let inPlay = false;                                              // as updatePlaying in src/main.js: DareHop's pause stops play
+  await p.init(wire(paused => p.playing(inPlay && !paused)));
+  inPlay = true; p.playing(true); p.playing(true);                 // the first tap of a level, then more taps
+  p.playing(false); p.playing(false); p.playing(true);             // the pause popup, then Resume
+  D.fire('pause', { reason: 'hidden' }); D.fire('resume');
+  inPlay = false; p.playing(false);                                // level won or failed
   await settle();
-  assert.deepEqual(D.calls.filter(c => c === 'play' || c === 'stop'), ['play', 'stop', 'play']);
-  assert.deepEqual(D.calls.filter(c => c === 'start' || c === 'end'), ['start', 'end', 'start', 'end']);
+  assert.deepEqual(D.calls, ['play', 'stop', 'play', 'stop', 'play', 'stop']);
+});
+test('no rounds or scores: game.start, game.end, sessionStart and sessionEnd are never called', () => {
+  const src = ['../src/platform.js', '../src/main.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  assert.doesNotMatch(src, /game\.(start|end)\(|session(Start|End)|(start|end)Round|game\.session|score\.submit/);
 });

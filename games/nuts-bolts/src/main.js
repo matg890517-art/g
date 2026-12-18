@@ -239,7 +239,6 @@ async function startLevel(n) {
   $('#boosters').classList.toggle('hidden', n === 1);          // REQ-PROG-7: no boosters on level 1
   $('#mode-banner').classList.add('hidden');
   updateBoosters();
-  platform.startRound();
   platform.event('level_start', { level: n });
   if (n === 1 && !save.tutorialSeen) openHowTo(true);
   else if (n > 1) openIntro();
@@ -249,7 +248,7 @@ async function startLevel(n) {
 function endSession(lost) {
   if (!session) return;
   if (session.mode) session.setMode(null);                     // an armed booster is put away, not used
-  if (!session.ended) { platform.endRound(null); platform.event(lost ? 'level_fail' : 'level_quit', { level: curLevel }); }
+  if (!session.ended) platform.event(lost ? 'level_fail' : 'level_quit', { level: curLevel });
   session = null;
   updateBanner();
   platform.playing(false);
@@ -272,7 +271,6 @@ function onWin(stars, used = 0) {
   save.level = Math.min(n + 1, COUNT + 1);
   save.maxLevel = Math.max(save.maxLevel, n + 1);                // REQ-PROG-5: never lowered
   platform.save();
-  platform.endRound(n);
   platform.event('level_complete', { level: n, stars, timeLeft: session ? session.timer : 0, moves: session ? session.moves : 0 });
   const res = !session ? '' : session.kind === 'move' ? `${t('moves')} ${session.moves} / ${session.maxMoves}` : `${fmtTime(session.timer)} ${t('left')}`;
   closeModal(true);
@@ -287,7 +285,6 @@ function onFail(reason = 'time') {
   session.ended = true;
   updateBanner();
   audio.play('fail');
-  platform.endRound(null);
   platform.event('level_fail', { level: curLevel, reason });
   platform.commit();
   openFail(reason);

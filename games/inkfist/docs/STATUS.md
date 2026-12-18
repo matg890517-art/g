@@ -4,6 +4,9 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.8.0 — 18 Dec 2026 (play time)
+- SDK: no rounds or scores; play time from gameplayStart/Stop (`game.start`/`game.end` and `sim.score()` removed). Tests in `test/playtime.test.ts`.
+
 ## 1.7.0 — 16 Dec 2026 (login button, pause and mute check)
 - Guests can log in from the Coins popup of the menu and of a stage (`src/game/loginRow.ts`, `platform.login`). Rows: `loginLayout` in `src/core/shopLayout.ts`.
 - `save.coins` only ever held Coins earned as a guest, never a copy of the DareHop balance, so old saves are safe to move: `takeSavedCoins` in `platform.ts` adds them with the write that sets them to 0.

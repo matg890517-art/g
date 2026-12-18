@@ -50,7 +50,15 @@ function dareHop(o: { muted?: boolean; init?: () => void } = {}) {
     mode: "host",
     init: async () => (o.init?.(), { environment: "portal", settings: { muted: !!o.muted }, player: { status: "guest" }, capabilities: [] }),
     on: (name: string, f: (d: unknown) => void) => (listeners[name] = f),
-    game: { gameplayStart: () => told.push("start"), gameplayStop: () => told.push("stop") },
+    game: {
+      gameplayStart: () => told.push("start"),
+      gameplayStop: () => told.push("stop"),
+      // Removed from DareHop: the game must never call them.
+      start: () => told.push("game.start"),
+      end: () => told.push("game.end"),
+    },
+    sessionStart: () => told.push("sessionStart"),
+    sessionEnd: () => told.push("sessionEnd"),
   };
 }
 
@@ -213,21 +221,23 @@ describe("mute", () => {
   });
 });
 
-it("rounds: an end sent right after its start waits for it, so none stays open", async () => {
-  const calls: string[] = [];
-  let n = 0;
-  const sdk = dareHop() as unknown as Record<string, unknown>;
-  sdk.game = {
-    start: async () => (await settle(), calls.push("start"), { sessionId: String(++n) }),
-    end: async (id: string) => (calls.push("end " + id), { note: null }),
-  };
-  vi.stubGlobal("window", { DareHop: sdk });
-  vi.stubGlobal("document", { addEventListener() {}, hidden: false });
-  const p = new Platform("voxel-volley");
-  await p.init();
-  void p.roundStart();
-  void p.roundEnd(null);
-  void p.roundStart();
-  await p.roundEnd(5);
-  expect(calls).toEqual(["start", "end 1", "start", "end 2"]);
+describe("play time (gameplayStart/Stop; no rounds or scores)", () => {
+  it("starts in battle, stops for the Pause menu, DareHop's pause and the result; never game.start/end", async () => {
+    const { app, battle } = await inBattle();
+    expect(told).toEqual(["start"]);                          // the battle runs
+    app.tick(0.016);
+    expect(told).toEqual(["start"]);                          // sent once
+    app.userPaused = true; app.tick(0.016);                   // the game's own Pause menu
+    app.userPaused = false; app.tick(0.016);
+    emit("pause"); emit("resume");                            // DareHop's pause
+    expect(told).toEqual(["start", "stop", "start", "stop", "start"]);
+    battle.result = { won: false, stars: 0, hpPct: 0 };       // game over
+    app.tick(0.016);
+    expect(told).toEqual(["start", "stop", "start", "stop", "start", "stop"]);
+    expect(told.filter((t) => !/^(start|stop)$/.test(t))).toEqual([]);
+  });
+  it("the Platform has no rounds any more", () => {
+    const p = new Platform("voxel-volley") as unknown as Record<string, unknown>;
+    expect([p.roundStart, p.roundEnd]).toEqual([undefined, undefined]);
+  });
 });

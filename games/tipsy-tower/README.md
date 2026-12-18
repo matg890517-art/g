@@ -1,4 +1,4 @@
-# Tipsy Tower — v1.4.0
+# Tipsy Tower — v1.5.0
 
 A 3D rolling-block puzzle for DareHop (our own game in the Bloxorz genre): tip a two-block tower across floating tiles and stand it in the glowing hole. 80 levels in 4 worlds, thin ice, buttons, plates, bridges and a split pad. Three.js + TypeScript + Vite, HTML overlay for menus, built on the DareHop game shell 1.0. Art: the owner's UI kit and block sheets (`art/`), cut into sprites by `tools/cut-sprites.mjs`, plus code-drawn 3D textures.
 
@@ -19,8 +19,8 @@ pnpm release       # build + test + zips in release/ + DareHop's 6 checks
 
 | File | What it is |
 |---|---|
-| `tipsy-tower-1.4.0-darehop.zip` | Upload this to DareHop (index.html at the root) |
-| `tipsy-tower-1.4.0-source.zip` | This source, without node_modules |
+| `tipsy-tower-1.5.0-darehop.zip` | Upload this to DareHop (index.html at the root) |
+| `tipsy-tower-1.5.0-source.zip` | This source, without node_modules |
 
 To playtest, use the test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
@@ -51,7 +51,7 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 ## Upload steps
 
 1. Developer console → **New game** → fill the form above → **Save and upload a build**.
-2. Upload `release/tipsy-tower-1.4.0-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
+2. Upload `release/tipsy-tower-1.5.0-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
 3. Open **Preview** and play one level: pause the tab, mute in DareHop, check the game stops and goes silent.
 4. Coins tab: type the packages from [COIN_PACKS.md](COIN_PACKS.md) (games with Coins). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the player's save.
 5. Send to review.
@@ -129,6 +129,8 @@ First clear +20, replay +5, first 3 stars +10 · hints after the free one cost 3
 **Ads (SDK 1.2):** a break ad may play between levels (after Next; DareHop paces it), and the Need more Coins popup offers "Watch an ad: free hint" when DareHop shows ads. The Shop and that popup also offer "Watch an ad: +30 Coins", 5 a day and 10 minutes apart (`src/core/coin-ad.ts`). Rewards only for an ad watched to the end. Locally, `pnpm dev` plays DareHop's 1.5 s pretend ad (test mode); add `?darehop_ads=nofill`, `dismiss` or `off` to try the other outcomes.
 
 **Login (1.4.0, SDK 1.3):** guests get **Log in** in the Shop and Need more Coins popups (`SaveStore.login()`), hidden where DareHop can't log players in from a game. The game saves first and writes nothing while the window is open or after a login: DareHop then moves the guest save to the account (only when the account has none) and starts the game again. At that start the Coins in the save go to the DareHop balance, in the same write that sets them to 0 in the save, so they count once. `coins` in the save never holds a copy of DareHop's balance, so this is safe for old saves too.
+
+**Play time (1.5.0):** DareHop keeps no rounds or scores (`game.start`/`game.end` are gone). It counts play time only between `gameplayStart()` and `gameplayStop()`, and a player needs play time to vote for the game. `gameplayStart()` goes at the first move of a level and when play goes on after a pause or menu; `gameplayStop()` at the pause menu, the Coins popups, DareHop's own pause, a hidden tab, the level end (before the break ad) and back to the menus (`Platform.setPlaying` in `src/darehop/platform.ts`). Stars and best moves stay in the game's own save.
 
 **Pause and mute:** one state in `src/darehop/platform.ts` from DareHop's events, the hidden tab and the game's own pause. DareHop's pause stops the frames, the sound, taps and keys; `__blox.state()` shows it (`play.paused`, `play.silent`, `audio.context`, `audio.volume`).
 

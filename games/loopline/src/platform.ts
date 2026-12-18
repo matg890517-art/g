@@ -2,8 +2,6 @@ type GameApi = {
   loading(progress: number): void;
   gameplayStart(): void;
   gameplayStop(): void;
-  start(): Promise<{ sessionId: string }>;
-  end(id: string, result: { score?: number }): Promise<unknown>;
 };
 
 /** SDK 1.2; missing on older hosts. The calls never reject. */
@@ -42,25 +40,16 @@ export async function connect(onPause: (paused: boolean) => void, onMute: (muted
 
   const game = sdk?.game;
   let active = false;
-  let round: Promise<{ sessionId: string } | null> = Promise.resolve(null);
-  let settled: Promise<unknown> = Promise.resolve();
 
   return {
     environment,
     loading(progress: number) { game?.loading(progress); },
+    /** gameplayStart / gameplayStop, sent only on a change. DareHop counts play time in between. */
     gameplay(playing: boolean) {
       if (active === playing) return;
       active = playing;
       if (playing) game?.gameplayStart();
       else game?.gameplayStop();
-    },
-    start() {
-      if (game) {
-        round = settled.then(() => game.start()).catch(error => {
-          console.warn('Could not start DareHop round', error);
-          return null;
-        });
-      }
     },
     /** A break ad between two rounds. DareHop decides whether one plays and pauses and mutes the game meanwhile. Never throws. */
     async adBreak(placement: string): Promise<{ shown: boolean; status: string }> {
@@ -72,13 +61,6 @@ export async function connect(onPause: (paused: boolean) => void, onMute: (muted
       } catch {
         return { shown: false, status: 'error' };
       }
-    },
-    finish(score?: number) {
-      if (!game) return;
-      settled = round.then(result => result && game.end(result.sessionId, { score })).catch(error => {
-        console.warn('Could not finish DareHop round', error);
-      });
-      round = Promise.resolve(null);
     },
   };
 }

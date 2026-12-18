@@ -54,7 +54,7 @@ The requirements doc is the source of truth. Its proposed choices C1–C12 are b
 ## DareHop
 
 23. **Coins** live in our own save JSON. They are not sent as DareHop `coinsDelta`, because they are an in-game currency and need no DareHop economy grant.
-24. **Rounds** send no score, because the doc defines none. Analytics events are `run_start`, `run_end`, `level_clear`, `ship_buy`, `ship_equip` and `how_to_play_open`, with the fields listed in the doc.
+24. **No DareHop rounds** (1.5.0: DareHop dropped rounds and scores; play time comes from gameplayStart/Stop). They never sent a score, because the doc defines none. Analytics events are `run_start`, `run_end`, `level_clear`, `ship_buy`, `ship_equip` and `how_to_play_open`, with the fields listed in the doc.
 25. **Slow devices:** if the frame rate drops very low, the game slows down rather than skipping ahead (Phaser's frame-time cap). That way the ship never tunnels through a wall.
 26. **Local test switches** (`?autoplay`, `?speed=N`, `window.__zp`) only work on localhost or 127.0.0.1.
 

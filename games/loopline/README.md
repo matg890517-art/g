@@ -49,10 +49,11 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | SDK version | 1.0 |
 | Cover | `cover.webp`, captured from the prototype |
 
-Use the DareHop developer console to upload `release/loopline-0.7.1-darehop.zip` and run the build checks before submitting for review.
+Use the DareHop developer console to upload `release/loopline-0.8.0-darehop.zip` and run the build checks before submitting for review.
 
 ## Versions
 
+- 0.8.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop, from the first car released in a level to the next pause, menu or result card.
 - 0.7.1 (2026-12-16): Removed Phaser, which only ran the frame timer; the game now has its own small timer and downloads less. Play is unchanged.
 - 0.7.0 (2026-12-15): Added DareHop break ads between a result card and the next round, never during play and not after rounds under 10 seconds.
 - 0.6.17 (2026-12-13): Added desktop and portrait downtown start artwork and a matching game thumbnail.

@@ -1,5 +1,7 @@
 # Spin Rally — versions
 
+- 0.17.0 — 18 Dec 2026: SDK: no rounds or scores; play time from gameplayStart/Stop. Play time runs while a match is played and stops at pause (the game's and DareHop's), match end, menus and before a break ad. Best scores, stars and ranks stay in the game's save.
+
 - 0.16.0 — 16 Dec 2026: "Log in" in the Coin shop for guests (SDK 1.3). The game saves first, then DareHop opens its login; after it nothing more is written, and DareHop starts the game again with the guest's progress. Coins earned as a guest go to the DareHop balance once. A game that was only looked at writes no save. Pause and mute: no sound is kept for after a pause, quick mute changes end right, a pause during loading holds, the match stops under the "Reload" question, and a hidden tab goes on again in SDK test mode. Not uploaded yet.
 
 - 0.15.0 — 15 Dec 2026: Coin ad in the Coin shop: "Watch ad · +30" for an ad watched to the end, 5 a day, 10 minutes apart, with a countdown to the next one. The limit is kept in the save and survives Reset game data. Hidden where DareHop shows no ads. Not uploaded yet.

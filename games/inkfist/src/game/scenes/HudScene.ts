@@ -595,7 +595,6 @@ export class HudScene extends Phaser.Scene {
       c.add(txt(this, W / 2, y, line, 19 * sc, r.color, "800").setOrigin(0.5));
       y += 28 * sc;
     }
-    if (e.note) { c.add(txt(this, W / 2, y, e.note, 15 * sc, "#3a6ea5", "600").setOrigin(0.5)); y += 24 * sc; }
     const bw = Math.min(pw - 40, 320 * sc), bh = 54 * sc;
     let by = H / 2 + ph / 2 - 40 * sc - bh / 2 - (bh + 12 * sc) * 2;
     const add = (label: string, fn: () => void, fill?: number) => { c.add(button(this, W / 2, by, bw, bh, label, fn, { fill })); by += bh + 12 * sc; };

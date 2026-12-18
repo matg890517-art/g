@@ -61,6 +61,7 @@ export function adBusy() { return busy; }
 async function ask(kind: "break" | "rewarded", placement: string) {
   busy = true;
   TH.hold("ad", true);
+  TH.sdk.gameplay(false); // ads come at a break: play time stops first
   const result = await TH.sdk.ad(kind, placement);
   busy = false;
   TH.hold("ad", false);

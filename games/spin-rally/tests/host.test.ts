@@ -31,13 +31,18 @@ const settle = () => new Promise((r) => setTimeout(r, 40));
 async function start(o: { muted?: boolean; early?: () => void } = {}) {
   const on: Record<string, (d?: unknown) => void> = {};
   const sent: string[] = [];
+  const removed: string[] = []; // the removed round API (sdk.js keeps stubs): must never be called
   vi.stubGlobal('document', { hidden: false });
   vi.stubGlobal('window', {
     AudioContext: SlowContext,
     DareHop: {
       mode: 'host', on: (n: string, f: (d?: unknown) => void) => { on[n] = f; },
       init: async () => { if (o.early) on.pause(); return { environment: 'portal', capabilities: [], player: { status: 'guest' }, settings: { muted: !!o.muted } }; },
-      game: { gameplayStart: () => sent.push('start'), gameplayStop: () => sent.push('stop') },
+      game: {
+        gameplayStart: () => sent.push('start'), gameplayStop: () => sent.push('stop'),
+        start: () => removed.push('game.start'), end: () => removed.push('game.end'),
+      },
+      sessionStart: () => removed.push('sessionStart'), sessionEnd: () => removed.push('sessionEnd'),
     },
   });
   const platform = new Platform();
@@ -56,7 +61,7 @@ async function start(o: { muted?: boolean; early?: () => void } = {}) {
   g.bindPlatform();
   g.setLoop(true);
   if (platform.paused) g.hostPause();
-  return { on, sent, g, platform, sound, running: () => !!frame, frame: (t: number) => frame?.(t) };
+  return { on, sent, removed, g, platform, sound, running: () => !!frame, frame: (t: number) => frame?.(t) };
 }
 afterEach(() => vi.unstubAllGlobals());
 
@@ -108,6 +113,23 @@ describe('pause', () => {
     (document as { hidden: boolean }).hidden = false;
     s.g.hostResume();
     expect(s.running()).toBe(true);
+  });
+
+  it('play time: start on play, stop at pause and match end, again after Resume; never rounds or scores', async () => {
+    const s = await start();
+    s.g.stage.burstConfetti = () => undefined;
+    s.g.play();
+    s.g.play();
+    expect(s.sent).toEqual(['start']);
+    s.g.pause(); // the game's own pause
+    s.g.play(); // Resume
+    s.on.pause({ reason: 'ad' }); // DareHop's pause
+    s.on.resume();
+    s.g.play();
+    expect(s.sent).toEqual(['start', 'stop', 'start', 'stop', 'start']);
+    s.g.onEvent({ t: 'over', won: true }); // match over
+    expect(s.sent).toEqual(['start', 'stop', 'start', 'stop', 'start', 'stop']);
+    expect(s.removed).toEqual([]);
   });
 
   it('the reload question stops the match under it', async () => {

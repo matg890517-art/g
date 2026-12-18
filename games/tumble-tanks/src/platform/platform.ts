@@ -3,8 +3,9 @@
  *
  * - Inside DareHop (or on localhost with /__darehop/sdk.js, test mode) every call goes to the SDK.
  * - Without the SDK (the playable test link, or file opened elsewhere) saves go to localStorage and
- *   rounds, analytics and Coins purchases are no-ops.
- * - gameplayStart/Stop are de-duplicated, so the game can call them freely.
+ *   analytics and Coins purchases are no-ops.
+ * - Play time: DareHop counts it only between gameplayStart() and gameplayStop(). They are de-duplicated,
+ *   so the game can call them freely. DareHop keeps no rounds or scores: records stay in the game's own save.
  *
  * When session 7's shared game shell arrives this file is the only place to swap.
  */
@@ -152,52 +153,6 @@ class Platform {
       this.sdk?.game.gameplayStop();
     } catch {
       /* ignore */
-    }
-  }
-
-  private openRound: string | null = null;
-  /** Round calls run one after the other, so an end never overtakes the start it belongs to. */
-  private rounds: Promise<unknown> = Promise.resolve();
-  private inTurn<T>(f: () => Promise<T>): Promise<T> {
-    const p = this.rounds.then(f);
-    this.rounds = p.catch(() => undefined);
-    return p;
-  }
-  /** Starts a DareHop round (one at a time). Ends any open one first. */
-  roundStart(): Promise<void> {
-    return this.inTurn(() => this.startRound());
-  }
-  /** Ends the open round, if any, with a score. Returns DareHop's note (preview text) if any. */
-  roundEnd(score: number): Promise<string | null> {
-    return this.inTurn(() => this.endRound(score));
-  }
-  private async startRound(): Promise<void> {
-    if (!this.sdk) return;
-    try {
-      if (this.openRound) await this.endRound(0);
-      const r = await this.sdk.game.start();
-      this.openRound = r.sessionId;
-    } catch (e: any) {
-      if (e?.code === "session_already_open" && e.details?.sessionId) {
-        try {
-          await this.sdk.game.end(e.details.sessionId, { score: 0 });
-          const r = await this.sdk.game.start();
-          this.openRound = r.sessionId;
-        } catch {
-          this.openRound = null;
-        }
-      }
-    }
-  }
-  private async endRound(score: number): Promise<string | null> {
-    if (!this.sdk || !this.openRound) return null;
-    const id = this.openRound;
-    this.openRound = null;
-    try {
-      const r = await this.sdk.game.end(id, { score: Math.max(0, Math.floor(score)) });
-      return r?.note ?? null;
-    } catch {
-      return null;
     }
   }
 

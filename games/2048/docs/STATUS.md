@@ -6,6 +6,9 @@ Classic 2048 for DareHop with our own look (glazed ceramic tiles; Light and Dark
 
 Developer console (test site): https://dev.test.darehop.com/console/games/ccec238d-2f89-4e20-817b-d795b3332343 — **Live · 1.8.0** (first release Dec 7, 2026), Coins enabled. Test site: https://matg890517-art.github.io/g/play.html?g=2048
 
+## 1.12.0 — 18 Dec 2026 (play time)
+- SDK: no rounds or scores; play time from gameplayStart/Stop. Play time starts at the first move, not when a board opens.
+
 ## 1.11.0 — 16 Dec 2026 (login button)
 - Guests can log in from the Coins popup (SDK 1.3). First of the g games with it; the owner tries it before it is uploaded.
 - Checked in the browser with the SDK's test mode: login window closed, login with an empty account (board, score and 240 coins moved, balance 1,000 → 1,240), login with an account that has a game (that game is kept), and the popup at 360×640 and 740×360.

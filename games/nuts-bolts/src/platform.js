@@ -1,6 +1,6 @@
 // DareHop platform layer: the one place the game talks to the DareHop SDK (docs/sdk.md in the darehop
-// repo). It keeps the progress save, the diamonds (DareHop game Coins), rounds, and DareHop's pause /
-// mute signals. Without the SDK (page opened on its own, not on localhost) the game still runs and
+// repo). It keeps the progress save, the diamonds (DareHop game Coins), play time (gameplayStart/Stop;
+// DareHop keeps no rounds or scores) and DareHop's pause / mute signals. Without the SDK (page opened on its own, not on localhost) the game still runs and
 // saves to localStorage. Adapted from games/headcount-rush/src/platform.js.
 //
 // Messages for the player are translation keys ('pm.*', see src/i18n.js; 'pm.bought|N' carries a number).
@@ -47,7 +47,7 @@ export function createPlatform(SDK, env = {}) {
   let base = 0;               // the own coins in the save as DareHop last had it
   let locked = false;         // the login window is open, or the player logged in: nothing may be written
   let chain = Promise.resolve();                               // saves and purchases, one at a time
-  let round = Promise.resolve(), sessionId = null, playing = false;
+  let playing = false;
   let hooks = {};
   const usable = () => !!(SDK && SDK.mode && SDK.mode !== 'none');
   const has = c => caps.has(c);
@@ -296,29 +296,8 @@ export function createPlatform(SDK, env = {}) {
     }
   });
 
-  // ---- rounds: one per level attempt. Calls are chained so only one round is ever open.
-  api.startRound = () => {
-    if (api.mode !== 'sdk' || !has('game.session')) return;
-    round = round.then(async () => {
-      if (sessionId) { try { await SDK.game.end(sessionId, {}); } catch (e) { /* already closed */ } sessionId = null; }
-      try { sessionId = (await SDK.game.start()).sessionId; }
-      catch (e) { if (e && e.code === 'session_already_open' && e.details) sessionId = e.details.sessionId; }
-    });
-  };
-  // score: the level number when it was won, or null for a lost level.
-  api.endRound = score => {
-    if (api.mode !== 'sdk' || !has('game.session')) return;
-    round = round.then(async () => {
-      if (!sessionId) return;
-      const id = sessionId; sessionId = null;
-      try {
-        const r = await SDK.game.end(id, score != null && has('game.score.submit') ? { score } : {});
-        if (r && r.note) note(r.note);
-      } catch (e) { /* the round was already closed */ }
-    });
-  };
-
-  // ---- the player is actively playing (true) or on a break (false): menus, pauses, level end
+  // ---- play time: the player is actively playing (true) or on a break (false): menus, pauses, level end.
+  // DareHop measures play only between gameplayStart and gameplayStop; sent only when it changes.
   api.playing = on => {
     if (on === playing || api.mode !== 'sdk') return;
     playing = on;

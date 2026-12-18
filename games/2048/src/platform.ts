@@ -5,7 +5,7 @@
  * - init() handshake, loading(1), pause / resume / settings events
  * - one save key with revision checks; writes are coalesced so every move is saved
  *   without piling up requests (the newest state always wins)
- * - rounds: game.start / game.end with the score, gameplayStart / gameplayStop
+ * - play time: gameplayStart / gameplayStop (DareHop keeps no rounds or scores; best scores stay in the save)
  * - analytics events
  * - ads (SDK 1.2): DareHop.ads.break / ads.rewarded. DareHop plays the ad over the game, paces it and pauses
  *   and mutes the game meanwhile (pause reason "ad"). Hosts and SDK files without ads answer "disabled".
@@ -42,8 +42,6 @@ class Platform {
   private revision = 0;
   private pending: unknown = undefined; // newest value waiting to be written
   private writing = false;
-  private session: string | null = null;
-  private sessionBusy: Promise<void> = Promise.resolve();
   private playing = false;
   private memory: string | null = null; // when localStorage is blocked
   mode: "darehop" | "local" = "local";
@@ -287,37 +285,9 @@ class Platform {
     }
   }
 
-  // ---------- rounds ----------
+  // ---------- play time ----------
 
-  /** Opens a round (ending any round still open first) and marks gameplay as started. */
-  roundStart(): void {
-    this.sessionBusy = this.sessionBusy.then(async () => {
-      if (!this.dh) return;
-      try {
-        const r = await this.dh.game.start();
-        this.session = r.sessionId;
-      } catch (e: any) {
-        if (e?.code === "session_already_open" && e.details?.sessionId) {
-          try { await this.dh.game.end(e.details.sessionId); } catch { /* ignore */ }
-          try { this.session = (await this.dh.game.start()).sessionId; } catch { this.session = null; }
-        }
-      }
-    });
-    this.gameplay(true);
-  }
-
-  /** Ends the open round with the score (if a round is open). */
-  roundEnd(score: number): void {
-    this.gameplay(false);
-    this.sessionBusy = this.sessionBusy.then(async () => {
-      if (!this.dh || !this.session) return;
-      const id = this.session;
-      this.session = null;
-      try { await this.dh.game.end(id, { score: Math.max(0, Math.floor(score)) }); } catch (e) { console.warn("[2048] round end failed", e); }
-    });
-  }
-
-  /** gameplayStart / gameplayStop, sent only on a change. */
+  /** gameplayStart / gameplayStop: DareHop counts play time only in between. Sent only on a change. */
   gameplay(on: boolean): void {
     if (on === this.playing) return;
     this.playing = on;

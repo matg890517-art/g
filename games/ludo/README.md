@@ -1,4 +1,4 @@
-# Ludo v1.1.1
+# Ludo v1.2.0
 
 Classic Ludo for 2–4 players on one device: against the computer, or friends passing the device.
 Built from **Ludo — Game Requirements v1 (classic rules)** (the source of truth), the ChatGPT screen
@@ -6,12 +6,12 @@ designs (landscape and portrait) and the ChatGPT sprite sheets.
 
 - Phaser 4.2 + TypeScript + Vite, 60 fps target, landscape 1920×1080 and portrait 1080×1920 design sizes
   scaled to fit (the layout switches when the window turns).
-- DareHop SDK 1.2: rounds, revision-checked saves, pause/mute events, analytics, browser-storage fallback, and a
+- DareHop SDK: play time (`gameplayStart` / `gameplayStop`; DareHop keeps no rounds or scores), revision-checked saves, pause/mute events, analytics, browser-storage fallback, and a
   break ad on **Play Again** (after a match of at least a minute; DareHop shows and paces it). No other ads.
 - All 18 rule test cases from the requirements doc run as automated tests (`npm test`), plus block-rule,
   save-check, Autoplay and random full-match tests.
 
-## Rules notes (v1.1.1)
+## Rules notes (v1.2.0)
 
 - **Blocks** (doc choice C5, "blocks that only stop landing"): 2+ tokens of one colour on one loop square
   (safe squares too) form a block. Tokens of other colours can't land on it, but can pass it. A block can't
@@ -34,7 +34,7 @@ pnpm release ludo     # from the root: test -> build -> upload zip -> DareHop's 
 pnpm build:pages      # in games/ludo: the test-site build (dist-pages/, SDK shipped as ./__darehop/sdk.js)
 ```
 
-`pnpm release ludo` writes **`release/ludo-1.1.1-darehop.zip`**, the file you upload to DareHop. Steps
+`pnpm release ludo` writes **`release/ludo-1.2.0-darehop.zip`**, the file you upload to DareHop. Steps
 on their own: `npm run build` (typecheck + Vite build to `dist/`), `npm run package` (zip), `npm run checks`
 (runs `tools/darehop/checks.ts`, copied unchanged from the darehop repo, on the zip; must say 6/6).
 
@@ -44,7 +44,7 @@ SDK's test mode turns on away from localhost. In test mode, `DareHop.test.emit("
 
 ## Testing levels and rounds
 
-Ludo has no levels; each match is one round. Test site: `…/play.html?g=ludo` (the portal is a fake DareHop).
+Ludo has no levels. Test site: `…/play.html?g=ludo` (the portal is a fake DareHop).
 
 - **Switches:** `?speed=N` runs matches N times faster, e.g. `http://localhost:5173/?speed=8` or
   `…/play.html?g=ludo&speed=8`. Settings → **Autoplay** (vs Computer) rolls the dice for you.
@@ -82,9 +82,11 @@ Press **Save and upload a build**.
 ## Upload steps
 
 1. Run `pnpm release ludo` and check the last line says **6/6 passed**.
-2. On the upload page: **Version** `1.1.1` (each upload needs a higher number than the last), **Build file**
-   `release/ludo-1.1.1-darehop.zip`.
-3. **Build summary** (shown to DareHop Support): what changed and how to test. For 1.1.1:
+2. On the upload page: **Version** `1.2.0` (each upload needs a higher number than the last), **Build file**
+   `release/ludo-1.2.0-darehop.zip`.
+3. **Build summary** (shown to DareHop Support): what changed and how to test. For 1.2.0:
+   `DareHop play time: no rounds or scores. Test: play a match, pause and resume, finish it; nothing else changes.`
+   For 1.1.1:
    `Pause and mute fixes. Test: mute in DareHop: effects and music stop at once; switch to another tab and back during a match: the Pause popup is open and the music goes on after it.`
    For 1.1.0:
    `A DareHop break ad can play between matches. Test: finish a match, tap Play Again; the next match starts after the ad, or at once when there is none.`
@@ -141,7 +143,8 @@ public/         fonts (Baloo 2, SIL OFL — licence in public/fonts/OFL), cover.
   Without WebGL (or if Phaser fails to start) the page shows "This game needs WebGL. Please try another browser
   or turn on hardware acceleration." and tells DareHop loading is done, so its loading bar doesn't hang.
   Phaser's own audio is off (`noAudio`); all sound is our Web Audio.
-- No score is sent with DareHop rounds: the requirements doc defines none.
+- Play time: `gameplayStart()` when a match starts or is continued and after **Resume**; `gameplayStop()` at the Pause popup,
+  DareHop's pause, the end of a match and when leaving it. DareHop keeps no rounds or scores (the requirements doc defines no score).
 - Saves (keys): `settings` (Sound, Music, Autoplay, How to Play seen), `setup` (last setup per mode), `match` (match in
   progress, after every move and when a roll waits for a token pick; cleared when the match ends).
 - Analytics: `match_start`, `match_end`, `match_quit` (`reason`: home / restart), `how_to_play_open`.

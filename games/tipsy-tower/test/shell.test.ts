@@ -44,14 +44,13 @@ class FakeHost extends LocalSdk {
 const opts = { version: 1, defaults: () => ({ level: 1 }), debounceMs: 0 };
 
 describe("platform", () => {
-  it("falls back to local and keeps one round open", async () => {
+  it("falls back to local, with no rounds or scores", async () => {
     const p = await Platform.create({ gameId: "t", sdk: new LocalSdk("t", memoryStore()), watchVisibility: false });
     expect(p.environment).toBe("local");
-    await p.roundStart(); await p.roundStart();      // second start closes the first
-    expect(p.roundOpen).toBe(true);
-    await p.roundEnd(10);
-    expect(p.roundOpen).toBe(false);
-    expect(await p.roundEnd(5)).toBeNull();           // ending with none open is harmless
+    expect(p.info.capabilities).not.toContain("game.session");
+    expect(p.info.capabilities).not.toContain("game.score.submit");
+    expect("roundStart" in p).toBe(false);
+    expect("start" in p.sdk.game).toBe(false);
   });
   it("pause and mute come from DareHop, the tab and the game", async () => {
     const sdk = new LocalSdk("t", memoryStore());

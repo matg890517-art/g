@@ -114,7 +114,6 @@ export class Game extends BaseScene {
     this.arrange(false);
     audio.music('game');
     app.gameplay(true); // not while DareHop has the game paused
-    platform.roundStart();
     // Started while DareHop has the game paused: open the Pause popup at once (nothing plays meanwhile).
     this.events.once(Phaser.Scenes.Events.UPDATE, () => { if (app.platformPaused) this.openPause(); });
     if (!data.resumed) {
@@ -514,7 +513,6 @@ export class Game extends BaseScene {
   /** Pause -> Restart -> Yes: a new match with the same seats; the starting player is drawn again. */
   restartMatch() {
     platform.event('match_quit', { mode: this.s.mode, reason: 'restart', turns: this.s.turns });
-    platform.roundEnd(null);
     app.clearMatch();
     this.alive = false;
     this.go('Decide', { config: { mode: this.s.mode, playerCount: this.s.playerCount, kinds: this.s.kinds, names: this.s.names } });
@@ -523,7 +521,6 @@ export class Game extends BaseScene {
   /** Pause -> Home -> Yes: the match stays saved for Continue. */
   leaveMatch() {
     platform.event('match_quit', { mode: this.s.mode, reason: 'home', turns: this.s.turns });
-    platform.roundEnd(null);
     app.saveMatch(this.s);
     this.alive = false;
     this.go('Home');
@@ -539,7 +536,7 @@ export class Game extends BaseScene {
       turns: s.turns,
       minutes: Math.round((s.playedMs / 60000) * 10) / 10,
     });
-    platform.roundEnd(null);
+    app.gameplay(false); // the match is over: play time stops before the Result screen fades in
     app.clearMatch();
     this.alive = false;
     this.go('Result', { state: s });

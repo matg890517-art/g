@@ -1,6 +1,9 @@
 /**
  * DareHop SDK 1.3 wrapper with a local fallback, so the same build runs on DareHop, on localhost
  * (SDK test mode) and as a plain playable test link without the SDK.
+ *
+ * Play time: DareHop counts it only between gameplayStart() and gameplayStop() (sent only on a change).
+ * DareHop keeps no rounds or scores: stars and records stay in the game's own save.
  */
 /// <reference path="./darehop-sdk.d.ts" />
 import type { DareHopAdStatus, DareHopCoinPackage, DareHopInit, DareHopSDK } from "./darehop-sdk";
@@ -137,58 +140,6 @@ export class Platform {
       this.sdk?.game.gameplayStop();
     } catch {
       /* ignore */
-    }
-  }
-
-  private openRound: string | null = null;
-  /** Round calls run one after the other, so an end never overtakes the start it belongs to. */
-  private rounds: Promise<unknown> = Promise.resolve();
-
-  private inTurn<T>(f: () => Promise<T>): Promise<T> {
-    const p = this.rounds.then(f);
-    this.rounds = p.catch(() => {});
-    return p;
-  }
-
-  /** Starts a round (one at a time; an open one is ended first). */
-  roundStart(): Promise<void> {
-    return this.inTurn(() => this.startRound());
-  }
-
-  /** Ends the open round. Returns the note to show (preview builds), or null. */
-  roundEnd(score: number | null): Promise<string | null> {
-    return this.inTurn(() => this.endRound(score));
-  }
-
-  private async startRound(): Promise<void> {
-    if (!this.sdk) return;
-    if (this.openRound) await this.endRound(null);
-    try {
-      const r = await this.sdk.game.start();
-      this.openRound = r.sessionId;
-    } catch (e: unknown) {
-      const err = e as { code?: string; details?: { sessionId?: string } };
-      if (err.code === "session_already_open" && err.details?.sessionId) {
-        try {
-          await this.sdk.game.end(err.details.sessionId, {});
-          const r = await this.sdk.game.start();
-          this.openRound = r.sessionId;
-        } catch {
-          this.openRound = null;
-        }
-      }
-    }
-  }
-
-  private async endRound(score: number | null): Promise<string | null> {
-    if (!this.sdk || !this.openRound) return null;
-    const id = this.openRound;
-    this.openRound = null;
-    try {
-      const r = await this.sdk.game.end(id, score === null ? {} : { score: Math.max(0, Math.floor(score)) });
-      return r.note;
-    } catch {
-      return null;
     }
   }
 

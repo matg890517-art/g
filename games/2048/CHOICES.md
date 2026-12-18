@@ -20,8 +20,9 @@ Confirm or change these; each one is small to change.
 8. **New game asks first** ("Start a new game?") when the game has moves and has not ended,
    for the button and for R. The doc's R restarts at once.
 9. **Extra input:** U, Z or Ctrl/Cmd+Z undo; mouse drag on desktop works like a swipe.
-10. **DareHop rounds:** one round per stay on a board, score = game score at the end (game
-    over, New game, Home). Undo from game over opens a new round.
+10. **Rounds:** one round per stay on a board, ending at game over, New game or Home. Undo from game
+    over opens a new round. (1.12.0: DareHop keeps no rounds or scores any more; its play time runs from
+    the first move of a round to the next break: popup, pause, 2048 message, game over, Home.)
 11. **Saves:** every move, newest state wins; a finished game is cleared, so a reload after game
     over starts a new game (doc test 9). Stats kept per size: best score, best tile, games.
 12. **How to play** opens on the first game only and from Settings; credits sit in Settings and

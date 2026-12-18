@@ -66,9 +66,12 @@ export class PlayScene extends Phaser.Scene {
   private hintPath: ShotPath | null = null;
   private popup: Popup | null = null;
   private autoTimer?: Phaser.Time.TimerEvent;
+  /** A try of this level is open (not in editor tests, not after a win or Try again). */
   private roundOpen = false;
+  /** The player has played this try (first aim, swap or autoplay shot): DareHop's play time starts only then. */
+  private started = false;
   private ended = false;
-  /** A level from the ?edit editor: no save, no Coins, no DareHop round; ends back in the editor. */
+  /** A level from the ?edit editor: no save, no Coins, no DareHop play time; ends back in the editor. */
   private testDef: LevelDef | null = null;
   /** Why the last "Watch ad" gave no shots, shown in the out-of-shots popup. */
   private loseNote = "";
@@ -92,6 +95,7 @@ export class PlayScene extends Phaser.Scene {
     this.hintPath = null;
     this.ended = false;
     this.roundOpen = false;
+    this.started = false;
     this.loseNote = "";
     // Phaser keeps a paused clock paused when a scene starts again (Restart or Levels from the pause popup); the timer
     // that unlocks the next shot would never run.
@@ -133,7 +137,6 @@ export class PlayScene extends Phaser.Scene {
     this.events.once("shutdown", () => {
       this.scale.off("resize", onResize);
       this.autoTimer?.remove();
-      if (this.roundOpen) void platform.roundEnd(this.run.score);
       platform.gameplayStop();
     });
 
@@ -522,6 +525,7 @@ export class PlayScene extends Phaser.Scene {
     const nearCur = Math.hypot(f.x - lp.x, f.y - lp.y) < 1.4;
     if (nearNext || nearCur) { this.swapPress = true; return; }
     if (f.y > lp.y - 0.5) return;
+    this.firstInput();
     this.aiming = true;
     this.setAim(f);
   }
@@ -552,6 +556,7 @@ export class PlayScene extends Phaser.Scene {
     if (ads.busy) return; // the Space key; taps are off during an ad anyway
     if (!this.canAim() && !(switches.autoplay && !this.busy)) return;
     if (this.run.state !== "play" || this.busy) return;
+    this.firstInput();
     if (this.run.current === RAINBOW) {
       // The rainbow stays in the shell until it is shot.
       this.tweens.add({ targets: this.currentS, x: this.currentS.x + 6, duration: 50, yoyo: true, repeat: 2 });
@@ -635,6 +640,7 @@ export class PlayScene extends Phaser.Scene {
   // ---------------------------------------------------------------- shooting
   private shoot(angle: number): void {
     if (this.busy || this.run.state !== "play") return;
+    this.firstInput();
     this.busy = true;
     this.hideAim();
     sfx.play(this.run.current === RAINBOW ? "rainbow" : "shoot");
@@ -884,24 +890,31 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  // ---------------------------------------------------------------- rounds, win, lose
+  // ---------------------------------------------------------------- tries, win, lose
   private startRound(): void {
-    if (this.testDef) return; // editor test: not a DareHop round
+    if (this.testDef) return; // editor test: no DareHop play time
     this.roundOpen = true;
-    void platform.roundStart();
+  }
+
+  /** The player's first input of this try: play time starts. */
+  private firstInput(): void {
+    if (this.started) return;
+    this.started = true;
     this.signalPlay();
   }
 
-  /** The player can play (again). Nothing is sent for editor tests, or while DareHop has paused the game. */
+  /**
+   * The player can play (again): after the first input, a closed popup or Resume. Nothing is sent for editor tests,
+   * before the first input, or while DareHop has paused the game.
+   */
   private signalPlay(): void {
-    if (this.roundOpen && this.run.state === "play") platform.gameplayStart();
+    if (this.roundOpen && this.started && this.run.state === "play") platform.gameplayStart();
   }
 
   private endRound(): void {
     if (!this.roundOpen) return;
     this.roundOpen = false;
     platform.gameplayStop();
-    void platform.roundEnd(this.run.score);
   }
 
   private onWin(bonus: number): void {

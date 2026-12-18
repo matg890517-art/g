@@ -1,6 +1,6 @@
 /*
  * game.ts — Tipsy Tower's controller: screens, input, moves, undo, hints, falls, wins, Coins,
- * saves, rounds and the test tools. Rules come from src/core, drawing from src/render and src/ui.
+ * saves, play time and the test tools. Rules come from src/core, drawing from src/render and src/ui.
  */
 import { claimCoinAd, coinAdState, coinAdText } from "./core/coin-ad";
 import { LEVELS } from "./core/levels";
@@ -30,7 +30,7 @@ export class Game {
   tipShown = false;
   /** An ad request is running (Next, the free-hint ad or the Coin ad), or the login: no other one and no keys meanwhile. */
   adBusy = false;
-  /** Set while a level from the ?edit editor is played: no save, no Coins, no DareHop round. */
+  /** Set while a level from the ?edit editor is played: no save and no Coins. */
   test: { onExit: () => void } | null = null;
   private autoWait = 0;
   private coinAdTimer: ReturnType<typeof setInterval> | undefined;
@@ -137,23 +137,18 @@ export class Game {
     this.ui.tip(this.tipShown ? this.level.tip : null);
     this.refreshHud();
     this.world.setInsets(this.ui.insets());
-    this.world.loadLevel(this.level, this.state, true, () => {
-      this.busy = false;
-      this.shell.platform.setPlaying(true);
-    });
+    // Play time starts with the player's first move (input()), not when the level appears.
+    this.shell.platform.setPlaying(false);
+    this.world.loadLevel(this.level, this.state, true, () => { this.busy = false; });
     this.layout();
-    if (!this.test) {
-      void this.shell.platform.roundStart();
-      this.shell.platform.event("level_start", { level: n });
-    }
+    if (!this.test) this.shell.platform.event("level_start", { level: n });
     this.sfx.play({ f: 392, t: 0.07 }, { f: 523, t: 0.09 });
   }
 
-  /** Ends play of the current level (no score) and runs `then`. */
+  /** Ends play of the current level and runs `then`. */
   leaveLevel(then: () => void) {
     this.shell.platform.setPlaying(false);
     this.shell.platform.setMenuPause(false);
-    if (!this.won && !this.test) void this.shell.platform.roundEnd(null);
     this.world.hideHint();
     then();
   }
@@ -230,6 +225,7 @@ export class Game {
 
   input(m: Move) {
     if (this.screen !== "game" || this.won || this.ui.popupOpen || this.shell.platform.state.paused) return;
+    this.shell.platform.setPlaying(true);   // the first move starts play time; sent once (platform skips repeats)
     if (this.busy) { this.queued = m; return; }
     this.doMove(m);
   }
@@ -423,6 +419,7 @@ export class Game {
   onWin() {
     this.won = true;
     this.busy = false;
+    this.shell.platform.setPlaying(false);   // level end: play time stops
     const l = this.level, moves = this.state.moves;
     const stars = starsFor(l.best, moves);
     if (this.test) {   // editor level: show the result only
@@ -435,8 +432,6 @@ export class Game {
     const firstThree = stars === 3 && (this.data.stars[l.id] ?? 0) < 3;
     const prevBest = this.data.best[l.id];
     const coins = (firstClear ? COINS.firstClear : COINS.replay) + (firstThree ? COINS.threeStars : 0);
-    this.shell.platform.setPlaying(false);
-    void this.shell.platform.roundEnd(stars * 1000 + Math.max(0, 999 - moves));
     this.shell.save.update((d) => {
       d.stars[l.id] = Math.max(d.stars[l.id] ?? 0, stars);
       d.best[l.id] = Math.min(d.best[l.id] ?? Infinity, moves);

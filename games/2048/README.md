@@ -1,4 +1,4 @@
-# 2048 for DareHop (v1.11.0)
+# 2048 for DareHop (v1.12.0)
 
 Classic 2048 rules with our own look: glazed ceramic tiles on a sea-teal table, drawn as SVG
 from code. Four board sizes (3×3 hard, 4×4 classic, 5×5 and 6×6 relaxed), undo, sounds,
@@ -17,7 +17,7 @@ npm install
 npm run dev          # http://localhost:5173 (DareHop SDK test mode, saves under dh:test:)
 npm test             # 46 tests: the doc's 11 test cases + rules, saves, controls, bot benchmark
 npm run build        # type-check + build to dist/
-npm run package      # build + release/2048-1.11.0-darehop.zip (upload this to DareHop)
+npm run package      # build + release/2048-1.12.0-darehop.zip (upload this to DareHop)
 ```
 
 Local test hook (localhost only): `window.__g2048` exposes the game, the save and `move(dir)`.
@@ -30,8 +30,8 @@ Chromium in four window sizes and saves screenshots.
 |---|---|
 | `src/engine.ts` | Rules: slide, merge once, 90/10 spawn (seeded), win, game over, undo, save format |
 | `src/board.ts` | Board drawing and animation (DOM + SVG tile art) |
-| `src/main.ts` | Screens, popups, input, sounds, DareHop rounds |
-| `src/platform.ts` | DareHop SDK 1.0 (init, storage with revisions, rounds, pause/mute, analytics), local fallback |
+| `src/main.ts` | Screens, popups, input, sounds, DareHop play time |
+| `src/platform.ts` | DareHop SDK (init, storage with revisions, play time, pause/mute, analytics), local fallback |
 | `src/audio.ts` | Our sounds, made live with WebAudio |
 | `src/coins.ts` | Coin rules: what you earn, what things cost |
 | `src/modes.ts` | Rush rules (clock) |
@@ -195,7 +195,7 @@ Rewards only for an ad watched to the end; closed early or no ad gives a short n
 ## Testing levels and rounds
 
 2048 has no levels, so it has no URL switches (`?unlock`, `?level` …). `pnpm test` runs the rules, coin, Rush and
-music tests, and the ads, login and sound tests (74). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
+music tests, and the ads, login, sound and play time tests (78). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
 on everywhere except DareHop's player site (SDK environment `portal`). Saves use the keys `2048:save` and
 `2048:theme`.
 
@@ -203,7 +203,7 @@ Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 
 ## Upload
 
-1. `npm run package` → `release/2048-1.11.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
+1. `npm run package` → `release/2048-1.12.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
 2. Fill the first submit form (table above) and press **Save and upload a build** (or open the game → **Versions** later) → upload the zip.
 3. Wait for the six automatic checks (structure, size, sdk, network, forbidden, manifest).
    Checked locally with DareHop's `checks.ts`: 6/6 pass.
@@ -215,7 +215,8 @@ Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 - Save: one key `save` (settings, best score and best tile per size, the game in progress per
   size), written after every move with `expectedRevision`. Writes are merged so only the newest
   state is sent; on `save_conflict` this device's state wins.
-- Rounds: `game.start()` when a board opens or a new game starts; `game.end(id, { score })` at
-  game over, New game or Home. `gameplayStart/Stop` around popups, the win message and pauses.
+- Play time: `gameplayStart()` at the first move on a board (and again after a popup, the win message
+  or a pause, if the game is still on); `gameplayStop()` at popups, the win message, pauses, game over,
+  New game (before a break ad) and Home. DareHop keeps no rounds or scores: best scores stay in the save.
 - `pause` / `resume` stop input and sound and show "Paused"; `settings.muted` overrides our toggle.
 - Analytics: `game_start`, `milestone`, `win`, `game_over`, `undo`, `restart`, `coins_spent`, `package_bought`, `rush_end`, `achievement`, `perfect_board`, `theme`.

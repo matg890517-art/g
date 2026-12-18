@@ -64,6 +64,8 @@ interface Run {
   adReplaces: number;
   /** Seconds of active play. */
   seconds: number;
+  /** The player has picked up a piece or used Replace: DareHop's play time starts only then. */
+  touched?: boolean;
   stash: Piece | null;
   drag: Drag | null;
   anims: { r: number; c: number; color: number; t0: number }[];
@@ -202,7 +204,6 @@ TH.startGame = function (mode: ModeId, opts: { level?: number; tutorial?: boolea
   G.on = true;
   hud(true);
   if (opts.tutorial) return;
-  TH.sdk.start();
   TH.sdk.event("run_start", { mode: mode, level: G.level ? G.level.id : undefined });
   if (G.level) {
     const run = G;
@@ -316,6 +317,7 @@ function onDown(e: PointerEvent) {
   else if (hitStash(p) && G.stash) { piece = G.stash; src = "stash"; }
   if (!piece) return;
   e.preventDefault();
+  G.touched = true;
   var from = src === "tray" ? SLOTS[idx] : STASH;
   G.drag = { piece: piece, src: src, idx: idx, x: p.x, y: p.y, from: from, t0: TH.clock(), touch: e.pointerType !== "mouse", id: e.pointerId, spot: null, moved: false, down: p };
   TH.sfx.pick();
@@ -499,6 +501,7 @@ TH.replacePieces = function () {
   if (canWatchForReplace(G)) { TH.screens.replaceOffer(); return; }
   if (G.replaces <= 0) { TH.sfx.bad(); TH.toast("No Replaces left", 1100); return; }
   if (!G.tray.some(Boolean)) return;
+  G.touched = true;
   var fresh = makeTray(G.board, G.rnd, G.M, G.M.zen ? "zen" : "smart");
   for (var i = 0; i < 3; i++) if (G.tray[i]) { G.tray[i] = fresh[i]; G.tray[i].born = TH.clock() + i * 60; }
   if (G.M.replaces !== Infinity) {
@@ -530,7 +533,7 @@ TH.revive = function () {
   hud(true);
 };
 
-/** Records the run once: best, ranking, stats, DareHop round end. Returns { best: true } when a new best. */
+/** Records the run once in the game's own save: best, ranking, stats. Returns { best: true } when a new best. */
 TH.endRun = function () {
   if (G.ended) return { best: false };
   G.ended = true;
@@ -550,7 +553,6 @@ TH.endRun = function () {
     dd.dayBest = Math.max(dd.dayBest, G.score);
   }
   TH.save();
-  TH.sdk.end(G.score);
   TH.sdk.event("game_over", { mode: G.mode, score: G.score, lines: G.lines, level: G.level ? G.level.id : undefined });
   return { best: newBest };
 };
@@ -755,11 +757,20 @@ function render(now: number) {
 
 // ---------- Loop ----------
 let secAcc = 0;
+/**
+ * DareHop's play time, every frame: on while a run is played (after its first move), off on menus, popups, a pause,
+ * a hidden tab, game over and in the tutorial. Returns whether the run's clock runs.
+ */
+TH.syncPlayTime = function (): boolean {
+  if (!G?.on) { TH.sdk.gameplay(false); return false; }
+  const running = !G.over && !TH.popupOpen() && !TH.paused && !document.hidden;
+  TH.sdk.gameplay(running && G.tutorial == null && !!G.touched);
+  return running;
+};
 function loop(delta: number) {
   const dt = Math.min(0.1, delta / 1000);
   if (!G?.on) { TH.sdk.gameplay(false); return; }
-  var running = !G.over && !TH.popupOpen() && !TH.paused && !document.hidden;
-  TH.sdk.gameplay(running && G.tutorial == null);
+  var running = TH.syncPlayTime();
   if (TH.paused) return;
   if (running) G.seconds += dt;
   if (G.mode === "rush" && running) {

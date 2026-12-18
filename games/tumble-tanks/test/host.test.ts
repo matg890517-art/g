@@ -37,10 +37,9 @@ beforeEach(() => {
   listeners = {};
 });
 
-async function inBattle(o: { muted?: boolean; init?: () => void } = {}) {
+async function inBattle(o: { muted?: boolean; init?: () => void; noPick?: boolean } = {}) {
   vi.resetModules();
   const saves: unknown[] = [];
-  let n = 0;
   vi.stubGlobal("document", { get hidden() { return hidden; }, addEventListener: (_: string, f: () => void) => (visibility = f) });
   vi.stubGlobal("window", {
     AudioContext: class extends SlowContext { constructor() { super(); ctx = this; } },
@@ -53,9 +52,12 @@ async function inBattle(o: { muted?: boolean; init?: () => void } = {}) {
       game: {
         gameplayStart: () => told.push("play"),
         gameplayStop: () => told.push("stop"),
-        start: async () => (told.push("round " + ++n), { sessionId: String(n) }),
-        end: async (id: string) => (told.push("end " + id), {}),
+        // Removed from DareHop: the game must never call them.
+        start: () => told.push("game.start"),
+        end: () => told.push("game.end"),
       },
+      sessionStart: () => told.push("sessionStart"),
+      sessionEnd: () => told.push("sessionEnd"),
     },
   });
   const { platform } = await import("../src/platform/platform");
@@ -80,8 +82,10 @@ async function inBattle(o: { muted?: boolean; init?: () => void } = {}) {
   app.pauseListeners.push((p) => freezeScenes([s], p));
   s.init({ level: 1 });
   s.create();
-  s.battle.choose(0); // the opening card
-  s.update(0, 16);
+  if (!o.noPick) {
+    s.battle.choose(0); // the opening card
+    s.update(0, 16);
+  }
   await settle();
   return { s, hud, kb, saves, store, sfx, app, toggleMute, leave: () => ends.forEach((f) => f()) };
 }
@@ -206,11 +210,40 @@ describe("mute", () => {
   });
 });
 
-it("opening level 1 and leaving without playing writes no save, and its round ends", async () => {
+it("opening level 1 and leaving without playing writes no save", async () => {
   const { s, saves, leave } = await inBattle();
   expect(s.levelN).toBe(1);
   leave();
   await settle();
   expect(saves).toEqual([]);
-  expect(told.filter((t) => /round|end/.test(t))).toEqual(["round 1", "end 1"]);
+  expect(told[told.length - 1]).toBe("stop");
+});
+
+describe("play time (gameplayStart/Stop; no rounds or scores)", () => {
+  it("starts after the opening card, stops for the pause, the cards and game over; never game.start/end", async () => {
+    const { s, leave } = await inBattle({ noPick: true });
+    s.update(0, 16);
+    expect(told).toEqual([]);                                  // the opening card is up: no play time yet
+    s.battle.choose(0);
+    s.update(0, 16);
+    s.update(0, 16);
+    expect(told).toEqual(["play"]);                            // sent once
+    s.userPaused = true; s.update(0, 16);                      // the game's own pause
+    s.userPaused = false; s.update(0, 16);
+    emit("pause"); s.update(0, 16);                            // DareHop's pause
+    emit("resume"); s.update(0, 16);
+    expect(told).toEqual(["play", "stop", "play", "stop", "play"]);
+    s.battle.state = "lost"; s.update(0, 16);                  // game over
+    expect(told[told.length - 1]).toBe("stop");
+    leave();
+    await settle();
+    expect(told.filter((t) => !/^(play|stop)$/.test(t))).toEqual([]);
+  });
+
+  it("a won level stops play time too", async () => {
+    const { s } = await inBattle();
+    expect(told).toEqual(["play"]);
+    s.battle.state = "won"; s.update(0, 16);
+    expect(told).toEqual(["play", "stop"]);
+  });
 });

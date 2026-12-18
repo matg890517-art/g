@@ -36,15 +36,22 @@ let sent: string[];
 let sfx: (typeof import("../src/game/audio"))["sfx"];
 let ads: (typeof import("../src/game/ads"))["ads"];
 let scene: any;
+/** Calls to the removed round API (sdk.js keeps stubs): must stay empty. */
+let removed: string[];
 
-async function start(o: { muted?: boolean; early?: () => void } = {}) {
+async function start(o: { muted?: boolean; early?: () => void; fresh?: boolean } = {}) {
   vi.resetModules();
   on = {};
   sent = [];
+  removed = [];
   const sdk = {
     mode: "host", on: (n: string, f: (d?: unknown) => void) => { on[n] = f; },
     init: async () => { o.early?.(); return { environment: "portal", capabilities: [], player: { status: "guest" }, settings: { muted: !!o.muted } }; },
-    game: { loading() {}, gameplayStart: () => sent.push("start"), gameplayStop: () => sent.push("stop") },
+    game: {
+      loading() {}, gameplayStart: () => sent.push("start"), gameplayStop: () => sent.push("stop"),
+      start: () => removed.push("game.start"), end: () => removed.push("game.end"),
+    },
+    sessionStart: () => removed.push("sessionStart"), sessionEnd: () => removed.push("sessionEnd"),
   };
   vi.stubGlobal("window", { DareHop: sdk, AudioContext: SlowContext });
   const { platform } = await import("../src/platform/platform");
@@ -55,7 +62,7 @@ async function start(o: { muted?: boolean; early?: () => void } = {}) {
   await platform.init();
   scene = Object.create(PlayScene.prototype);
   Object.assign(scene, {
-    run: { state: "play" }, roundOpen: true, ended: false, popup: null, popupKind: null, dots: [], ghost: { setVisible() {} },
+    run: { state: "play" }, roundOpen: true, started: !o.fresh, ended: false, popup: null, popupKind: null, dots: [], ghost: { setVisible() {} },
     tweens: { pauseAll: vi.fn(), resumeAll: vi.fn() }, time: { paused: false },
   });
   wireHost(() => [scene]);
@@ -106,6 +113,29 @@ describe("pause", () => {
     const platform = await start({ early: () => on.pause({ reason: "dialog" }) });
     expect([platform.paused, sfx.state().paused]).toEqual([true, true]);
     expect(sent).toEqual([]);
+  });
+});
+
+describe("play time", () => {
+  it("starts on the first input, stops at pause and level end, never uses rounds or scores", async () => {
+    await start({ fresh: true });
+    expect(sent).toEqual([]); // the level is open, but nobody has played yet
+    scene.firstInput();
+    scene.firstInput();
+    scene.signalPlay();
+    expect(sent).toEqual(["start"]);
+    scene.openPause();
+    buttons.Resume();
+    expect(sent).toEqual(["start", "stop", "start"]);
+    on.pause({ reason: "hidden" }); // DareHop's pause stops it too
+    on.resume();
+    buttons.Resume();
+    expect(sent).toEqual(["start", "stop", "start", "stop", "start"]);
+    scene.endRound(); // win, Try again, Skip, Levels
+    scene.endRound();
+    scene.signalPlay(); // nothing after the try is over
+    expect(sent).toEqual(["start", "stop", "start", "stop", "start", "stop"]);
+    expect(removed).toEqual([]);
   });
 });
 

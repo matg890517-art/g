@@ -9,8 +9,6 @@ import { boot, click, isActive, LANDSCAPE, popupKind, PORTRAIT, tapCell, targets
 // Every word the essential screens may show (doc: real, correctly spelled English; short copy).
 const WORDS = new Set(("get coins loading play map level moves paused resume restart music sound how to swap two adjacent candies match three or more of the same kind " +
   "special pieces clear board striped candy garden bomb rainbow sphere complete next retry out no thanks free failed booster shop buy settings is muted by darehop " +
-  // DareHop round notes (SDK guide: show the note when it is not null).
-  "debug mode nothing recorded preview " +
   // Booster names and effects (defined Dec 6, 2026 at the owner's request).
   "trowel rake watering can breeze extra seed bulb whole row column piece blocker shuffle start with a tap one").split(" "));
 // Doc: no lives, gems, ads, piggy bank, lucky wheel, daily rewards, events, premium currency; no Undo on the HUD.

@@ -51,6 +51,8 @@ let levelIndex = 0;
 let world = new World(LEVELS[0]);
 let view: View;
 let bot: [Runner, Runner] | null = null;
+/** The player pressed a game key in this level (or autoplay runs it): DareHop's play time may run. */
+let played = false;
 let reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const switches = { autoplay: false, speed: 1, level: null as number | null, unlock: false };
 /** A level is open once the one before it is finished (or with ?unlock). */
@@ -73,6 +75,7 @@ function startLevel(i: number) {
   view.reset();
   const solve = SOLVES[LEVELS[levelIndex].id];
   bot = switches.autoplay && solve ? [runner(0, solve[0]), runner(1, solve[1])] : null;
+  played = !!bot;                                      // autoplay plays at once; a player from the first key
   titleEl.hidden = true;
   mapEl.hidden = true;
   setMode("play");
@@ -83,7 +86,8 @@ function setMode(m: Mode) {
   mode = m;
   pauseBtn.hidden = m !== "play";
   view.showHud = m !== "title" && m !== "map";
-  if (m === "play") { cardEl.hidden = true; platform.gameplayStart(); canvas.focus(); }
+  // Play time: from the player's first key in a level, and again after a pause; stopped at every break.
+  if (m === "play") { cardEl.hidden = true; if (played) platform.gameplayStart(); canvas.focus(); }
   else platform.gameplayStop();
   hold(m === "paused" || platform.paused);
 }
@@ -135,7 +139,6 @@ function resume() { if (mode === "paused" && !platform.paused) setMode("play"); 
 function restart() { startLevel(levelIndex); }
 
 function toTitle() {
-  if (mode === "play" || mode === "paused") void platform.roundEnd(null);
   setMode("title");
   cardEl.hidden = true;
   mapEl.hidden = true;
@@ -146,7 +149,6 @@ function toTitle() {
 
 /** The level map: one stone per level along the owner's golden path (stones past the last level are left off). */
 function showMap() {
-  if (mode === "play" || mode === "paused") void platform.roundEnd(null);
   setMode("map");
   cardEl.hidden = true; titleEl.hidden = true; mapEl.hidden = false;
   const box = $("map-stones");
@@ -168,7 +170,7 @@ function showMap() {
         st.append(...starRow(best));
         b.append(st);
       }
-      b.onclick = () => { unlock(); void platform.roundStart(); startLevel(i); };
+      b.onclick = () => { unlock(); startLevel(i); };
     } else {
       b.classList.add("locked"); b.disabled = true;
       b.setAttribute("aria-label", `Level ${i + 1}: coming soon`); b.title = "Coming soon";
@@ -195,7 +197,6 @@ async function won() {
   cardStars = stars; cardIn = (reduceMotion ? 0.8 : ENDING_TIME) / switches.speed;
   const stored = progress.win(id, stars);
   platform.event("level_complete", { level: id, stars });
-  await platform.roundEnd(100 + 25 * stars);
   await stored;
 }
 function cardFor(stars: number) {
@@ -228,7 +229,10 @@ function frame(now: number) {
 const GAME_KEYS = new Set(["KeyA", "KeyD", "KeyW", "KeyS", "KeyE", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter", "NumpadEnter", "Slash"]);
 addEventListener("keydown", (e) => {
   unlock();
-  if (GAME_KEYS.has(e.code) && mode === "play") e.preventDefault();
+  if (GAME_KEYS.has(e.code) && mode === "play") {
+    e.preventDefault();
+    if (!played) { played = true; platform.gameplayStart(); }   // the first key of the level
+  }
   if (e.code === "Escape") { e.preventDefault(); if (!howEl.hidden) showHow(false); else if (mode === "play") pause(); else if (mode === "paused") resume(); else if (mode === "map") toTitle(); return; }
   if (e.code === "KeyR" && mode === "play") { restart(); return; }
   keys.add(e.code);
@@ -237,7 +241,7 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); pause(); });
 
 pauseBtn.onclick = () => pause();
-playBtn.onclick = () => { unlock(); void platform.roundStart(); startLevel(currentLevel()); };
+playBtn.onclick = () => { unlock(); startLevel(currentLevel()); };
 levelsBtn.onclick = () => { unlock(); showMap(); };
 $("card-main").onclick = () => {
   if (mode === "paused") resume();
@@ -251,7 +255,6 @@ async function afterBreak(next: number) {
   if (!(await breakAd({ level: at.level.id, frames: at.s.frame, autoplay: switches.autoplay, lock: (on) => { cardEl.inert = on; } }))) return;
   if (mode !== "won" || world !== at) return;
   keys.clear();                                        // a key let go during the ad is not held down in the next level
-  void platform.roundStart();
   startLevel(next);
 }
 $("card-menu").onclick = () => showMap();
@@ -310,12 +313,12 @@ async function boot() {
   showBest();
   showLogin();
   requestAnimationFrame((t) => { last = t; frame(t); });
-  if (sw.level !== null || sw.autoplay) { void platform.roundStart(); startLevel((sw.level ?? 1) - 1); }
+  if (sw.level !== null || sw.autoplay) startLevel((sw.level ?? 1) - 1);
   else playBtn.focus();
 
   // console helper for testing
   (window as unknown as Record<string, unknown>).__milo = {
-    goto: (n: number) => { void platform.roundStart(); startLevel(n - 1); },
+    goto: (n: number) => startLevel(n - 1),
     win: () => { if (mode === "play") { world.s.stars = world.s.stars.map(() => true); world.s.status = "won"; void won(); } },
     lose: () => "no way to lose in this game: press R to start the level again",
     unlockAll: () => { switches.unlock = true; if (mode === "map") showMap(); return `all ${LEVELS.length} levels open (this visit only)`; },

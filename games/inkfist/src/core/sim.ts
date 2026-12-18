@@ -1595,11 +1595,6 @@ export class Sim {
     this.stepWaves();
   }
 
-  score(): number {
-    const won = this.status === "won";
-    return this.kills * 100 + (won ? 1000 + Math.round(Math.max(0, this.hero.hp)) : 0);
-  }
-
   enemiesAlive(): number {
     return this.fighters.filter((f) => f.team === "enemy" && f.alive).length;
   }

@@ -44,11 +44,16 @@ async function start(o: { muted?: boolean; during?: () => void } = {}) {
   (window as any).DareHop = {
     mode: 'host', on: (n: string, f: (d: any) => void) => { on[n] = f; return () => {}; },
     init: async () => { o.during?.(); return { environment: 'portal', capabilities: [], settings: { muted: !!o.muted } }; },
-    game: { gameplayStart: () => gameplay.push('start'), gameplayStop: () => gameplay.push('stop') },
+    // DareHop's old round calls are here only to catch them: they must never be used.
+    game: {
+      gameplayStart: () => gameplay.push('start'), gameplayStop: () => gameplay.push('stop'),
+      start: () => gameplay.push('game.start'), end: () => gameplay.push('game.end'),
+      sessionStart: () => gameplay.push('sessionStart'), sessionEnd: () => gameplay.push('sessionEnd'),
+    },
   };
   await audio.init();
   await platform.init(main.hooks);
-  return { audio, app, main };
+  return { audio, app, main, platform };
 }
 beforeEach(() => {
   vi.resetModules();
@@ -98,6 +103,21 @@ describe('sound', () => {
 });
 
 describe('play', () => {
+  it('play time: start with the match, stop at a pause, start on Resume, stop at the end; no rounds or scores', async () => {
+    const { app, main, platform } = await start();
+    const openPause = vi.fn(() => { popup.open = true; app.gameplay(false); });
+    main.setGame({ scene: { isActive: (k: string) => k === 'Game', isPaused: () => false, getScene: () => ({ openPause }) } } as any);
+    app.gameplay(true); // Game scene: the match starts (or is continued)
+    app.gameplay(true); // no repeated start
+    on.pause({}); // DareHop pause: the Pause popup opens
+    on.resume({}); expect(gameplay).toEqual(['start', 'stop']); // the popup stays open
+    popup.open = false; app.gameplay(true); // Resume
+    app.gameplay(false); // the game's own Pause popup
+    app.gameplay(true); // Resume
+    app.gameplay(false); // the match ends (Game.finish), then the Result screen
+    expect(gameplay).toEqual(['start', 'stop', 'start', 'stop', 'start', 'stop']);
+    expect('roundStart' in platform || 'roundEnd' in platform).toBe(false);
+  });
   it('a match opens its Pause popup and stays paused after resume; "Who starts?" goes on by itself', async () => {
     const { app, main } = await start();
     const active = new Set(['Game']), paused = new Set<string>(), openPause = vi.fn(() => { popup.open = true; });

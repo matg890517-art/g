@@ -472,13 +472,11 @@ export class HudScene extends Phaser.Scene {
       const coins = store.recordWin(n, b.stars);
       this.winInfo = { coins, stars: b.stars };
       void store.save();
-      void platform.roundEnd(b.kills * 10 + b.stars * 100);
       platform.event("level_win", { level: n, stars: b.stars, time: Math.round(b.time), picks: b.taken, revives: b.revivesUsed });
       this.time.delayedCall(700, () => this.buildPopup("win"));
     } else {
       store.recordFail(n);
       void store.save();
-      void platform.roundEnd(b.kills * 10);
       platform.event("level_lose", { level: n, time: Math.round(b.time), kills: b.kills });
       this.time.delayedCall(500, () => this.buildPopup("lose"));
     }

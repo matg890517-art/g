@@ -2,7 +2,9 @@
  * DareHop SDK 1.3 adapter (docs/sdk.md in the DareHop repo).
  *
  * - init, loading progress, pause / resume / settings events (portal mute wins over game sound)
- * - one DareHop round per level attempt (game.start / game.end), gameplayStart / gameplayStop
+ * - play time: gameplayStart on the first tap of a level attempt and when play goes on after a popup or pause,
+ *   gameplayStop at every break (popups, DareHop's pause, level end). Sent only when it changes. DareHop keeps no
+ *   rounds or scores: stars and best results stay in the game's own save
  * - progress saved under the key "progress" with expectedRevision; save_conflict is merged and retried
  * - analytics events (fire and forget)
  * - DareHop Coins: each save carries the coin change since the last save (coinsDelta, src/state/wallet.ts)
@@ -38,8 +40,8 @@ class Platform {
   portalMuted = false;
   paused = false;
   private revision = 0;
-  private sessionId: string | null = null;
-  private sessionOpening: Promise<void> | null = null;
+  /** gameplayStart was sent and no gameplayStop since. */
+  private playing = false;
   private saveTimer: number | null = null;
   private saving: Promise<void> = Promise.resolve();
   private pending: Progress | null = null;
@@ -64,7 +66,7 @@ class Platform {
     // Before init(), so an event that comes while the game still starts is not missed.
     let muteSeen = false;
     dh.on("settings", (s) => { muteSeen = true; this.portalMuted = !!s.muted; this.emit("mute"); });
-    dh.on("pause", () => { if (!this.paused) { this.paused = true; this.emit("pause"); } });
+    dh.on("pause", () => { if (!this.paused) { this.paused = true; this.gameplay(false); this.emit("pause"); } });
     dh.on("resume", () => { if (this.paused) { this.paused = false; this.emit("resume"); } });
     dh.on("player", (d) => { if (d.reloadRecommended && !this.loggingIn) this.emit("player"); });
     try {
@@ -190,37 +192,18 @@ class Platform {
     throw new Error("save_conflict"); // 4 times in a row: try again with the next save
   }
 
-  /** Starts a DareHop round for a level attempt (one open round at a time). */
-  startRound() {
-    if (!this.sdk) return;
-    const sdk = this.sdk;
-    this.sessionOpening = (async () => {
-      if (this.sessionId) await this.endRound(null);
-      try { this.sessionId = (await sdk.game.start()).sessionId; } catch (e) {
-        const err = e as { code?: string; details?: { sessionId?: string } };
-        if (err.code === "session_already_open" && err.details?.sessionId) {
-          try { await sdk.game.end(err.details.sessionId, {}); this.sessionId = (await sdk.game.start()).sessionId; } catch { this.sessionId = null; }
-        }
-      }
-    })();
-    // After the line above: closing a round that Restart left open sends gameplayStop first.
-    this.gameplay(true);
-  }
-
-  /** Ends the open round. Scoring is TBD in the doc, so no score is sent. */
-  async endRound(_result: "win" | "fail" | "quit" | null): Promise<string | null> {
-    if (!this.sdk) return null;
-    try { this.sdk.game.gameplayStop(); } catch { /* ignore */ }
-    if (this.sessionOpening) { const o = this.sessionOpening; this.sessionOpening = null; await o; }
-    const id = this.sessionId;
-    this.sessionId = null;
-    if (!id) return null;
-    try { return (await this.sdk.game.end(id, {})).note; } catch { return null; }
-  }
-
+  /**
+   * Play time for DareHop: true when the player really plays, false at every break. Sent only when it changes, and
+   * never started while DareHop has the game paused (the game starts it again when play goes on).
+   */
   gameplay(active: boolean) {
-    try { if (active) this.sdk?.game.gameplayStart(); else this.sdk?.game.gameplayStop(); } catch { /* ignore */ }
+    if (!this.sdk || (active && this.paused) || active === this.playing) return;
+    this.playing = active;
+    try { if (active) this.sdk.game.gameplayStart(); else this.sdk.game.gameplayStop(); } catch { /* ignore */ }
   }
+
+  /** True between gameplayStart and gameplayStop. */
+  get inPlay(): boolean { return this.playing; }
 
   /** DareHop shows ads here: offer "Watch ad" only then. False on older hosts and without the SDK. */
   get adsEnabled(): boolean {

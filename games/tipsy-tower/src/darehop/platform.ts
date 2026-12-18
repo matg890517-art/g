@@ -5,9 +5,9 @@
  * - init() never throws: if the real SDK fails, the game keeps running on the local fallback.
  * - Pause and mute: one state built from DareHop's pause/resume/settings, the browser tab being
  *   hidden, and the game's own pause button / sound toggle. Engines subscribe with onState().
- * - gameplayStart/Stop are sent only when the state really changes, and never while paused.
- * - Rounds: roundStart()/roundEnd() keep exactly one round open and swallow round errors
- *   (a lost round must never break play).
+ * - Play time: DareHop counts it only between gameplayStart() and gameplayStop(). They are sent only when
+ *   the state really changes, and never while paused (DareHop's pause, a hidden tab, the game's own menu).
+ *   DareHop keeps no rounds or scores: records stay in the game's own save.
  * - Ads (SDK 1.2): adBreak()/adRewarded() ask DareHop, which plays the ad over the game and sends
  *   pause/resume around it (handled like any host pause). They never throw, and answer "no ad" on hosts
  *   or SDK files without ads and in the local fallback.
@@ -57,8 +57,6 @@ export class Platform {
   private playerFns = new Set<(d: { status: string; reloadRecommended: boolean }) => void>();
   private wantPlay = false;
   private sentPlay = false;
-  private roundId: string | null = null;
-  private roundBusy: Promise<unknown> = Promise.resolve();
 
   private constructor(private opts: PlatformOptions, sdk: SdkLike) {
     this.sdk = sdk;
@@ -135,46 +133,13 @@ export class Platform {
   private emit() { const s = this.state; this.syncPlay(); this.stateFns.forEach((f) => f(s)); }
 
   // ---------- gameplay markers ----------
-  /** Call when active play begins (level running) and ends (level end, game over, back to menu). */
+  /** Call when active play begins (the player's first move in a level) and ends (level end, game over, back to menu). */
   setPlaying(on: boolean) { this.wantPlay = on; this.syncPlay(); }
   private syncPlay() {
     const should = this.wantPlay && this.reasons.size === 0;
     if (should === this.sentPlay) return;
     this.sentPlay = should;
     try { if (should) this.sdk.game.gameplayStart(); else this.sdk.game.gameplayStop(); } catch { /* fire and forget */ }
-  }
-
-  // ---------- rounds ----------
-  /** Opens a round (closing an open one first, with no score). */
-  roundStart(): Promise<void> {
-    this.roundBusy = this.roundBusy.then(async () => {
-      if (this.roundId) await this.endOpen(null);
-      try { this.roundId = (await this.sdk.game.start()).sessionId; }
-      catch (e: any) {
-        if (e?.code === "session_already_open" && e.details?.sessionId) {
-          this.roundId = String(e.details.sessionId);
-          await this.endOpen(null);
-          try { this.roundId = (await this.sdk.game.start()).sessionId; } catch { this.roundId = null; }
-        } else this.roundId = null;
-      }
-    });
-    return this.roundBusy as Promise<void>;
-  }
-  /** Ends the open round with a score (whole number ≥ 0) or none. Returns DareHop's note, if any. */
-  roundEnd(score: number | null = null): Promise<string | null> {
-    let note: string | null = null;
-    this.roundBusy = this.roundBusy.then(async () => { note = await this.endOpen(score); });
-    return this.roundBusy.then(() => note);
-  }
-  get roundOpen() { return this.roundId != null; }
-  private async endOpen(score: number | null): Promise<string | null> {
-    const id = this.roundId;
-    this.roundId = null;
-    if (!id) return null;
-    try {
-      const r = await this.sdk.game.end(id, score == null ? {} : { score: Math.max(0, Math.floor(score)) });
-      return r.note;
-    } catch { return null; }
   }
 
   // ---------- ads ----------

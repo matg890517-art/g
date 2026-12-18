@@ -2,7 +2,7 @@
 
 A bubble shooter for DareHop. Baby puffins are trapped in bubbles on a windy sea cliff: aim, bounce off the walls and match 3 of a colour to free every puffling before the shots run out. 40 levels in two chapters: "Cliffside" (stone and ice bubbles) and "Lighthouse Bay" (fire and fish bubbles).
 
-Version 1.4.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.3 · landscape and portrait.
+Version 1.5.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.3 · landscape and portrait.
 
 - Coin packs to enter in the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md)
@@ -19,7 +19,7 @@ pnpm levels                  # in games/puffling-pop: re-make and re-calibrate t
 pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire, fish, rainbow, long-aim icon)
 ```
 
-`pnpm dev puffling-pop` serves DareHop's SDK in test mode at `/__darehop/sdk.js`, so saves, rounds, pause and mute work as on DareHop (test mode: you are signed in with 1000 Coins; open with `?darehop_player=guest` to be a guest and see Log in in the Coins popup).
+`pnpm dev puffling-pop` serves DareHop's SDK in test mode at `/__darehop/sdk.js`, so saves, play time, pause and mute work as on DareHop (test mode: you are signed in with 1000 Coins; open with `?darehop_player=guest` to be a guest and see Log in in the Coins popup).
 
 ## DareHop New game form
 
@@ -70,9 +70,9 @@ pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire,
 
 ## Upload steps
 
-1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.4.0-darehop.zip`.
+1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.5.0-darehop.zip`.
 2. Developer console → New game → fill the form above → **Save and upload a build**.
-3. Upload `puffling-pop-1.4.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.3.0 is the first upload: New game.)
+3. Upload `puffling-pop-1.5.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.3.0 is the first upload: New game.)
 4. Coins tab: enter the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the game save.
 5. Open the preview, play a level, then send it to review.
 
@@ -110,7 +110,7 @@ Open http://localhost:5173/?edit (or the test site or test link with `?edit`, or
 
 - Pick a bubble in the palette (5 colours, puffling, 5 iced colours, stone, fire, fish, eraser) and click or drag on the grid to paint. **Load** opens any of levels 1–40 to start from; **New** starts empty. Name, shots, star targets and tip are fields; rows can be added or removed (up to 24).
 - The panel lists problems as you go (no pufflings, bubbles not hanging from the top, star targets out of order, …), from the same checks `pnpm test` uses.
-- **Play test** plays the level as it is (no Coins, no stars saved, no DareHop round); the end popup has **Back to editor**, **Play again** and, on a loss, **+5 shots**.
+- **Play test** plays the level as it is (no Coins, no stars saved, no DareHop play time); the end popup has **Back to editor**, **Play again** and, on a loss, **+5 shots**.
 - **Bot check** plays it with 20 seeds, with a perfect bot and a careful-player bot, and suggests shots and star targets (**Use suggestion** fills them in).
 - **Copy level code** gives the level as the text block used in `src/levels/levels.ts`; paste it there (replacing the level with the same id, or adding a new one), then run `pnpm test`.
 - The draft is kept in the browser (`puffling-pop:editor`), so a reload doesn't lose it.

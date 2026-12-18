@@ -7,8 +7,6 @@ const mayanPlatform = (() => {
   let pending;
   let writing = false;
   let saveTimer;
-  let session;
-  let roundQueue = Promise.resolve();
   let playing = false;
   let onError = () => {};
 
@@ -68,34 +66,12 @@ const mayanPlatform = (() => {
     }, 1000);
   }
 
+  // Play time for DareHop (it keeps no rounds or scores): start while the player plays, stop at every break.
+  // Sent only when it changes.
   function gameplay(active) {
     if (!connected || active === playing) return;
     playing = active;
     quiet(() => active ? sdk.game.gameplayStart() : sdk.game.gameplayStop());
-  }
-
-  function roundStart() {
-    if (!connected) return;
-    roundQueue = roundQueue.then(async () => {
-      try {
-        session = (await sdk.game.start()).sessionId;
-      } catch (error) {
-        if (error?.code !== 'session_already_open' || !error.details?.sessionId) throw error;
-        await sdk.game.end(error.details.sessionId);
-        session = (await sdk.game.start()).sessionId;
-      }
-    }).catch(console.warn);
-  }
-
-  function roundEnd(score = 0) {
-    if (!connected) return;
-    roundQueue = roundQueue.then(async () => {
-      if (!session) return;
-      const id = session;
-      session = null;
-      await sdk.game.end(id, {score});
-    }).catch(console.warn);
-    gameplay(false);
   }
 
   // Ads (SDK 1.2). DareHop plays, paces, pauses and mutes; older hosts and no SDK read as disabled.
@@ -111,7 +87,7 @@ const mayanPlatform = (() => {
   }
 
   return {
-    init, save, gameplay, roundStart, roundEnd,
+    init, save, gameplay,
     adBreak: placement => askAd('break', placement),
     adRewarded: placement => askAd('rewarded', placement),
     get adsEnabled() { return adsEnabled(); },

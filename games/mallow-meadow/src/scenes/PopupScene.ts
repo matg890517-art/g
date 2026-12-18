@@ -58,6 +58,7 @@ export class PopupScene extends BaseScene {
 
   create() {
     this.scene.pause(this.fromKey);
+    if (this.fromKey === "Game") platform.gameplay(false); // every popup over a level is a break
     this.withBackdrop(() => this.build());
     const refresh = () => this.coinText?.setText(fmt(store.p.coins));
     store.coinListeners.add(refresh);
@@ -110,9 +111,11 @@ export class PopupScene extends BaseScene {
   }
 
   close() {
+    const gs = this.gs;
     this.under.scene.setVisible(true);
     this.scene.resume(this.fromKey);
     this.scene.stop();
+    gs?.resumePlay(); // back to the level: play time goes on (only if the player already played)
   }
 
   /** While an ad is loading or playing, this popup takes no taps (the scene under it is paused anyway). */
@@ -208,12 +211,11 @@ export class PopupScene extends BaseScene {
 
   private pause() {
     const P = this.portrait;
-    platform.gameplay(false);
     panel(this, P ? 539 : 958, P ? 996 : 576, P ? 856 : 764, P ? 986 : 864);
     ribbon(this, P ? 540 : 960, P ? 496 : 125, P ? 650 : 595, "Paused", P ? 72 : 64);
-    button(this, P ? 540 : 960, P ? 749 : 351, "primary", P ? 615 : 557, P ? 192 : 173, "Resume", () => { platform.gameplay(true); this.close(); }, { fontSize: P ? 86 : 80 });
+    button(this, P ? 540 : 960, P ? 749 : 351, "primary", P ? 615 : 557, P ? 192 : 173, "Resume", () => this.close(), { fontSize: P ? 86 : 80 });
     button(this, P ? 540 : 960, P ? 965 : 545, "blue", P ? 413 : 374, P ? 135 : 125, "Restart", () => this.restart(), { fontSize: P ? 60 : 56, icon: "glyph-restart" });
-    button(this, P ? 540 : 960, P ? 1134 : 697, "lavender", P ? 365 : 336, P ? 115 : 100, "Map", () => { void platform.endRound("quit"); this.goTo("Map"); }, { fontSize: P ? 54 : 50, icon: "glyph-map-path" });
+    button(this, P ? 540 : 960, P ? 1134 : 697, "lavender", P ? 365 : 336, P ? 115 : 100, "Map", () => this.goTo("Map"), { fontSize: P ? 54 : 50, icon: "glyph-map-path" });
     this.audioToggle("music", P ? 398 : 831, P ? 1307 : 858, P ? 192 : 177, P ? 1422 : 950);
     this.audioToggle("sound", P ? 678 : 1081, P ? 1307 : 858, P ? 192 : 177, P ? 1422 : 950);
   }
@@ -242,7 +244,6 @@ export class PopupScene extends BaseScene {
 
   private tutorial() {
     const P = this.portrait;
-    platform.gameplay(false);
     panel(this, P ? 540 : 962, P ? 1018 : 595, P ? 964 : 1386, P ? 1595 : 883);
     ribbon(this, P ? 540 : 960, P ? 192 : 125, P ? 807 : 768, "How to Play", P ? 80 : 72);
     const cards = P ? [[541, 563, 794, 366], [541, 959, 794, 350], [541, 1345, 794, 346]] : [[547, 526, 384, 476], [960, 526, 376, 476], [1373, 526, 384, 476]];
@@ -288,7 +289,7 @@ export class PopupScene extends BaseScene {
       text(this, x, P ? y + 131 : y + 160, "Special pieces clear more of the board.", { size: fs, weight: 600, wrap: P ? 720 : 330 });
     }
     button(this, P ? 540 : 960, P ? 1653 : 887, "primary", P ? 528 : 538, P ? 163 : 173, "Play", () => {
-      store.p.tutorialSeen = true; store.commit(); platform.gameplay(true); this.close();
+      store.p.tutorialSeen = true; store.commit(); this.close();
     }, { fontSize: P ? 86 : 90 });
   }
 
@@ -297,7 +298,7 @@ export class PopupScene extends BaseScene {
   private complete() {
     const P = this.portrait;
     const g = this.gs;
-    const res = g?.result ?? { stars: 1, coins: 0, note: null };
+    const res = g?.result ?? { stars: 1, coins: 0 };
     const conf = this.add.sprite(P ? 540 : 960, P ? 820 : 360, "fx").setScale(2.6);
     conf.play("fx-level-complete-confetti");
     this.time.delayedCall(120, () => confettiRain(this));
@@ -332,7 +333,6 @@ export class PopupScene extends BaseScene {
     }, { fontSize: P ? 82 : 72 });
     button(this, P ? 361 : 806, P ? 1397 : 918, "blue", P ? 317 : 269, P ? 119 : 106, "Retry", () => void this.afterBreak(() => this.restart()), { fontSize: P ? 56 : 50, icon: "glyph-restart" });
     button(this, P ? 717 : 1114, P ? 1397 : 918, "lavender", P ? 317 : 269, P ? 119 : 106, "Map", () => this.goTo("Map"), { fontSize: P ? 56 : 50, icon: "glyph-map-path" });
-    if (res.note) text(this, P ? 540 : 960, P ? 1560 : 1040, res.note, { size: 30, weight: 500, color: "#ffffff", stroke: "#4a2a22", strokeW: 5 });
   }
 
   /* ---------------------------------------------------------- 09 Out of Moves */
@@ -398,7 +398,7 @@ export class PopupScene extends BaseScene {
       g.ended = true;
       void sound.jingle("fail");
       platform.event("level_failed", { level: g.levelId });
-      void platform.endRound("fail");
+      platform.gameplay(false);
     }
     const puff = this.add.sprite(P ? 540 : 960, P ? 980 : 560, "fx").setScale(2.4);
     puff.play("fx-level-failed");

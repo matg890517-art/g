@@ -3,7 +3,7 @@
  * which is the same build without the SDK line) or answers "none" (a page on another host).
  *
  * It answers the same calls with the same rules as the real SDK, so the game code has one path:
- * saves go to localStorage with real revisions and save_conflict, one round at a time, no Coins
+ * saves go to localStorage with real revisions and save_conflict, no Coins
  * economy (the player counts as a guest, so Coins stay in the save), no ads and no login.
  */
 import type { DareHopAdStatus, DareHopCapability, DareHopErrorCode, DareHopInit, DareHopSettings } from "./sdk-types";
@@ -23,8 +23,6 @@ export interface SdkLike {
     loading(progress: number): void;
     gameplayStart(): void;
     gameplayStop(): void;
-    start(): Promise<{ sessionId: string }>;
-    end(sessionId: string, result?: { score?: number | null }): Promise<{ sessionId: string; status: string; note: string | null; credits: number }>;
   };
   economy: {
     getCoins(): Promise<{ coins: number }>;
@@ -73,8 +71,6 @@ export function browserStore(): KeyValue {
 
 export class LocalSdk implements SdkLike {
   readonly mode = "local" as const;
-  private open: string | null = null;
-  private n = 0;
   private listeners = new Map<string, Set<(d: any) => void>>();
   private settings: DareHopSettings = { muted: false, language: "en" };
 
@@ -85,10 +81,10 @@ export class LocalSdk implements SdkLike {
   private rev(key: string) { return Number(this.store.getItem(this.k("r", key)) || 0); }
 
   async init(): Promise<DareHopInit> {
-    const caps: DareHopCapability[] = ["player.read", "storage.read", "storage.write", "game.session", "game.score.submit", "analytics.event"];
+    const caps: DareHopCapability[] = ["player.read", "storage.read", "storage.write", "analytics.event"];
     return {
       playerId: "p_local", signedIn: false, protocol: 1, hostVersion: "local", environment: "test", capabilities: caps,
-      player: { id: "p_local", status: "guest", storage: "local" }, settings: { ...this.settings },
+      player: { id: "p_local", status: "guest", storage: "local" }, settings: { ...this.settings }, ads: { enabled: false },
     };
   }
 
@@ -124,16 +120,6 @@ export class LocalSdk implements SdkLike {
     loading: (_p: number) => {},
     gameplayStart: () => {},
     gameplayStop: () => {},
-    start: async () => {
-      if (this.open) throw new ShellError("session_already_open", "a round is open", { sessionId: this.open });
-      this.open = `local-${++this.n}`;
-      return { sessionId: this.open };
-    },
-    end: async (sessionId: string) => {
-      if (sessionId !== this.open) throw new ShellError("session_not_found", "no such round");
-      this.open = null;
-      return { sessionId, status: "test", note: null, credits: 0 };
-    },
   };
 
   economy = {

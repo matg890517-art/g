@@ -251,6 +251,7 @@ function select(i, focus = false) {
   }
   render();
   save();
+  syncGameplay();
 }
 function edit(change, hint = false) {
   state.started = true;
@@ -265,10 +266,10 @@ function edit(change, hint = false) {
     state.history = [];
     recordCompletion(state);
     justSolved = state;
-    mayanPlatform.roundEnd(81);
   }
   save();
   render();
+  syncGameplay();
   if (state.complete) {
     say('Puzzle complete!');
     openModal('win', 'Puzzle complete!', '<p>You solved the ' + state.level.toLowerCase() +
@@ -620,7 +621,6 @@ $('continue').onclick = showSavedGames;
 $('main-menu').onclick = () => {
   updateTime();
   save();
-  mayanPlatform.roundEnd();
   showLanding();
 };
 
@@ -632,7 +632,6 @@ function showGame() {
 }
 function switchTo(next) {
   const fromMenu = $('game-screen').hidden;
-  mayanPlatform.roundEnd();
   showGame();
   state = next;
   sittingStart = state.seconds;
@@ -650,7 +649,6 @@ function switchTo(next) {
   say(state.complete ? 'Puzzle complete!' : selected >= 0 ? 'Choose a number.' : intro);
   save();
   render();
-  if (!state.complete) mayanPlatform.roundStart();
   syncGameplay();
   if (fromMenu) {
     window.scrollTo(0, 0);
@@ -740,10 +738,12 @@ document.addEventListener('keydown', event => {
     select(selected < 0 ? 0 : next[key], true);
   }
 });
+// Play time for DareHop: only while a puzzle the player has started is on screen, with no menu, pause, popup or ad.
+// A new puzzle starts it on the player's first tap; a saved one they come back to starts it at once.
 function syncGameplay() {
   if (!appReady) return;
   mayanPlatform.gameplay(!$('game-screen').hidden && !hostPaused && !adBusy && !paused &&
-    !$('modal').open && !document.hidden && !state.complete);
+    !$('modal').open && !document.hidden && state.started && !state.complete);
 }
 function updateTime() {
   const now = performance.now();

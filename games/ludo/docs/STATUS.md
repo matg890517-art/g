@@ -4,7 +4,10 @@
 
 Classic Ludo for 2–4 players on one device (vs Computer, or Local pass-and-play). Light track: our own requirements doc (Ludo — Game Requirements v1, classic rules: https://claude.ai/artifact/9AL61tvtPtxQSHv1nQjybK) → ChatGPT designs (16 screens × landscape + portrait) → sprite sheets → build. Test site: https://matg890517-art.github.io/g/play.html?g=ludo
 
-## 1.1.1 — 2026-12-16 (current): pause and mute fixes
+## 1.2.0 — 2026-12-18 (current): play time
+SDK: no rounds or scores; play time from gameplayStart/Stop. `game.start`/`game.end` removed from `src/platform/darehop.ts`; play time now also stops as soon as a match ends. Test in `tests/pause.test.ts`.
+
+## 1.1.1 — 2026-12-16: pause and mute fixes
 Found in a check of the DareHop events, and fixed: a quick pause and resume could leave the game silent (`AudioContext.state` lags behind), mute faded out instead of stopping at once, sounds started during a pause came after it, taps during a DareHop pause still worked (Resume then started the match under an ad or dialog, and DareHop never got `gameplayStart`), events during `init()` were missed. Code: `src/audio.ts` `apply`/`clock`, `src/ui/widgets.ts` `pressable`, `src/platform/darehop.ts` `init`. Tests: `tests/pause.test.ts`. No login button: no Coins, and a guest's match and settings already stay in the browser. Not seen in a browser yet.
 
 ## 1.1.0 — 2026-12-15: DareHop break ad
@@ -33,6 +36,6 @@ Phaser 4.2.1 + TS + Vite 7; landscape 1920×1080 and portrait 1080×1920; rules 
 1. Base tokens sit on the base art's circles. 2. A 6 with no legal move still earns the extra roll and counts toward three 6s. 3. A roll waiting for a pick is saved. 4. Default names You / Green / Yellow / Blue (vs) and Player 1–4 (Local). 5. No avatar portrait (Human icon). 6. Every panel has its own dice. 7. Mini tokens: bright = still to bring home. 8. vs Computer end ranking: tokens home, steps, seat order. 9. No score sent with rounds. 10. How to Play shown before the first game. 11. Restart re-draws the starter. 12. Space rolls, Esc pauses; `?speed=N`. 13. Font Baloo 2. 14. Phaser `window.top` / `new Function` / URL patched for DareHop's checks. 15–18: Auto pill position, pause during the first fade, `platform.ready()` = `init()`, music level 0.42. 19. 1.0.4 bump for the new save keys.
 
 ## Next
-- Owner playtest on the test site or a phone (landscape + portrait, sound on); then tag `ludo@1.1.1`.
+- Owner playtest on the test site or a phone (landscape + portrait, sound on); then tag `ludo@1.2.0`.
 - Confirm or change choices 2, 5, 6 and 7.
 - Later: Easy/Hard computer, online play, final name (C11).

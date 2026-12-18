@@ -22,8 +22,6 @@ interface DareHopSdk {
     loading(progress: number): void;
     gameplayStart(): void;
     gameplayStop(): void;
-    start(): Promise<{ sessionId: string }>;
-    end(sessionId: string, result?: { score: number }): Promise<unknown>;
   };
   storage: {
     get(key: string): Promise<{ value: unknown; revision: number }>;

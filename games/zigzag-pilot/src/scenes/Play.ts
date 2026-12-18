@@ -431,7 +431,6 @@ export class PlayScene extends Phaser.Scene {
 
   private onEvent(e: RunEvent) {
     if (e.type === 'start') {
-      platform.roundStart();
       platform.event('run_start', { mode: this.mode, level: this.mode === 'endless' ? 'endless' : this.level });
       this.updateHint();
     } else if (e.type === 'fly') {
@@ -579,7 +578,6 @@ export class PlayScene extends Phaser.Scene {
       mode: this.mode, level: this.mode === 'endless' ? null : this.level,
       progress: this.mode === 'endless' ? null : this.run.progress(), distance: this.mode === 'endless' ? this.run.distance() : null, cleared, crashed,
     });
-    platform.roundEnd();
   }
 
   private afterCrash() {
@@ -1283,7 +1281,6 @@ export class PlayScene extends Phaser.Scene {
     this.input2.blocked = false;
     this.outcome = null;
     this.ended = false;
-    platform.roundStart();
     this.trailPts = [];
     this.respawnFx();
     this.hudRefs.coin?.set(app.save.coins);

@@ -1,4 +1,4 @@
-# Voxel Volley — v0.26.0
+# Voxel Volley — v0.27.0
 
 Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for DareHop, built from the Tank Fury study: 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells, a daily chest.
 
@@ -18,7 +18,7 @@ pnpm release voxel-volley    # from the repo root: build → release/*.zip → D
 pnpm build:pages             # here: test-site build (dist-pages, SDK as ./__darehop/sdk.js for the portal)
 ```
 
-`pnpm dev` serves DareHop's SDK in **test mode** from `tools/darehop-sdk.js`, so saves, rounds and pause/mute events work as on DareHop (saves go to `localStorage` under `dh:test:`; the player is signed in with 1000 Coins, `?darehop_player=guest` makes a guest). Without the SDK, saves go to `localStorage` under `voxel-volley:`. On the monorepo test site the game is `play.html?g=voxel-volley` (fake DareHop host, environment `preview`, switches on).
+`pnpm dev` serves DareHop's SDK in **test mode** from `tools/darehop-sdk.js`, so saves, play time and pause/mute events work as on DareHop (saves go to `localStorage` under `dh:test:`; the player is signed in with 1000 Coins, `?darehop_player=guest` makes a guest). Without the SDK, saves go to `localStorage` under `voxel-volley:`. On the monorepo test site the game is `play.html?g=voxel-volley` (fake DareHop host, environment `preview`, switches on).
 
 ## DareHop New game form
 
@@ -76,7 +76,7 @@ Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) 
 
 ## Upload steps
 
-1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.26.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
+1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.27.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
 2. Developer console → **New game** → fill the form above → **Save and upload a build** → upload the zip.
 3. Wait for the 6 automatic checks → open the **preview** and play one mission (check pause and mute from DareHop's bar).
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).
@@ -122,6 +122,8 @@ DareHop events in test mode: `DareHop.test.emit("pause", { reason: "dialog" })`,
 
 Login: guests get **Log in** in the Coins popup. The game is saved first; DareHop then moves the save to the account (only if the account has no Voxel Volley save) and starts the game again. The Coins in that save go to the DareHop balance with the write that sets them to 0 (`SaveStore.takeGuestCoins`). Analytics: `login` (from, status).
 
+Play time (0.27.0): DareHop keeps no rounds or scores (`game.start`/`game.end` are gone); stars and records stay in the save. It counts play time only between `gameplayStart()` and `gameplayStop()`: start when a battle runs (and again after a pause or popup), stop for the Pause menu, a popup over the battle, Tank down, DareHop's pause or a hidden tab, the result (before the break ad) and every menu (`syncGameplay` in `src/app.ts`).
+
 Daily chest: it pops up once per visit on the home screen when it is ready (not with `?autoplay`); the chest button at the top shows a "!" until it is opened. To try a whole week in one sitting, open it, then run `__tank.chestNextDay()` and open it again.
 
 What `pnpm test` checks:
@@ -140,7 +142,7 @@ What the tests can't tell: whether it is fun, whether the aim drag feels right o
 src/core        rules, missions, terrain, ballistics, economy (no Three.js; runs in Node)
 src/render      engine, camera rig, battle and menu scenes, tanks, effects, palette
 src/platform    DareHop SDK wrapper, save store (expectedRevision + coinsDelta), sounds
-src/ui          styles and DOM helpers;  src/app.ts = screens, HUD, popups, round flow
+src/ui          styles and DOM helpers;  src/app.ts = screens, HUD, popups, battle flow
 src/test-tools  URL switches
 tests/          vitest: rules, every mission, progress and daily chest, balance, UI art files
 scripts/        postbuild scan, zips, DareHop checks, balance runner;  tools/checks = DareHop's checks.ts

@@ -27,7 +27,7 @@ The requirements doc is a reverse-requirements study ("Stickman Archero Fight �
 ## Coins and saves
 17. One currency, **Coins**. Guests keep Coins in the save; signed-in players with the ops grants use DareHop Coins (`coinsDelta` with each save, guarded by `expectedRevision` and a save id, so a change is never counted twice).
 18. Save key `progress`: Coins (guest), best stage, cleared stages, skipped stages, failed tries per stage, Dojo talent levels (from 1.0), mute.
-19. The score sent with `game.end` = knockouts × 100, plus 1,000 + remaining HP on a clear.
+19. (Until 1.7) the score sent with `game.end` = knockouts × 100, plus 1,000 + remaining HP on a clear. From 1.8.0 DareHop keeps no rounds or scores: play time runs from the start of a stage to its next break (pause, DareHop's pause, level-up cards, hero down, stage end, leaving).
 
 ## Shell
 20. Session 7's shared `darehop-game-shell.zip` had not arrived when this build started, so `src/game/platform.ts` is our own SDK hookup with a local fallback (same rules). It can be swapped for the shared shell later; the game only uses `platform.*`.

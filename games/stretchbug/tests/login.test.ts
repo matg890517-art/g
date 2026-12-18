@@ -251,6 +251,7 @@ describe("DareHop's pause and mute", () => {
     const g = await open(f);
     g.audio.resumeAudio();
     g.play.active = true;
+    g.platform.firstInput();
     g.platform.gameplay(true);
     f.emit('resume');
     f.emit('pause', { reason: 'ad' }); f.emit('pause', { reason: 'hidden' });

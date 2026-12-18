@@ -17,7 +17,7 @@ import { platform } from './platform';
 
 const q = new URLSearchParams(location.search);
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 
 export const test = {
   /** Test tools are off on DareHop for real players. */

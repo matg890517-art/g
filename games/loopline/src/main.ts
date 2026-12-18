@@ -8,6 +8,7 @@ import { CRASH_REVEAL_SECONDS } from './crash.ts';
 import { createStage, type ViewAction } from './stage.ts';
 import { loadAssets } from './vehicles.ts';
 import { connect } from './platform.ts';
+import { inPlay } from './play-time.ts';
 import { createLevelBreak } from './level-break.ts';
 import { Traffic } from './traffic.ts';
 import { levels, rewards, type Model } from './levels.ts';
@@ -97,6 +98,8 @@ async function boot() {
   const vehicleHelp = button('vehicle-help');
   let tutorialLevel: number | undefined;
   let roundOpen = false;
+  /** The player has released a car in this round: DareHop's play time starts with that first tap. */
+  let released = false;
   let playedSeconds = 0;
   let lastScreen = '';
   let lastQueue = -1;
@@ -145,16 +148,15 @@ async function boot() {
     stage.render(motion.matches);
   }
 
-  function closeRound(score?: number) {
+  function closeRound() {
     if (!roundOpen) return;
     roundOpen = false;
     platform.gameplay(false);
-    platform.finish(score);
   }
 
   function sync() {
     const playable = running();
-    platform.gameplay(playable);
+    platform.gameplay(inPlay({ running: playable, roundOpen, released }));
     splash.disabled = hostPaused || introPending;
     syncSound();
     if (onMap) { mapBack.disabled = hostPaused; playNext.disabled = hostPaused; return; }
@@ -218,7 +220,7 @@ async function boot() {
     }
     if (traffic.state !== 'playing') {
       if (roundOpen) playedSeconds = traffic.time;
-      closeRound(traffic.level.queue.length - traffic.queue.length - traffic.entering.length);
+      closeRound();
     }
   }
 
@@ -301,8 +303,8 @@ async function boot() {
     }
     pinnedLevel = id;
     introPending = false;
-    platform.start();
     roundOpen = true;
+    released = false;
     const card = id > 2 ? vehicleIntroductions[id] : undefined;
     if (!practice && !autoplay && card && !progress.tutorials.includes(id)) {
       const vehicle = id === 21 ? level.queue.find(car => car.role === 'exit')! : level.queue[0];
@@ -496,6 +498,7 @@ async function boot() {
     if (!running()) return;
     // Taking over a practice replay stops its automatic releases for this session.
     autoReleases = false;
+    released = true;
     audio.unlock();
     traffic.request();
     sync();

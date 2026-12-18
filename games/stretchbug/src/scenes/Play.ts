@@ -179,8 +179,8 @@ export class Play extends Phaser.Scene {
       else if (!adBusy()) platform.gameplay(true);   // turned during a hint ad: play goes on after the ad
       return;
     }
-    platform.roundStart();
-    platform.gameplay(true);
+    platform.levelStart();
+    platform.gameplay(true);   // sent with the first move
     platform.event('level_start', { level: this.levelId });
     this.refreshHud();
     if (tester.autoplay) this.time.delayedCall(900, () => void this.testSolve());   // ?autoplay
@@ -289,6 +289,7 @@ export class Play extends Phaser.Scene {
 
   private async trySlide(dir: Dir) {
     if (this.uiLocked || this.state.won || this.state.stuck) return;
+    platform.firstInput();
     if (this.sliding) {
       const remaining = this.slideEndsAt - performance.now();
       if (remaining <= 150 && remaining > 0) this.buffered = dir;
@@ -415,6 +416,7 @@ export class Play extends Phaser.Scene {
     sfx.hint();
     this.uiLocked = true;
     platform.gameplay(false);
+    platform.firstInput();   // a hint is play too: play time goes on after it
     for (let i = 0; i < n; i++) {
       const dir = def.solution[i];
       const result = applySlide(this.state, dir);
@@ -454,7 +456,6 @@ export class Play extends Phaser.Scene {
     mk(this.scale.height / 2 + 175, 'Settings', 'icon_gear', () => { this.closeOverlay(); this.snapshot(true); this.scene.start('Settings', { from: 'Play' }); });
     mk(this.scale.height / 2 + 290, 'Home', 'icon_home', () => {
       platform.gameplay(false);
-      platform.roundEnd(0);
       this.closeOverlay();
       this.scene.start('Home');
     });
@@ -542,8 +543,6 @@ export class Play extends Phaser.Scene {
     musicDip(0.3, 1800);
     platform.event('level_clear', { level: this.levelId, stars, swipes: this.state.swipes, tries: this.help.tries, undo: this.help.undoUsed, hint: this.help.hintUsed });
     await onWin(this.levelId, stars, LEVEL_COUNT);
-    const score = Math.max(10, stars * 100 - (this.help.tries - 1) * 10);
-    platform.roundEnd(score);
 
     // 1) celebrate ON the full board: ripple/sheen from the head, sparkles on the path, bug hops
     const land = this.scale.width >= this.scale.height;

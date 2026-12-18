@@ -57,8 +57,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 | Call | When |
 |---|---|
 | `DareHop.init()`, `DareHop.game.loading()` | On load |
-| `DareHop.game.start()` / `end(sessionId, { score })` | Start and finish a scored run |
-| `DareHop.game.gameplayStart()` / `gameplayStop()` | Track active play and breaks |
+| `DareHop.game.gameplayStart()` / `gameplayStop()` | Play time (DareHop keeps no rounds or scores): start after the run's first move, stop at menus, popups, pause, a hidden tab, game over and before an ad |
 | `DareHop.player.login()` | Log in button in the Coins popup, for guests |
 | `DareHop.storage.get/set("profile")` | Save progress with a revision check and apply changes to the Coin balance |
 | `DareHop.economy.getCoins()` / `getPackages()` / `buyPackage(id)` | Read the balance and packages, and open the host’s purchase dialog |
@@ -72,7 +71,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 pnpm dev tile-harbor
 pnpm --filter tile-harbor test
 pnpm --filter tile-harbor build:pages
-pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.3.0-darehop.zip
+pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.4.0-darehop.zip
 ```
 
 Manifest values for the developer console:
@@ -97,3 +96,4 @@ Manifest values for the developer console:
 - 2026-12-11 · 1.1.2 · Switched to current DareHop SDK calls and added a Coin package picker backed by the SDK.
 - 2026-12-15 · 1.2.0 · Added DareHop ads: a break ad between runs, one extra Replace per Adventure try, and a Coin ad in the Coins popup (+50, 5 a day, 10 minutes apart).
 - 2026-12-16 · 1.3.0 · Log in button for guests in the Coins popup. Guests' games are now in the DareHop save, so they move to the account, and their Coins become DareHop Coins once. An account's own save is always used; before, a newer copy in the browser replaced it. Saving goes on after a conflict or a lost answer. DareHop's pause also stops animations, end-of-run cards and keys, and mute is silent at once. Not seen in a browser yet.
+- 2026-12-18 · 1.4.0 · SDK: no rounds or scores; play time from gameplayStart/Stop. Best scores and rankings stay in the game's own save.
