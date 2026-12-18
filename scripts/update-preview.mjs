@@ -8,14 +8,14 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 const from = process.argv[2] && resolve(process.argv[2]);
-// The Game kit's folder: it has React, the preview and esbuild among its packages.
-const kit = from && join(from, 'packages', 'starter');
-if (!kit || !existsSync(join(kit, 'node_modules'))) {
+// The Game kit's folder: it has React, the preview and esbuild among its packages (packages/starter before 2026-12-18).
+const kit = from && ['game-kit', 'starter'].map((f) => join(from, 'packages', f)).find((f) => existsSync(join(f, 'node_modules', 'esbuild')));
+if (!kit) {
   console.error('Usage: node scripts/update-preview.mjs "<darehop folder>"   (run pnpm install in that folder first)');
   process.exit(1);
 }
 const git = (...args) => execFileSync('git', args, { cwd: from, encoding: 'utf8' }).trim();
-const SOURCES = ['packages/ui/src', 'packages/game-sdk', 'packages/contracts/src', 'packages/starter/src'];
+const SOURCES = ['packages/ui/src', 'packages/game-sdk', 'packages/contracts/src', 'packages/game-kit/src', 'packages/starter/src'];
 const changed = git('status', '--porcelain', '--', ...SOURCES) ? ' with changes that are not committed' : '';
 const note = `/* Made by scripts/update-preview.mjs from darehop ${git('rev-parse', '--short', 'HEAD')}${changed}. Do not edit. */`;
 
