@@ -14,12 +14,13 @@ Web games for DareHop (our Poki-style site). One folder per game in `games/<slug
 - `pnpm dev <slug>` — live-reload dev server for one game.
 - `pnpm site` — build every game's test build + portal into `site/`, serve at http://localhost:8080.
 - `pnpm release <slug>` — tests → DareHop build → `games/<slug>/release/<slug>-<ver>-darehop.zip` → DareHop's 6 checks → `<slug>-<ver>-source.zip` (the game folder as committed in git; commit first). `pnpm source-zip <slug>` makes only the source zip.
+- `node scripts/update-preview.mjs "<darehop folder>"` — copies the shared preview and the SDK from the darehop repo after they change (`portal/preview.js`, `portal/preview.css`: never edit by hand).
 - `pnpm test:scripts` — tests of the repo scripts. The "Tests" workflow runs them plus the tests of each game a PR or push to `main` touches.
 - Inside a game: `pnpm test`, `pnpm build` (DareHop), `pnpm build:pages` (test site, no SDK).
 
 ## Every game must
 - Stack: Phaser 4 + TypeScript + Vite (Three.js for 3D). 60 fps on phones; landscape + portrait; rotation keeps state.
-- `vite.config.ts`: `base: './'`; `mode === 'pages'` → outDir `dist-pages`, SDK shipped as `./__darehop/sdk.js` (the portal is a fake DareHop host, `portal/host.js`). Asset paths relative (never start with `/`).
+- `vite.config.ts`: `base: './'`; `mode === 'pages'` → outDir `dist-pages`, SDK shipped as `./__darehop/sdk.js` (the portal is a fake DareHop host, `portal/preview.js`). Asset paths relative (never start with `/`).
 - Save keys prefixed with the slug (`stretchbug:save`) — all games share one origin on the test site.
 - Never use `window.top`, `window.parent`, `document.cookie`, `eval`, `new Function`, or any http(s) URL to another site.
 - DareHop SDK 1.0 with a local fallback (works without the SDK): loading, gameplayStart/Stop, one round at a time, storage with expectedRevision + coinsDelta, pause stops play AND sound, settings mute.
