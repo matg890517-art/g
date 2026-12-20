@@ -2,7 +2,8 @@
  * game.ts — Tipsy Tower's controller: screens, input, moves, undo, hints, falls, wins, Coins,
  * saves, play time and the test tools. Rules come from src/core, drawing from src/render and src/ui.
  */
-import { claimCoinAd, coinAdState, coinAdText } from "./core/coin-ad";
+import { RewardAdWait } from "./core/ad-wait";
+import { claimCoinAd, clock, coinAdState, coinAdText } from "./core/coin-ad";
 import { LEVELS } from "./core/levels";
 import { move, startState, starsFor, swap, type Dir, type Level, type Move, type State } from "./core/rules";
 import type { Progress } from "./core/progress";
@@ -13,7 +14,6 @@ import { World } from "./render/world";
 import { UI } from "./ui/ui";
 
 export const HELP = { ...DEFAULT_HELP, hintBase: 30 };
-const LOGIN_NOTE = "Your progress and Coins go with you, unless your account already has a save.";
 export const COINS = { firstClear: 20, replay: 5, threeStars: 10 };
 
 export class Game {
@@ -319,52 +319,82 @@ export class Game {
   /** The Coins popup: from the Shop / + buttons, or when a hint costs more than the player has. */
   async openCoins(shop = false) {
     this.shell.platform.setMenuPause(true);
-    const packs = await this.shell.save.packages();
+    // A guest gets "Log in to use Coins" in place of the packs (only where DareHop can log players in).
+    const ask = this.canLogin;
+    const packs = ask ? [] : await this.shell.save.packages();
     const earn = `Earn ${COINS.firstClear} Coins for each new level and ${COINS.threeStars} more for 3 stars.`;
     if (shop) this.ui.coins("Shop", packs.length ? "Coins pay for hints when a level gets tricky." : `Coins pay for hints. ${earn}`, packs);
     else this.ui.coins("Need more Coins", packs.length ? `A hint costs ${this.help.hintPrice} Coins.` : `A hint costs ${this.help.hintPrice} Coins. ${earn}`, packs, this.shell.platform.adsEnabled && !this.test);
+    this.hintOffered = !shop && this.shell.platform.adsEnabled && !this.test;
+    this.ui.setLoginAsk(ask ? "" : null);
     this.offerCoinAd();
-    this.ui.setLogin(this.canLogin ? LOGIN_NOTE : null);
   }
 
-  /** Guests can log in from every Coins popup; not while a level from the editor is played. */
+  /** Guests are asked to log in in place of the Coin packs; not while a level from the editor is played. */
   private get canLogin() { return this.shell.platform.canLogin && !this.test; }
 
-  /** "Log in": after a login DareHop starts the game again, signed in, so the popup stays shut to taps. */
+  /**
+   * "Log in" (Coins popup, guests): saves, then opens DareHop's login window. After a login DareHop starts the game
+   * again, signed in, so the popup stays shut to taps. Cancelled: the popup just closes.
+   */
   async login() {
     if (this.adBusy || !this.canLogin) return;
     this.setPopupAd(true);
     const msg = await this.shell.save.login();
     this.shell.platform.event("login", { from: "coins", status: msg === null ? "done" : msg ? "error" : "cancelled" });
-    this.ui.setLogin(msg === null ? "Loading your account…" : msg || LOGIN_NOTE);
-    if (msg !== null) this.setPopupAd(false);
+    if (msg === null) { this.ui.setLoginAsk("Loading your account…"); return; }
+    this.setPopupAd(false);
+    if (msg) { this.ui.setLoginAsk(msg); return; }
+    this.ui.popup(null);
+    this.shell.platform.setMenuPause(false);
   }
+
+  /** DareHop's ad limit: 2 minutes between reward ads watched to the end (core/ad-wait.ts). */
+  private wait?: RewardAdWait;
+  get adWait() { return (this.wait ??= new RewardAdWait()); }
 
   /** "Watch an ad: +30 Coins" in every Coins popup while DareHop shows ads; not in the editor or with ?autoplay. */
   private offerCoinAd() {
     clearInterval(this.coinAdTimer);
-    if (!this.shell.platform.adsEnabled || this.test || this.shell.switches.autoplay) { this.ui.setCoinAd(null); return; }
-    this.showCoinAd();
-    // The countdown; it ends with the popup.
+    const coinAd = this.shell.platform.adsEnabled && !this.test && !this.shell.switches.autoplay;
+    if (coinAd) this.showCoinAd(); else this.ui.setCoinAd(null);
+    this.showHintWait();
+    if (!coinAd && !this.hintOffered) return;
+    // The countdowns; they end with the popup.
     this.coinAdTimer = setInterval(() => {
       if (!this.ui.isOpen("coins")) clearInterval(this.coinAdTimer);
-      else if (!this.adBusy && !this.coinAdShown) this.showCoinAd();
+      else if (!this.adBusy) {
+        if (coinAd && !this.coinAdShown) this.showCoinAd();
+        if (this.hintWaiting) this.showHintWait();
+      }
     }, 500);
   }
+  /** The free-hint button counts down "Next ad in m:ss" while the 2-minute wait runs. */
+  private hintWaiting = false;
+  private showHintWait() {
+    if (!this.hintOffered) return;
+    const w = this.adWait.waitMs();
+    this.ui.setAdHint(w ? { wait: `Next ad in ${clock(w)}` } : "ready");
+    this.hintWaiting = w > 0;
+  }
+  /** The open popup offers the free-hint ad. */
+  private hintOffered = false;
   /** The button already says "Watch an ad" (nothing to count down, and its note may hold a message). */
   private coinAdShown = false;
   private showCoinAd(note?: string) {
-    const st = coinAdState(this.data, new Date()), text = coinAdText(st);
-    this.coinAdShown = st.ready;
-    this.ui.setCoinAd({ ready: st.ready, label: text.label, note: note ?? text.note });
+    const st = coinAdState(this.data, new Date()), text = coinAdText(st), w = this.adWait.waitMs();
+    const ready = st.ready && !w;
+    this.coinAdShown = ready;
+    this.ui.setCoinAd({ ready, label: st.left && w > st.waitMs ? `Next ad in ${clock(w)}` : text.label, note: note ?? text.note });
   }
 
   /** The Coin ad: Coins only when it was watched to the end, 5 a day and 10 minutes apart (core/coin-ad.ts). */
   async coinAd() {
-    if (this.adBusy || this.test || !coinAdState(this.data, new Date()).ready) return;
+    if (this.adBusy || this.test || !coinAdState(this.data, new Date()).ready || !this.adWait.ready) return;
     this.setPopupAd(true);
     let r;
     try { r = await this.shell.platform.adRewarded("coins"); } finally { this.setPopupAd(false); }
+    this.adWait.done(r.status);
     this.shell.platform.event("ad_coins", { status: r.status });
     if (!r.rewarded) { this.showCoinAd(r.shown ? "The ad was closed early, so no Coins." : "No ad right now. Try again later."); return; }
     let coins = 0;
@@ -386,11 +416,12 @@ export class Game {
    * gets the next move for free. It doesn't count as a used hint, so the Coin price stays the same.
    */
   async adHint() {
-    if (this.adBusy || this.screen !== "game" || this.won || this.test) return;
+    if (this.adBusy || this.screen !== "game" || this.won || this.test || !this.adWait.ready) return;
     this.setPopupAd(true);
     this.ui.setAdHint("wait");
     let r;
     try { r = await this.shell.platform.adRewarded("hint"); } finally { this.setPopupAd(false); }
+    this.adWait.done(r.status);
     this.shell.platform.event("ad_hint", { level: this.levelNo, status: r.status });
     if (!r.rewarded) { this.ui.setAdHint({ note: r.shown ? "The ad was closed early, so no hint." : "No ad right now. Try again later." }); return; }
     this.ui.popup(null);

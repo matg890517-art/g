@@ -3,6 +3,9 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, claimCoinAd, clock, coinAdState, coinAdText } from "../src/core/coin-ad";
+import { REWARD_AD_WAIT_MS, RewardAdWait } from "../src/core/ad-wait";
+import { LEVELS } from "../src/core/levels";
+import { startState } from "../src/core/rules";
 import { mergeProgress, newProgress, type Progress } from "../src/core/progress";
 import { LevelHelp } from "../src/darehop/help";
 import { LocalSdk, memoryStore } from "../src/darehop/local-sdk";
@@ -69,7 +72,7 @@ async function make(answer: { rewarded: boolean; shown: boolean; status: string 
   const platform = await Platform.create({ gameId: "t", sdk, watchVisibility: false });
   const save = new SaveStore<Progress>(platform, saveOpts);
   await save.load();
-  const ui = { setLogin: vi.fn(), setCoinAd: vi.fn(), setCoinsBusy: vi.fn(), setAdHint: vi.fn(), toast: vi.fn(), coins: vi.fn(), popup: vi.fn(), isOpen: () => false };
+  const ui = { setLoginAsk: vi.fn(), setCoinAd: vi.fn(), setCoinsBusy: vi.fn(), setAdHint: vi.fn(), toast: vi.fn(), coins: vi.fn(), popup: vi.fn(), isOpen: () => false };
   const game = Object.create(Game.prototype) as Game;
   Object.assign(game, { shell: { platform, save, switches: { autoplay: false } }, ui, sfx: { play: vi.fn() }, adBusy: false, test: null, screen: "game", won: false, help: new LevelHelp(HELP) });
   return { game, ui, save, rewarded, sdk };
@@ -122,5 +125,43 @@ describe("watching it", () => {
     await test.game.coinAd();
     expect(test.ui.setCoinAd).toHaveBeenLastCalledWith(null);
     expect(test.rewarded).not.toHaveBeenCalled();
+  });
+});
+
+describe("2 minutes between reward ads (DareHop's ad limit)", () => {
+  it("starts only after an ad watched to the end", () => {
+    const w = new RewardAdWait();
+    expect([REWARD_AD_WAIT_MS, w.waitMs(0)]).toEqual([120_000, 0]);
+    w.done("dismissed", 1000); w.done("no_fill", 1000); w.done("error", 1000);
+    expect(w.waitMs(1000)).toBe(0);
+    w.done("viewed", 1000);
+    expect([w.waitMs(1000), w.waitMs(61_000), w.waitMs(121_000)]).toEqual([120_000, 60_000, 0]);
+  });
+  it("after a free-hint ad the button shows 'Next ad in 2:00' and no ad plays; the Coin ad waits too", async () => {
+    const { game, ui, rewarded } = await make(VIEWED);
+    Object.assign(game, { level: LEVELS[0], state: startState(LEVELS[0]), showHintMove: vi.fn() });
+    await game.adHint();
+    expect(rewarded).toHaveBeenCalledOnce();
+    expect((game as any).showHintMove).toHaveBeenCalledOnce();
+    await game.openCoins();
+    expect(ui.setAdHint).toHaveBeenLastCalledWith({ wait: "Next ad in 2:00" });
+    expect(ui.setCoinAd.mock.lastCall![0]).toMatchObject({ ready: false, label: "Next ad in 2:00" });
+    await game.adHint(); await game.coinAd();
+    expect(rewarded).toHaveBeenCalledOnce();
+    vi.useFakeTimers({ now: Date.now() + 120_000, toFake: ["Date"] });
+    try {
+      await game.openCoins();
+      expect(ui.setAdHint).toHaveBeenLastCalledWith("ready");
+      await game.adHint();
+      expect(rewarded).toHaveBeenCalledTimes(2);
+    } finally { vi.useRealTimers(); }
+  });
+  it("closed early: no hint, a short note, and no wait", async () => {
+    const { game, ui, rewarded } = await make({ rewarded: false, shown: true, status: "dismissed" });
+    await game.adHint();
+    expect(ui.setAdHint).toHaveBeenLastCalledWith({ note: expect.stringMatching(/closed early/) });
+    expect(game.adWait.ready).toBe(true);
+    await game.adHint();
+    expect(rewarded).toHaveBeenCalledTimes(2);
   });
 });

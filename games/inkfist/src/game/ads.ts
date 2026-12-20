@@ -1,7 +1,7 @@
 /** DareHop ads: when they are offered, one request at a time, and the Coin ad. DareHop plays, paces and covers them. */
 import { platform } from "./platform";
 import { SW } from "./switches";
-import { claimCoinAd, coinAdState, coinAdTexts } from "../core/coinAd";
+import { claimCoinAd, coinAdState, coinAdTexts, noteRewardAd, rewardWaitMs } from "../core/coinAd";
 
 /** Get-ups from a watched ad per stage, on top of the free one. */
 export const AD_REVIVES = 1;
@@ -28,18 +28,20 @@ export async function runAd<T>(scene: { input: { enabled: boolean } }, ask: () =
   }
 }
 
+/** Milliseconds before the next reward ad may play: one wait for all of them (get-up and Coins), 2 minutes. */
+export const adWaitMs = (): number => rewardWaitMs(platform.save, Date.now());
+
 /** Watches a Coin ad and pays it. Returns the Coins paid and the line to show, or null when none may be watched now. */
 export async function watchCoinAd(scene: { input: { enabled: boolean } }): Promise<{ coins: number; note: string } | null> {
   if (!adsOn() || !coinAdState(platform.save, new Date()).ready) return null;
   const r = await runAd(scene, () => platform.adRewarded("coins"));
   if (!r) return null;
   platform.event("ad_reward", { placement: "coins", status: r.status });
+  const coins = r.rewarded ? claimCoinAd(platform.save, new Date()) : 0;
+  noteRewardAd(platform.save, r, Date.now()); // after the claim: the Coin ad's own wait counts first
   if (!r.rewarded) return { coins: 0, note: r.shown ? "The ad was closed early, so no Coins." : "No ad right now. Try again in a moment." };
-  const coins = claimCoinAd(platform.save, new Date());
-  if (coins > 0) {
-    platform.addCoins(coins);
-    platform.persist();
-  }
+  if (coins > 0) platform.addCoins(coins);
+  platform.persist();
   const left = coinAdTexts(coinAdState(platform.save, new Date())).note;
   return { coins, note: coins > 0 ? `+${coins} Coins! ${left}` : left };
 }

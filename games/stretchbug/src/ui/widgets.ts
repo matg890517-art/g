@@ -101,7 +101,12 @@ export function button(scene: Phaser.Scene, opts: BtnOpts) {
       if (on) hit.setInteractive({ useHandCursor: true });
       c.setAlpha(on ? 1 : 0.5);
     },
-    setText(t: string) { if (caption && caption.text !== t) caption.setText(t); },
+    /** A longer text is made smaller to fit the button. */
+    setText(t: string) {
+      if (!caption || caption.text === t) return;
+      caption.setText(t).setScale(1);
+      caption.setScale(Math.min(1, (w * 0.88) / caption.width));
+    },
   });
 }
 

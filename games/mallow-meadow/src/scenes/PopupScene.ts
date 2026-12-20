@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { sound } from "../audio/sound";
 import { LEVEL_COUNT, levelById } from "../engine/levels";
 import { platform } from "../platform/darehop";
-import { adBusy, breakAd, coinAdLabel, coinAdState, movesAdOffered, watchForCoins, watchForMoves } from "../state/ads";
+import { adBusy, breakAd, coinAdLabel, coinAdState, movesAdLabel, movesAdOffered, watchForCoins, watchForMoves } from "../state/ads";
 import {
   buyBooster, buySecondChance, IN_LEVEL_SLOTS, PRE_GAME_SLOTS, preGameUnlocked, secondChancePrice, useBoosterItem, type BoosterSlot,
 } from "../state/progress";
@@ -355,7 +355,7 @@ export class PopupScene extends BaseScene {
     this.coinText = undefined;
     this.adNote = undefined;
     const run = this.gs;
-    if (run && movesAdOffered(store.p, run.movesAds, this.adsOn)) { this.outOfMovesWithAd(run, price, buy); return; }
+    if (run && movesAdOffered(store.p, run.movesAds, this.adsOn)) { this.outOfMovesWithAd(run); return; }
     button(this, P ? 540 : 960, P ? 765 : 371, "blue", P ? 634 : 557, P ? 211 : 182, "+5 Moves", buy, { fontSize: P ? 92 : 82 });
     // Price: 300 coins, or free for the first second chance of the day (doc rule).
     const g = button(this, P ? 540 : 960, P ? 1070 : 634, "primary", P ? 634 : 557, P ? 240 : 211, price === 0 ? "Free" : fmt(price), buy, { fontSize: P ? 110 : 98, icon: price === 0 ? undefined : "ui-coin", iconSize: P ? 150 : 136 });
@@ -363,23 +363,34 @@ export class PopupScene extends BaseScene {
     button(this, P ? 540 : 960, P ? 1326 : 864, "cream", P ? 625 : 547, P ? 158 : 138, "No thanks", () => this.show({ kind: "failed" }), { fontSize: P ? 70 : 62 });
   }
 
-  /** The same popup with "Watch ad" under the Coin price: the buttons are a little lower to make room. */
-  private outOfMovesWithAd(run: GameScene, price: number, buy: () => void) {
+  /**
+   * The same popup when +5 moves come from an ad: "Watch ad · +5" in place of the Coin price (never both for the same
+   * reward). During the 2-minute wait after a watched ad the button is greyed and shows "Next ad in m:ss".
+   */
+  private outOfMovesWithAd(run: GameScene) {
     const P = this.portrait;
     const x = P ? 540 : 960, w = P ? 634 : 557;
-    button(this, x, P ? 718 : 335, "blue", w, P ? 156 : 132, "+5 Moves", buy, { fontSize: P ? 76 : 66 });
-    const c = button(this, x, P ? 900 : 489, "primary", w, P ? 176 : 150, fmt(price), buy, { fontSize: P ? 86 : 76, icon: "ui-coin", iconSize: P ? 116 : 100 });
-    if (store.p.coins < price) c.setAlpha(0.92);
-    button(this, x, P ? 1080 : 641, "lavender", w, P ? 152 : 128, "Watch ad · +5", () => void this.adMoves(run), { fontSize: P ? 64 : 56 });
-    button(this, x, P ? 1248 : 784, "cream", w, P ? 136 : 114, "No thanks", () => this.show({ kind: "failed" }), { fontSize: P ? 60 : 52 });
-    this.adNote = text(this, x, P ? 1376 : 890, "", { size: P ? 36 : 32, weight: 600, color: "#6b2140", wrap: w });
+    const watch = () => void this.adMoves(run);
+    button(this, x, P ? 765 : 371, "blue", w, P ? 211 : 182, "+5 Moves", watch, { fontSize: P ? 92 : 82 });
+    const ad = button(this, x, P ? 1070 : 634, "lavender", w, P ? 200 : 176, "", watch, { fontSize: P ? 70 : 62 });
+    const refresh = () => {
+      const l = movesAdLabel(store.p);
+      if (ad.label!.text !== l.label) ad.setLabel(l.label);
+      ad.setAlpha(l.ready ? 1 : 0.5);
+    };
+    refresh();
+    this.time.addEvent({ delay: 500, loop: true, callback: refresh }); // the countdown; ends with the popup
+    button(this, x, P ? 1326 : 864, "cream", P ? 625 : 547, P ? 158 : 138, "No thanks", () => this.show({ kind: "failed" }), { fontSize: P ? 70 : 62 });
+    this.adNote = text(this, x, P ? 1450 : 958, "", { size: P ? 36 : 32, weight: 600, color: "#6b2140", wrap: w });
   }
 
   /** +5 moves only for an ad watched to the end, once per attempt, and only if that attempt still waits for moves. */
   private async adMoves(run: GameScene) {
     const attempt = run.g;
     const waiting = () => this.spec.kind === "outOfMoves" && this.gs === run && run.g === attempt && !run.ended && attempt.movesLeft <= 0;
-    const r = await watchForMoves(run.levelId, waiting, this.adLock);
+    const p = store.p, before = p.rewardAdAt;
+    const r = await watchForMoves(p, run.levelId, waiting, this.adLock);
+    if (p.rewardAdAt !== before) store.commit(); // keeps the 2-minute wait after a watched ad
     if (!r) return;
     if (!r.moves) { if (this.adNote?.active) this.adNote.setText(r.note); return; }
     run.movesAds++;
@@ -481,7 +492,7 @@ export class PopupScene extends BaseScene {
     const pillX = ad ? cx - 240 : cx; // with a Coin ad, the balance moves left and the ad button stands beside it
     const pill = coinPill(this, pillX, pillY, P ? 96 : 86, fmt(store.p.coins));
     this.coinText = pill.t;
-    text(this, cx, top + (P ? 365 : 325) + (ad ? 12 : 0), wallet.note(platform.canLogin), { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
+    text(this, cx, top + (P ? 365 : 325) + (ad ? 12 : 0), wallet.note(), { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
     const status = text(this, cx, top + statusAt, "", { size: P ? 38 : 34, weight: 600, color: "#6b2140", wrap: pw - 140 });
     let busy = false; // a purchase is waiting for DareHop
     if (ad) {
@@ -507,8 +518,10 @@ export class PopupScene extends BaseScene {
       this.time.addEvent({ delay: 500, loop: true, callback: refresh }); // the countdown; ends with the window
     }
     if (platform.canLogin) {
-      // Guests: Log in, what it does, and how coins are earned, in place of the packages.
-      button(this, cx, top + (P ? 510 : 445), "blue", P ? 420 : 380, P ? 116 : 100, "Log in", async () => {
+      // Guests: "Log in to use Coins" and Log in, in place of the packages: the only Log in in the game (owner's rule,
+      // like Poki and CrazyGames). It saves first, then opens DareHop's login window; Cancel just leaves the message.
+      text(this, cx, top + (P ? 505 : 440), "Log in to use Coins", { size: P ? 50 : 44, weight: 700, color: "#6b2140", wrap: pw - 170 });
+      button(this, cx, top + (P ? 650 : 565), "blue", P ? 420 : 380, P ? 116 : 100, "Log in", async () => {
         if (adBusy() || platform.loginOpen) return;
         this.adLock(true);
         const r = await platform.login();
@@ -518,8 +531,6 @@ export class PopupScene extends BaseScene {
         this.adLock(false);
         say({ cancelled: "", not_saved: "Your game couldn't be saved, so you weren't logged in. Try again.", error: "Login didn't work. Please try again." }[r]);
       }, { fontSize: P ? 56 : 50 });
-      text(this, cx, top + (P ? 645 : 550), "Your progress and coins go with you. If your account already has a Mallow Meadow save, that one is used.", { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
-      text(this, cx, top + (P ? 785 : 685), "Log in to buy coin packages.\nYou earn coins by clearing levels: 10 for each star, plus a bonus the first time.", { size: P ? 34 : 30, weight: 500, color: NAVY, wrap: pw - 170 });
       return;
     }
     if (!packs.length) {

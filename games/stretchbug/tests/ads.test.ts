@@ -245,3 +245,44 @@ it('no file is named ad- or ads-: ad blockers hide such files', () => {
   const names = ['src', 'public'].flatMap((d) => (readdirSync(d, { recursive: true }) as string[]).map((f) => f.split(/[\\/]/).pop()!));
   expect(names.filter((n) => /^ads?-/.test(n))).toEqual([]);
 });
+
+describe('2-minute wait between reward ads (hint ad and Coin ad share it)', () => {
+  afterEach(() => vi.useRealTimers());
+  it('starts only after an ad watched to the end, lasts 120 s, and holds the next ad', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T);
+    const ads = answers(VIEWED);
+    const g = await game(ads);
+    expect(g.REWARD_AD_WAIT_MS).toBeGreaterThanOrEqual(120_000);
+    expect(g.rewardWaitMs()).toBe(0);
+    expect((await g.watchForHint(g.newVisit(), 3, () => true, lock))?.hint).toBe(true);
+    expect(g.rewardWaitMs()).toBe(g.REWARD_AD_WAIT_MS);
+    vi.setSystemTime(after(1000));
+    expect(clock(g.rewardWaitMs())).toBe('1:59'); // the Hint button reads "Next ad in 1:59"
+    expect(await g.watchForHint(g.newVisit(), 4, () => true, lock)).toBeNull();
+    expect(g.coinAdNow()).toMatchObject({ ready: false, waitMs: g.REWARD_AD_WAIT_MS - 1000 });
+    expect(coinAdLabel(g.coinAdNow()).label).toBe('Next ad in 1:59');
+    expect(await g.watchForCoins(lock)).toBeNull();
+    expect(ads.rewarded).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(after(g.REWARD_AD_WAIT_MS));
+    expect((await g.watchForCoins(lock))?.coins).toBe(COIN_AD_COINS);
+    expect(await g.watchForHint(g.newVisit(), 4, () => true, lock)).toBeNull(); // the Coin ad started it again
+    vi.setSystemTime(after(2 * g.REWARD_AD_WAIT_MS));
+    expect((await g.watchForHint(g.newVisit(), 4, () => true, lock))?.hint).toBe(true);
+    expect(g.coinAdNow().ready).toBe(false); // the Coin ad keeps its own 10 minutes
+  });
+  it('closed early or no ad: no reward and no wait', async () => {
+    for (const r of [CLOSED, NO_FILL]) {
+      const g = await game(answers(r));
+      expect((await g.watchForHint(g.newVisit(), 3, () => true, lock))?.hint).toBe(false);
+      expect((await g.watchForCoins(lock))?.coins).toBe(0);
+      expect(g.rewardWaitMs()).toBe(0);
+    }
+  });
+  it('Play: the Hint slot is either the ad or the Coin Hint, never both', () => {
+    const play = readFileSync('src/scenes/Play.ts', 'utf8');
+    expect(play).toMatch(/if \(this\.hintIsAd\) this\.hintBtn = act\([^)]*'Watch ad'/);
+    expect(play.match(/priceTag\(this, hintX/g)).toHaveLength(1);
+    expect(play).toContain('Next ad in ${clock(ms)}');
+  });
+});

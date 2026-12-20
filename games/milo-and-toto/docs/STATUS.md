@@ -1,6 +1,7 @@
 # Milo & Toto status
 
-- 2026-12-18 Â· **5.6.0:** SDK: no rounds or scores; play time from gameplayStart/Stop (`setMode` and the first game key in `src/main.ts`, `gameplayStart/Stop` in `src/shell/platform.ts`; tests in `test/login.ts`). 227 tests pass and the type check is clean.
+- 2026-12-20 · **5.7.0:** No Log in button (no Coins, so no login anywhere in the game; `index.html`, `src/main.ts`, `src/shell/progress.ts`; tests in `test/login.ts`). Break ad unchanged; no reward ads.
+- 2026-12-18 · **5.6.0:** SDK: no rounds or scores; play time from gameplayStart/Stop (`setMode` and the first game key in `src/main.ts`, `gameplayStart/Stop` in `src/shell/platform.ts`; tests in `test/login.ts`). 227 tests pass and the type check is clean.
 - 2026-12-16 · **5.5.0:** Log in button for guests on the title screen (`src/shell/progress.ts`, `showLogin` in `src/main.ts`; tests in `test/login.ts`), and DareHop's pause and mute checked and fixed. 227 tests pass and the type check is clean.
 
   Not seen in a browser yet: the title screen with the button, a login in the SDK's test mode, a pause while the chest opens, and the greyed sound button while DareHop mutes the game.

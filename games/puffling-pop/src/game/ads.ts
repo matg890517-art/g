@@ -1,11 +1,13 @@
 import type { LevelRun } from "../logic/game";
-import { coinAdState } from "../logic/coin-ad";
+import { coinAdState, CoinAdState } from "../logic/coin-ad";
 import { platform, RewardedResult } from "../platform/platform";
 import { switches } from "../platform/switches";
 import { store } from "./save";
 
 /** A try with fewer shots than this gets no break ad after it (a very short try is not a natural pause). */
 export const BREAK_MIN_SHOTS = 5;
+/** At least this long between two reward ads (+5 shots and the Coin ad share it), from the end of a watched one. */
+export const REWARD_AD_WAIT_MS = 120_000;
 
 /**
  * When the game asks DareHop for an ad, and what a watched one gives (no drawing here). DareHop plays the ad over
@@ -17,6 +19,19 @@ class Ads {
   /** The login that is open now or was the last one, for a Coins popup rebuilt meanwhile (the window was turned). */
   login: Promise<string | null> = Promise.resolve("");
   lockInput: (on: boolean) => void = () => undefined;
+  /** When the last reward ad was watched to the end (ms); a closed-early or missing ad does not count. */
+  lastRewardAt = -Infinity;
+  /** The clock (tests set it). */
+  now: () => number = () => Date.now();
+
+  /** Milliseconds until the next reward ad may play (0: now). */
+  rewardWaitMs(): number {
+    return Math.max(0, Math.min(REWARD_AD_WAIT_MS, this.lastRewardAt + REWARD_AD_WAIT_MS - this.now()));
+  }
+
+  private rewardEnded(r: RewardedResult): void {
+    if (r.status === "viewed") this.lastRewardAt = this.now();
+  }
 
   /** Offer ads at all: DareHop shows them here, and no bot or editor is running. */
   get on(): boolean {
@@ -50,8 +65,9 @@ class Ads {
 
   /** Gives the shots only for an ad watched to the end while the same try still waits. Null: nothing was asked. */
   async extraShots(run: LevelRun): Promise<RewardedResult | null> {
-    if (this.busy || !this.shotsOffered(run)) return null;
+    if (this.busy || !this.shotsOffered(run) || this.rewardWaitMs() > 0) return null;
     const r = await this.ask(() => platform.adRewarded("extra_shots"));
+    this.rewardEnded(r);
     platform.event("ad_reward", { item: "extra_shots", level: run.def.id, status: r.status });
     if (r.rewarded) run.reviveByAd();
     return r;
@@ -65,10 +81,18 @@ class Ads {
     return { done: msg === null, message: msg ?? "" };
   }
 
+  /** The Coin ad's own limit (5 a day, 10 minutes apart) together with the shared wait between reward ads. */
+  coinAd(): CoinAdState {
+    const st = coinAdState(store.p, new Date(this.now()));
+    const wait = st.left > 0 ? Math.max(st.waitMs, this.rewardWaitMs()) : 0;
+    return { ...st, waitMs: wait, ready: st.left > 0 && wait === 0 };
+  }
+
   /** "Watch ad: +25 coins" in the Coins popup. Null: nothing was asked. */
   async coins(): Promise<(RewardedResult & { coins: number }) | null> {
-    if (this.busy || !this.on || !coinAdState(store.p, new Date()).ready) return null;
+    if (this.busy || !this.on || !this.coinAd().ready) return null;
     const r = await this.ask(() => platform.adRewarded("coins"));
+    this.rewardEnded(r);
     platform.event("ad_reward", { item: "coins", status: r.status });
     return { ...r, coins: r.rewarded ? store.claimCoinAd(new Date()) : 0 };
   }

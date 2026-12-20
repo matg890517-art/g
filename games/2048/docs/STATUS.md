@@ -6,6 +6,11 @@ Classic 2048 for DareHop with our own look (glazed ceramic tiles; Light and Dark
 
 Developer console (test site): https://dev.test.darehop.com/console/games/ccec238d-2f89-4e20-817b-d795b3332343 — **Live · 1.8.0** (first release Dec 7, 2026), Coins enabled. Test site: https://matg890517-art.github.io/g/play.html?g=2048
 
+## 1.13.0 — 20 Dec 2026 (owner's login and ad rules)
+- Login only from the Coin counter: a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs; no other Log in or "log in to keep" text.
+- Reward ads only by ad and one wait for all: 2 minutes after an ad watched to the end, "Next ad in m:ss" meanwhile. Second chance and extra undo: the ad while it is on offer, the Coin price only after it. Coin ad kept (30, 10 minutes, 5 a day).
+- Not seen in a browser yet: the "Out of undos" window and the greyed buttons.
+
 ## 1.12.0 — 18 Dec 2026 (play time)
 - SDK: no rounds or scores; play time from gameplayStart/Stop. Play time starts at the first move, not when a board opens.
 

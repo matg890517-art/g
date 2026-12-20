@@ -36,6 +36,8 @@ export interface SaveData {
   coinAdAt: number;
   coinAdDay: number;
   coinAdCount: number;
+  /** Reward ads (rewards.ts): when the last one was watched to the end (ms); the next waits 2 minutes. */
+  rewardAdAt: number;
 }
 
 export type Theme = "light" | "dark";
@@ -54,7 +56,7 @@ export function emptySave(): SaveData {
   return {
     v: 1, muted: false, seenHowTo: false, coins: 0, lastSize: 4, tab: "classic", theme: "light", music: true, stats, games,
     rush, totals: { games: 0, moves: 0, tiles2048: 0, coinsEarned: 0 }, ach: {},
-    coinAdAt: 0, coinAdDay: 0, coinAdCount: 0,
+    coinAdAt: 0, coinAdDay: 0, coinAdCount: 0, rewardAdAt: 0,
   };
 }
 
@@ -86,6 +88,7 @@ export function normalizeSave(raw: unknown): SaveData {
   s.coinAdAt = nonNeg(o.coinAdAt);
   s.coinAdDay = nonNeg(o.coinAdDay);
   s.coinAdCount = nonNeg(o.coinAdCount);
+  s.rewardAdAt = nonNeg(o.rewardAdAt);
   return s;
 }
 

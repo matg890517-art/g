@@ -10,7 +10,8 @@ import { Battle } from "../src/core/battle";
 import { LEVELS } from "../src/data/levels";
 import { SW } from "../src/debug/switches";
 import { store } from "../src/game/app";
-import { adBusy, watchCoinAd } from "../src/game/ads";
+import { adBusy, adWait, watchCoinAd } from "../src/game/ads";
+import { clock, REWARD_AD_WAIT_MS } from "../src/core/adWait";
 import { platform } from "../src/platform/platform";
 import { GarageScene } from "../src/scenes/GarageScene";
 import { HudScene } from "../src/scenes/HudScene";
@@ -37,6 +38,7 @@ beforeEach(() => {
   (store as any).delta = 0;
   store.save = vi.fn(async () => undefined);
   SW.active = false;
+  adWait.reset();
 });
 
 describe("repair offer", () => {
@@ -263,5 +265,57 @@ describe("garage keys", () => {
     expect(g.idx).toBe(1);
     keys["keydown-ESC"]();
     expect(g.scene.start).toHaveBeenCalledWith("map");
+  });
+});
+
+describe("2 minutes between reward ads (DareHop's ad limit)", () => {
+  it("starts only after an ad watched to the end; m:ss rounded up", () => {
+    expect([REWARD_AD_WAIT_MS, clock(120_000), clock(61_001), clock(1)]).toEqual([120_000, "2:00", "1:02", "0:01"]);
+    adWait.done("dismissed");
+    adWait.done("no_fill");
+    expect([adWait.ready, adWait.label()]).toEqual([true, null]);
+    adWait.done("viewed", Date.now());
+    expect(adWait.label()).toBe("Next ad in 2:00");
+  });
+  it("after a repair ad no reward ad plays for 2 minutes, the Coin ad neither", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const ads = host(VIEWED);
+      const { h } = hud();
+      await h.adRevive();
+      expect(ads.rewarded).toHaveBeenCalledOnce();
+      expect(await watchCoinAd({ input: { enabled: true } })).toBeNull();
+      const next = hud();
+      await next.h.adRevive();
+      expect(next.battle.state).toBe("down");
+      expect(ads.rewarded).toHaveBeenCalledOnce();
+      vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS - 1000);
+      expect(adWait.label()).toBe("Next ad in 0:01");
+      vi.setSystemTime(Date.now() + 1000);
+      expect((await watchCoinAd({ input: { enabled: true } }))?.coins).toBe(25);
+      expect(ads.rewarded).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("closed early: no repair, a short note, and no wait", async () => {
+    const ads = host(DISMISSED);
+    const { h, battle } = hud();
+    await h.adRevive();
+    expect([battle.state, adWait.ready]).toEqual(["down", true]);
+    expect(h.reviveNote).toMatch(/closed early/);
+    await h.adRevive();
+    expect(ads.rewarded).toHaveBeenCalledTimes(2);
+  });
+  it("the Wrecked popup shows no Coin price next to the ad repair", () => {
+    // @ts-ignore no Node types in this game
+    return import("node:fs").then(({ readFileSync }) => {
+      const src: string = readFileSync(new URL("../src/scenes/HudScene.ts", import.meta.url), "utf8");
+      const revive = src.slice(src.indexOf('case "revive"'), src.indexOf('case "win"'));
+      const adPart = revive.slice(revive.indexOf("if (ad) {"), revive.indexOf("const can ="));
+      expect(adPart).toContain("Watch ad · Repair");
+      expect(adPart).toContain("adWait.label()");
+      expect(adPart).not.toMatch(/Repair · \$\{price\}|doRevive|Get Coins/);
+    });
   });
 });

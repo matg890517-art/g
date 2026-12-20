@@ -4,7 +4,7 @@
 
 Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMENTS-v1.md (Dec 4, 2026), designs 01–12 (24 images), mallow-meadow-assets-v1 pack.
 
-**On DareHop (test):** live as 1.4.1 (first release Dec 7, 2026), Coins enabled. Console: https://dev.test.darehop.com/console/games/90ed4f56-d387-44d6-a66f-005dfa8de832 · In the repo: 1.7.0.
+**On DareHop (test):** live as 1.4.1 (first release Dec 7, 2026), Coins enabled. Console: https://dev.test.darehop.com/console/games/90ed4f56-d387-44d6-a66f-005dfa8de832 · In the repo: 1.8.0.
 
 ## Coin packs (set on DareHop Dec 7, 2026 by Claude, owner's Windows Chrome)
 
@@ -19,6 +19,7 @@ Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMEN
 - Not checked yet: buying a pack inside the live game.
 
 ## Versions
+- **1.8.0 (repo, 20 Dec 2026):** owner's rules: login only from the Coins window ("Log in to use Coins" + Log in in place of the packages, `coins()` in `src/scenes/PopupScene.ts`); 2-minute wait between reward ads after one watched to the end (`rewardAdWait` in `src/state/ads.ts`, `rewardAdAt` in the save); Out of Moves: the ad +5 has no Coin price beside it (`outOfMovesWithAd`). Tests R-AD18–20 and the login checks in `tests/unit/login.test.ts`. Not seen in a browser yet.
 - **1.7.0 (repo, 18 Dec 2026):** SDK: no rounds or scores; play time from gameplayStart/Stop. Code: `gameplay` in `src/platform/darehop.ts`, `resumePlay` in `src/scenes/GameScene.ts`, tests `tests/unit/login.test.ts`.
 - **1.6.0 (repo, 16 Dec):** Log in button for guests in the Coins window (SDK 1.3), and DareHop's pause and mute checked and fixed. Code: `login` in `src/platform/darehop.ts`, `otherSaved` in `src/state/wallet.ts`, `open` and `followHost` in `src/state/store.ts`, tests `tests/unit/login.test.ts`.
   - Not seen in a browser yet: the Coins window with the button (both orientations), a login in the SDK's test mode, pause during a level, a popup and the win celebration.
@@ -26,7 +27,7 @@ Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMEN
   - A level in progress is not saved, so a login from Out of Moves → Shop → Coins ends that attempt.
 - **1.5.0 (repo, 15 Dec):** DareHop ads (owner asked for ads in every game). Code: `src/state/ads.ts`, numbers in `AD_RULES` (`src/config/rules.ts`), tests `tests/unit/ads.test.ts`.
   - Break ad: Next and Retry on Level Complete, Retry on Level Failed; not after fewer than 5 moves, not on Restart from Pause or Map, not in tester mode (`?unlock`, `?tester`).
-  - "Watch ad · +5" on Out of Moves: after the free daily chance, once per level attempt, beside the 300 coins.
+  - "Watch ad · +5" on Out of Moves: after the free daily chance, once per level attempt; since 1.8.0 in place of the 300 coins (not beside them), 2 minutes after the last reward ad.
   - "Watch ad · +50" in the Coins window: 5 a day, 10 minutes apart, limit kept in the save.
   - Not checked in a browser: owner playtest (test portal: Settings → Test ads), both orientations.
 - **1.4.2 (repo, 8 Dec):** added to the monorepo (save key `mallow-meadow:progress`, old `progress` read once; console helper `__mm`; switches `?unlock`, `?level=N`, `?tester`).

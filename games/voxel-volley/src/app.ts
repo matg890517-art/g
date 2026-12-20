@@ -1,6 +1,7 @@
 /**
  * Voxel Volley app: menus, Hangar, battle HUD, popups, the round flow with DareHop, and test tools.
  */
+import { RewardAdWait } from "./core/adWait";
 import { Battle, type BattleEvent } from "./core/battle";
 import { SHELLS, UPGRADE_MAX, type ShellKind } from "./core/constants";
 import {
@@ -57,8 +58,6 @@ const SKIN_FILTER: Record<string, string> = {
   gold: "hue-rotate(-20deg) saturate(1.4) brightness(1.15)",
 };
 
-const LOGIN_NOTE = "Your progress and Coins go with you. If your account already has a Voxel Volley save, that one is used.";
-
 export class App {
   screen: Screen = "home";
   battle: Battle | null = null;
@@ -77,6 +76,11 @@ export class App {
   private repairs: RepairUse = { freeUsed: false, bought: 0, ads: 0 };
   /** An ad request or the login window is open: everything waits for its answer. */
   private adBusy = false;
+  /** DareHop's ad limit: 2 minutes between reward ads watched to the end, shared by the repair and the Coin ad. */
+  private wait?: RewardAdWait;
+  get adWait(): RewardAdWait {
+    return (this.wait ??= new RewardAdWait());
+  }
   /** The Coins or reload popup: a battle under it waits. */
   private hold: HTMLElement | null = null;
   private revivePromptShown = false;
@@ -774,9 +778,30 @@ export class App {
       const text = el("p", "", "Repair your tank and keep fighting with 40% health?");
       box.append(this.ribbon("TANK DOWN!", true), text);
       const btns = el("div", "btns");
+      const giveUp = btn("Give up", "white", "wide", () => {
+        if (this.adBusy) return;
+        this.closePopups();
+        b.giveUp();
+      });
       if (ad) {
-        const watch = btn(`${icon("play")}Watch ad · repair`, "orange", "wide", () => void this.adRepair(b, text, repair), "watch-repair");
-        btns.append(watch);
+        // The ad repair is given only by an ad: no Coin price next to it (owner's rule, 2026-12-19).
+        const watch = btn("", "orange", "wide", () => void this.adRepair(b, text, repair), "watch-repair");
+        const label = watch.querySelector(".in")!;
+        const show = () => {
+          const wait = this.adWait.label();
+          watch.classList.toggle("dis", !!wait);
+          label.innerHTML = wait ?? `${icon("play")}Watch ad · repair`;
+          return !!wait;
+        };
+        if (show()) {
+          // "Next ad in m:ss" counts down, then the button plays the ad; it ends with the popup.
+          const timer = setInterval(() => {
+            if (!watch.isConnected || !show()) clearInterval(timer);
+          }, 500);
+        }
+        btns.append(watch, giveUp);
+        box.append(btns);
+        return;
       }
       btns.append(
         btn(price === 0 ? `${icon("wrench")}Repair · free` : `${icon("wrench")}Repair · ${coinIcon()}${price}`, "green", "wide", () => {
@@ -789,11 +814,7 @@ export class App {
           this.platform.event("revive", { mission: b.mission.n, price });
           repair();
         }),
-        btn("Give up", "white", "wide", () => {
-          if (this.adBusy) return;
-          this.closePopups();
-          b.giveUp();
-        }),
+        giveUp,
       );
       box.append(btns);
     });
@@ -801,12 +822,13 @@ export class App {
 
   // ---------------- Ads (DareHop plays, paces and covers them; docs/RULES.md) ----------------
 
-  /** "Watch ad · repair": the repair comes only for an ad watched to the end, once per battle. */
+  /** "Watch ad · repair": the repair comes only for an ad watched to the end, once per battle, 2 minutes after the last. */
   private async adRepair(b: Battle, text: HTMLElement, repair: () => void) {
-    if (this.adBusy) return;
+    if (this.adBusy || !this.adWait.ready) return;
     this.setAdBusy(true);
     const r = await this.platform.adRewarded("repair");
     this.setAdBusy(false);
+    this.adWait.done(r.status);
     this.platform.event("ad_reward", { placement: "repair", mission: b.mission.n, status: r.status });
     // The battle this ad was for must still be waiting for its repair.
     if (this.battle !== b || b.phase !== "revive") return;
@@ -925,7 +947,7 @@ export class App {
       const btns = el("div", "btns");
       btns.append(btn("Close", "white", "wide", () => wrap.remove()));
       box.append(btns);
-      if (this.platform.canLogin) packs.replaceWith(this.loginOffer());
+      if (this.platform.canLogin) packs.replaceWith(this.loginOffer(() => wrap.remove()));
       else void this.fillPacks(packs);
     }, () => wrap.remove());
     wrap.classList.add("coins-pop");
@@ -939,16 +961,19 @@ export class App {
     this.syncGameplay();
   }
 
-  /** "Log in" for guests, in the Coins popup where the packs would be. */
-  private loginOffer(): HTMLElement {
+  /**
+   * Guests: "Log in to use Coins" and a Log in button in the Coins popup, where the packs would be. There is no other
+   * Log in in the game (the DareHop site's bar has one). `close` shuts the popup when the player cancels.
+   */
+  private loginOffer(close: () => void): HTMLElement {
     const row = el("div", "watch-coins login-offer");
-    const note = el("p", "coins-note", LOGIN_NOTE);
-    row.append(el("p", "coins-note", "Log in to buy Coin packs."), btn("Log in", "blue", "wide", () => void this.logIn(note), "login"), note);
+    const note = el("p", "coins-note");
+    row.append(el("p", "coins-note login-line", "Log in to use Coins"), btn("Log in", "blue", "wide", () => void this.logIn(note, close), "login"), note);
     return row;
   }
 
-  /** Saves, then opens DareHop's login window. After a login DareHop starts the game again, signed in. */
-  private async logIn(note: HTMLElement) {
+  /** Saves, then opens DareHop's login window. After a login DareHop starts the game again, signed in. Cancelled: `close`. */
+  private async logIn(note: HTMLElement, close: () => void = () => {}) {
     if (this.adBusy) return;
     this.setAdBusy(true);
     if (!(await this.save.saveAndLock())) {
@@ -964,7 +989,8 @@ export class App {
     }
     this.save.unlock();
     this.setAdBusy(false);
-    note.textContent = r === "error" ? "Login didn't work. Please try again." : LOGIN_NOTE;
+    if (r === "error") note.textContent = "Login didn't work. Please try again.";
+    else close();
   }
 
   /** "Watch ad · +50" in the Coins popup: ready, counting down to the next one, or used up for today. */
@@ -975,8 +1001,11 @@ export class App {
     const label = b.querySelector(".in")!;
     const show = () => {
       const st = coinAdState(this.save.data, new Date());
-      b.classList.toggle("dis", !st.ready);
-      const html = st.ready ? `${icon("play")}Watch ad · ${coinIcon()}+${COIN_AD_COINS}` : st.left ? `Next ad in ${clock(st.waitMs)}` : "Come back tomorrow";
+      // The Coin ad's own 10 minutes and the 2-minute wait after any reward ad: the longer one shows.
+      const wait = Math.max(st.waitMs, this.adWait.waitMs());
+      const ready = st.ready && this.adWait.ready;
+      b.classList.toggle("dis", !ready);
+      const html = ready ? `${icon("play")}Watch ad · ${coinIcon()}+${COIN_AD_COINS}` : st.left ? `Next ad in ${clock(wait)}` : "Come back tomorrow";
       if (b.dataset.v !== html) {
         b.dataset.v = html;
         label.innerHTML = html;
@@ -995,10 +1024,11 @@ export class App {
 
   /** Coins only for an ad watched to the end, at most COIN_AD_PER_DAY a day and COIN_AD_WAIT_MS apart. */
   private async coinAd(note: HTMLElement, show: () => void) {
-    if (this.adBusy || !coinAdState(this.save.data, new Date()).ready) return;
+    if (this.adBusy || !coinAdState(this.save.data, new Date()).ready || !this.adWait.ready) return;
     this.setAdBusy(true);
     const r = await this.platform.adRewarded("coins");
     this.setAdBusy(false);
+    this.adWait.done(r.status);
     this.platform.event("ad_reward", { placement: "coins", status: r.status });
     if (!r.rewarded) {
       note.textContent = r.shown ? "The ad was closed early, so no Coins." : "No ad right now. Try again in a moment.";

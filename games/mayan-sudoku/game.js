@@ -1,4 +1,4 @@
-import {breakAfter, claimCoinAd, coinAdCoins, coinAdState, countdown, hintOffer, keepStricterLimit} from './offers.js';
+import {breakAfter, claimCoinAd, coinAdCoins, coinAdState, countdown, hintOffer, keepStricterLimit, rewardAdWatched} from './offers.js';
 
 const $ = id => document.getElementById(id);
 const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -335,11 +335,25 @@ function openHintOffer() {
   const puzzle = state;
   const {cost} = hintOffers.single;
   const offer = hintOffer(puzzle, shop, mayanPlatform.adsEnabled);
+  // The ad hint is given only by ad: while it is offered, this window has no coin price for the same hint.
+  // After this puzzle's ad hint (or where DareHop shows no ads) the coin price comes back.
   openModal('hint', 'Out of Hints', '<div class="shop-summary"><img src="assets/coin.webp" alt="">' +
     '<div><strong>' + coinFormat.format(coinBalance()) + ' coins</strong><small>This puzzle’s free hints are used</small></div></div>' +
-    '<div class="hint-offers"><button class="primary" id="hint-buy">Reveal a number · ' + cost + ' coins</button>' +
-    (offer.watch ? '<button class="primary" id="hint-watch">Watch ad · reveal a number</button>' : '') +
+    '<div class="hint-offers">' + (offer.watch
+      ? '<button class="primary" id="hint-watch"></button>'
+      : '<button class="primary" id="hint-buy">Reveal a number · ' + cost + ' coins</button>') +
     '</div><p class="shop-feedback" id="hint-feedback" role="status"></p>');
+  if (offer.watch) {
+    const watch = $('hint-watch');
+    watch.onclick = () => watchForHint(puzzle);
+    refreshHintAd(puzzle);
+    // The countdown ends with the popup.
+    const timer = setInterval(() => {
+      if (!$('modal').open || $('hint-watch') !== watch) clearInterval(timer);
+      else if (watch.disabled) refreshHintAd(puzzle);
+    }, 500);
+    return;
+  }
   $('hint-buy').disabled = coinBalance() < cost;
   $('hint-buy').onclick = () => {
     if (adBusy || coinBalance() < cost) return;
@@ -348,10 +362,16 @@ function openHintOffer() {
     $('modal').close();
     reveal(true);
   };
-  if (offer.watch) $('hint-watch').onclick = () => watchForHint(puzzle);
+}
+// "Watch ad · reveal a number", or greyed with "Next ad in m:ss" during the 2-minute wait after a watched ad.
+function refreshHintAd(puzzle) {
+  const {waitMs} = hintOffer(puzzle, shop, mayanPlatform.adsEnabled);
+  $('hint-watch').disabled = waitMs > 0;
+  $('hint-watch').textContent = waitMs ? 'Next ad in ' + countdown(waitMs) : 'Watch ad · reveal a number';
 }
 async function watchForHint(puzzle) {
-  if (adBusy || !hintOffer(puzzle, shop, mayanPlatform.adsEnabled).watch) return;
+  const offer = hintOffer(puzzle, shop, mayanPlatform.adsEnabled);
+  if (adBusy || !offer.watch || offer.waitMs) return;
   const result = await duringAd(mayanPlatform.adRewarded('hint'));
   if (state !== puzzle || puzzle.complete || $('game-screen').hidden) return;
   if (!result.rewarded) {
@@ -359,6 +379,7 @@ async function watchForHint(puzzle) {
     return;
   }
   puzzle.adHints = (puzzle.adHints ?? 0) + 1;
+  rewardAdWatched(shop, new Date());
   $('modal').close();
   reveal(false);
 }

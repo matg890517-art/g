@@ -2,15 +2,18 @@
 import type Phaser from "phaser";
 import { coinAdState, coinAdTexts } from "../core/coinAd";
 import { store } from "../game/app";
-import { watchCoinAd } from "../game/ads";
+import { adWait, watchCoinAd } from "../game/ads";
 import { sfx } from "../audio/sfx";
 import { button, C, text } from "./kit";
 
 /** Adds the button at `y` of a popup and its line under it. `onPaid` runs after Coins were added. */
 export function addWatchCoins(s: Phaser.Scene, root: Phaser.GameObjects.Container, y: number, onPaid: () => void): void {
   const now = () => coinAdState(store.data, new Date());
+  // The Coin ad's own 10 minutes, and the 2-minute wait after any reward ad (the longer one shows).
+  const label = (st: ReturnType<typeof now>) => (st.left && adWait.waitMs() > st.waitMs ? adWait.label()! : coinAdTexts(st).label);
+  const ready = (st: ReturnType<typeof now>) => st.ready && adWait.ready;
   const first = now();
-  const b = button(s, 0, y, { w: 340, h: 56, label: coinAdTexts(first).label, color: C.orange, size: 22, disabled: !first.ready }, async () => {
+  const b = button(s, 0, y, { w: 340, h: 56, label: label(first), color: C.orange, size: 22, disabled: !ready(first) }, async () => {
     const r = await watchCoinAd(s);
     if (!r) return;
     if (r.coins > 0) sfx.play("coin");
@@ -23,8 +26,8 @@ export function addWatchCoins(s: Phaser.Scene, root: Phaser.GameObjects.Containe
   root.add([b, note]);
   const show = () => {
     const st = now();
-    b.setLabel(coinAdTexts(st).label);
-    b.setDisabled(!st.ready);
+    b.setLabel(label(st));
+    b.setDisabled(!ready(st));
   };
   // only the countdown needs the timer
   const timer = s.time.addEvent({

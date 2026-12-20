@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
+import { REWARD_AD_WAIT_MS, RewardAdWait } from "../src/core/adWait";
 import { Battle } from "../src/core/battle";
-import { AD_REPAIRS, BREAK_AD_MIN_SHOTS, repairOffer, type RepairUse } from "../src/core/economy";
+import { AD_REPAIRS, BREAK_AD_MIN_SHOTS, defaultSave, repairOffer, type RepairUse } from "../src/core/economy";
 import { MISSIONS } from "../src/core/missions";
 import { Platform } from "../src/platform/darehop";
 
@@ -156,4 +157,58 @@ describe("break ad between battles", () => {
 it("no class or id starts with ad-: ad blockers hide such elements", () => {
   const src = ["src/app.ts", "src/ui/styles.css"].map((f) => readFileSync(f, "utf8")).join("\n");
   expect(src).not.toMatch(/["'\s.#]ads?-[a-z]/);
+});
+
+describe("2 minutes between reward ads (DareHop's ad limit)", () => {
+  const VIEWED = { rewarded: true, shown: true, status: "viewed" };
+  it("starts only after an ad watched to the end", () => {
+    const w = new RewardAdWait();
+    w.done("dismissed", 1000);
+    w.done("no_fill", 1000);
+    expect([REWARD_AD_WAIT_MS, w.waitMs(1000), w.label(1000)]).toEqual([120_000, 0, null]);
+    w.done("viewed", 1000);
+    expect([w.label(1000), w.label(60_500), w.waitMs(121_000)]).toEqual(["Next ad in 2:00", "Next ad in 1:01", 0]);
+  });
+  it("after a repair ad no reward ad plays for 2 minutes (repair or Coin ad)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const adRewarded = vi.fn(async () => VIEWED);
+      const b = downed();
+      const app = bareApp({ adRewarded }, b);
+      app.save = { data: defaultSave() };
+      await app.adRepair(b, { textContent: "" }, () => b.revive());
+      const next = downed();
+      app.battle = next;
+      app.repairs = use();
+      const repair = vi.fn();
+      await app.adRepair(next, { textContent: "" }, repair);
+      await app.coinAd({ textContent: "" }, () => {});
+      expect([adRewarded.mock.calls.length, repair.mock.calls.length]).toEqual([1, 0]);
+      expect(app.adWait.label()).toBe("Next ad in 2:00");
+      vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS);
+      await app.adRepair(next, { textContent: "" }, repair);
+      expect([adRewarded.mock.calls.length, repair.mock.calls.length]).toEqual([2, 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("closed early: no repair, a short note, and no wait", async () => {
+    const adRewarded = vi.fn(async () => ({ rewarded: false, shown: true, status: "dismissed" }));
+    const b = downed();
+    const app = bareApp({ adRewarded }, b);
+    const text = { textContent: "" };
+    await app.adRepair(b, text, vi.fn());
+    expect([text.textContent, app.adWait.ready]).toEqual(["The ad was closed early, so no repair.", true]);
+    await app.adRepair(b, text, vi.fn());
+    expect(adRewarded).toHaveBeenCalledTimes(2);
+  });
+  it("the Tank down popup shows no Coin price next to the ad repair, and a countdown while it waits", () => {
+    const src = readFileSync("src/app.ts", "utf8");
+    const revive = src.slice(src.indexOf("private showRevive()"), src.indexOf("private async adRepair("));
+    const adPart = revive.slice(revive.indexOf("if (ad) {"), revive.search(/btns\.append\(\r?\n/));
+    expect(adPart).toContain("Watch ad · repair");
+    expect(adPart).toContain("this.adWait.label()");
+    expect(adPart).toContain("return;");
+    expect(adPart).not.toMatch(/Repair · |\$\{price\}|save\.spend/);
+  });
 });

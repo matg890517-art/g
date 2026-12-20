@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AD_RULES } from "../../src/config/rules";
 import { LEVELS } from "../../src/engine/levels";
 import { platform } from "../../src/platform/darehop";
-import { breakAd, claimCoinAd, clock, coinAdLabel, coinAdState, movesAdOffered, watchForCoins, watchForMoves } from "../../src/state/ads";
+import { breakAd, claimCoinAd, clock, coinAdLabel, coinAdState, movesAdLabel, movesAdOffered, rewardAdWait, watchForCoins, watchForMoves } from "../../src/state/ads";
 import { buySecondChance, merge, newProgress, normalize, secondChancePrice, type Progress } from "../../src/state/progress";
 import { wallet } from "../../src/state/wallet";
 
@@ -54,25 +54,29 @@ describe("watch ad for +5 moves", () => {
   it("R-AD4 an ad leaves the free daily chance, the price and the coins alone", async () => {
     host(ads(VIEWED));
     const p = spent(), before = structuredClone(p);
-    expect(await watchForMoves(3, () => true, lock)).toEqual({ moves: 5, note: "" });
-    expect(p).toEqual(before);
+    expect(await watchForMoves(p, 3, () => true, lock)).toEqual({ moves: 5, note: "" });
+    expect({ ...p, rewardAdAt: 0 }).toEqual(before);
     expect(secondChancePrice(p, DAY)).toBe(300);
     expect(buySecondChance(p, DAY)).toBe(5);
     expect(secondChancePrice(p, DAY)).toBe(300);
   });
   it("R-AD5 closed early or no ad: no moves, and the player reads why", async () => {
+    const p = spent();
     host(ads(CLOSED));
-    expect(await watchForMoves(3, () => true, lock)).toEqual({ moves: 0, note: expect.stringContaining("closed early") });
+    expect(await watchForMoves(p, 3, () => true, lock)).toEqual({ moves: 0, note: expect.stringContaining("closed early") });
     host(ads(NO_FILL));
-    expect(await watchForMoves(3, () => true, lock)).toEqual({ moves: 0, note: expect.stringContaining("No ad right now") });
+    expect(await watchForMoves(p, 3, () => true, lock)).toEqual({ moves: 0, note: expect.stringContaining("No ad right now") });
+    expect(p.rewardAdAt).toBe(0); // and no wait
+    expect(movesAdLabel(p)).toEqual({ ready: true, label: "Watch ad · +5" });
   });
   it("R-AD6 a double tap asks for one ad, taps are locked meanwhile, and another level never gets the moves", async () => {
     let answer!: (r: unknown) => void;
     const rewarded = vi.fn(() => new Promise((res) => { answer = res; }));
     host({ enabled: true, rewarded, break: vi.fn() });
     let waiting = true;
-    const first = watchForMoves(3, () => waiting, lock);
-    expect(await watchForMoves(3, () => waiting, lock)).toBeNull();
+    const p = spent();
+    const first = watchForMoves(p, 3, () => waiting, lock);
+    expect(await watchForMoves(p, 3, () => waiting, lock)).toBeNull();
     expect(await watchForCoins(newProgress(), lock)).toBeNull();
     expect(await breakAd(3, 99, false, lock)).toBe(false);
     expect(rewarded).toHaveBeenCalledTimes(1);
@@ -81,6 +85,44 @@ describe("watch ad for +5 moves", () => {
     answer(VIEWED);
     expect(await first).toBeNull();
     expect(lock.mock.calls).toEqual([[true], [false]]);
+  });
+});
+
+describe("2 minutes between reward ads", () => {
+  it("R-AD18 starts only after an ad watched to the end, is shared by +5 moves and the Coin ad, and shows Next ad in", async () => {
+    expect(AD_RULES.rewardWaitMs).toBe(120_000);
+    const a = ads(VIEWED); host(a);
+    const p = newProgress(); p.freeChanceDay = DAY;
+    const t0 = Date.now();
+    expect((await watchForMoves(p, 3, () => true, lock))?.moves).toBe(5);
+    expect(p.rewardAdAt).toBeGreaterThanOrEqual(t0);
+    const l = movesAdLabel(p);
+    expect(l.ready).toBe(false);
+    expect(l.label).toMatch(/^Next ad in (2:00|1:59)$/);
+    // the next attempt has its +5 again, but the ad waits; so does the Coin ad
+    expect(await watchForMoves(p, 3, () => true, lock)).toBeNull();
+    expect(await watchForCoins(p, lock)).toBeNull();
+    expect(coinAdState(p).ready).toBe(false);
+    expect(coinAdLabel(coinAdState(p)).label).toMatch(/^Next ad in (2:00|1:59)$/);
+    expect(a.rewarded).toHaveBeenCalledTimes(1);
+    expect(rewardAdWait(p, p.rewardAdAt + AD_RULES.rewardWaitMs)).toBe(0);
+    expect(rewardAdWait(p, p.rewardAdAt - 3600_000)).toBe(AD_RULES.rewardWaitMs); // a clock set back never waits longer
+  });
+  it("R-AD19 a Coin ad starts it too; old saves have none; two saves keep the later one", () => {
+    const p = newProgress();
+    claimCoinAd(p, T);
+    expect(p.rewardAdAt).toBe(T.getTime());
+    expect(rewardAdWait(p, T.getTime() + 1000)).toBe(119_000);
+    const old = JSON.parse(JSON.stringify(newProgress())); delete old.rewardAdAt;
+    expect(normalize(old).rewardAdAt).toBe(0);
+    expect(merge(newProgress(), p).rewardAdAt).toBe(T.getTime());
+    expect(merge(p, newProgress()).rewardAdAt).toBe(T.getTime());
+  });
+  it("R-AD20 Out of Moves never offers the ad and a Coin price for the same +5 moves", () => {
+    const src = readFileSync("src/scenes/PopupScene.ts", "utf8");
+    const withAd = src.slice(src.indexOf("private outOfMovesWithAd("), src.indexOf("private async adMoves("));
+    expect(withAd).not.toMatch(/fmt\(price\)|ui-coin|buy/);
+    expect(withAd).toContain("movesAdLabel(store.p)");
   });
 });
 

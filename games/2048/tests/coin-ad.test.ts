@@ -68,7 +68,7 @@ describe("limits", () => {
   it("texts", () => {
     expect([600_000, 599_001, 61_000, 9_000, 1].map(clock)).toEqual(["10:00", "10:00", "1:01", "0:09", "0:01"]);
     expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch an ad: +30 coins", note: "5 left today" });
-    expect(coinAdText({ ready: false, left: 4, waitMs: 599_000 }).label).toBe("Next coin ad in 9:59");
+    expect(coinAdText({ ready: false, left: 4, waitMs: 599_000 }).label).toBe("Next ad in 9:59");
     expect(coinAdText({ ready: false, left: 0, waitMs: 0 }).label).toBe("Come back tomorrow");
   });
 });

@@ -1,2 +1,2 @@
 /** The game's version (shown in Settings; keep in step with package.json). */
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';

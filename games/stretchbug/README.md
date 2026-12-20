@@ -1,4 +1,4 @@
-# Stretchbug v1.6.0
+# Stretchbug v1.7.0
 
 Slide-to-fill puzzle for DareHop. Original levels and art. Title locked Stretchbug.
 
@@ -20,10 +20,10 @@ Proposed extras implemented in this build (still marked proposed in the requirem
 | Buy | DareHop Coin packs (set in the developer console, Coins tab); DareHop shows its own purchase dialog |
 
 - Signed-in players with the `economy.balance.read` grant use DareHop Coins: the game keeps the change since the last save and sends it with the progress save (`coinsDelta`), with `expectedRevision` and a random `sid` in the save so a change is never counted twice (same as DareHop's Sky Hop; tested in `tests/coins.test.ts`). Buying needs `economy.exchange`.
-- **Ads (1.4.0, DareHop SDK 1.2, only where DareHop shows ads):** "Watch ad" beside the Hint gives one step per visit to a level (it counts as a Hint for the stars), "Watch ad · +30" in the Coins popup gives 30 Coins (5 a day, 10 minutes apart), and a break ad may play on Next or Retry after a level. Rewards need an ad watched to the end.
+- **Ads (1.4.0, DareHop SDK 1.2, only where DareHop shows ads):** the first Hint step of each visit to a level is the ad: the Hint button reads "Watch ad" in place of the Coin Hint (no Coin price next to it), and after that step the Coin Hint is back (the ad step counts as a Hint for the stars); "Watch ad · +30" in the Coins popup gives 30 Coins (5 a day, 10 minutes apart), and a break ad may play on Next or Retry after a level. Rewards need an ad watched to the end; closed early or no ad gives a short line and nothing else. 1.7.0: both reward ads share a 2-minute wait that starts only after an ad watched to the end; meanwhile the button is grey and says "Next ad in m:ss" (the Coin ad keeps its own 10 minutes).
 - Guests, players outside DareHop, and games without the grant keep their Coins in the progress save (`coins`, since 1.5; before, apart from it in browser storage, which is read once more and then removed). At the first signed-in start with DareHop Coins, the save without them and the change go to DareHop in one write, so they count once.
 - **Play time (1.6.0):** DareHop keeps no rounds or scores. The game sends `gameplayStart` on the first slide (or hint) of a level and after Resume or a closed popup, and `gameplayStop` at the Pause menu, DareHop's pause, the Coins popup, a hint replay, Stuck, a win and Home (`platform.gameplay`, `levelStart`, `firstInput` in `src/platform/darehop.ts`). Stars and levels stay in the game's own save.
-- **Login (1.5.0, DareHop SDK 1.3):** guests get a **Log in** button in the Coins popup (`platform.login`, `DareHop.player.login()`). The game is saved first and saves nothing while the window is open or after a login, because DareHop then moves the guest save to the account (only when the account has no Stretchbug save) and starts the game again. Opening the game without playing writes no save, which would keep guest progress from moving. Locally: `npm run dev`, then add `?darehop_player=guest`.
+- **Login (1.5.0, DareHop SDK 1.3):** guests get a **Log in** button in the Coins popup (a tap on the Coin counter), under "Log in to use Coins"; there is no other Log in in the game (`platform.login`, `DareHop.player.login()`). The game is saved first and saves nothing while the window is open or after a login, because DareHop then moves the guest save to the account (only when the account has no Stretchbug save) and starts the game again. Opening the game without playing writes no save, which would keep guest progress from moving. Locally: `npm run dev`, then add `?darehop_player=guest`.
 - Ask DareHop ops for `economy.balance.read` and `economy.exchange`, and set the Coin packs in the developer console. Until then everyone's Coins stay in the save.
 - Not enough Coins opens the Coins popup (balance, how to earn, prices, packs or why they can't be bought). The Coin pill on Home, Level Select and Play opens it too.
 
@@ -194,7 +194,7 @@ Then **Save draft**, or **Save and upload a build** to go to the upload page. Ow
 
 ## Upload steps (owner)
 
-1. Use `release/stretchbug-1.6.0-darehop.zip` (100 levels, Coins, stars, flower effects, live Home board, keeps the level on rotation, auto-restart on Stuck, swipe between packs, animated bug head, original music). Older zips (1.0.0-1.3.10) are superseded. Checks must say 6/6.
-2. On the upload page: **Version** `1.6.0`. **Build file** that zip.
+1. Use `release/stretchbug-1.7.0-darehop.zip` (100 levels, Coins, stars, flower effects, live Home board, keeps the level on rotation, auto-restart on Stuck, swipe between packs, animated bug head, original music). Older zips (1.0.0-1.3.10) are superseded. Checks must say 6/6.
+2. On the upload page: **Version** `1.7.0`. **Build file** that zip.
 3. Coins: ask DareHop ops to grant `economy.balance.read` and `economy.exchange` to Stretchbug, and add Coin packs on the game's **Coins** tab in the developer console (the packages in [COIN_PACKS.md](COIN_PACKS.md)). Without them the game still works with the Coins in the save.
 4. Preview inside DareHop, then submit for review when the art is accepted.

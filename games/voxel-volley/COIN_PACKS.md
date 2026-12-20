@@ -27,7 +27,7 @@ Each package fits inside one Credit pack (Handful 99 · Pouch 549 · Chest 1,199
 | Spend | Coins |
 |---|---|
 | Perfect Shot (whole shot path with wind) | 1st per battle free, then 30 · 60 · 120 … |
-| Repair (+40% health after your tank is destroyed) | 1st per battle free, then 50 · 100 · 200 … (where DareHop shows ads, one more per battle for a watched ad; it does not raise the price) |
+| Repair (+40% health after your tank is destroyed) | 1st per battle free, then 50 · 100 · 200 … (where DareHop shows ads, the next one is by ad only, with no Coin price shown next to it, 2 minutes after the last reward ad; it does not raise the price) |
 | Skip a mission | free after 5 losses in a row on it, never sold |
 | Upgrade (Armor, Firepower, Fuel tank; levels 1–10) | 100 + 80 × current level (100, 180, 260 … 820); one stat to 10 = 4,600 |
 | Skins | Olive free · Sky 250 · Sunset 400 · Night 600 · Gold 900 |
@@ -49,4 +49,4 @@ Normal play earns the same Coins as: small ≈ 1.5 wins · bag ≈ 8 wins · che
 
 1. Upgrades are the big Coin sink (13,800 to max all three). Keep the max at 10, or cap at 5 for v1.0 so Coins stay useful longer?
 2. Should the first repair per battle stay free, or free only once per day?
-3. The game needs the ops grants `economy.balance.read` and `economy.exchange` for DareHop Coins. Without them (and for guests) Coins live in the save and the Coins popup shows no packs (guests get a "Log in" button there). Guest Coins move to the DareHop balance once, at the first start after a login.
+3. The game needs the ops grants `economy.balance.read` and `economy.exchange` for DareHop Coins. Without them (and for guests) Coins live in the save and the Coins popup shows no packs (guests get "Log in to use Coins" and a Log in button there). Guest Coins move to the DareHop balance once, at the first start after a login.

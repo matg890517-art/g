@@ -22,18 +22,42 @@ async function ask<T>(lock: Lock, call: () => Promise<T>): Promise<T | null> {
   try { return await call(); } finally { busy = false; lock(false); }
 }
 
+/* ------------------------------------------------------------ the wait between reward ads */
+
+/**
+ * Milliseconds until the next reward ad may play: AD_RULES.rewardWaitMs (2 minutes) after the last one watched to the
+ * end, shared by +5 moves and the Coin ad. A closed-early ad or no ad starts no wait. A clock set back never waits longer.
+ */
+export function rewardAdWait(p: Progress, now = Date.now()): number {
+  return Math.min(AD_RULES.rewardWaitMs, Math.max(0, p.rewardAdAt + AD_RULES.rewardWaitMs - now));
+}
+
 /* ------------------------------------------------------------ +5 moves */
 
-/** Whether Out of Moves shows "Watch ad" beside the Coin price: after the free daily chance, once per level attempt. */
+/**
+ * Whether Out of Moves offers "Watch ad · +5": after the free daily chance, once per level attempt. While it is offered
+ * the popup has no Coin price for the same +5 moves (an ad reward is given only by ad); after it the 300-coin price is back.
+ */
 export function movesAdOffered(p: Progress, adsUsed: number, adsOn: boolean, day = today()): boolean {
   return adsOn && secondChancePrice(p, day) > 0 && adsUsed < AD_RULES.movesPerLevel;
 }
 
-/** Moves to add (0: none) and a line for the player. Null: another request runs, or the level no longer waits for moves. */
-export async function watchForMoves(level: number | undefined, stillWaiting: () => boolean, lock: Lock): Promise<{ moves: number; note: string } | null> {
+/** The +5 moves ad button: ready, or "Next ad in m:ss" during the wait. */
+export function movesAdLabel(p: Progress, now = Date.now()): { ready: boolean; label: string } {
+  const wait = rewardAdWait(p, now);
+  return { ready: wait === 0, label: wait ? `Next ad in ${clock(wait)}` : "Watch ad · +5" };
+}
+
+/**
+ * Moves to add (0: none) and a line for the player. Null: another request runs, the wait is not over, or the level no
+ * longer waits for moves. An ad watched to the end starts the wait (in `p`; the caller saves it).
+ */
+export async function watchForMoves(p: Progress, level: number | undefined, stillWaiting: () => boolean, lock: Lock): Promise<{ moves: number; note: string } | null> {
+  if (rewardAdWait(p) > 0) return null;
   const r = await ask(lock, () => platform.adRewarded("extra_moves"));
   if (!r) return null;
   platform.event("ad_reward", { placement: "extra_moves", level, status: r.status });
+  if (r.rewarded) p.rewardAdAt = Date.now();
   if (!stillWaiting()) return null;
   if (r.rewarded) return { moves: ECONOMY.extraMoves.moves, note: "" };
   return { moves: 0, note: r.shown ? "The ad was closed early, so no extra moves." : "No ad right now. Try again in a moment." };
@@ -64,7 +88,8 @@ export interface CoinAdState {
 export function coinAdState(p: Progress, now = new Date()): CoinAdState {
   // A clock set back never gives more: only a later day starts a new count, and the wait stays.
   const left = today(now) > p.coinAdDay ? AD_RULES.coinsPerDay : Math.max(0, AD_RULES.coinsPerDay - p.coinAdCount);
-  const waitMs = left > 0 ? Math.min(AD_RULES.coinsWaitMs, Math.max(0, p.coinAdAt + AD_RULES.coinsWaitMs - now.getTime())) : 0;
+  const own = Math.min(AD_RULES.coinsWaitMs, Math.max(0, p.coinAdAt + AD_RULES.coinsWaitMs - now.getTime()));
+  const waitMs = left > 0 ? Math.max(own, rewardAdWait(p, now.getTime())) : 0;
   return { ready: left > 0 && waitMs === 0, left, waitMs };
 }
 
@@ -74,7 +99,7 @@ export function claimCoinAd(p: Progress, now = new Date()): number {
   const day = today(now);
   if (day > p.coinAdDay) { p.coinAdDay = day; p.coinAdCount = 0; }
   p.coinAdCount++;
-  p.coinAdAt = now.getTime();
+  p.coinAdAt = p.rewardAdAt = now.getTime();
   p.coins += AD_RULES.coins;
   return AD_RULES.coins;
 }

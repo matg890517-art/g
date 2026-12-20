@@ -1,6 +1,6 @@
 /** Log in from the Coins popup (1.4), and the Coins of a guest save becoming DareHop Coins exactly once. A fake DareHop. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loginRows } from "../src/logic/coins-layout";
+import { coinsPopupKind, GUEST_COINS_LINE, loginRows } from "../src/logic/coins-layout";
 
 type Save = { coins?: number; stars?: Record<number, number>; starter?: boolean; wid?: string } & Record<string, unknown>;
 let platform: (typeof import("../src/platform/platform"))["platform"];
@@ -64,6 +64,38 @@ beforeEach(() => {
 });
 
 const played = (coins: number, more: Save = {}): Save => ({ v: 1, stars: { 1: 3 }, best: { 1: 900 }, skipped: [], fails: {}, coins, starter: true, tips: [], sound: true, wid: "other", ...more });
+
+describe("login only from the Coin counter", () => {
+  it("a guest who opens the Coins popup sees Log in in place of the packs; signed in sees the packs", async () => {
+    fake({ guest: true, login: async () => ({}) });
+    await start();
+    expect(coinsPopupKind(platform.canLogin)).toBe("login");
+    expect(GUEST_COINS_LINE).toBe("Log in to use Coins.");
+    fake({ guest: false, login: async () => ({}) });
+    await start();
+    expect(coinsPopupKind(platform.canLogin)).toBe("packs");
+    expect(coinsPopupKind(true, true)).toBe("packs"); // editor test
+  });
+
+  it("Log in saves first, then calls DareHop's player.login()", async () => {
+    const f = fake({ guest: true, login: async () => ({}) });
+    await start();
+    store.win(1, 1, 10);
+    await ads.logIn();
+    expect(f.calls).toEqual(["set", "login"]);
+  });
+
+  it("no other Log in in the game: player.login() is called only from ads.logIn (the Coins popup)", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const files = (d: string): string[] => readdirSync(d).flatMap((n) => statSync(join(d, n)).isDirectory() ? files(join(d, n)) : [join(d, n)]);
+    const src = files("src").filter((f) => f.endsWith(".ts"));
+    const users = src.filter((f) => /platform\.login\(|ads\.logIn\(/.test(readFileSync(f, "utf8")));
+    expect(users.map((f) => f.replace(/\\/g, "/")).sort()).toEqual(["src/game/ads.ts", "src/game/popup.ts"]);
+    const logIns = src.flatMap((f) => readFileSync(f, "utf8").match(/, "Log in",/g) ?? []);
+    expect(logIns.length).toBe(1); // the button in the Coins popup
+  });
+});
 
 describe("login", () => {
   it("only for guests, and only where DareHop can do it", async () => {

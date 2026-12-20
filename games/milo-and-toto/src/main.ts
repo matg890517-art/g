@@ -265,20 +265,6 @@ const showHow = (on: boolean) => { howEl.hidden = !on; titleEl.hidden = on; $<HT
 $("how").onclick = () => showHow(true);
 $("how-back").onclick = () => showHow(false);
 
-// ---------- login ----------
-const LOGIN_NOTE = "Your stars go with you. If your account already has a Milo & Toto save, that one is used.";
-/** Guests only, and only where DareHop can do it. */
-function showLogin() { $("login").hidden = $("login-note").hidden = !platform.canLogin; $("login-note").textContent = LOGIN_NOTE; }
-$("login").onclick = async () => {
-  titleEl.inert = true;
-  $("login-note").textContent = "Saving your stars…";
-  const r = await progress.login();
-  platform.event("login", { from: "title", status: r });
-  $("login-note").textContent = { done: "Loading your account…", cancelled: LOGIN_NOTE, not_saved: "Your stars could not be saved. Please try again.", error: "The login did not work. Please try again." }[r];
-  if (r === "done") return;                            // DareHop starts the game again
-  titleEl.inert = false;
-  $("login").focus();
-};
 for (const when of ["pagehide", "visibilitychange"]) addEventListener(when, () => { void progress.flush(); }, true);
 showSound();
 
@@ -291,7 +277,6 @@ async function boot() {
   platform.onPause(() => { hold(true); keys.clear(); if (mode === "play") { hostPaused = true; pause(); } });
   platform.onResume(() => { if (hostPaused) { hostPaused = false; resume(); } hold(mode === "paused"); });
   platform.onPlayer((signedIn) => {
-    if (progress.loginOpen) return;                    // the game's own login: DareHop starts the game again
     hostPaused = false;
     setMode(mode === "play" ? "paused" : mode);
     showCard({ title: signedIn ? "Signed in" : "Signed out", text: "Continue to load your saved stars.", main: "continue", restart: false });
@@ -311,7 +296,6 @@ async function boot() {
 
   playBtn.disabled = levelsBtn.disabled = false;
   showBest();
-  showLogin();
   requestAnimationFrame((t) => { last = t; frame(t); });
   if (sw.level !== null || sw.autoplay) startLevel((sw.level ?? 1) - 1);
   else playBtn.focus();
@@ -326,8 +310,8 @@ async function boot() {
     resetSave: async () => { await progress.reset(); showBest(); },
     reduceMotion: (on: boolean) => { reduceMotion = on; },
     state: () => world.s,
-    /** DareHop's pause, mute and login as the game sees them; `sound` is what can be heard */
-    darehop: () => ({ mode, paused: platform.paused, muted: platform.muted, signedIn: platform.signedIn, canLogin: platform.canLogin, loginOpen: progress.loginOpen, sound: soundState() }),
+    /** DareHop's pause, mute and player as the game sees them; `sound` is what can be heard */
+    darehop: () => ({ mode, paused: platform.paused, muted: platform.muted, signedIn: platform.signedIn, sound: soundState() }),
     hold: (on: boolean) => { if (on && mode === "play") setMode("paused"); else if (!on && mode === "paused") setMode("play"); },
   };
 }

@@ -9,7 +9,7 @@ import { TH, type CoinPackage } from "./state";
 import { RECORD_MODES } from "./engine";
 import { SPRITES } from "./atlas";
 import type { LoginResult } from "./core";
-import { adBusy, coinAdLabel, coinAdState, nextRun, watchForCoins, watchForReplace } from "./offers";
+import { adBusy, coinAdLabel, coinAdNow, nextAdIn, nextRun, rewardWaitMs, watchForCoins, watchForReplace } from "./offers";
 const P = TH.profile;
 const S: Record<string, any> = TH.screens = { current: "menu" };
 
@@ -147,7 +147,7 @@ function loginRow(status: HTMLElement) {
     const result: LoginResult = await TH.login();
     button.disabled = result === "done";
     status.textContent = {
-      done: "Loading your account…", cancelled: "Log in to DareHop to buy Coins.",
+      done: "Loading your account…", cancelled: "Log in to use Coins.",
       not_saved: "Your game could not be saved. Please try again.", error: "The login did not work. Please try again.",
     }[result];
     TH.sdk.event("login", { from: "coins", status: result });
@@ -166,7 +166,7 @@ function coinAdRow(popup) {
     if (message) note.textContent = message;
   }, "gold watch");
   function show() {
-    const state = coinAdState(P.coinAd, new Date());
+    const state = coinAdNow(P.coinAd);
     button.textContent = coinAdLabel(state);
     button.disabled = !state.ready;
     button.classList.toggle("off", !state.ready);
@@ -187,7 +187,8 @@ S.replaceOffer = function () {
   const run = TH.game;
   const popup = TH.openPopup({ frame: "pop-howto", title: "Replace", titleIcon: "refresh", close: true, closeTop: 0.04, pad: [40, 26, 24, 26] });
   popup.inner.appendChild(TH.el("div", "note", "No Replaces left on this level."));
-  const button = TH.gb(TH.icon("play") + "Watch ad · new pieces", async () => {
+  const ready = TH.icon("play") + "Watch ad · new pieces";
+  const button = TH.gb(ready, async () => {
     const message = await watchForReplace(run, () => popup.close(true));
     if (message) status.textContent = message;
   }, "gold");
@@ -195,6 +196,16 @@ S.replaceOffer = function () {
   const status = TH.el("div", "note", "Once per level try.");
   status.setAttribute("aria-live", "polite");
   popup.inner.append(button, status);
+  // The wait between reward ads: greyed "Next ad in m:ss" until it is over.
+  let waiting: boolean | null = null;
+  function show() {
+    const ms = rewardWaitMs();
+    if (ms > 0) button.innerHTML = nextAdIn(ms);
+    else if (waiting) button.innerHTML = ready;
+    if ((ms > 0) !== waiting) { waiting = ms > 0; button.disabled = waiting; button.classList.toggle("off", waiting); }
+  }
+  show();
+  const timer = setInterval(() => { if (!popup.isOpen()) clearInterval(timer); else show(); }, 500);
 };
 
 // ---------- Menu layout ----------

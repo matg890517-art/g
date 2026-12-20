@@ -1,10 +1,10 @@
-# 2048 for DareHop (v1.12.0)
+# 2048 for DareHop (v1.13.0)
 
 Classic 2048 rules with our own look: glazed ceramic tiles on a sea-teal table, drawn as SVG
 from code. Four board sizes (3×3 hard, 4×4 classic, 5×5 and 6×6 relaxed), undo, sounds,
 a move counter, milestone toasts, celebrations for 2048 and bigger tiles (sparkles, confetti,
 a banner), coins (extra undos and second chances, DareHop Coins when signed in) and saves
-after every move. No ads.
+after every move. Ads only where DareHop shows them (see Ads).
 
 Source of truth for the rules: *2048 — reference analysis and requirements (stage 1)*,
 Dec 4, 2026. Nothing from the reference build (code, art, fonts, text) is in this game.
@@ -17,7 +17,7 @@ npm install
 npm run dev          # http://localhost:5173 (DareHop SDK test mode, saves under dh:test:)
 npm test             # 46 tests: the doc's 11 test cases + rules, saves, controls, bot benchmark
 npm run build        # type-check + build to dist/
-npm run package      # build + release/2048-1.12.0-darehop.zip (upload this to DareHop)
+npm run package      # build + release/2048-1.13.0-darehop.zip (upload this to DareHop)
 ```
 
 Local test hook (localhost only): `window.__g2048` exposes the game, the save and `move(dir)`.
@@ -167,9 +167,11 @@ save that got no answer is recognised on the next conflict). "Get coins" in the 
 Guests (DareHop drops their `coinsDelta`) and the playtest page keep coins in the game's own save.
 Analytics: `coins_spent` (item, price), `package_bought`.
 
-## Login (v1.11, SDK 1.3)
+## Login (v1.13, SDK 1.3)
 
-Guests get a **Log in** button in the Coins popup (`platform.login`, `DareHop.player.login()`). The game is saved first and
+No Log in button in the game; the DareHop site's own bar has one. A guest on DareHop who taps the coin counter gets
+**"Log in to use Coins"** and a **Log in** button in the Coins popup, in place of the coin packs (`packsView` in
+`src/rewards.ts`); signed in, the packs show as before. That button (`platform.login`, `DareHop.player.login()`): the game is saved first and
 saves nothing while the window is open or after a login, because DareHop then moves the guest save to the account (only when
 the account has no 2048 save) and starts the game again. At the next start the coins in that save go to the DareHop balance
 with the save that sets them to 0 (`platform.takeSavedCoins`), so they count once. The server may lower them to the game's
@@ -183,10 +185,13 @@ it pauses and mutes the game meanwhile. The game only asks (`src/rewards.ts` has
 | Ad | When | What the player gets |
 |---|---|---|
 | Break (`ads.break("game_end")`) | Try again / Play again / New game, after a game of 10+ moves | Nothing; the next game starts after it |
-| Rewarded (`ads.rewarded("second_chance")`) | Classic, "No moves left", once per game | A free second chance (clears tiles like the paid one; the paid price doesn't go up) |
-| Rewarded (`ads.rewarded("undo")`) | Classic, free undos used up, from the Coins popup the Undo button opens; up to 3 per game | One undo, used at once |
+| Rewarded (`ads.rewarded("second_chance")`) | Classic, "No moves left", once per game. While it is on offer the card has only the ad button, no Coin price; after it (or with no ads) the paid Second chance | A free second chance (clears tiles like the paid one; the paid price doesn't go up) |
+| Rewarded (`ads.rewarded("undo")`) | Classic, free undos used up: Undo opens "Out of undos" with only the ad button; up to 3 per game, then undos cost Coins again | One undo, used at once |
 | Rewarded (`ads.rewarded("coins")`) | Coins popup, "Get coins"; 5 a day, 10 minutes apart (`src/coinAd.ts`) | 30 coins |
 
+All reward ads share one wait (v1.13): 2 minutes after an ad watched to the end (status `viewed`, saved as `rewardAdAt`);
+closed early or no ad starts no wait. Meanwhile the button is greyed and reads "Next ad in m:ss". The coin ad keeps
+its own 10 minutes and 5 a day as well. No ad ever doubles Coins.
 Rewards only for an ad watched to the end; closed early or no ad gives a short note. The buttons only show when
 `DareHop.ads.enabled` (never on older DareHop sites, the playtest page or without the SDK). Names avoid `ad-`
 (ad blockers hide such elements). Locally `npm run dev` plays the SDK's 1.5 s pretend ad; add `?darehop_ads=nofill`,
@@ -195,7 +200,7 @@ Rewards only for an ad watched to the end; closed early or no ad gives a short n
 ## Testing levels and rounds
 
 2048 has no levels, so it has no URL switches (`?unlock`, `?level` …). `pnpm test` runs the rules, coin, Rush and
-music tests, and the ads, login, sound and play time tests (78). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
+music tests, and the ads, login, sound and play time tests (88). In the browser, the helper `window.__g2048` (game, save, move, endGame, showOver, setTheme …) is
 on everywhere except DareHop's player site (SDK environment `portal`). Saves use the keys `2048:save` and
 `2048:theme`.
 
@@ -203,7 +208,7 @@ Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 
 ## Upload
 
-1. `npm run package` → `release/2048-1.12.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
+1. `npm run package` → `release/2048-1.13.0-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
 2. Fill the first submit form (table above) and press **Save and upload a build** (or open the game → **Versions** later) → upload the zip.
 3. Wait for the six automatic checks (structure, size, sdk, network, forbidden, manifest).
    Checked locally with DareHop's `checks.ts`: 6/6 pass.

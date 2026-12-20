@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.28.0 — 20 Dec 2026 (login only from the Coin counter, ad limit)
+- Login only from the Coin counter: a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs; cancelled closes it (`loginOffer`, `logIn` in `src/app.ts`).
+- Tank down: the ad repair stands alone (no Coin price next to it). 2 minutes between reward ads after an ad watched to the end (`src/core/adWait.ts`), "Next ad in m:ss" on the repair and Coin ad buttons.
+- Checks: `pnpm test` 171 (+26 balance, skipped), build ok. Not seen in a browser.
+
 ## 0.27.0 — 18 Dec 2026 (SDK: no rounds or scores)
 - SDK: no rounds or scores; play time from gameplayStart/Stop. `roundStart/roundEnd` are gone from `src/platform/darehop.ts` and `src/app.ts`; `src/platform/darehop-sdk.d.ts` is the new one. Play time runs only while a battle runs, as before; a test in `tests/host.test.ts` checks start, pause, resume and the result, and that `game.start/end` are never called.
 

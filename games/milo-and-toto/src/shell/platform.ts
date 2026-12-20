@@ -54,9 +54,6 @@ class Platform {
     (on ? this.pauseL : this.resumeL).forEach((f) => f());
   }
 
-  /** A guest on a DareHop that can log players in from the game (SDK 1.3). */
-  get canLogin() { return !!this.sdk && !this.signedIn && typeof this.sdk.player?.login === "function"; }
-
   /** Real players on DareHop: test switches are ignored. */
   get isPortal() { return this.env === "portal"; }
 

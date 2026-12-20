@@ -1,6 +1,6 @@
 /**
  * Runs DareHop's six automatic upload checks (the platform's own checks.ts) on the release zip.
- * Usage: npx tsx tools/darehop-checks.ts [zip]   (default: release/mallow-meadow-1.7.0-darehop.zip)
+ * Usage: npx tsx tools/darehop-checks.ts [zip]   (default: release/mallow-meadow-1.8.0-darehop.zip)
  * The store-page fields are the ones in README "DareHop New game form".
  */
 import { readFileSync } from "node:fs";

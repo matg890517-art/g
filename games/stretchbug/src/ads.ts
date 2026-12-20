@@ -2,7 +2,7 @@
  * DareHop ads: when the game asks for one and what it gives. DareHop plays the ad over the game, paces break ads,
  * and pauses and mutes the game meanwhile (src/platform/darehop.ts). No Phaser here, so the tests run this code.
  */
-import { claimCoinAd, coinAdState } from './coin-ad-limit';
+import { claimCoinAd, coinAdState, type CoinAdState } from './coin-ad-limit';
 import { wallet } from './coins';
 import { platform } from './platform/darehop';
 import { getProgress, saveProgress } from './save';
@@ -24,6 +24,21 @@ export const BREAK_MIN_SLIDES = 5;
 /** Stops (true) and frees (false) the scene's input while an ad is loading or playing. */
 export type Lock = (on: boolean) => void;
 
+/** At least this long between two reward ads (the hint ad and the Coin ad share it), from the end of a watched one. */
+export const REWARD_AD_WAIT_MS = 120_000;
+let lastRewardAt = -Infinity;
+/** Milliseconds until the next reward ad may play (0: now). Only an ad watched to the end starts the wait. */
+export const rewardWaitMs = (now = Date.now()) => Math.max(0, Math.min(REWARD_AD_WAIT_MS, lastRewardAt + REWARD_AD_WAIT_MS - now));
+const rewardEnded = (status: string) => { if (status === 'viewed') lastRewardAt = Date.now(); };
+
+/** The Coin ad's own limit (5 a day, 10 minutes apart) together with the shared wait. */
+export function coinAdNow(now = new Date()): CoinAdState {
+  const st = coinAdState(getProgress(), now);
+  if (!st.left) return st;
+  const waitMs = Math.max(st.waitMs, rewardWaitMs(now.getTime()));
+  return { ready: waitMs === 0, left: st.left, waitMs };
+}
+
 let busy = false;
 /** An ad is loading or playing: keys must do nothing (taps are stopped by the Lock). */
 export const adBusy = () => busy;
@@ -36,7 +51,7 @@ async function ask<T>(lock: Lock, call: () => Promise<T>): Promise<T | null> {
   try { return await call(); } finally { busy = false; lock(false); }
 }
 
-/** Whether the level shows "Watch ad" beside the Coin Hint. `testing`: tester mode or ?autoplay. */
+/** Whether the Hint button is the ad this visit (in place of the Coin Hint). `testing`: tester mode or ?autoplay. */
 export function hintAdOffered(v: Visit, testing: boolean): boolean {
   return platform.adsEnabled && !testing && v.hintAds < HINT_ADS;
 }
@@ -46,9 +61,10 @@ export function hintAdOffered(v: Visit, testing: boolean): boolean {
  * request runs, or the player is no longer on that visit to the level.
  */
 export async function watchForHint(v: Visit, level: number, stillThere: () => boolean, lock: Lock): Promise<{ hint: boolean; note: string } | null> {
-  if (v.hintAds >= HINT_ADS) return null;
+  if (v.hintAds >= HINT_ADS || rewardWaitMs() > 0) return null;
   const r = await ask(lock, () => platform.adRewarded('hint'));
   if (!r) return null;
+  rewardEnded(r.status);
   platform.event('ad_reward', { placement: 'hint', level, status: r.status });
   if (!stillThere()) return null;
   if (!r.rewarded) return { hint: false, note: r.shown ? 'The ad was closed early, so no hint.' : 'No ad right now. Try again in a moment.' };
@@ -67,9 +83,10 @@ export async function breakAd(v: Visit, level: number, testing: boolean, lock: L
 
 /** The Coin ad: Coins (already in the wallet and on their way with the save) and a line for the player. Null: nothing was asked. */
 export async function watchForCoins(lock: Lock): Promise<{ coins: number; note: string } | null> {
-  if (!coinAdState(getProgress()).ready) return null;
+  if (!coinAdNow().ready) return null;
   const r = await ask(lock, () => platform.adRewarded('coins'));
   if (!r) return null;
+  rewardEnded(r.status);
   platform.event('ad_reward', { placement: 'coins', status: r.status });
   if (!r.rewarded) return { coins: 0, note: r.shown ? 'The ad was closed early, so no Coins.' : 'No ad right now. Try again in a moment.' };
   const coins = claimCoinAd(getProgress());

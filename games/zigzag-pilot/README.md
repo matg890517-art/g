@@ -1,4 +1,4 @@
-# Zigzag Pilot — v1.5.0
+# Zigzag Pilot — v1.6.0
 
 A one-button wave flyer for DareHop. Hold to fly up at 45°, release to dive at 45°. 72 original Classic levels in four chapters (unlock in order), Practice with your own checkpoint, Endless, and a coin shop with six cosmetic ships. Signed-in DareHop players use their DareHop Coins and can buy Coin packs. Landscape and portrait.
 
@@ -25,7 +25,7 @@ npm run release      # build, test, zip and run DareHop's 6 checks
 | --- | --- | --- |
 | Build | `npm run build` | `dist/`. Type check, Vite build, then `tools/postbuild.mjs` (see Build notes). |
 | Test | `npm test` | Vitest: `tests/doc-cases.test.ts` (cases 1–32), `tests/levels.test.ts` and `tests/atlas-frames.test.ts` (every frame the code uses is in the atlas). |
-| Zip | `npm run zip` | `release/zigzag-pilot-1.5.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
+| Zip | `npm run zip` | `release/zigzag-pilot-1.6.0-darehop.zip`, with `index.html` and `cover.jpg` at the root. |
 | Checks | `npm run checks` | DareHop's six upload checks on the zip. It must print **6/6**. |
 
 ### Testing levels and rounds
@@ -42,11 +42,11 @@ In the games monorepo: `pnpm install` at the root, then `pnpm dev zigzag-pilot`,
 | `?speed=N` | N physics steps per frame (1–8). The physics stays the same. | http://localhost:5173/?level=60&autoplay&speed=4 |
 | `?bg=flat` | Plain playfield background (slow computers). | http://localhost:5173/?bg=flat |
 | `?test` | TEST MODE from the start (see below). | http://localhost:5173/?test |
-| `?darehop_player=guest` | Local test SDK only: a guest, with **Log in** in the Coins window. Without it the player is signed in with 1000 Coins and demo Coin packs. | http://localhost:5173/?darehop_player=guest |
+| `?darehop_player=guest` | Local test SDK only: a guest, with "Log in to use Coins" in the Coins window. Without it the player is signed in with 1000 Coins and demo Coin packs. | http://localhost:5173/?darehop_player=guest |
 
 All together: http://localhost:5173/?unlock&level=12&autoplay&speed=4. There is no `?seed`: the 72 levels are fixed files, and Endless already starts the same way every run.
 
-**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.5.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
+**TEST MODE (for the claude.ai link, where you can't add switches):** open **Settings** and tap the version number at the bottom (**v1.6.0**) **5 times** quickly. It turns yellow and says `TEST MODE`. Then:
 - every level is open in Level Select;
 - a **TEST** bar sits at the bottom of every level: **◀ Prev**, **Win**, **Lose**, **Next ▶**.
 
@@ -116,14 +116,14 @@ Also true for this build (in `darehop-manifest.json`, used by `npm run checks`):
 ### Upload steps
 
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
-2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.5.0-darehop.zip`.
+2. In the DareHop developer console, open Zigzag Pilot, then **Versions → Upload build**, and choose `release/zigzag-pilot-1.6.0-darehop.zip`.
 3. Wait for the automatic checks: all six must be green.
 4. Store page: upload `release/cover.jpg` as the cover (PNG, JPG or WebP, 2 MB at most).
 5. Open the preview and play a level in landscape and in portrait, then send the version to review.
 
 ### DareHop Coins and Coin packs
 
-The game uses DareHop's Coins when the player is signed in and the game has the grant; guests keep coins in their save, as before. A guest can log in from the Coins window; DareHop moves the guest save to the account only if the account has none.
+The game uses DareHop's Coins when the player is signed in and the game has the grant; guests keep coins in their save, as before. 1.6.0 (like Poki and CrazyGames): there is no Log in button in the game, the DareHop site bar has one; a guest who taps the coin counter sees "Log in to use Coins" and **Log in** in place of the packs (a cancelled login closes the window). Reward ads (ad revive, Coin ad) are 2 minutes apart after an ad watched to the end, with "Next ad in m:ss" meanwhile, and the ad revive shows no Coin price next to it. After a login DareHop moves the guest save to the account only if the account has none.
 
 1. **Grants:** the game needs `economy.balance.read` (show and change the player's DareHop Coins with each save) and `economy.exchange` (buy Coin packs). Ask DareHop ops to turn both on for Zigzag Pilot. Without the first, coins stay in the save; without the second, the Coins window says packs can't be bought yet.
 2. **Coin packs:** in the developer console, open **Coins** for Zigzag Pilot and add the packs from [COIN_PACKS.md](COIN_PACKS.md) (id, title, Credits, Coins). The game shows up to four, in the console's order. Nothing about packs is in the zip, so prices change without a new build.

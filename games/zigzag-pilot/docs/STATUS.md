@@ -4,6 +4,11 @@
 
 One-button wave flyer for DareHop (hold = up 45°, release = down 45°). Original track: our requirements doc (Zigzag Pilot — Game Requirements v1, Dec 3 2026) → 36 WebP designs → asset sheets + manifest → build. Space Waves / Neon Challenge Legends were studied only for the genre; nothing from them is in the build. In the repo: 1.4.0. Test site: https://matg890517-art.github.io/g/play.html?g=zigzag-pilot
 
+## 1.6.0 — 2026-12-20: login only from the Coin counter, ad limit
+- A guest's Coins window shows "Log in to use Coins" and Log in in place of the packs; cancelled closes it (`loginOffer` in `src/ui/coins.ts`, `AdFlow.login`). No other Log in.
+- Crash popups: when the ad revive is offered it stands alone (no Coin revive next to it); without it the Coin revive / Get Coins is as before. 2 minutes between reward ads after an ad watched to the end (`src/engine/adwait.ts`, `AdFlow.wait`); the buttons show "Next ad in m:ss" (the crash popup redraws each second).
+- Checks: `npm test` 285, build ok. Not seen in a browser.
+
 ## 1.5.0 — 2026-12-18: SDK: no rounds or scores
 - SDK: no rounds or scores; play time from gameplayStart/Stop. `roundStart/roundEnd` are gone from `src/platform.ts` and `src/scenes/Play.ts` (the game's own `run_end` event stays); `src/darehop-sdk.d.ts` is the new one. Play time runs only while the ship flies, as before (after the 3-2-1 count; stops for Pause, DareHop's pause, a crash or the finish, and the menus). A test in `tests/host.test.ts` checks it, and that `game.start/end` are never called.
 

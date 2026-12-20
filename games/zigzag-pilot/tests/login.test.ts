@@ -1,6 +1,7 @@
 /** 1.4 login from the Coins window (SDK 1.3): saved first, nothing written while or after it, guest coins move once. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AdFlow, LOGIN_NOTE } from '../src/adflow';
+import { readFileSync } from 'node:fs';
+import { AdFlow } from '../src/adflow';
 import { type SaveData, defaultSave } from '../src/engine/save';
 import { Store } from '../src/engine/store';
 
@@ -96,7 +97,7 @@ describe('login', () => {
   });
 
   it('cancelled or failed: what waited is written, and taps work again; a double tap asks once', async () => {
-    for (const [code, words] of [['cancelled', LOGIN_NOTE], ['server_error', "Login didn't work. Please try again."]]) {
+    for (const [code, words] of [['cancelled', ''], ['server_error', "Login didn't work. Please try again."]]) {
       let t!: Awaited<ReturnType<typeof start>>;
       const dh = fakeDareHop({
         login: async () => {
@@ -219,5 +220,30 @@ describe('coins of a guest save', () => {
     dh.revision++;
     await store.save();
     expect([dh.coins, store.data.coins]).toEqual([140, 140]);
+  });
+});
+
+describe('1.6: Log in only from the Coin counter', () => {
+  it("a guest's Log in saves first, then calls player.login(); a signed-in player has no login", async () => {
+    const dh = fakeDareHop({ login: () => new Promise(() => {}) });
+    const t = await start(dh);
+    t.store.data.coins = 12;
+    void t.store.save();
+    void t.logIn();
+    await idle();
+    expect(dh.calls).toEqual(['set', 'login']);
+    const s = await start(fakeDareHop({ login: async () => ({}), player: 'signed_in' }));
+    expect([s.platform.canLogin, await s.logIn()]).toEqual([false, null]);
+  });
+  it('the guest message stands in place of the packs; no other Log in anywhere', () => {
+    const coins = readFileSync('src/ui/coins.ts', 'utf8');
+    expect(coins).toMatch(/if \(platform\.canLogin\) \{ loginOffer\(\); return; \}/);
+    expect(coins).toContain("'Log in to use Coins'");
+    expect(coins).toMatch(/if \(line === ''\) close\(\);/);
+    for (const f of ['src/scenes/Menu.ts', 'src/scenes/Play.ts', 'src/ui/popups.ts', 'src/ui/kit.ts', 'src/app.ts']) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/label: 'Log in'|login\(|save your progress/i);
+    }
+    expect(coins.match(/label: 'Log in'/g)?.length).toBe(1);
   });
 });

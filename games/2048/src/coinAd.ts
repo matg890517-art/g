@@ -4,6 +4,7 @@
  */
 import type { RewardedResult } from "./platform";
 import type { SaveData } from "./store";
+import { noteRewardAd, rewardWaitMs } from "./rewards";
 
 /** Coins for one ad watched to the end: one extra undo at its first price. */
 export const COIN_AD_COINS = 30;
@@ -12,7 +13,7 @@ export const COIN_AD_PER_DAY = 5;
 /** Wait between two coin ads. */
 export const COIN_AD_WAIT_MS = 10 * 60_000;
 
-export type CoinAdSave = Pick<SaveData, "coinAdAt" | "coinAdDay" | "coinAdCount">;
+export type CoinAdSave = Pick<SaveData, "coinAdAt" | "coinAdDay" | "coinAdCount" | "rewardAdAt">;
 
 export interface CoinAdState {
   /** An ad may be watched now. */
@@ -31,7 +32,9 @@ export function dayNumber(d: Date): number {
 export function coinAdState(s: CoinAdSave, now: Date): CoinAdState {
   // A clock set back never gives more: only a later day starts a new count, and the wait stays.
   const left = dayNumber(now) > s.coinAdDay ? COIN_AD_PER_DAY : Math.max(0, COIN_AD_PER_DAY - s.coinAdCount);
-  const waitMs = left > 0 ? Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime())) : 0;
+  // its own 10 minutes, and the 2 minutes every reward ad waits after the last one (rewards.ts)
+  const own = Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime()));
+  const waitMs = left > 0 ? Math.max(own, rewardWaitMs(s, now.getTime())) : 0;
   return { ready: left > 0 && waitMs === 0, left, waitMs };
 }
 
@@ -51,6 +54,7 @@ export function mergeCoinAds(s: CoinAdSave, other: CoinAdSave): void {
   s.coinAdCount = Math.max(s.coinAdDay === day ? s.coinAdCount : 0, other.coinAdDay === day ? other.coinAdCount : 0);
   s.coinAdDay = day;
   s.coinAdAt = Math.max(s.coinAdAt, other.coinAdAt);
+  s.rewardAdAt = Math.max(s.rewardAdAt, other.rewardAdAt);
 }
 
 /** A wait as m:ss, rounded up so it never shows 0:00 while the button still waits. */
@@ -62,7 +66,7 @@ export function clock(ms: number): string {
 /** The button's text and the line under it. */
 export function coinAdText(st: CoinAdState): { label: string; note: string } {
   if (!st.left) return { label: "Come back tomorrow", note: "No more coin ads today" };
-  return { label: st.ready ? `Watch an ad: +${COIN_AD_COINS} coins` : `Next coin ad in ${clock(st.waitMs)}`, note: `${st.left} left today` };
+  return { label: st.ready ? `Watch an ad: +${COIN_AD_COINS} coins` : `Next ad in ${clock(st.waitMs)}`, note: `${st.left} left today` };
 }
 
 /**
@@ -76,5 +80,7 @@ export async function watchCoinAd(
   gate.busy = true;
   const answer = await ask();
   gate.busy = false;
-  return { answer, coins: answer.rewarded ? claimCoinAd(s, now()) : 0 };
+  const coins = answer.rewarded ? claimCoinAd(s, now()) : 0;
+  noteRewardAd(s, answer, now().getTime());
+  return { answer, coins };
 }

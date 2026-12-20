@@ -1,5 +1,11 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.18.0 — 20 Dec 2026 (login + ad rules)
+- Login only from the Coin shop: guests see "Log in to use Coins" and Log in (saves, then `player.login()`); no other Log in. Signed in: the packs.
+- One 2-minute wait for the ad second chance and the Coin ad (`REWARD_AD_WAIT_MS`, `rewardWaitMs`, `withRewardWait` in `src/core/coin-ad.ts`), started only by status "viewed"; the buttons show "Next ad in m:ss" greyed. The Coin ad keeps its 10 minutes and 5 a day.
+- Lost match: when the ad second chance is offered it stands alone (`chanceBtn` in `src/ui/views.ts`), no Coin price next to it.
+- 157/157 tests; tsc clean. Not seen in a browser: the greyed second chance countdown.
+
 ## 0.17.0 — 18 Dec 2026 (play time)
 - SDK: no rounds or scores; play time from gameplayStart/Stop. `startRound`/`endRound` (game.start/game.end) removed from `src/platform/platform.ts` and `src/game.ts`; `gameplay(true)` when a match is played (`play`: start, Resume, second chance), `gameplay(false)` at pause (also DareHop's), match over, menus and before the break ad. New `sdk.d.ts`.
 - 153/153 tests; tsc clean.

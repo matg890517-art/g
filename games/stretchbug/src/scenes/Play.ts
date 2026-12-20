@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FlowerFx } from '../game/flowerFx';
-import { adBusy, breakAd, hintAdOffered, newVisit, watchForHint, type Visit } from '../ads';
+import { adBusy, breakAd, hintAdOffered, newVisit, rewardWaitMs, watchForHint, type Visit } from '../ads';
+import { clock } from '../coin-ad-limit';
 import { app } from '../app';
 import { musicDip, musicDuck, resumeAudio, sfx, startMusic } from '../audio';
 import { BugHead, HEAD_UNITS } from '../game/BugHead';
@@ -38,8 +39,13 @@ export class Play extends Phaser.Scene {
   private help: RunHelp = { tries: 1, undoUsed: false, hintUsed: false };
   /** Slides and ad hints of this visit; kept through a rotation, so it also tells whether an ad's level is still open. */
   private visit: Visit = newVisit();
-  /** "Watch ad" beside the Coin Hint; null when not offered. */
-  private hintAdBtn: ReturnType<typeof button> | null = null;
+  /** The Hint slot is the ad this visit ("Watch ad", in place of the Coin Hint). */
+  private hintIsAd = false;
+  private hintWaiting: boolean | null = null;
+  /** The Coin Hint's price tag; none while the slot is the ad. */
+  private hintTag: Phaser.GameObjects.Container | null = null;
+  /** Builds the Hint slot again (Coin Hint or the ad), in the same place. */
+  private buildHint: () => void = () => undefined;
   /** Level Complete's numbers once the level is won (kept in a snapshot so the card comes back after a rotation). */
   private lastWin: { stars: number; reward: number; prevBest: number } | null = null;
   private pauseOpen = false;
@@ -69,7 +75,10 @@ export class Play extends Phaser.Scene {
     this.pauseOpen = false;
     this.help = { tries: 1, undoUsed: false, hintUsed: false };
     this.visit = newVisit();
-    this.hintAdBtn = null;
+    this.hintIsAd = false;
+    this.hintTag = null;
+    this.hintWaiting = null;
+    this.hintBtn = undefined as never;
     this.lastWin = null;
     if (this.shop) { this.shop = undefined; musicDuck(1); }   // turning the device closed the Coins popup
     const resume = app.resume && app.resume.levelId === this.levelId ? app.resume : null;
@@ -131,19 +140,29 @@ export class Play extends Phaser.Scene {
       act(540, 1724, bw, bh, 'icon_restart', 'Restart', () => this.restartLevel());
       hintX = 790; hintY = 1724;
     }
-    this.hintBtn = act(hintX, hintY, bw, bh, 'icon_hint', 'Hint', () => void this.doHint());
     // Coin price tags on Undo and Hint (they cost Coins since 1.2)
     priceTag(this, this.undoBtn.x + bw / 2 - 30, this.undoBtn.y - bh / 2 + 6, PRICE.undo);
-    priceTag(this, hintX + bw / 2 - 30, hintY - bh / 2 + 6, PRICE.hint);
-    if (hintAdOffered(this.visit, this.testing)) {
-      const b = button(this, {
-        x: hintX, y: land ? 965 : 1545, w: 230, h: 86, texture: 'btn_pill_cream_normal', pressed: 'btn_pill_cream_pressed',
-        icon: 'icon_hint', text: 'Watch ad', textSize: 32, onClick: () => void this.doHintAd(),
-      });
-      b.list.forEach((o) => { o.on?.('pointerdown', () => { this.onUi = true; }); o.on?.('pointerup', () => { this.onUi = false; }); });
-      this.hintAdBtn = b;
-    }
+    // The Hint slot: where DareHop shows ads, the first hint step of a visit is the ad ("Watch ad", greyed with
+    // "Next ad in m:ss" while the wait between reward ads runs), in place of the Coin Hint; after it, the Coin Hint.
+    this.buildHint = () => {
+      const old = [this.hintBtn, this.hintTag].filter(Boolean) as Phaser.GameObjects.GameObject[];
+      this.hud = this.hud.filter((o) => !old.includes(o));
+      for (const o of old) o.destroy();
+      this.hintTag = null;
+      this.hintWaiting = null;
+      this.hintIsAd = hintAdOffered(this.visit, this.testing);
+      if (this.hintIsAd) this.hintBtn = act(hintX, hintY, bw, bh, 'icon_hint', 'Watch ad', () => void this.doHintAd());
+      else {
+        this.hintBtn = act(hintX, hintY, bw, bh, 'icon_hint', 'Hint', () => void this.doHint());
+        this.hintTag = priceTag(this, hintX + bw / 2 - 30, hintY - bh / 2 + 6, PRICE.hint);
+      }
+      this.hud.push(...[this.hintBtn, this.hintTag].filter(Boolean) as Phaser.GameObjects.GameObject[]);
+      this.showHintWait();
+    };
+    this.hud = [];
+    this.buildHint();
     this.hud = this.children.list.slice(hudStart);
+    this.time.addEvent({ delay: 500, loop: true, callback: () => this.showHintWait() });
 
     this.hudHint = null;
 
@@ -385,11 +404,21 @@ export class Play extends Phaser.Scene {
     await this.playHint();
   }
 
+  /** After the ad hint: the Coin Hint takes the slot again. */
   private dropHintAd() {
-    if (!this.hintAdBtn) return;
-    this.hud = this.hud.filter((o) => o !== this.hintAdBtn);
-    this.hintAdBtn.destroy();
-    this.hintAdBtn = null;
+    if (!this.hintIsAd) return;
+    const visible = this.hintBtn.visible;
+    this.buildHint();
+    this.hintBtn.setVisible(visible);
+    this.hintTag?.setVisible(visible);
+  }
+
+  /** The ad Hint counts down to the next reward ad: greyed "Next ad in m:ss", then "Watch ad". */
+  private showHintWait() {
+    if (!this.hintIsAd || !this.hintBtn?.active) return;
+    const ms = rewardWaitMs();
+    this.hintBtn.setText(ms > 0 ? `Next ad in ${clock(ms)}` : 'Watch ad');
+    if ((ms > 0) !== this.hintWaiting) { this.hintWaiting = ms > 0; this.hintBtn.setEnabled(!this.hintWaiting); }
   }
 
   /** A short line under the board (landscape) or under the buttons (portrait). */

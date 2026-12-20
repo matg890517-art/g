@@ -1,6 +1,9 @@
 import { platform } from './platform/darehop';
 import type { CoinChannel } from './platform/store';
 
+/** What a guest sees in the Coins popup in place of the packs (the only place the game asks for a login). */
+export const GUEST_COINS_LINE = 'Log in to use Coins.';
+
 /** Prices and rewards (Coins). */
 export const PRICE = { undo: 10, hint: 25 } as const;
 /** Coins for a level's best result; a better result later pays only the difference. */
@@ -140,7 +143,7 @@ class Wallet implements CoinChannel {
     }
     this.total = Math.max(0, progress.coins);
     this.buyNote = !d ? 'Coins can be bought when you play on DareHop.'
-      : !signedIn ? (platform.canLogin ? 'Log in to buy Coins and keep them in your DareHop account.'
+      : !signedIn ? (platform.canLogin ? GUEST_COINS_LINE
         : 'Sign in to DareHop to buy Coins. Coins you earn now stay on this device and move to your account when you sign in.')
         : "Buying Coins isn't turned on for this game yet.";
     this.emit();

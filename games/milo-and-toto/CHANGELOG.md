@@ -1,6 +1,10 @@
 # Milo & Toto changelog
 
-## 5.6.0 Â· Play time instead of rounds (2026-12-18)
+## 5.7.0 · No Log in button (2026-12-20)
+
+- No Log in button on the title screen any more (the game has no Coins, so it never asks for a login; DareHop's own bar has Log in). Stars are still saved and go with a guest who signs in on DareHop. Reward ads: none (only the break ad between levels, unchanged).
+
+## 5.6.0 · Play time instead of rounds (2026-12-18)
 
 - SDK: no rounds or scores; play time from gameplayStart/Stop. Play starts on the first key in a level and again after a pause; it stops at the pause card, DareHop's pause, the title, the map and level complete.
 

@@ -6,7 +6,7 @@ import { Matter as M } from '../tools/matter.mjs';
 import { Session } from '../src/game.js';
 import { LEVELS } from '../src/levels.js';
 import { CONTINUE, levelMode } from '../src/modes.js';
-import { AD_CONTINUES, BREAK_AD_MIN_S, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, breakAdFits, canWatchContinue, claimCoinAd, clock, coinAdState, createOffers, mergeCoinAds } from '../src/offers.js';
+import { AD_CONTINUES, BREAK_AD_MIN_S, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, REWARD_AD_WAIT_MS, breakAdFits, canWatchContinue, claimCoinAd, clock, coinAdState, createOffers, mergeCoinAds, rewardAdWait } from '../src/offers.js';
 import { createPlatform } from '../src/platform.js';
 import { SAVE_KEY, defaults, loadLocal } from '../src/save.js';
 
@@ -94,6 +94,49 @@ test('continue ad: two taps ask once, and a reward never reaches another level',
   await Promise.all([o.continueLevel(s, () => added++, () => false), o.continueLevel(s, () => added++, () => false)]);
   assert.deepEqual(h.asked, ['rewarded:continue']);
   assert.equal(added, 0); assert.equal(s.adContinues, 0);
+});
+
+// ---- the 2-minute wait between reward ads
+test('reward ads: 2 minutes after a continue watched to the end, shared with the diamond ad', async () => {
+  assert.equal(REWARD_AD_WAIT_MS, 120_000);
+  const save = defaults(), s = newSession(), h = host(VIEWED), o = createOffers(h, () => {}, () => save);
+  const t0 = Date.now();
+  assert.equal(await o.continueLevel(s, () => {}, () => true), null);
+  assert.ok(save.rewardAdAt >= t0, 'the wait starts');
+  const wait = rewardAdWait(save, new Date());
+  assert.ok(wait > 119_000 && wait <= 120_000);
+  assert.equal(clock(wait), '2:00');
+  // a new attempt has its continue again, but the ad waits; the diamond ad waits too
+  assert.equal(await o.continueLevel(newSession(), () => {}, () => true), null);
+  assert.deepEqual(h.asked, ['rewarded:continue']);
+  assert.equal(coinAdState(save, new Date()).ready, false);
+  assert.equal(await o.diamonds(() => save), null);
+  assert.equal(rewardAdWait(save, new Date(save.rewardAdAt + REWARD_AD_WAIT_MS)), 0);
+  assert.equal(rewardAdWait(save, new Date(save.rewardAdAt - 3600_000)), REWARD_AD_WAIT_MS, 'a clock set back never waits longer');
+});
+test('reward ads: a closed-early or missing ad starts no wait', async () => {
+  for (const a of [EARLY, NO_FILL]) {
+    const save = defaults(), o = createOffers(host(a), () => {}, () => save);
+    await o.continueLevel(newSession(), () => {}, () => true);
+    await o.diamonds(() => save);
+    assert.equal(save.rewardAdAt, 0);
+    assert.equal(rewardAdWait(save, new Date()), 0);
+  }
+});
+test('reward ads: a diamond ad also starts the 2-minute wait, and two saves keep the later one', () => {
+  const a = defaults(), b = defaults();
+  claimCoinAd(a, T);
+  assert.equal(a.rewardAdAt, T.getTime());
+  assert.equal(rewardAdWait(a, after(1000)), 119_000);
+  assert.equal(mergeCoinAds({ ...b }, a).rewardAdAt, T.getTime());
+  assert.equal(mergeCoinAds({ ...a }, {}).rewardAdAt, T.getTime());
+});
+test('main.js: Out of time / moves gives the ad continue only by ad, with "Next ad in" while waiting', () => {
+  const main = readFileSync('src/main.js', 'utf8');
+  const cont = main.slice(main.indexOf('function openContinue('), main.indexOf('function openOutOfTime('));
+  assert.match(cont, /\$\{byAd \? `<div class="row"><button class="btn orange md" data-k="watch"><\/button><\/div>`\s*: `\$\{costPill\(C\.cost\)\}/, 'no diamond price beside the ad');
+  assert.match(cont, /t\('adNext'\)/);
+  assert.match(cont, /b\.disabled = wait > 0/);
 });
 
 // ---- diamond ad

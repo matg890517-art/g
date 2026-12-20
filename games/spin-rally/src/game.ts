@@ -4,14 +4,14 @@ import {
   AwardDef, BATS, CAREER_ROUNDS, careerOpponent, COINS, LEVEL_COUNT, Opponent, RANK_START, rankLoss,
   adChanceOffered, BREAK_AD_MIN_SECONDS, secondChancePrice, SENSITIVITY, starTarget, ThemeId, worldOf, WORLDS,
 } from './core/content';
-import { claimCoinAd, coinAdState } from './core/coin-ad';
+import { claimCoinAd, coinAdState, rewardWaitMs, withRewardWait } from './core/coin-ad';
 import { arcadeCpu, classicCpu, CpuProfile, Difficulty } from './core/cpu';
 import { Match, MatchEvent, PointReason, Rules, Side } from './core/match';
 import { Rng, seedFrom } from './core/rng';
 import {
   CareerResult, checkAwards, completeLevel, finishBugRun, finishCareerMatch, finishTargetRun, newSave, SaveData,
 } from './core/save';
-import { Platform } from './platform/platform';
+import { Platform, type RewardedResult } from './platform/platform';
 import { Sound } from './render/sound';
 import { Stage } from './render/stage';
 import { Switches } from './test-tools/switches';
@@ -62,6 +62,9 @@ export class Game {
   /** An ad or the login is open: buttons wait for its answer. */
   private adBusy = false;
   private coinAdTimer: ReturnType<typeof setInterval> | undefined;
+  private chanceTimer: ReturnType<typeof setInterval> | undefined;
+  /** When the last reward ad was watched to the end (ms); closed-early or missing ads don't count. */
+  private lastRewardAt?: number;
   private screen = '';
   private pendingWorldReward: { batId: string; result: string } | null = null;
   private toastEl: HTMLElement;
@@ -439,7 +442,8 @@ export class Game {
     if (mode.kind === 'classic' || mode.kind === 'career') {
       const won = !!m.won;
       const price = won ? null : secondChancePrice(this.chancesUsed);
-      const chance = { chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price, adChance: !won && !this.autoplay && adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled) };
+      const chance = { chancePrice: price, canAfford: price !== null && this.platform.coins(this.save) >= price, adChance: !won && !this.autoplay && adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled), adWait: this.rewardWait() };
+      if (chance.adChance) this.startChanceTimer();
       const score = { won, you: m.you, cpu: m.cpu, gamesYou: m.gamesYou, gamesCpu: m.gamesCpu, bestOf: mode.bestOf };
       if (mode.kind === 'classic') {
         let coins = 0;
@@ -609,7 +613,7 @@ export class Game {
   }
 
   async openCoins() {
-    const watch = () => (this.platform.adsEnabled && !this.autoplay ? coinAdState(this.save, new Date()) : null);
+    const watch = () => (this.platform.adsEnabled && !this.autoplay ? this.coinAdNow() : null);
     this.popup(V.coinsView(this.platform.coins(this.save), null, this.platform.canBuy, watch(), this.platform.canLogin));
     // Counts down to the next Coin ad while the shop is open.
     clearInterval(this.coinAdTimer);
@@ -641,13 +645,33 @@ export class Game {
     if (r.shown) this.platform.event('ad_break', { placement: 'match_end', mode: this.mode.kind, status: r.status });
   }
 
+  /** Until the next reward ad may play (0: now). One wait for the second chance and the Coin ad. */
+  private rewardWait(): number { return rewardWaitMs(this.lastRewardAt ?? -Infinity, Date.now()); }
+  private rewardEnded(r: RewardedResult) { if (r.status === 'viewed') this.lastRewardAt = Date.now(); }
+  /** The Coin ad's own limit (a few a day, 10 minutes apart) with the shared wait. */
+  private coinAdNow() { return withRewardWait(coinAdState(this.save, new Date()), this.rewardWait()); }
+
+  /** Counts the ad second chance's "Next ad in m:ss" down while the result is open. */
+  private startChanceTimer() {
+    clearInterval(this.chanceTimer);
+    this.chanceTimer = setInterval(() => {
+      const b = this.popEl.querySelector<HTMLButtonElement>('[data-a="watch-chance"]');
+      if (!b) { clearInterval(this.chanceTimer); return; }
+      const w = this.rewardWait();
+      if (!b.disabled && w === 0) return;
+      b.disabled = w > 0;
+      b.innerHTML = V.adChanceLabel(w);
+    }, 500);
+  }
+
   /** "Watch an ad" second chance: only for an ad watched to the end, once per match, with the Coin price unchanged. */
   private async adChance(el: HTMLElement) {
     const m = this.match;
-    if (!adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled) || m.phase !== 'over' || m.won !== false) return;
+    if (!adChanceOffered(this.chancesUsed, this.adChances, this.platform.adsEnabled) || m.phase !== 'over' || m.won !== false || this.rewardWait() > 0) return;
     this.adBusy = true;
     const r = await this.platform.adRewarded('second_chance');
     this.adBusy = false;
+    this.rewardEnded(r);
     this.platform.event('ad_reward', { placement: 'second_chance', mode: this.mode.kind, status: r.status });
     if (this.match !== m || m.phase !== 'over' || m.won !== false) return;
     if (!r.rewarded) {
@@ -661,10 +685,11 @@ export class Game {
 
   /** Coin shop: Coins for an ad watched to the end, a few a day with a wait between them (core/coin-ad.ts). */
   private async coinAd() {
-    if (this.adBusy || !this.platform.adsEnabled || !coinAdState(this.save, new Date()).ready) return;
+    if (this.adBusy || !this.platform.adsEnabled || !this.coinAdNow().ready) return;
     this.adBusy = true;
     const r = await this.platform.adRewarded('coins');
     this.adBusy = false;
+    this.rewardEnded(r);
     this.platform.event('ad_reward', { placement: 'coins', status: r.status });
     if (!r.rewarded) {
       this.refreshCoinAd(r.shown ? 'Ad closed early — no Coins' : 'No ad right now — try again in a moment');
@@ -676,7 +701,7 @@ export class Game {
       void this.platform.save(this.save);
       this.sound.coin();
     }
-    const left = coinAdState(this.save, new Date());
+    const left = this.coinAdNow();
     this.refreshCoinAd(coins > 0 ? `+${coins} Coins! ${V.coinAdNote(left)}` : V.coinAdNote(left));
   }
 
@@ -686,7 +711,7 @@ export class Game {
     if (!row) { clearInterval(this.coinAdTimer); return; }
     const b = row.querySelector('button')!;
     if (note === undefined && !b.disabled) return; // ready: nothing to count, and a message stays
-    const st = coinAdState(this.save, new Date());
+    const st = this.coinAdNow();
     if (b.disabled === st.ready || !st.ready) b.querySelector('span')!.innerHTML = V.coinAdLabel(st);
     b.disabled = !st.ready;
     if (note !== undefined || st.ready) row.querySelector('small')!.textContent = note ?? V.coinAdNote(st);

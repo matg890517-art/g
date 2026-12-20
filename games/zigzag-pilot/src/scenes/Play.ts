@@ -1231,11 +1231,34 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  /** 1.3: the Coin revive, and next to it once per run the same revive for a watched ad. */
+  /**
+   * 1.3: the Coin revive, or once per run the same revive for a watched ad. 1.6 (owner's rule): the ad revive stands
+   * alone, with no Coin price next to it; during the 2-minute ad wait it is greyed with "Next ad in m:ss".
+   */
   private reviveButtons(cost: number): MainButton[] {
-    const coin = this.reviveButton(cost);
-    if (test.noAds || !canAdRevive(this.run, platform.adsEnabled)) return [coin];
-    return [{ color: 'cyan', label: 'Revive', icon: 'icon_play', badge: 'WATCH AD', onClick: () => this.adRevive() }, coin];
+    if (test.noAds || !canAdRevive(this.run, platform.adsEnabled)) return [this.reviveButton(cost)];
+    const wait = app.ads.wait.label();
+    if (wait) this.tickAdWait();
+    return [wait
+      ? { color: 'cyan', label: wait, disabled: true, onClick: () => {} }
+      : { color: 'cyan', label: 'Revive', icon: 'icon_play', badge: 'WATCH AD', onClick: () => this.adRevive() }];
+  }
+
+  /** 1.6: redraws the crash popup every second while the ad wait counts down (one timer at a time). */
+  private adWaitTimer: Phaser.Time.TimerEvent | null = null;
+  private tickAdWait() {
+    if (this.adWaitTimer) return;
+    const run = this.run;
+    this.adWaitTimer = this.time.delayedCall(1000, () => {
+      this.adWaitTimer = null;
+      const k = this.top();
+      if (this.run !== run || !this.here || (k !== 'crash' && k !== 'endless')) return;
+      const stack = [...this.popupStack];
+      this.popupLayer?.destroy();
+      this.popupLayer = null;
+      this.popupStack = [];
+      for (const p of stack) this.showPopup(p.kind, p.data, true);
+    });
   }
 
   /** 1.3: flies on only after an ad watched to the end, and only if this crash is still on screen. */

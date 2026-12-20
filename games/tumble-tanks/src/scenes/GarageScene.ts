@@ -154,7 +154,7 @@ export class GarageScene extends Phaser.Scene {
     root.add(iconButton(this, 200, -190 - off, "ui/close_badge", close, 26));
     if (ad) addWatchCoins(this, root, -142, () => undefined); // the balance behind is redrawn on close
     if (loginOn()) {
-      addLogin(this, root, ad ? -50 : -100, 390);
+      addLogin(this, root, ad ? -50 : -100, 390, close);
       popIn(this, root, sc);
       return;
     }

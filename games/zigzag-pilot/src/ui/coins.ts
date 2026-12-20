@@ -5,7 +5,6 @@
  * Every outcome is said in words. 1.3: above the packages, a Coin ad (where DareHop shows ads).
  */
 import Phaser from 'phaser';
-import { LOGIN_NOTE } from '../adflow';
 import { app } from '../app';
 import { audio } from '../audio';
 import { COIN_AD_COINS, clock, coinAdState } from '../engine/rules';
@@ -48,7 +47,9 @@ function coinAdRow(sc: Phaser.Scene, d: C, x: number, y: number, w: number, h: n
   let line = '', shown = '';
   const draw = () => {
     if (!part.scene) return;
-    const st = coinAdState(app.save, new Date());
+    const st0 = coinAdState(app.save, new Date());
+    // 1.6: the Coin ad's own 10 minutes and the 2-minute wait after any reward ad; the longer one shows.
+    const st = { ...st0, ready: st0.ready && app.ads.wait.ready, waitMs: Math.max(st0.waitMs, app.ads.wait.waitMs()) };
     const label = st.ready ? `Watch ad  ·  +${COIN_AD_COINS}` : st.left ? `Next ad in ${clock(st.waitMs)}` : 'Come back tomorrow';
     const sub = line || (st.left ? `${st.left} left today` : 'No more Coin ads today');
     if (shown === label + sub) return;
@@ -121,15 +122,20 @@ export function coinsPopup(sc: Phaser.Scene, f: Frame, parent: C, onClose: () =>
     if (retry) button(sc, area, { x: cx, y: top + (bottom - top) * 0.7, w: 300, h: 110, color: 'cyan', label: 'Retry', onClick: () => void load() });
   };
 
-  /** 1.4: a guest can log in here; DareHop then starts the game again, signed in. */
+  /**
+   * 1.6: a guest sees "Log in to use Coins" here in place of the packs (the game has no other Log in; the DareHop
+   * site bar has one). DareHop then starts the game again, signed in. Cancelled: the window closes.
+   */
   const loginOffer = () => {
     area.removeAll(true);
-    txt(sc, area, cx, top + (L ? 34 : 60), 'Log in to buy Coin packs.', L ? 34 : 38, { semi: true, color: '#e6e0ff' });
+    txt(sc, area, cx, top + (L ? 34 : 60), 'Log in to use Coins', L ? 34 : 38, { semi: true, color: '#e6e0ff' });
     button(sc, area, { x: cx, y: top + (L ? 126 : 190), w: L ? 320 : 360, h: L ? 104 : 120, color: 'purple', label: 'Log in', onClick: () => void logIn() });
-    const note = txt(sc, area, cx, top + (L ? 284 : 400), LOGIN_NOTE, L ? 32 : 36, { semi: true, color: '#cfc8ff', wrap: R.w - 120 });
+    const note = txt(sc, area, cx, top + (L ? 284 : 400), '', L ? 32 : 36, { semi: true, color: '#cfc8ff', wrap: R.w - 120 });
     const logIn = async () => {
       const line = await app.ads.login(platform, app.store, (on) => { sc.input.enabled = !on; });
-      if (line !== null && note.scene) note.setText(line);
+      if (line === null || !note.scene) return;
+      if (line === '') close();
+      else note.setText(line);
     };
   };
 

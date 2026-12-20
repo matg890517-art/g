@@ -4,6 +4,11 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.9.0 — 20 Dec 2026 (owner's login and ad rules)
+- Login only from the Coin counter: a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs (`LOGIN_TEXT` in `src/game/loginRow.ts`).
+- Ad get-up only by ad: while it is on offer the "You're down!" popup shows only "Watch ad · Get up" (`buildRevive`), `PlayScene.revive` refuses Coins for it. One 2-minute wait for all reward ads after one watched to the end (`rewardWaitMs`/`noteRewardAd` in `src/core/coinAd.ts`), "Next ad in m:ss" meanwhile. Tests in `test/ads.test.ts`.
+- Not seen in a browser yet.
+
 ## 1.8.0 — 18 Dec 2026 (play time)
 - SDK: no rounds or scores; play time from gameplayStart/Stop (`game.start`/`game.end` and `sim.score()` removed). Tests in `test/playtime.test.ts`.
 

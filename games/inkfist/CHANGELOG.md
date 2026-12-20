@@ -2,6 +2,7 @@
 
 One line per version. Details of 0.1.0–0.3.0: the project doc claude/inkfist-status.md.
 
+- 1.9.0 (2026-12-20): Login only from the Coin counter (no Log in button; a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs); 2-minute wait between reward ads, counted only after an ad watched to the end ("Next ad in m:ss"); while the ad get-up is on offer the "You're down!" popup shows only the ad, no Coin price next to it (Coins pay the get-ups after it). 128 tests (8 new in `test/ads.test.ts`).
 - 1.8.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop. The result popup no longer shows DareHop's score note. 120 tests (4 new: `test/playtime.test.ts`).
 - 1.7.0 (2026-12-16): Log in button for guests in the Coins popup (`DareHop.player.login()`, SDK 1.3; hidden where DareHop can't do it). The game is saved first (from a stage with the Coins found so far); after a login DareHop starts the game again, signed in. Coins earned as a guest then become DareHop Coins once (before, they stayed in the save and were not shown). Fixed: a save whose answer was lost could send its Coins twice; muting did not silence a sound that was already playing; rain, snow and ink drops moved on while DareHop had paused the game; a pause during the start could be missed. SDK copy is 1.3. 116 tests (19 new).
 - 1.6.2 (2026-12-15): fixed the Coins popup: Back no longer covers the fourth pack, and each pack shows its amount, name and price in Credits.

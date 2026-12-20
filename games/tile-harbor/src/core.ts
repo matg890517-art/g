@@ -197,7 +197,7 @@ TH.refreshWallet = async function () {
 
 TH.coinPackages = async function () {
   if (!sdk.ready) return { message: "Open Tile Harbor on DareHop to buy Coins." };
-  if (!sdk.signedIn) return { message: sdk.canLogin ? "Log in to DareHop to buy Coins." : "Sign in on DareHop to buy Coins." };
+  if (!sdk.signedIn) return { message: sdk.canLogin ? "Log in to use Coins." : "Sign in on DareHop to buy Coins." };
   if (!DareHop.economy || !sdk.capabilities.includes("economy.exchange")) {
     return { message: "Coin purchases are unavailable for this game." };
   }

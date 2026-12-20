@@ -4,6 +4,11 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.11.0 — 20 Dec 2026 (login only from Get Coins, ad limit)
+- Login only from the Coin counter: a guest's Get Coins (garage and battle) shows "Log in to use Coins" and Log in in place of the packages; cancelled closes the popup (`src/ui/login.ts`, `logIn` in `src/game/ads.ts`).
+- Wrecked popup: when the ad repair is offered it stands alone (no Coin price next to it); without it the Coin repair is as before. 2 minutes between reward ads after an ad watched to the end (`src/core/adWait.ts`, `rewardedAd` in `src/game/ads.ts`); the buttons show "Next ad in m:ss".
+- Checks: `pnpm test` 191, build ok. Not seen in a browser.
+
 ## 0.10.0 — 18 Dec 2026 (SDK: no rounds or scores)
 - SDK: no rounds or scores; play time from gameplayStart/Stop. `roundStart/roundEnd` are gone from `src/platform/platform.ts`, the scenes and the tests; `src/platform/sdk.d.ts` is the new one. Play time runs only while driving, as before; a test checks start, pause, resume, win and game over, and that `game.start/end` are never called.
 

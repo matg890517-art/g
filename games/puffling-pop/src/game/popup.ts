@@ -5,8 +5,8 @@ import { platform } from "../platform/platform";
 import { UI } from "./art";
 import { sfx } from "./audio";
 import { ads, adMiss } from "./ads";
-import { coinAdState, coinAdText } from "../logic/coin-ad";
-import { loginRows } from "../logic/coins-layout";
+import { coinAdText } from "../logic/coin-ad";
+import { coinsPopupKind, GUEST_COINS_LINE, loginRows } from "../logic/coins-layout";
 
 export interface Popup {
   root: Phaser.GameObjects.Container;
@@ -56,7 +56,7 @@ export function openPopup(scene: Phaser.Scene, title: string, pwU: number, phU: 
 export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts: { noAds?: boolean; onClose?: () => void } = {}): Popup {
   const u = popupUnit(scene);
   const ad = ads.on && !opts.noAds;
-  const guest = platform.canLogin && !opts.noAds ? loginRows(ad) : null;
+  const guest = coinsPopupKind(platform.canLogin, opts.noAds) === "login" ? loginRows(ad) : null;
   const p = openPopup(scene, "Coins", 8.4, guest?.height ?? (ad ? 12.6 : 10), opts.onClose);
   const balance = text(scene, 0, -p.ph / 2 + u * 1.6, `${store.coins}`, u * 0.9);
   const coin = scene.add.image(-balance.width / 2 - u * 0.6, balance.y, "coin").setDisplaySize(u * 0.8, u * 0.8);
@@ -69,7 +69,7 @@ export function openCoinsPopup(scene: Phaser.Scene, onChange?: () => void, opts:
   p.body.add(close);
 
   if (guest) {
-    note.setText("Log in to buy Coin packs. You also earn Coins by winning levels.");
+    note.setText(GUEST_COINS_LINE);
     addLogin(scene, p, u, guest);
     return p;
   }
@@ -140,7 +140,7 @@ function addCoinAd(scene: Phaser.Scene, p: Popup, u: number, onCoins: () => void
   p.body.add([b, note]);
   let ready: boolean | null = null;
   const show = () => {
-    const st = coinAdState(store.p, new Date());
+    const st = ads.coinAd();
     const { label, note: line } = coinAdText(st);
     b.setLabel(label);
     // The line under the button is left alone while it only counts down (it may say "+25 coins!").

@@ -253,6 +253,8 @@ export class PlayScene extends Phaser.Scene {
   revive(): boolean {
     const cost = this.reviveCost();
     if (cost > 0) {
+      // while the ad get-up is on offer it is the only way: never a Coin price for the same get-up next to the ad
+      if (this.reviveAdOffered()) return false;
       if (platform.coins() < cost) return false;
       platform.addCoins(-cost);
       this.paidRevives++;
@@ -263,7 +265,7 @@ export class PlayScene extends Phaser.Scene {
     return true;
   }
 
-  /** "Watch ad" stands next to the Coin get-up: only after the free one, once per stage. */
+  /** "Watch ad · Get up" takes the Coin get-up's place: only after the free one, once per stage; Coins pay the ones after it. */
   reviveAdOffered(): boolean {
     return adsOn() && this.sim.status === "dead" && this.reviveCost() > 0 && this.adRevives < AD_REVIVES;
   }

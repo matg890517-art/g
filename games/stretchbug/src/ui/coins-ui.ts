@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { PRICE, REWARD, packsError, wallet } from '../coins';
-import { adBusy, watchForCoins } from '../ads';
-import { coinAdLabel, coinAdState } from '../coin-ad-limit';
+import { adBusy, coinAdNow, watchForCoins } from '../ads';
+import { coinAdLabel } from '../coin-ad-limit';
 import { platform } from '../platform/darehop';
-import { getProgress, saveForLogin } from '../save';
+import { saveForLogin } from '../save';
 import { tester } from '../tester';
 import { musicDuck, sfx } from '../audio';
 import { FONT, NAVY } from './theme';
@@ -126,7 +126,7 @@ export function openCoinShop(scene: Phaser.Scene, opts: { reason?: string; onClo
     c.add([left, watch]);
     let ready: boolean | null = null;
     const refresh = () => {
-      const st = coinAdState(getProgress()), l = coinAdLabel(st);
+      const st = coinAdNow(), l = coinAdLabel(st);
       watch.setText(l.label);
       if (left.text !== l.note) left.setText(l.note);
       if (st.ready !== ready) { ready = st.ready; watch.setEnabled(ready); }

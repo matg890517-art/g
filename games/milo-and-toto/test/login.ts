@@ -1,4 +1,4 @@
-// The login and the save before it, and DareHop's pause and mute, through a fake DareHop that fires the events.
+// Saves, no login anywhere (no Coins: DareHop's own bar has Log in), and DareHop's pause and mute, through a fake DareHop that fires the events.
 import { readFileSync } from "node:fs";
 import { platform } from "../src/shell/platform";
 import { Progress } from "../src/shell/progress";
@@ -68,32 +68,17 @@ export async function loginTests(check: Check) {
     check("opening and closing the game writes no save", f.calls.length === 0);
   }
   {
-    const login = async () => ({});
-    const offered = [];
-    for (const o of [{ login }, {}, { login, status: "signed_in" }]) { await connect(o); offered.push(platform.canLogin); }
-    check("login is offered to guests only, and only when DareHop can do it", offered.join() === "true,false,false");
-  }
-  {
-    const { f, progress } = await connect({ value: saved, login: () => new Promise(() => {}) });
-    void progress.win("2", 3);
-    void progress.login(); await later();
-    check("login: the stars are saved first", f.calls.join() === "set,login" && f.value!.best[2] === 3);
-    void progress.win("3", 1); await progress.flush(); await later();
-    check("and this page saves nothing after it", f.calls.join() === "set,login" && progress.loginOpen);
-  }
-  for (const [code, result] of [["cancelled", "cancelled"], ["server_error", "error"]]) {
-    let act = () => {};
-    const { f, progress } = await connect({ value: saved, login: async () => { act(); await later(); throw err(code); } });
-    act = () => void progress.win("2", 3);
-    const r = await progress.login(); await later();
-    check(`login ${code}: what waited is saved, and the game goes on`, r === result && !progress.loginOpen && f.calls.join() === "login,set" && f.value!.best[2] === 3);
-  }
-  {
     const { f, progress } = await connect({ value: saved, login: async () => ({}) });
-    f.next = ["offline", "offline"];
     await progress.win("2", 3);
-    const r = await progress.login();
-    check("no login when the stars can't be saved", r === "not_saved" && f.calls.length === 0);
+    check("a guest's stars are saved, and the game never opens DareHop's login", f.calls.join() === "set" && f.value!.best[2] === 3);
+    const files = ["../src/main.ts", "../src/shell/platform.ts", "../src/shell/progress.ts", "../index.html"];
+    const src = files.map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
+    check("no Log in button, login call or login text in the game (no Coins)", !/player\.login|canLogin|id="login"|log ?in/i.test(src));
+  }
+  {
+    const { f, progress } = await connect({ value: saved });
+    f.next = ["offline"];
+    check("stars that can't be saved wait", !(await progress.win("2", 3)) && f.calls.length === 0);
     check("and they are saved with the next try", (await progress.flush()) && f.value!.best[2] === 3);
   }
   {
