@@ -58,7 +58,7 @@ Versions: [CHANGELOG.md](CHANGELOG.md).
 
 ### Cover
 
-`cover.png` (1280 × 720, 0.9 MB) sits at the root of the build zip, so the store uses it when no image is uploaded in the form. Upload the same file in the form's Cover box.
+`cover.png` (1024 × 1024, no title) sits at the root of the build zip, so the store uses it when no image is uploaded in the form. Upload the same file in the form's Cover box.
 
 ## Upload steps
 
@@ -133,7 +133,7 @@ What it can't check: whether fights feel good, whether the difficulty is right f
 
 ## Art
 
-- `public/art/*.webp`, from the art handoff `inkfist-art-v2` (numbered PNGs 01–29), trimmed and resized: backgrounds 2048 × 683, props 320 px, icons 160 px, pickups 128 px. `public/cover.png` = handoff 30.
+- `public/art/*.webp`, from the art handoff `inkfist-art-v2` (numbered PNGs 01–29), trimmed and resized: backgrounds 2048 × 683, props 320 px, icons 160 px, pickups 128 px. `public/cover.png` = a square made from handoff 30.
 - Backgrounds: each stage loads only its own 3 layers (far / mid / near, moving at 10 / 30 / 60% of the camera) and frees the other stages' layers, to save phone memory. They draw in their own scene behind the play camera.
 - `?bg=flat` skips the painted layers (plain paper). If a background file fails to load, the old code-drawn layers are used; if a prop, pickup or icon file is missing, its code-drawn shape is used.
 - Prop physics sizes in `props.json` follow the art's proportions.

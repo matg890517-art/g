@@ -55,7 +55,7 @@ Inside this folder: `pnpm test` (rules + every level played by autoplay), `pnpm 
 | Age rating | Everyone |
 | SDK version | 1.0 |
 
-**Cover:** `cover.png` (1200 × 675, the ChatGPT cover from the design package) is at the root of the build zip; upload the same file in the form's cover box.
+**Cover:** `cover.png` (1024 × 1024, no title, from the ChatGPT cover in the design package) is at the root of the build zip; upload the same file in the form's cover box.
 
 **Coins tab:** type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ops grants needed for DareHop Coins: `economy.balance.read` and `economy.exchange` (without them Coins stay in the game save).
 

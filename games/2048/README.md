@@ -56,7 +56,7 @@ All art is ours, drawn by `tools/make_assets.py` (`npm run assets` regenerates i
   lacquer with gold. Higher tiles reuse the 131072 art.
 - `sheet/tile-*-numbered.svg`: the same tiles with the number as outlines (store art, how-to).
 - `logo.svg`, `cell-empty.svg`, `bg-pattern.svg`, and 15 icons in `icons/` (stroke uses the text colour).
-- `public/cover.png` (1200×900): the store cover, found by DareHop in the zip root.
+- `public/cover.png` (1024×1024, no title): the store cover, found by DareHop in the zip root. `tools/make_sheet.py` still draws the old cover with the title, so do not keep the cover it writes.
 
 Font: Baloo 2 (SIL Open Font License, `src/fonts/OFL.txt`), from DareHop's vendor fonts.
 The digits in the SVG files are outlines of it, so they need no font.

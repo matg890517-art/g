@@ -152,7 +152,7 @@ npx tsx tools/gen-more-packs.ts pick /tmp/pool.json
 
 # clean leftover background out of new art (tiles and framed pictures; safe to rerun)
 python3 tools/clean-art.py
-python3 tools/make-cover.py    # rebuild public/cover.png from the cleaned art
+python3 tools/make-cover.py    # draws the OLD cover with the title into public/cover.png
 python3 tools/make-coin.py     # redraw the Coin icon
 python3 tools/make-fx.py       # redraw the flower effect sprites
 ```
@@ -177,7 +177,7 @@ Developer console → **Games → New game**. Required fields are Title, Short d
 | Languages in the game | English |
 | Age rating | `Everyone` |
 | SDK version | `1.0` (latest) |
-| Cover | Optional. You can skip it: the build zip has `cover.png` (1280×720) at the root, and DareHop uses that after the build is uploaded. If you pick a store cover here instead, it must be PNG, JPEG, or WebP, up to 2 MB. The form hint asks for a square of at least 512×512, so do not use this 1280×720 `cover.png` as the store cover. |
+| Cover | Optional. You can skip it: the build zip has `cover.png` (1024×1024, no title) at the root, and DareHop uses that after the build is uploaded. If you pick a store cover here instead, it must be PNG, JPEG, or WebP, up to 2 MB. The form hint asks for a square of at least 512×512; this `cover.png` fits. |
 
 
 ### Description (paste as-is)
