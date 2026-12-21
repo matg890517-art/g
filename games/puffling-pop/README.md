@@ -66,7 +66,7 @@ pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire,
 
 ### Cover
 
-`cover.png` (1200×675, from the approved art pack) is at the root of the build zip, so the form's cover can stay empty.
+`cover.png` (1024×1024, no title, from the approved art pack) is at the root of the build zip, so the form's cover can stay empty.
 
 ## Upload steps
 

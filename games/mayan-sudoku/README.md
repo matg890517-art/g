@@ -11,7 +11,7 @@ The release loads the DareHop SDK from the host (ads need SDK 1.2; on older host
 
 ## DareHop listing
 
-Mayan Sudoku · Puzzle · both orientations · desktop, mobile and tablet · English · Everyone · SDK 1.0. The square cover is in `assets/cover.webp`.
+Mayan Sudoku · Puzzle · both orientations · desktop, mobile and tablet · English · Everyone · SDK 1.0. The square cover (no title) is in `assets/cover.webp`.
 
 | Field | Value |
 | --- | --- |

@@ -47,7 +47,7 @@ See the [asset manifest](docs/LOOPLINE-ASSET-MANIFEST.md) for the 21 active vehi
 | Language | en |
 | Age rating | Everyone |
 | SDK version | 1.0 |
-| Cover | `cover.webp`, captured from the prototype |
+| Cover | `cover.webp` (1024 × 1024, no title), made from the start screen art |
 
 Use the DareHop developer console to upload `release/loopline-0.8.0-darehop.zip` and run the build checks before submitting for review.
 

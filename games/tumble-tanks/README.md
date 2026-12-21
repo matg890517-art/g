@@ -63,7 +63,7 @@ pnpm sim           # balance table: every level × 3 seeds (add god=0 for real d
 | Age rating | Everyone (cartoon tanks break into pieces; no people, no blood) |
 | SDK version | 1.0 |
 
-**Cover:** upload `store/cover-square.jpg` (1024×1024, cropped from the kit's store cover). The form (checked 7 Dec 2026) takes PNG, JPEG or WebP, up to 2 MB, **square, 512 × 512 or more**. The 16:9 `cover.jpg` also sits at the zip root.
+**Cover:** upload `store/cover-square.jpg` (1024×1024, no title, made from the kit's store cover). The form (checked 7 Dec 2026) takes PNG, JPEG or WebP, up to 2 MB, **square, 512 × 512 or more**. The same image is `cover.jpg` at the zip root.
 
 The build checks use `darehop.json`. Use the table above for the store listing.
 
