@@ -200,7 +200,7 @@ export function lastChestWeekDay(s: GameSave): number {
 // ---------------- Coin ads ----------------
 
 /** Coins for one ad watched to the end, in the Coins popup. */
-export const COIN_AD_COINS = 50;
+export const COIN_AD_COINS = 25;
 /** Coin ads per local day. */
 export const COIN_AD_PER_DAY = 5;
 /** Wait between two Coin ads. */

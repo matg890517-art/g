@@ -1,4 +1,4 @@
-// The Coin ad in the Coins popup: 50 Coins, 5 a day, 10 minutes apart.
+// The Coin ad in the Coins popup: 25 Coins, 5 a day, 10 minutes apart.
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { claimCoinAd, clock, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, coinAdState, defaultSave, fixSave, mergeSaves, type GameSave } from "../src/core/economy";
@@ -7,8 +7,8 @@ const T = new Date(2026, 11, 15, 12, 0);
 const after = (ms: number, from = T) => new Date(from.getTime() + ms);
 
 describe("limits", () => {
-  it("the owner's numbers: 50 Coins, 5 a day, 10 minutes", () => {
-    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([50, 5, 600_000]);
+  it("the owner's numbers: 25 Coins, 5 a day, 10 minutes", () => {
+    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([25, 5, 600_000]);
   });
   it("a new player and an older save can watch one", () => {
     const old = defaultSave() as Partial<GameSave> & GameSave;
@@ -17,16 +17,16 @@ describe("limits", () => {
   });
   it("waits 10 minutes, to the millisecond", () => {
     const s = defaultSave();
-    expect(claimCoinAd(s, T)).toBe(50);
+    expect(claimCoinAd(s, T)).toBe(25);
     expect(coinAdState(s, T)).toEqual({ ready: false, left: 4, waitMs: COIN_AD_WAIT_MS });
     expect(claimCoinAd(s, after(COIN_AD_WAIT_MS - 1))).toBe(0);
-    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS))).toBe(50);
+    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS))).toBe(25);
   });
   it("5 a day, then again the next day", () => {
     const s = defaultSave();
     let got = 0;
     for (let i = 0; i < 20; i++) got += claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
-    expect(got).toBe(250);
+    expect(got).toBe(125);
     expect(coinAdState(s, after(6 * 3600_000))).toEqual({ ready: false, left: 0, waitMs: 0 });
     expect(coinAdState(s, new Date(2026, 11, 16, 0, 1))).toEqual({ ready: true, left: 5, waitMs: 0 });
   });
@@ -72,7 +72,7 @@ describe("watching it", () => {
     await app.coinAd({}, vi.fn());
     await app.coinAd({}, vi.fn());
     expect(app.platform.adRewarded).toHaveBeenCalledExactlyOnceWith("coins");
-    expect(app.save.data.coins).toBe(50);
+    expect(app.save.data.coins).toBe(25);
     expect(app.save.save).toHaveBeenCalledOnce();
   });
   it("closed early or no ad: no Coins and the try is not used up", async () => {

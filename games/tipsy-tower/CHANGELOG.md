@@ -1,5 +1,6 @@
 # Tipsy Tower — versions
 
+- 1.6.1 — 21 Dec 2026: A break ad after a level only after 20 s in it (`BREAK_MIN_MS`, `breakAllowed` in `src/core/ad-wait.ts`); owner's ad rule of 2026-12-21.
 - 1.6.0 — 20 Dec 2026: Login only from the Coin counter (no Log in button; a guest sees "Log in to use Coins" in place of the packs); 2-minute wait between reward ads ("Next ad in m:ss"). 152 tests.
 - 1.5.0 — 18 Dec 2026: SDK: no rounds or scores; play time from gameplayStart/Stop (first move of a level; stops at pause, menus, Coins popups and level end). 145 tests.
 - 1.4.0 — 16 Dec 2026: **Log in** button for guests in the Shop and Need more Coins popups (SDK 1.3). The game is saved first; after a login DareHop starts the game again, signed in. Coins of a guest save move to the DareHop balance once (before, they stayed in the save and were not shown). During a DareHop pause taps and keys do nothing (Undo, Hint, Restart and Esc still worked), a pause while the game loads holds, and the sound comes back at the next tap when a phone refuses it after an ad. `dev/sdk.js` is SDK 1.3 (test mode, was debug mode). 144 tests.

@@ -2,7 +2,7 @@
  * game.ts — Tipsy Tower's controller: screens, input, moves, undo, hints, falls, wins, Coins,
  * saves, play time and the test tools. Rules come from src/core, drawing from src/render and src/ui.
  */
-import { RewardAdWait } from "./core/ad-wait";
+import { RewardAdWait, breakAllowed } from "./core/ad-wait";
 import { claimCoinAd, clock, coinAdState, coinAdText } from "./core/coin-ad";
 import { LEVELS } from "./core/levels";
 import { move, startState, starsFor, swap, type Dir, type Level, type Move, type State } from "./core/rules";
@@ -120,7 +120,10 @@ export class Game {
   }
   exitTest() { this.test?.onExit(); }
 
+  /** When the current level began (ms): a break ad needs 20 s of it first. */
+  private levelAt = 0;
   private begin(level: Level, n: number) {
+    this.levelAt = Date.now();
     this.screen = "game";
     this.levelNo = n;
     this.level = level;
@@ -163,11 +166,11 @@ export class Game {
   }
 
   /**
-   * Between levels, a natural pause: DareHop may play a break ad. It decides (none in the first minute, then at
+   * Between levels, a natural pause: DareHop may play a break ad, after at least 20 s in the level (core/ad-wait.ts). It decides (none in the first minute, then at
    * most one every 2 minutes) and pauses and mutes the game while it plays. Not in the editor or with ?autoplay.
    */
   private async breakAd() {
-    if (this.test || this.shell.switches.autoplay) return;
+    if (this.test || this.shell.switches.autoplay || !breakAllowed(this.levelAt, Date.now())) return;
     this.adBusy = true;
     try { await this.shell.platform.adBreak("level_end"); } finally { this.adBusy = false; }
   }

@@ -993,7 +993,7 @@ export class App {
     else close();
   }
 
-  /** "Watch ad · +50" in the Coins popup: ready, counting down to the next one, or used up for today. */
+  /** "Watch ad · +25" in the Coins popup: ready, counting down to the next one, or used up for today. */
   private coinAdOffer(): HTMLElement {
     const row = el("div", "watch-coins");
     const note = el("p", "coins-note");

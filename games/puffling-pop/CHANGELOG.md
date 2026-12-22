@@ -2,6 +2,7 @@
 
 One line per version. Earlier history: the project doc claude/puffling-pop-status.md.
 
+- 1.6.1 (2026-12-21): Coin ad gives 15 Coins (was 25), so 5 a day (75) stays below the smallest pack (100); owner's ad rule of 2026-12-21.
 - 1.6.0 (2026-12-20): Login only from the Coin counter (guests see "Log in to use Coins"); 2-minute wait between reward ads, started only by an ad watched to the end, "Next ad in m:ss" meanwhile; out of shots shows the ad's +5 shots in place of the Coin-priced +5 (never both). 118 tests.
 - 1.5.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop. Play time starts on the first aim or swap of a try, stops at pause (the game's and DareHop's), popups, win, out of shots and menus. Stars and best scores stay in the game's save. 110 tests.
 - 1.4.0 (2026-12-16): "Log in" in the Coins popup for guests (SDK 1.3). The game saves first, then DareHop opens its login; after it nothing more is written, and DareHop starts the game again with the guest's progress. Coins earned as a guest go to the DareHop balance once. A game that was only opened writes no save any more. Two tabs no longer lose each other's stars. Pause now stops everything that moves on every screen, and a pause during loading holds; a quick mute, unmute, mute stays silent. "Playing" is sent to DareHop only while the player can play. 109 tests.

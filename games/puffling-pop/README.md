@@ -2,7 +2,7 @@
 
 A bubble shooter for DareHop. Baby puffins are trapped in bubbles on a windy sea cliff: aim, bounce off the walls and match 3 of a colour to free every puffling before the shots run out. 40 levels in two chapters: "Cliffside" (stone and ice bubbles) and "Lighthouse Bay" (fire and fish bubbles).
 
-Version 1.6.0 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.3 · landscape and portrait.
+Version 1.6.1 · Phaser 4 + TypeScript + Vite · DareHop SDK 1.3 · landscape and portrait.
 
 - Coin packs to enter in the developer console: [COIN_PACKS.md](COIN_PACKS.md)
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md)
@@ -70,9 +70,9 @@ pnpm art                     # in games/puffling-pop: re-draw the SVG art (fire,
 
 ## Upload steps
 
-1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.6.0-darehop.zip`.
+1. `pnpm release puffling-pop` (repo root) — runs the tests, builds, applies the Phaser fixes, runs DareHop's 6 build checks (copied from DareHop's `checks.ts`) and writes `release/puffling-pop-1.6.1-darehop.zip`.
 2. Developer console → New game → fill the form above → **Save and upload a build**.
-3. Upload `puffling-pop-1.6.0-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.3.0 is the first upload: New game.)
+3. Upload `puffling-pop-1.6.1-darehop.zip`; the 6 checks should all pass. (Puffling Pop is not on DareHop yet, so 1.3.0 is the first upload: New game.)
 4. Coins tab: enter the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the game save.
 5. Open the preview, play a level, then send it to review.
 
@@ -84,7 +84,7 @@ DareHop plays the ads over the game, paces them, and pauses and mutes the game m
 |---|---|---|
 | `ads.break("level_end")` | Next, play again or Try again after a try of 5+ shots | Nothing; the next try starts after it, ad or no ad |
 | `ads.rewarded("extra_shots")` | Out of shots, once per try, after the free +5 | +5 shots. While this button shows, the popup has no Coin-priced +5 |
-| `ads.rewarded("coins")` | Coins popup, 5 a day, 10 minutes apart | 25 Coins (a fixed amount, never a multiplier) |
+| `ads.rewarded("coins")` | Coins popup, 5 a day, 10 minutes apart | 15 Coins (a fixed amount, never a multiplier) |
 
 Rewards only for an ad watched to the end; closed early or no ad gives a short message and nothing else. Both reward ads share a 2-minute wait (`REWARD_AD_WAIT_MS`), started only by an ad watched to the end; meanwhile the button is grey and says "Next ad in m:ss" (the Coin ad keeps its own 10 minutes too). Break ads only between tries, after play time stopped. The buttons show only where DareHop shows ads, never with `?autoplay` or in the editor. `pnpm dev` plays the SDK's pretend ad; add `?darehop_ads=nofill`, `dismiss` or `off` for the other outcomes.
 

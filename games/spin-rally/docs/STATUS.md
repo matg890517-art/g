@@ -1,5 +1,9 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.18.1 — 21 Dec 2026 (owner's ad rule)
+- Coin ad gives 25 Coins (was 30), so 5 a day (125) stays below the smallest pack (150); owner's ad rule of 2026-12-21.
+- Checks: tests, build and DareHop's 6 checks passed.
+
 ## 0.18.0 — 20 Dec 2026 (login + ad rules)
 - Login only from the Coin shop: guests see "Log in to use Coins" and Log in (saves, then `player.login()`); no other Log in. Signed in: the packs.
 - One 2-minute wait for the ad second chance and the Coin ad (`REWARD_AD_WAIT_MS`, `rewardWaitMs`, `withRewardWait` in `src/core/coin-ad.ts`), started only by status "viewed"; the buttons show "Next ad in m:ss" greyed. The Coin ad keeps its 10 minutes and 5 a day.
@@ -18,7 +22,7 @@
 - Open: logging in from a lost match that is not settled yet drops that loss, like closing the game does.
 
 ## 0.15.0 — 15 Dec 2026 (Coin ad)
-- "Watch ad · +30" in the Coin shop: 5 per local day, 10 minutes apart (`src/core/coin-ad.ts`; `coinAd` in `src/game.ts`). Paid through `earn` + `save`, so DareHop gets `coinsDelta`. Apart from the ad second chance.
+- "Watch ad · +25" in the Coin shop: 5 per local day, 10 minutes apart (`src/core/coin-ad.ts`; `coinAd` in `src/game.ts`). Paid through `earn` + `save`, so DareHop gets `coinsDelta`. Apart from the ad second chance.
 - The limit is in the save. Reset game data keeps it, and after a save conflict the stricter limit of both saves wins.
 - The shop can be opened from a lost match that is not settled yet: the ad pays there too, and closing the shop shows the lost match again.
 - Not checked in a browser: owner playtest.

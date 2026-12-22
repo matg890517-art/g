@@ -42,6 +42,14 @@ Each build delivers COIN_PACKS.md in the source root, linked from the README: a 
 SDK 1.0 (every game)
 init · game.loading(0..1) · gameplayStart/Stop · game.start/end (one round at a time) · storage.get/set (cloud save, local for guests) · economy.getCoins/getPackages/buyPackage · analytics.event · on pause/resume (stop play AND sound), settings (mute), player (sign-in: offer reload). Local fallback so the game runs outside DareHop.
 
+AD LIMITS (owner, 2026-12-21)
+DareHop sells Coin packs, so ads must never be a free way around them. Ads help a player who is stuck; packs are for players who want to go faster.
+Games with Coins:
+1. Reward ads (the player chooses to watch): at least 2 minutes between two reward ads; all reward ads in a game share this one wait. Only an ad watched to the end counts and starts the wait. During the wait the button shows when the next ad is ready ("Next ad in 1:45"); help can still be bought with Coins.
+2. Coin ads (an ad that gives Coins): at most 5 a day, at least 10 minutes apart. Always a fixed number of Coins, never a multiplier. 5 Coin ads together must give less than the smallest Coin pack (example: Mallow Meadow gives 5 × 50 = 250 Coins a day; its smallest pack gives 600).
+3. Break ads (between levels or rounds): only at a natural pause, never during play; only after some real play first (at least 20 seconds, or a few moves). The game never sets the time between two break ads: DareHop does that.
+Games without Coins: reward ads at least 2 minutes apart; break ads as in 3.
+
 HOW WE BUILD
 - Stages: 0 pick reference + track (full / light / original) → 1 requirements doc → 2 ChatGPT screen designs (landscape + portrait) → 3 ChatGPT asset sheets → 4 Claude build → 5 Grok/owner check → 6 Claude uploads and sets Coin packs (see UPLOAD AND COIN PACKS).
 - Complete requirements before building: every screen, popup and state, numbered test cases, "choices to confirm" answered.

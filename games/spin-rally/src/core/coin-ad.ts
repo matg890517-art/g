@@ -1,7 +1,7 @@
 // The Coin ad in the Coin shop: how many Coins, how often, and the limit kept in the save.
 
 /** Coins for one ad watched to the end. */
-export const COIN_AD_COINS = 30;
+export const COIN_AD_COINS = 25;
 /** Coin ads per local day. */
 export const COIN_AD_PER_DAY = 5;
 /** Wait between two Coin ads. */

@@ -124,7 +124,7 @@ function addLogin(scene: Phaser.Scene, p: Popup, u: number, at: { login: number;
   if (platform.loginOpen) void ads.login.then(show);
 }
 
-/** "Watch ad: +25 coins": ready, counting down to the next one, or used up for today. */
+/** "Watch ad: +15 coins": ready, counting down to the next one, or used up for today. */
 function addCoinAd(scene: Phaser.Scene, p: Popup, u: number, onCoins: () => void): void {
   const note = text(scene, 0, -p.ph / 2 + u * 3.9, "", u * 0.34, "#5b6475", 600);
   const b = new Button(scene, 0, -p.ph / 2 + u * 3.0, p.pw * 0.84, u * 1.2, "Watch ad", async () => {
@@ -143,7 +143,7 @@ function addCoinAd(scene: Phaser.Scene, p: Popup, u: number, onCoins: () => void
     const st = ads.coinAd();
     const { label, note: line } = coinAdText(st);
     b.setLabel(label);
-    // The line under the button is left alone while it only counts down (it may say "+25 coins!").
+    // The line under the button is left alone while it only counts down (it may say "+15 coins!").
     if (st.ready !== ready) { ready = st.ready; b.setDisabled(!st.ready); note.setText(line); }
   };
   show();

@@ -88,7 +88,7 @@ class Ads {
     return { ...st, waitMs: wait, ready: st.left > 0 && wait === 0 };
   }
 
-  /** "Watch ad: +25 coins" in the Coins popup. Null: nothing was asked. */
+  /** "Watch ad: +15 coins" in the Coins popup. Null: nothing was asked. */
   async coins(): Promise<(RewardedResult & { coins: number }) | null> {
     if (this.busy || !this.on || !this.coinAd().ready) return null;
     const r = await this.ask(() => platform.adRewarded("coins"));

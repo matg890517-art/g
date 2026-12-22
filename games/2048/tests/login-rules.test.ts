@@ -83,7 +83,7 @@ describe("one wait for all reward ads", () => {
     expect(closed?.coins).toBe(0);
     expect(rewardWaitMs(fresh, T)).toBe(0);
     const watched = await watchCoinAd(fresh, gate, async () => ({ rewarded: true, shown: true, status: "viewed" }), () => new Date(T));
-    expect(watched?.coins).toBe(30);
+    expect(watched?.coins).toBe(15);
     expect(rewardWaitMs(fresh, T + 1000)).toBe(119_000);
     // its own 10 minutes stay the longer wait
     expect(coinAdState(fresh, new Date(T + REWARD_AD_WAIT_MS)).waitMs).toBe(COIN_AD_WAIT_MS - REWARD_AD_WAIT_MS);

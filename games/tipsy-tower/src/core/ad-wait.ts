@@ -7,6 +7,14 @@
 /** Wait after a reward ad watched to the end. */
 export const REWARD_AD_WAIT_MS = 120_000;
 
+/** A break ad may follow a level only after this much time in it (DareHop rule: some real play first). */
+export const BREAK_MIN_MS = 20_000;
+
+/** May a break ad play after a level begun at `startedAt` (ms)? A clock set back counts as no play. */
+export function breakAllowed(startedAt: number, now: number): boolean {
+  return now - startedAt >= BREAK_MIN_MS;
+}
+
 export class RewardAdWait {
   /** When the last reward ad was watched to the end (ms), or 0. */
   private at = 0;

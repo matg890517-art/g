@@ -206,7 +206,7 @@ describe("Coin ad", () => {
   });
 
   it("button texts", () => {
-    expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad: +25 coins", note: "5 left today" });
+    expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad: +15 coins", note: "5 left today" });
     expect(coinAdText({ ready: false, left: 4, waitMs: 598_100 })).toEqual({ label: "Next ad in 9:59", note: "4 left today" });
     expect(clock(1)).toBe("0:01");
   });

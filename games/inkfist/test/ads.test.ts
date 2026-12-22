@@ -189,8 +189,8 @@ describe("DareHop's pause and resume around an ad", () => {
 });
 
 describe("Coin ad limits", () => {
-  it("50 Coins, 5 a day, 10 minutes", () => {
-    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([50, 5, 600_000]);
+  it("40 Coins, 5 a day, 10 minutes", () => {
+    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([40, 5, 600_000]);
   });
   it("a new player and older saves can watch one; the limit holds after a reload", () => {
     const { coinAdAt: _a, coinAdDay: _d, coinAdCount: _c, ...old } = freshSave();
@@ -201,11 +201,11 @@ describe("Coin ad limits", () => {
   });
   it("waits 10 minutes, 5 a day, then again the next day (midnight does not skip the wait)", () => {
     const s = freshSave();
-    expect(claimCoinAd(s, T)).toBe(50);
+    expect(claimCoinAd(s, T)).toBe(40);
     expect(claimCoinAd(s, after(COIN_AD_WAIT_MS - 1))).toBe(0);
-    let got = 50;
+    let got = 40;
     for (let i = 1; i < 20; i++) got += claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
-    expect(got).toBe(250);
+    expect(got).toBe(200);
     expect(coinAdState(s, after(6 * 3600_000))).toEqual({ ready: false, left: 0, waitMs: 0 });
     expect(coinAdState(s, new Date(2026, 11, 16, 0, 1))).toEqual({ ready: true, left: 5, waitMs: 0 });
     const late = freshSave();
@@ -229,7 +229,7 @@ describe("Coin ad limits", () => {
     for (const m of [mergeSaves(a, b), mergeSaves(b, a)]) expect(coinAdState(m, after(COIN_AD_WAIT_MS))).toMatchObject({ ready: false, left: 3 });
   });
   it("button texts", () => {
-    expect(coinAdTexts({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad · +50 Coins", note: "5 left today" });
+    expect(coinAdTexts({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad · +40 Coins", note: "5 left today" });
     expect(coinAdTexts({ ready: false, left: 4, waitMs: 598_001 })).toEqual({ label: "Next ad in 9:59", note: "4 left today" });
     expect(coinAdTexts({ ready: false, left: 0, waitMs: 0 })).toEqual({ label: "Come back tomorrow", note: "No more Coin ads today" });
   });
@@ -241,13 +241,13 @@ describe("watching a Coin ad", () => {
     const scene = { input: { enabled: true } };
     const first = watchCoinAd(scene);
     expect(await watchCoinAd(scene)).toBeNull();
-    expect(await first).toEqual({ coins: 50, note: "+50 Coins! 4 left today" });
+    expect(await first).toEqual({ coins: 40, note: "+40 Coins! 4 left today" });
     expect(await watchCoinAd(scene)).toBeNull();
     await platform.persist();
     expect(ads.rewarded).toHaveBeenCalledExactlyOnceWith("coins");
-    expect(sdk.storage.set.mock.calls[0][2].coinsDelta).toBe(50);
-    expect(store.coins).toBe(150);
-    expect(platform.coins()).toBe(150);
+    expect(sdk.storage.set.mock.calls[0][2].coinsDelta).toBe(40);
+    expect(store.coins).toBe(140);
+    expect(platform.coins()).toBe(140);
     expect(store.value.coinAdCount).toBe(1);
   });
   it("closed early or no ad: no Coins and the try is not used up", async () => {

@@ -1,5 +1,5 @@
 /*
- * coinAd.ts: "Watch an ad: +30 coins" in the Coins popup (pure, tested). 5 a day, 10 minutes apart.
+ * coinAd.ts: "Watch an ad: +15 coins" in the Coins popup (pure, tested). 5 a day, 10 minutes apart.
  * The limit is kept in the save; two saves that meet keep the stricter one (mergeCoinAds).
  */
 import type { RewardedResult } from "./platform";
@@ -7,7 +7,7 @@ import type { SaveData } from "./store";
 import { noteRewardAd, rewardWaitMs } from "./rewards";
 
 /** Coins for one ad watched to the end: one extra undo at its first price. */
-export const COIN_AD_COINS = 30;
+export const COIN_AD_COINS = 15;
 /** Coin ads per local day. */
 export const COIN_AD_PER_DAY = 5;
 /** Wait between two coin ads. */

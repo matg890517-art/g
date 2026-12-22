@@ -32,7 +32,7 @@ import { BOARD_FACTOR, MILESTONE_MAX, boardNote, chancePrice, endBonus, mileston
 /** A CSS url() that is safe inside a double-quoted HTML attribute (data URIs carry quotes). */
 const cssUrl = (u: string) => `url(&quot;${u.replace(/"/g, "%22")}&quot;)`;
 
-export const VERSION = "1.13.0";
+export const VERSION = "1.13.1";
 
 // ---------- icons (inlined so they take the text colour) ----------
 const iconFiles = import.meta.glob("./assets/svg/icons/*.svg", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -900,7 +900,7 @@ function showCoinAd(btn: HTMLButtonElement) {
   if (el) el.textContent = note;
 }
 
-/** "Watch an ad: +30 coins" in the coins popup: coins only when the ad was watched to the end. */
+/** "Watch an ad: +15 coins" in the coins popup: coins only when the ad was watched to the end. */
 async function watchForCoins(btn: HTMLButtonElement) {
   const asked = watchCoinAd(save, popupAdGate, () => platform.adRewarded("coins"));
   if (adBusy) btn.disabled = true;

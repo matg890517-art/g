@@ -1,4 +1,4 @@
-# Tipsy Tower — v1.6.0
+# Tipsy Tower — v1.6.1
 
 A 3D rolling-block puzzle for DareHop (our own game in the Bloxorz genre): tip a two-block tower across floating tiles and stand it in the glowing hole. 80 levels in 4 worlds, thin ice, buttons, plates, bridges and a split pad. Three.js + TypeScript + Vite, HTML overlay for menus, built on the DareHop game shell 1.0. Art: the owner's UI kit and block sheets (`art/`), cut into sprites by `tools/cut-sprites.mjs`, plus code-drawn 3D textures.
 
@@ -19,8 +19,8 @@ pnpm release       # build + test + zips in release/ + DareHop's 6 checks
 
 | File | What it is |
 |---|---|
-| `tipsy-tower-1.6.0-darehop.zip` | Upload this to DareHop (index.html at the root) |
-| `tipsy-tower-1.6.0-source.zip` | This source, without node_modules |
+| `tipsy-tower-1.6.1-darehop.zip` | Upload this to DareHop (index.html at the root) |
+| `tipsy-tower-1.6.1-source.zip` | This source, without node_modules |
 
 To playtest, use the test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
@@ -51,7 +51,7 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 ## Upload steps
 
 1. Developer console → **New game** → fill the form above → **Save and upload a build**.
-2. Upload `release/tipsy-tower-1.6.0-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
+2. Upload `release/tipsy-tower-1.6.1-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
 3. Open **Preview** and play one level: pause the tab, mute in DareHop, check the game stops and goes silent.
 4. Coins tab: type the packages from [COIN_PACKS.md](COIN_PACKS.md) (games with Coins). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the player's save.
 5. Send to review.

@@ -1,4 +1,4 @@
-// The Coin ad in the Coin shop: 30 Coins, 5 a day, 10 minutes apart.
+// The Coin ad in the Coin shop: 25 Coins, 5 a day, 10 minutes apart.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { claimCoinAd, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, coinAdState, mergeCoinAds, waitText } from '../src/core/coin-ad';
 import { loadSave, newSave } from '../src/core/save';
@@ -10,8 +10,8 @@ const T = new Date(2026, 11, 15, 12, 0);
 const after = (ms: number) => new Date(T.getTime() + ms);
 
 describe('limits', () => {
-  it('30 Coins, 5 a day, 10 minutes', () => {
-    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([30, 5, 600_000]);
+  it('25 Coins, 5 a day, 10 minutes', () => {
+    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([25, 5, 600_000]);
   });
   it('a new player and an older save can watch one', () => {
     const { coinAdAt: _a, coinAdDay: _d, coinAdCount: _c, ...old } = newSave();
@@ -24,15 +24,15 @@ describe('limits', () => {
   });
   it('waits 10 minutes, to the millisecond', () => {
     const s = newSave();
-    expect(claimCoinAd(s, T)).toBe(30);
+    expect(claimCoinAd(s, T)).toBe(25);
     expect(claimCoinAd(s, after(COIN_AD_WAIT_MS - 1))).toBe(0);
-    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS))).toBe(30);
+    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS))).toBe(25);
   });
   it('5 a day, then again the next day; midnight does not skip the wait', () => {
     const s = newSave();
     let got = 0;
     for (let i = 0; i < 20; i++) got += claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
-    expect(got).toBe(150);
+    expect(got).toBe(125);
     expect(coinAdState(s, after(6 * 3600_000))).toEqual({ ready: false, left: 0, waitMs: 0 });
     expect(coinAdState(s, new Date(2026, 11, 16, 0, 1))).toEqual({ ready: true, left: 5, waitMs: 0 });
     const late = newSave();
@@ -66,7 +66,7 @@ describe('limits', () => {
 
 describe('the shop button', () => {
   it('ready, waiting, used up, and hidden where no ads are shown', () => {
-    expect(coinsView(0, null, false, { ready: true, left: 5, waitMs: 0 })).toMatch(/data-a="watch-coins" >.*Watch ad · .*\+30.*5 left today/);
+    expect(coinsView(0, null, false, { ready: true, left: 5, waitMs: 0 })).toMatch(/data-a="watch-coins" >.*Watch ad · .*\+25.*5 left today/);
     expect(coinsView(0, null, false, { ready: false, left: 4, waitMs: 599_000 })).toMatch(/disabled>.*Next ad in 9:59.*4 left today/);
     expect(coinsView(0, null, false, { ready: false, left: 0, waitMs: 0 })).toMatch(/disabled>.*Come back tomorrow/);
     expect(coinsView(0, null, false, null)).not.toContain('watch-coins');
@@ -126,12 +126,12 @@ describe('watching it', () => {
     await g.coinAd(); // during the wait
     await platform.save(g.save);
     expect(rewarded).toHaveBeenCalledExactlyOnceWith('coins');
-    expect(set.mock.calls[0][2].coinsDelta).toBe(30);
-    expect(store.coins).toBe(130);
+    expect(set.mock.calls[0][2].coinsDelta).toBe(25);
+    expect(store.coins).toBe(125);
     expect(loadSave(store.value).coinAdCount).toBe(1);
     expect(button.disabled).toBe(true);
     expect(span.innerHTML).toMatch(/^Next ad in (10:00|9:59)$/);
-    expect(small.textContent).toBe('+30 Coins! 4 left today');
+    expect(small.textContent).toBe('+25 Coins! 4 left today');
   });
   it('closed early or no ad: no Coins, the try is not used up, and the line says why', async () => {
     for (const [r, words] of [[{ rewarded: false, shown: true, status: 'dismissed' }, 'closed early'], [{ rewarded: false, shown: false, status: 'no_fill' }, 'No ad right now']] as const) {
