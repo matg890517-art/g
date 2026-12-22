@@ -15,7 +15,7 @@
     "short": "Drag cargo crates onto the dock, clear rows and columns, and chain combos.",
     "category": "Puzzle",
     "orientation": "portrait",
-    "cover": "art/source/target-menu.webp",
+    "cover": "art/cover.png",
     "switches": []
   },
   "dependencies": {

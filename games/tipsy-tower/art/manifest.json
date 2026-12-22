@@ -256,7 +256,7 @@
     }
   ],
   "covers": [
-    "public/cover.png (1280x720)",
-    "art/cover-square.png (1080x1080)"
+    "public/cover.png (1024x1024)",
+    "art/cover-square.png (1024x1024)"
   ]
 }

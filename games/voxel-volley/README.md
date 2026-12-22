@@ -72,7 +72,7 @@ Keyboard: arrow keys aim, W/S drive, Space or Enter fire, 1/2/3 pick shell, H Pe
 
 ### Cover
 
-Upload `art/store/1-cover-landscape.png` (1672×941, from the ChatGPT art pass) as the form's image. The same picture is also `cover.png` (1280×720, 1.2 MB) at the root of the build zip, so the store uses it if the form's image is left empty. Also in `art/store/`: a portrait cover and the round app icon (`3-icon.png`, real transparency checked), for when the store page gets fields for them.
+Upload `public/cover.png` (1024×1024, no title, made from `art/store/1-cover-landscape.png`) as the form's image. It is also `cover.png` at the root of the build zip, so the store uses it if the form's image is left empty. Also in `art/store/`: a portrait cover and the round app icon (`3-icon.png`, real transparency checked), for when the store page gets fields for them.
 
 ## Upload steps
 

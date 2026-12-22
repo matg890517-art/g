@@ -111,7 +111,7 @@ Spend coins in the Shop on six ships, or on a revive when you crash.
 
 Also true for this build (in `darehop-manifest.json`, used by `npm run checks`): devices Desktop and Mobile, language English (`en`), SDK 1.0, both orientations, DareHop ads (through the SDK: a break ad between runs, one ad revive per run, a Coin ad in the Coins window; no ad network code in the game). Coins are earned in the game; signed-in players can also buy DareHop Coin packs (DareHop's own Coins, through the SDK; no outside payment).
 
-**Cover image:** `cover.jpg` (1200 × 1200, 0.2 MB) is in the zip root, so DareHop uses it if no cover is uploaded. To upload it on the store page, use `release/cover.jpg`. It is square for the portal tile; the logo, ship, trail, coins and ring all sit in the middle band, so the 16:9 crop behind the player keeps them. Rebuild it with `python3 tools/make_cover.py` (made only from our own art).
+**Cover image:** `cover.jpg` (1024 × 1024, no title) is in the zip root, so DareHop uses it if no cover is uploaded. To upload it on the store page, use `release/cover.jpg`. It is square for the portal tile and made only from our own art. `tools/make_cover.py` still draws the old cover with the logo.
 
 ### Upload steps
 

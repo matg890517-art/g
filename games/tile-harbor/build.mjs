@@ -19,6 +19,6 @@ function collect(folder, prefix = '') {
 }
 
 const entries = collect(dist);
-entries['cover.webp'] = readFileSync(new URL('./art/source/target-menu.webp', import.meta.url));
+entries['cover.png'] = readFileSync(new URL('./art/cover.png', import.meta.url));
 mkdirSync(release, { recursive: true });
 writeFileSync(new URL(`tile-harbor-${pkg.version}-darehop.zip`, release), zipSync(entries, { level: 9 }));

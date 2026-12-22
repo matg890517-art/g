@@ -101,7 +101,7 @@ Description:
 | Age rating | Everyone |
 | SDK version | 1.0 |
 
-**Cover:** `release/cover.jpg` (1200×1200, 182 KB). Upload it on the form's cover spot; the same image is also `cover.jpg` in the zip root, which DareHop uses if none is uploaded.
+**Cover:** `release/cover.jpg` (1024×1024, no title). Upload it on the form's cover spot; the same image is also `cover.jpg` in the zip root, which DareHop uses if none is uploaded.
 
 **Chips left out on purpose:**
 - **Kids:** the game sells Coin packages for Credits, and DareHop's children's rules are still awaiting legal review.
@@ -167,7 +167,7 @@ src/platform/      DareHop adapter (+ SDK types copied from the DareHop repo)
 src/audio/         our own sound effects (synthesised with Web Audio) and the music player
 src/scenes/        Boot, Loading (01), Home (02), Map (03), Game (05), Popup (04, 06–12), fxkit (SVG effects)
 public/art/        the pack's rasters repacked into 3 atlases + backgrounds + logo
-public/cover.jpg   store cover (tools/make_cover.py)
+public/cover.jpg   store cover, no title (tools/make_cover.py still draws the old one with the logo)
 art-added/         the 2 rasters drawn for this build (see "Art")
 public/art/svg/    the 13 SVG effect textures drawn for this build
 art-src/boosters/  SVG sources of the 7 booster icons + 2 badges -> public/art/boosters/*.png
