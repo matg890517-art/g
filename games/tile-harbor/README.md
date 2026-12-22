@@ -22,7 +22,7 @@ Also included:
 - **Continue.** Once per run (not in Zen), a free Continue clears the middle rows.
 - **Menus.** Daily login Rewards (7 days, coins), Themes (harbor environments bought with coins or unlocked in Adventure), Ranking (your top 10 runs per mode), Stats, Settings (music, sound, vibration), and a playable How to Play tutorial.
 
-The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Tap the Coins counter to see packages supplied by DareHop. Guests' Coins are part of their save.
+The start menu displays the records for Classic, Rush, Mini, and Zen. During play, those modes show their own records, Adventure shows its round, and Daily shows the challenge date. With DareHop’s economy grant and a signed-in player, the menu reads the SDK Coin balance and sends earned or spent Coins with the profile save. Tap the Coins counter to see packages supplied by DareHop. Guests' Coins are part of their save. Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 
 ## Saves and login
 

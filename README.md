@@ -12,21 +12,22 @@ The play page is a **fake DareHop**: the same page as the preview in the DareHop
 
 | Game | Folder | Version |
 |---|---|---|
-| Puffling Pop | `games/puffling-pop` | 1.4.0 |
-| Stretchbug | `games/stretchbug` | 1.5.0 |
-| Voxel Volley | `games/voxel-volley` | 0.26.0 |
-| Spin Rally | `games/spin-rally` | 0.16.0 |
-| Tumble Tanks | `games/tumble-tanks` | 0.9.0 |
-| Inkfist | `games/inkfist` | 1.7.0 |
-| Zigzag Pilot | `games/zigzag-pilot` | 1.4.0 |
-| Mallow Meadow | `games/mallow-meadow` | 1.6.0 |
-| Ludo | `games/ludo` | 1.1.1 |
-| 2048 | `games/2048` | 1.11.0 |
-| Nuts & Bolts | `games/nuts-bolts` | 1.2.0 |
-| Mayan Sudoku | `games/mayan-sudoku` | 0.3.0 |
-| LOOPLINE | `games/loopline` | 0.7.1 |
-| Tile Harbor | `games/tile-harbor` | 1.3.0 |
-| Milo & Toto | `games/milo-and-toto` | 5.5.0 |
+| Puffling Pop | `games/puffling-pop` | 1.6.1 |
+| Stretchbug | `games/stretchbug` | 1.7.0 |
+| Voxel Volley | `games/voxel-volley` | 0.28.1 |
+| Spin Rally | `games/spin-rally` | 0.18.1 |
+| Tumble Tanks | `games/tumble-tanks` | 0.11.0 |
+| Inkfist | `games/inkfist` | 1.9.1 |
+| Zigzag Pilot | `games/zigzag-pilot` | 1.6.0 |
+| Mallow Meadow | `games/mallow-meadow` | 1.8.0 |
+| Ludo | `games/ludo` | 1.2.0 |
+| 2048 | `games/2048` | 1.13.1 |
+| Nuts & Bolts | `games/nuts-bolts` | 1.4.0 |
+| Mayan Sudoku | `games/mayan-sudoku` | 0.5.0 |
+| LOOPLINE | `games/loopline` | 0.8.0 |
+| Tile Harbor | `games/tile-harbor` | 1.5.0 |
+| Milo & Toto | `games/milo-and-toto` | 5.7.0 |
+| Tipsy Tower | `games/tipsy-tower` | 1.6.1 |
 
 See the [LOOPLINE prototype documentation](games/loopline/README.md) for controls, assets and verification.
 
