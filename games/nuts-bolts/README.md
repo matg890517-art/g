@@ -43,7 +43,7 @@ Shop then says to open the game on DareHop, and no ads are offered.
 ## Release on DareHop
 
 ```bash
-pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.3.0-darehop.zip (6/6 checks)
+pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.4.0-darehop.zip (6/6 checks)
 ```
 
 The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `vendor/` (about 2.9 MB unpacked,
@@ -76,7 +76,7 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
    are multiples of the game's prices: Undo, Unscrew, +1 Hole 50, +1 min / +5 moves 75, Hammer 100 (a win
    pays 5, new players get 50 once). Prices live in DareHop, not in the game: change them any time, and
    recheck them if ops changes the Credit rate or the Credit packs.
-3. Upload `release/nuts-bolts-1.3.0-darehop.zip`, wait for the checks, submit for review.
+3. Upload `release/nuts-bolts-1.4.0-darehop.zip`, wait for the checks, submit for review.
 4. Ops console (:3002) → review and approve, and grant `economy.balance.read` and `economy.exchange`
    (without them every player uses the game's own diamonds, and the shop shows no packs).
 
@@ -284,18 +284,20 @@ node tools/checklevels.mjs           # independent check: hidden screws, clearan
 | `economy.getCoins/getPackages/buyPackage` | Diamonds are DareHop game Coins; the shop lists the console's packages |
 | `ads.break`, `ads.rewarded` | See DareHop ads below |
 | `analytics.event` | `level_start`, `level_complete`, `level_fail`, `level_quit`, `booster_popup`, `booster_buy`, `booster_use`, `coin_purchase`, `ad_break`, `ad_reward` |
-| `player.login()` | **Log in** in the Diamond Shop, for guests (see Login below) |
+| `player.login()` | Only from the Diamond Shop: a guest who opens it sees **Log in** in place of the packs (see Login below) |
 | `on("pause"/"resume"/"settings"/"player")` | Freeze and silence; mute/language; reload prompt. Listened to from the first moment of loading |
 
 **Diamond Shop.** Diamonds are this game's DareHop Coins. A signed-in player whose game has the
 `economy.balance.read` and `economy.exchange` grants sees the Coin packages from `economy.getPackages()`
 with their Credit price; buying goes through `economy.buyPackage()` (DareHop shows its own dialog), the
 diamonds are added only when DareHop confirms, and a save follows. Errors show as a toast. A guest sees
-"Log in to buy diamonds" and the **Log in** button instead of packs. New players with DareHop Coins get the
+"Log in to use diamonds" and a **Log in** button in place of the packs. New players with DareHop Coins get the
 50-diamond welcome gift once, in their first save.
 
-**Login** (1.2.0, SDK 1.3). Guests get a **Log in** button in the Diamond Shop (`platform.login`), hidden where
-DareHop can't log players in from a game. The game saves first and writes nothing while the window is open or
+**Login** (1.2.0, SDK 1.3; 1.4.0: like Poki and CrazyGames). There is no other Log in in the game (DareHop's own
+bar has one). A guest who taps the diamond counter or opens the Diamond Shop sees "Log in to use diamonds" and a
+**Log in** button in place of the packs (`platform.login`); it is not shown where DareHop can't log players in
+from a game. Closing DareHop's login window just leaves the message. The game saves first and writes nothing while the window is open or
 after a login: DareHop then moves the guest save to the account (only when the account has none) and starts the
 game again. At that start the diamonds of the save go to the DareHop balance, in the same write that sets them
 to 0 in the save, so they count once. `ownCoins: true` in the save says that all its `coins` are the player's
@@ -312,7 +314,10 @@ game holds no ad network code. Nothing is offered on hosts without ads or withou
 | Ad | Where | Limits |
 |---|---|---|
 | Break | Next (Win popup), Retry (Failed popup) | Only after 20 s or more of play in that level; DareHop keeps at least 2 minutes between them. The next level always starts |
-| Continue | **Watch ad · +1:00** / **+5** in Out of Time / Out of Moves, next to the 75-diamond one | Once per attempt, from the first time; the price stays 75 |
+| Continue | **Watch ad · +1:00** / **+5** in Out of Time / Out of Moves | Once per attempt, from the first time. Only by ad: while it is offered the window has no diamond price (1.4.0); after it, the 75-diamond continue is back |
 | Diamonds | **Watch ad · +25** in the Diamond Shop | 10 minutes apart, 5 per local day, kept in the save |
 
-A reward comes only for an ad watched to the end.
+A reward comes only for an ad watched to the end. Every reward ad waits **2 minutes** after the last one watched
+to the end (1.4.0, `REWARD_AD_WAIT_MS`, `rewardAdAt` in the save; shared by both ads, the diamond ad keeps its
+10 minutes too). Meanwhile the button is greyed and shows "Next ad in m:ss". A closed-early ad or no ad gives
+nothing, starts no wait and shows a short line.

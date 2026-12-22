@@ -12,7 +12,7 @@ import { isWorldEnd, LEVELS, LEVEL_COUNT, WORLDS, worldOf } from "../data/levels
 import { BREAK_AD_MIN_SECONDS, reviveOffer } from "../core/economy";
 import { SW } from "../debug/switches";
 import { platform } from "../platform/platform";
-import { adsOn, coinsOffered, loginOn, runAd } from "../game/ads";
+import { adsOn, adWait, coinsOffered, loginOn, rewardedAd, runAd } from "../game/ads";
 import { addLogin } from "../ui/login";
 import { addWatchCoins } from "../ui/watchCoins";
 import { isMuted, store, toggleMute } from "../game/app";
@@ -501,11 +501,11 @@ export class HudScene extends Phaser.Scene {
     return reviveOffer(this.bs.battle.revivesUsed - this.adRepairs, this.adRepairs, adsOn());
   }
 
-  /** "Watch ad · Repair": only for an ad watched to the end, once per level. */
+  /** "Watch ad · Repair": only for an ad watched to the end, once per level, and not during the 2-minute ad wait. */
   private async adRevive(): Promise<void> {
     const b = this.bs.battle;
     if (b.state !== "down" || !this.offer().ad) return;
-    const r = await runAd(this, () => platform.adRewarded("repair"));
+    const r = await rewardedAd(this, "repair");
     if (!r) return;
     platform.event("ad_reward", { placement: "repair", level: this.bs.levelN, status: r.status });
     // the level this ad was for must still be waiting for its repair
@@ -611,18 +611,30 @@ export class HudScene extends Phaser.Scene {
       }
       case "revive": {
         const { price, ad } = this.offer();
+        root = panel(this, pw, 420, "Wrecked!", C.red);
+        root.add(text(this, 0, -96, "Repair and keep going?", { size: 28, color: C.inkS, stroke: 0 }));
+        if (ad) {
+          // The ad repair is given only by an ad: no Coin price next to it (owner's rule, 2026-12-19).
+          root.add(text(this, 0, -58, this.reviveNote || "Watch an ad to repair", { size: 20, color: "#5d6475", stroke: 0 }));
+          const wait = adWait.label();
+          const ab = button(this, 0, 16, { w: 300, h: 80, label: wait ?? "Watch ad · Repair", icon: wait ? undefined : "▶", color: C.orange, size: 26, disabled: !!wait }, () => void this.adRevive());
+          root.add(ab);
+          if (wait) {
+            // "Next ad in m:ss" counts down, then the button plays the ad
+            const timer = this.time.addEvent({ delay: 500, loop: true, callback: () => (adWait.ready ? this.redrawPopup() : ab.setLabel(adWait.label()!)) });
+            root.once("destroy", () => timer.remove());
+          }
+          root.add(button(this, 0, 140, { w: 200, h: 56, label: "Give up", color: C.grey, dark: C.greyD, size: 22 }, () => this.giveUp()));
+          break;
+        }
         const can = store.coins >= price;
-        const off = ad ? 44 : 0; // room for the ad button above the Coin one
         const shop = !can && coinsOffered();
-        root = panel(this, pw, 420 + off * 2, "Wrecked!", C.red);
-        root.add(text(this, 0, -96 - off, "Repair and keep going?", { size: 28, color: C.inkS, stroke: 0 }));
-        root.add(text(this, 0, -58 - off, this.reviveNote ? this.reviveNote : price === 0 ? "First repair in each level is free" : "Repair price doubles each time", { size: 20, color: "#5d6475", stroke: 0 }));
-        if (ad) root.add(button(this, 0, -28, { w: 300, h: 72, label: "Watch ad · Repair", icon: "▶", color: C.orange, size: 26 }, () => void this.adRevive()));
-        const rb = button(this, 0, 16 + off, { w: 300, h: 80, label: price === 0 ? "Repair · Free" : `Repair · ${price}`, icon: price === 0 ? "icons/repair_kit" : "ui/coin", color: C.green, disabled: !can }, () => this.doRevive());
+        root.add(text(this, 0, -58, this.reviveNote ? this.reviveNote : price === 0 ? "First repair in each level is free" : "Repair price doubles each time", { size: 20, color: "#5d6475", stroke: 0 }));
+        const rb = button(this, 0, 16, { w: 300, h: 80, label: price === 0 ? "Repair · Free" : `Repair · ${price}`, icon: price === 0 ? "icons/repair_kit" : "ui/coin", color: C.green, disabled: !can }, () => this.doRevive());
         root.add(rb);
-        if (price > 0) root.add(coinLine(70 + off).setStroke(C.inkS, 4));
-        if (shop) root.add(button(this, 0, 120 + off, { w: 240, h: 60, label: "Get Coins", color: C.gold, dark: C.orangeD, size: 24 }, () => this.stackPopup("coins")));
-        root.add(button(this, 0, (shop ? 178 : 140) + off, { w: 200, h: 56, label: "Give up", color: C.grey, dark: C.greyD, size: 22 }, () => this.giveUp()));
+        if (price > 0) root.add(coinLine(70).setStroke(C.inkS, 4));
+        if (shop) root.add(button(this, 0, 120, { w: 240, h: 60, label: "Get Coins", color: C.gold, dark: C.orangeD, size: 24 }, () => this.stackPopup("coins")));
+        root.add(button(this, 0, shop ? 178 : 140, { w: 200, h: 56, label: "Give up", color: C.grey, dark: C.greyD, size: 22 }, () => this.giveUp()));
         break;
       }
       case "win": {
@@ -680,7 +692,7 @@ export class HudScene extends Phaser.Scene {
         if (ad) addWatchCoins(this, root, -108, () => balance.setText(`${store.coins} coins`));
         root.add(iconButton(this, pw / 2 - 20, -200 - off, "ui/close_badge", () => this.closePopup(), 26));
         if (loginOn()) {
-          addLogin(this, root, ad ? -30 : -60, pw - 70);
+          addLogin(this, root, ad ? -30 : -60, pw - 70, () => this.closePopup());
           break;
         }
         const status = text(this, 0, 170 + off, "Loading…", { size: 20, color: C.inkS, stroke: 0 });

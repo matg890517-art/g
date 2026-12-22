@@ -123,6 +123,8 @@ export const AD_RULES = {
   coins: 50,
   coinsPerDay: 5,
   coinsWaitMs: 10 * 60_000,
+  /** Owner's rule (2026-12-20): every reward ad (+5 moves, Coin ad) waits 2 minutes after the last one watched to the end. */
+  rewardWaitMs: 120_000,
 } as const;
 
 /** Collectible spawning (provisional): at most this many collectibles on the board at once. */

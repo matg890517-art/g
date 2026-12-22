@@ -189,8 +189,8 @@ describe("DareHop's pause and resume around an ad", () => {
 });
 
 describe("Coin ad limits", () => {
-  it("50 Coins, 5 a day, 10 minutes", () => {
-    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([50, 5, 600_000]);
+  it("40 Coins, 5 a day, 10 minutes", () => {
+    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([40, 5, 600_000]);
   });
   it("a new player and older saves can watch one; the limit holds after a reload", () => {
     const { coinAdAt: _a, coinAdDay: _d, coinAdCount: _c, ...old } = freshSave();
@@ -201,11 +201,11 @@ describe("Coin ad limits", () => {
   });
   it("waits 10 minutes, 5 a day, then again the next day (midnight does not skip the wait)", () => {
     const s = freshSave();
-    expect(claimCoinAd(s, T)).toBe(50);
+    expect(claimCoinAd(s, T)).toBe(40);
     expect(claimCoinAd(s, after(COIN_AD_WAIT_MS - 1))).toBe(0);
-    let got = 50;
+    let got = 40;
     for (let i = 1; i < 20; i++) got += claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
-    expect(got).toBe(250);
+    expect(got).toBe(200);
     expect(coinAdState(s, after(6 * 3600_000))).toEqual({ ready: false, left: 0, waitMs: 0 });
     expect(coinAdState(s, new Date(2026, 11, 16, 0, 1))).toEqual({ ready: true, left: 5, waitMs: 0 });
     const late = freshSave();
@@ -229,7 +229,7 @@ describe("Coin ad limits", () => {
     for (const m of [mergeSaves(a, b), mergeSaves(b, a)]) expect(coinAdState(m, after(COIN_AD_WAIT_MS))).toMatchObject({ ready: false, left: 3 });
   });
   it("button texts", () => {
-    expect(coinAdTexts({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad · +50 Coins", note: "5 left today" });
+    expect(coinAdTexts({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad · +40 Coins", note: "5 left today" });
     expect(coinAdTexts({ ready: false, left: 4, waitMs: 598_001 })).toEqual({ label: "Next ad in 9:59", note: "4 left today" });
     expect(coinAdTexts({ ready: false, left: 0, waitMs: 0 })).toEqual({ label: "Come back tomorrow", note: "No more Coin ads today" });
   });
@@ -241,13 +241,13 @@ describe("watching a Coin ad", () => {
     const scene = { input: { enabled: true } };
     const first = watchCoinAd(scene);
     expect(await watchCoinAd(scene)).toBeNull();
-    expect(await first).toEqual({ coins: 50, note: "+50 Coins! 4 left today" });
+    expect(await first).toEqual({ coins: 40, note: "+40 Coins! 4 left today" });
     expect(await watchCoinAd(scene)).toBeNull();
     await platform.persist();
     expect(ads.rewarded).toHaveBeenCalledExactlyOnceWith("coins");
-    expect(sdk.storage.set.mock.calls[0][2].coinsDelta).toBe(50);
-    expect(store.coins).toBe(150);
-    expect(platform.coins()).toBe(150);
+    expect(sdk.storage.set.mock.calls[0][2].coinsDelta).toBe(40);
+    expect(store.coins).toBe(140);
+    expect(platform.coins()).toBe(140);
     expect(store.value.coinAdCount).toBe(1);
   });
   it("closed early or no ad: no Coins and the try is not used up", async () => {
@@ -292,5 +292,112 @@ describe("the reload question after signing in", () => {
     expect(play.paused).toBe(paused);
     hud.offerReload(); // only once
     expect(hud.popupKind).toBe(back);
+  });
+});
+
+// 1.9.0: the owner's rules of 2026-12-19/20.
+import { readFileSync } from "node:fs";
+import { nextAdText, noteRewardAd, REWARD_AD_WAIT_MS, rewardWaitMs, mergeCoinAds } from "../src/core/coinAd";
+
+describe("one wait for all reward ads (2 minutes, only after one watched to the end)", () => {
+  it("the rules", () => {
+    expect(REWARD_AD_WAIT_MS).toBe(120_000);
+    const s = freshSave(), t = T.getTime();
+    for (const r of [DISMISSED, NO_FILL, { status: "too_soon" }, { status: "error" }]) noteRewardAd(s, r, t);
+    expect(rewardWaitMs(s, t)).toBe(0);
+    noteRewardAd(s, VIEWED, t);
+    expect(rewardWaitMs(s, t + 1000)).toBe(119_000);
+    expect(rewardWaitMs(s, t + REWARD_AD_WAIT_MS)).toBe(0);
+    expect(rewardWaitMs(s, t - 3_600_000)).toBe(REWARD_AD_WAIT_MS);
+    expect([nextAdText(119_001), nextAdText(1)]).toEqual(["Next ad in 2:00", "Next ad in 0:01"]);
+    expect(sanitize(JSON.parse(JSON.stringify(s))).rewardAdAt).toBe(t);
+    expect(sanitize({ rewardAdAt: "x" }).rewardAdAt).toBe(0);
+    expect(mergeCoinAds(freshSave(), s).rewardAdAt).toBe(t);
+  });
+
+  it("a watched get-up ad starts it: no ad of any kind for 2 minutes, then again", async () => {
+    vi.useFakeTimers({ now: T, toFake: ["Date"] });
+    try {
+      const { ads } = await host(VIEWED);
+      const { sim, play, hud, down } = stage();
+      await hud.adRevive();
+      expect(sim.status).toBe("play");
+      expect(rewardWaitMs(platform.save, Date.now())).toBe(REWARD_AD_WAIT_MS);
+      const st = coinAdState(platform.save, new Date());
+      expect([st.ready, coinAdTexts(st).label]).toEqual([false, "Next ad in 2:00"]);
+      expect(await watchCoinAd({ input: { enabled: true } })).toBeNull();
+      // next stage, down again: the ad is on offer but waits
+      play.adRevives = 0;
+      down();
+      expect(play.reviveAdOffered()).toBe(true);
+      await hud.adRevive();
+      expect(ads.rewarded).toHaveBeenCalledOnce();
+      expect(sim.status).toBe("dead");
+      vi.setSystemTime(after(REWARD_AD_WAIT_MS));
+      await hud.adRevive();
+      expect(ads.rewarded).toHaveBeenCalledTimes(2);
+      expect(sim.status).toBe("play");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("closed early or no ad: no get-up and no wait", async () => {
+    for (const answer of [DISMISSED, NO_FILL]) {
+      await host(answer);
+      const { sim, hud } = stage();
+      await hud.adRevive();
+      expect(sim.status).toBe("dead");
+      expect(rewardWaitMs(platform.save, Date.now())).toBe(0);
+    }
+  });
+
+  it("a watched Coin ad starts it too; the Coin ad's own 10 minutes stay", async () => {
+    vi.useFakeTimers({ now: T, toFake: ["Date"] });
+    try {
+      await host(VIEWED);
+      expect((await watchCoinAd({ input: { enabled: true } }))?.coins).toBe(COIN_AD_COINS);
+      expect(rewardWaitMs(platform.save, Date.now())).toBe(REWARD_AD_WAIT_MS);
+      expect(coinAdState(platform.save, after(REWARD_AD_WAIT_MS)).waitMs).toBe(COIN_AD_WAIT_MS - REWARD_AD_WAIT_MS);
+      const { play } = stage();
+      expect(play.reviveAdOffered()).toBe(true); // offered, but its button reads "Next ad in"
+      const hud = readFileSync("src/game/scenes/HudScene.ts", "utf8");
+      expect(hud).toContain("b.label.setText(ms ? nextAdText(ms) : AD_GET_UP); b.setEnabled(ms === 0);");
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("the get-up ad is never next to a Coin price", () => {
+  it("while the ad get-up is on offer, Coins can't buy it; after it, they can", async () => {
+    await host(VIEWED);
+    platform.save.coins = 10_000;
+    const { play, hud } = stage();
+    expect(play.reviveAdOffered()).toBe(true);
+    expect(play.revive()).toBe(false);
+    await hud.adRevive();
+    play.sim.status = "dead";
+    expect(play.reviveAdOffered()).toBe(false);
+    expect(play.revive()).toBe(true);
+  });
+
+  it("the popup has the ad button or the Coin one, never both", () => {
+    const src = readFileSync("src/game/scenes/HudScene.ts", "utf8");
+    const body = src.slice(src.indexOf("private buildRevive"), src.indexOf("private tryRevive"));
+    expect(body).toContain("const b = ad ? null : button(");
+    expect(body).toMatch(/if \(b && cost > coins\)/);
+  });
+});
+
+describe("Log in only in the Coins popup, for guests, in place of the packs", () => {
+  const hud = readFileSync("src/game/scenes/HudScene.ts", "utf8");
+  it("one Log in in the game, and it says Log in to use Coins", () => {
+    const all = ["scenes/HudScene.ts", "scenes/MenuScene.ts", "scenes/PlayScene.ts", "ui.ts"].map((f) => readFileSync(`src/game/${f}`, "utf8")).join("\n");
+    expect(all.match(/addLogin\(/g)).toHaveLength(1);
+    expect(readFileSync("src/game/loginRow.ts", "utf8")).toContain('export const LOGIN_TEXT = "Log in to use Coins";');
+    expect(all).not.toMatch(/Log in to (save|keep|buy)/);
+  });
+  it("guest: the message and Log in; signed in: the packs", () => {
+    const shop = hud.slice(hud.indexOf("export function buildShop"), hud.indexOf("export function fillShop"));
+    expect(shop).toMatch(/const guest = platform\.canLogin \? loginLayout\(ad\) : null;/);
+    expect(shop).toMatch(/if \(guest\) \{\s*info\.setText\(LOGIN_TEXT\);\s*addLogin\(/);
+    expect(shop).toMatch(/\} else fillShop\(/);
   });
 });

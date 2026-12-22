@@ -177,7 +177,33 @@ test('the 50 welcome diamonds come once, also from two tabs', async () => {
   assert.equal((await start(D)).coins(), 160);
 });
 
-test('the login texts exist in every language', () => {
+test('the login texts exist in every language; the message is "Log in to use diamonds"', () => {
   const i18n = readFileSync('src/i18n.js', 'utf8');
-  for (const k of ['logIn:', "'pm.logIn':", "'pm.loginNote':", "'pm.loginDone':", "'pm.loginUnsaved':", "'pm.loginFailed':"]) assert.equal(i18n.split(` ${k} "`).length - 1, 7, k);
+  for (const k of ['logIn:', "'pm.logIn':", "'pm.loginDone':", "'pm.loginUnsaved':", "'pm.loginFailed':"]) assert.equal(i18n.split(` ${k} "`).length - 1, 7, k);
+  assert.match(i18n, /'pm\.logIn': "Log in to use diamonds"/);
+  assert.doesNotMatch(i18n, /loginNote/);
+});
+test('the only Log in in the game: a guest who opens the Diamond Shop sees it in place of the packs', () => {
+  const main = readFileSync('src/main.js', 'utf8');
+  assert.equal(main.match(/data-k="login"/g).length, 1, 'one Log in button');
+  const shop = main.slice(main.indexOf('function openShop('), main.indexOf('function wireDiamondAd('));
+  assert.match(shop, /data-k="login"/, 'it is in the Diamond Shop');
+  // guest: the message and the button instead of the packs; signed in: the packs
+  assert.match(shop, /\$\{login \? `<div class="watch-offer login-offer"><p class="note" data-pm="pm\.logIn"><\/p><button[^`]*data-k="login"[^`]*` : packs\.map\(/);
+  assert.match(shop, /offers\.login\(\)/);
+  assert.doesNotMatch(main.replace(shop, ''), /logIn|offers\.login|canLogin/, 'nowhere else');
+  assert.doesNotMatch(readFileSync('index.html', 'utf8'), /log ?in/i);
+});
+test('Log in from the shop: offers.login saves, then calls DareHop.player.login; cancelled just goes on', async () => {
+  const order = [], D = fake({ guest: true, login: async () => { order.push('login'); throw err('cancelled'); } });
+  const p = await start(D);
+  p.state().maxLevel = 3; p.save(); p.addCoins(5);
+  const locks = [];
+  const o = createOffers(p, on => locks.push(on));
+  assert.equal(await o.login(), '');
+  assert.deepEqual(D.calls, ['set', 'login'], 'the save first');
+  assert.deepEqual(locks, [true, false]);
+  assert.equal(o.busy, false);
+  const signed = await start(fake({ login: async () => {} }));
+  assert.equal(signed.canLogin, false, 'signed in: the packs, no Log in');
 });

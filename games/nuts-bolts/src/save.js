@@ -17,6 +17,7 @@ export const DEFAULTS = {
   music: true,
   tutorialSeen: false,
   coinAdAt: 0, coinAdDay: -1, coinAdCount: 0,   // the diamond ad's limit (src/offers.js)
+  rewardAdAt: 0,     // the last reward ad watched to the end: 2 minutes before the next one (src/offers.js)
 };
 
 export function defaults() { return structuredClone(DEFAULTS); }

@@ -4,6 +4,14 @@
 
 Session 7, week of 7 Dec 2026. Working name "Tipsy Tower" (final name open). Built on the DareHop game shell 1.0 (`src/darehop/`). Test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
+## 1.6.1 — 21 Dec 2026 (owner's ad rule)
+- A break ad after a level only after 20 s in it (`BREAK_MIN_MS`, `breakAllowed` in `src/core/ad-wait.ts`); owner's ad rule of 2026-12-21.
+- Checks: tests, build and DareHop's 6 checks passed.
+
+## 1.6.0 — 20 Dec 2026 (login only from the Coin counter, ad limit)
+- Login only from the Coin counter: no Log in button; a guest's Shop / + / Need more Coins popup shows "Log in to use Coins" and Log in in place of the packs (saves first, then `player.login()`). 2-minute wait between reward ads after an ad watched to the end, "Next ad in m:ss" on the button (`src/core/ad-wait.ts`).
+- Checks: `pnpm test` 152, tsc clean, build ok.
+
 ## 1.5.0 — 18 Dec 2026 (SDK: no rounds or scores)
 - SDK: no rounds or scores; play time from gameplayStart/Stop. `Platform.roundStart/roundEnd` and the local `game.start/end` are gone; `gameplayStart()` now waits for the first move of a level (before: when the level appeared), and the editor's test win stops it too. `src/darehop/sdk-types.ts` is the new `sdk.d.ts`.
 - Checks: `pnpm test` 145 (play-time test in `test/pause.test.ts`), tsc clean, build ok.

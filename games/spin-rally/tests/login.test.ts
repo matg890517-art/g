@@ -111,6 +111,12 @@ describe('login', () => {
 
   it('shop: Log in for guests only, and no other button works while it is open', async () => {
     expect(coinsView(5, null, false, null, true)).toContain('data-a="login"');
+    expect(coinsView(5, null, false, null, true)).toContain('Log in to use Coins.');
+    expect(coinsView(5, null, false, null, true)).not.toContain('data-a="buy"');
+    // signed in: the packs, no Log in
+    const packs = coinsView(5, [{ id: 'p1', title: 'Small', credits: 10, coins: 100 }], true, null);
+    expect(packs).toContain('data-a="buy"');
+    expect(packs).not.toContain('data-a="login"');
     expect(coinsView(5, null, false, null, false)).toContain('Sign in on DareHop');
     expect(coinsView(5, null, false, null, false)).not.toContain('data-a="login"');
     let close!: () => void;
@@ -203,5 +209,17 @@ describe('Coins earned as a guest become DareHop Coins once', () => {
     await start();
     await win(2);
     expect([f.db.coins, f.db.value?.coins]).toEqual([150, 0]);
+  });
+});
+
+describe('no other Log in', () => {
+  it('player.login() and the Log in button exist only in the Coin shop', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const files = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? files(join(d, n)) : [join(d, n)]));
+    const src = files('src').filter((f) => /\.(ts|html)$/.test(f)).map((f) => [f.replace(/\\/g, '/'), readFileSync(f, 'utf8')] as const);
+    expect(src.filter(([, t]) => /platform\.login\(/.test(t)).map(([f]) => f)).toEqual(['src/game.ts']);
+    expect(src.flatMap(([, t]) => t.match(/data-a="login"/g) ?? []).length).toBe(1); // in coinsView
+    expect(readFileSync('index.html', 'utf8')).not.toMatch(/log ?in/i);
   });
 });

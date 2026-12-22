@@ -296,3 +296,24 @@ describe("DareHop's pause and mute", () => {
     expect(ctx.sounds).toBeGreaterThan(0);
   });
 });
+
+describe('login only from the Coin counter', () => {
+  it('a guest reads "Log in to use Coins" in the Coins popup; a signed-in player gets the packs', async () => {
+    const login = async () => ({});
+    const guest = await open(dareHop({ status: 'guest', login }));
+    expect(guest.platform.canLogin).toBe(true);
+    expect(guest.wallet.buyNote).toBe('Log in to use Coins.');
+    const signedIn = await open(dareHop({ status: 'signed_in', login }));
+    expect(signedIn.platform.canLogin).toBe(false);
+    expect(signedIn.wallet.buyNote).not.toMatch(/log ?in/i);
+  });
+  it('no other Log in: player.login() and the "Log in" button only in the Coins popup', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const files = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? files(join(d, n)) : [join(d, n)]));
+    const src = files('src').filter((f) => f.endsWith('.ts')).map((f) => [f.replace(/\\/g, '/'), readFileSync(f, 'utf8')] as const);
+    expect(src.filter(([, t]) => /platform\.login\(/.test(t)).map(([f]) => f)).toEqual(['src/ui/coins-ui.ts']);
+    expect(src.flatMap(([, t]) => t.match(/text: 'Log in'/g) ?? []).length).toBe(1);
+    expect(readFileSync('index.html', 'utf8')).not.toMatch(/log ?in/i);
+  });
+});

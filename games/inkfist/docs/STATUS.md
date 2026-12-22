@@ -4,6 +4,15 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.9.1 — 21 Dec 2026 (owner's ad rule)
+- Coin ad gives 40 Coins (was 50), so 5 a day (200) stays below the smallest pack (250); owner's ad rule of 2026-12-21.
+- Checks: tests, build and DareHop's 6 checks passed.
+
+## 1.9.0 — 20 Dec 2026 (owner's login and ad rules)
+- Login only from the Coin counter: a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs (`LOGIN_TEXT` in `src/game/loginRow.ts`).
+- Ad get-up only by ad: while it is on offer the "You're down!" popup shows only "Watch ad · Get up" (`buildRevive`), `PlayScene.revive` refuses Coins for it. One 2-minute wait for all reward ads after one watched to the end (`rewardWaitMs`/`noteRewardAd` in `src/core/coinAd.ts`), "Next ad in m:ss" meanwhile. Tests in `test/ads.test.ts`.
+- Not seen in a browser yet.
+
 ## 1.8.0 — 18 Dec 2026 (play time)
 - SDK: no rounds or scores; play time from gameplayStart/Stop (`game.start`/`game.end` and `sim.score()` removed). Tests in `test/playtime.test.ts`.
 
@@ -22,7 +31,7 @@ Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/pl
 
 ## 1.6.0 — 15 Dec 2026 (DareHop ads, SDK 1.2)
 - **Get-up ad:** "Watch ad · Get up" in the "You're down!" popup, after the free one, once per stage (`reviveAdOffered` in `PlayScene`, `adRevive` in `HudScene`). Counted apart from paid get-ups, so the price stays 100, 200, 400…
-- **Coin ad:** "Watch ad · +50 Coins" in the Coins popup of the menu and of a stage: 5 per local day, 10 minutes apart (`src/core/coinAd.ts`, `src/game/watchCoins.ts`). The limit is in the save (still v3); merged saves keep the stricter one. Where ads are on, "Get Coins" also shows for players without DareHop Coins.
+- **Coin ad:** "Watch ad · +40 Coins" in the Coins popup of the menu and of a stage: 5 per local day, 10 minutes apart (`src/core/coinAd.ts`, `src/game/watchCoins.ts`). The limit is in the save (still v3); merged saves keep the stricter one. Where ads are on, "Get Coins" also shows for players without DareHop Coins.
 - **Break ad:** `goOn` in `HudScene`, from the result to the next run, after 20+ seconds of fighting. Not on Restart, Skip or Stage map. Coins, gear and the save are done before it.
 - No ads with `?autoplay`, `?god` or `?speed`. Analytics: `ad_reward`, `ad_break`.
 - Pause handling: the platform remembers whether DareHop has paused the game, so a resume that arrives while the next stage loads is not missed; `gameplayStart` / `gameplayStop` are sent once per change.

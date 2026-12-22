@@ -30,12 +30,14 @@ export interface Progress {
   coinAdAt: number;
   coinAdDay: string;
   coinAdCount: number;
+  /** The last reward ad watched to the end (ms, 0 = never): the next one waits AD_RULES.rewardWaitMs (src/state/ads.ts). */
+  rewardAdAt: number;
   /** Random id of the last write, so a lost answer can be told apart from a conflict (SDK guide §4). */
   sid: string;
 }
 
 export function newProgress(): Progress {
-  return { v: 1, unlocked: 1, stars: {}, coins: COIN_RULES.startingCoins, boosters: {}, music: true, sound: true, tutorialSeen: false, freeChanceDay: null, gift: false, dhCoins: false, coinAdAt: 0, coinAdDay: "", coinAdCount: 0, sid: "" };
+  return { v: 1, unlocked: 1, stars: {}, coins: COIN_RULES.startingCoins, boosters: {}, music: true, sound: true, tutorialSeen: false, freeChanceDay: null, gift: false, dhCoins: false, coinAdAt: 0, coinAdDay: "", coinAdCount: 0, rewardAdAt: 0, sid: "" };
 }
 
 /** Accepts anything read from storage and returns a valid Progress (unknown or broken data starts fresh). */
@@ -59,6 +61,7 @@ export function normalize(raw: unknown): Progress {
     coinAdAt: Math.max(0, num(r.coinAdAt, 0)),
     coinAdDay: typeof r.coinAdDay === "string" ? r.coinAdDay : "",
     coinAdCount: Math.max(0, Math.floor(num(r.coinAdCount, 0))),
+    rewardAdAt: Math.max(0, num(r.rewardAdAt, 0)),
     sid: typeof r.sid === "string" ? r.sid : "",
   };
 }
@@ -76,6 +79,7 @@ export function merge(local: Progress, remote: Progress): Progress {
   return {
     ...local, stars, unlocked: Math.max(local.unlocked, remote.unlocked), dhCoins: local.dhCoins || remote.dhCoins,
     coinAdAt: Math.max(local.coinAdAt, remote.coinAdAt), coinAdDay, coinAdCount: Math.max(adsOn(local), adsOn(remote)),
+    rewardAdAt: Math.max(local.rewardAdAt, remote.rewardAdAt),
   };
 }
 

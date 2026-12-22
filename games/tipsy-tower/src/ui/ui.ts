@@ -148,10 +148,11 @@ export class UI {
                 <button class="btn" data-a="watch-coins">${img(SPR.coin)}<span></span></button>
                 <p class="reward-note"></p>
               </div>
-              <div class="offer hidden" id="offer-login">
-                <button class="btn" data-a="login"><span>Log in</span></button>
-                <p class="reward-note"></p>
-              </div>
+            </div>
+            <div class="login-ask hidden" id="login-ask">
+              <p class="login-line">Log in to use Coins</p>
+              <button class="btn red" data-a="login"><span>Log in</span></button>
+              <p class="reward-note hidden"></p>
             </div>
             <div id="packs"></div>
           </div>
@@ -250,12 +251,17 @@ export class UI {
   setTestPlay(on: boolean) {
     this.root.querySelectorAll('[data-a="levels-g"] span').forEach((s) => (s.textContent = on ? "Editor" : "Levels"));
   }
-  /** The ad button: "off" hidden, "ready" to press, "wait" while DareHop plays it, or a short note why no hint came. */
-  setAdHint(state: "off" | "ready" | "wait" | { note: string }) {
+  /**
+   * The ad button: "off" hidden, "ready" to press, "wait" while DareHop plays it, a short note why no hint came,
+   * or greyed with "Next ad in m:ss" during the 2-minute wait between reward ads.
+   */
+  setAdHint(state: "off" | "ready" | "wait" | { note: string } | { wait: string }) {
     const b = this.q('[data-a="watch-hint"]') as HTMLButtonElement, note = this.q("#reward-note");
     this.q("#offer-hint").classList.toggle("hidden", state === "off");
-    b.disabled = state === "wait";
-    const text = typeof state === "object" ? state.note : "";
+    const waiting = typeof state === "object" && "wait" in state;
+    b.disabled = state === "wait" || waiting;
+    b.querySelector("span")!.textContent = waiting ? state.wait : "Watch an ad: free hint";
+    const text = typeof state === "object" && "note" in state ? state.note : "";
     note.textContent = text;
     note.classList.toggle("hidden", !text);
   }
@@ -267,10 +273,16 @@ export class UI {
     this.q("#offer-coins button span").textContent = o.label;
     this.q("#offer-coins .reward-note").textContent = o.note;
   }
-  /** The Log in button with the line under it; null hides it. */
-  setLogin(note: string | null) {
-    this.q("#offer-login").classList.toggle("hidden", note === null);
-    this.q("#offer-login .reward-note").textContent = note ?? "";
+  /**
+   * Guests: "Log in to use Coins" and a Log in button in place of the Coin packs; null hides it (packs show).
+   * `note` is a line under the button ("" for none).
+   */
+  setLoginAsk(note: string | null) {
+    this.q("#login-ask").classList.toggle("hidden", note === null);
+    this.q("#packs").classList.toggle("hidden", note !== null);
+    const n = this.q("#login-ask .reward-note");
+    n.textContent = note ?? "";
+    n.classList.toggle("hidden", !note);
   }
   /** While DareHop has the game paused, nothing takes taps. */
   setFrozen(on: boolean) { this.root.inert = on; }

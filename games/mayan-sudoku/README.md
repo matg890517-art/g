@@ -26,4 +26,5 @@ Mayan Sudoku · Puzzle · both orientations · desktop, mobile and tablet · Eng
 - 2026-12-10 · 0.1.2 · Enlarge the New Puzzle icon and give difficulty emblems more space.
 - 2026-12-10 · 0.2.0 · Add DareHop sessions, pause/resume, revision-checked account saves, and a release ZIP.
 - 2026-12-15 · 0.3.0 · Add DareHop ads: one hint per puzzle for an ad, a Coin ad in the Coin Shop (+50, 5 a day, 10 minutes apart), and a break ad between a solved puzzle and the next one.
-- 2026-12-18 Â· 0.4.0 Â· SDK: no rounds or scores; play time from gameplayStart/Stop (from the first tap on a new puzzle, or at once when coming back to a started one; stopped at the menu, pause, popups, ads, DareHop's pause and a solved puzzle).
+- 2026-12-18 · 0.4.0 · SDK: no rounds or scores; play time from gameplayStart/Stop (from the first tap on a new puzzle, or at once when coming back to a started one; stopped at the menu, pause, popups, ads, DareHop's pause and a solved puzzle).
+- 2026-12-20 · 0.5.0 · 2-minute wait between reward ads (the hint ad and the Coin ad share it; it starts only after an ad watched to the end, and the button shows "Next ad in m:ss"). Out of Hints gives the ad hint only by ad: while it is offered there is no coin price beside it. No login in the game (its coins are its own, not DareHop Coins).

@@ -284,3 +284,22 @@ describe("DareHop's pause and mute", () => {
     expect(src).not.toMatch(/game\.(start|end)\(|session(Start|End)|startRound|endRound/);
   });
 });
+
+describe("Log in only from the Coins window (owner's rule, 2026-12-20)", () => {
+  it("a guest sees \"Log in to use Coins\" and Log in in place of the packages; it is the game's only Log in", () => {
+    const src = readFileSync("src/scenes/PopupScene.ts", "utf8");
+    const coins = src.slice(src.indexOf("private coins()"), src.indexOf("private settings()"));
+    const guest = coins.slice(coins.indexOf("if (platform.canLogin) {"), coins.indexOf("if (!packs.length)"));
+    expect(guest).toContain('"Log in to use Coins"');
+    expect(guest).toContain('"Log in"');
+    expect(guest).toContain("platform.login()");
+    expect(guest).toMatch(/return;\s*\}\s*$/); // the packages never show for a guest
+    const all = ["src/scenes/PopupScene.ts", "src/scenes/HomeScene.ts", "src/scenes/MapScene.ts", "src/scenes/GameScene.ts", "src/state/wallet.ts", "index.html"]
+      .map((p) => readFileSync(p, "utf8")).join("\n").replace(guest, "");
+    expect(all).not.toMatch(/"Log in|Log in to|platform\.login\(/);
+  });
+  it("signed in: no Log in, the packages", async () => {
+    const { platform } = await open(fakeDareHop({ login: async () => ({}) }));
+    expect(platform.canLogin).toBe(false);
+  });
+});

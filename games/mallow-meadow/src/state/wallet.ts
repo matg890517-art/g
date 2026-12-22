@@ -126,13 +126,11 @@ class Wallet {
     }
   }
 
-  /** One line for the Coins window: where the coins are kept. `login`: the window has a Log in button. */
-  note(login = false): string {
+  /** One line for the Coins window: where the coins are kept. */
+  note(): string {
     switch (this.reason) {
       case "darehop": return "Your coins are saved to your DareHop account.";
-      case "guest": return login
-        ? "Guest: coins are saved in this browser. Log in to keep them in your DareHop account."
-        : "Guest: coins are saved in this browser. Sign in to DareHop to keep them in your account.";
+      case "guest": return "Guest: coins are saved in this browser.";
       case "no_grant": case "denied": return "Coins are saved with your game progress.";
       case "load_failed": return "DareHop coins could not be loaded, so coins are saved with your game progress for now.";
       default: return "Coins are saved in this browser.";

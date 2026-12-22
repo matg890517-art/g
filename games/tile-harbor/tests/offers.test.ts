@@ -44,7 +44,7 @@ await import("../src/core.ts");
 await import("../src/engine.ts");
 await import("../src/game.ts");
 await import("../src/screens.ts");
-const { adBusy, canWatchForReplace, claimCoinAd, coinAdLabel, coinAdState, stricterLimit, BREAK_MIN_SECONDS, COIN_AD_WAIT_MS } = await import("../src/offers.ts");
+const { adBusy, canWatchForReplace, claimCoinAd, coinAdLabel, coinAdNow, coinAdState, rewardAds, rewardWaitMs, stricterLimit, BREAK_MIN_SECONDS, COIN_AD_WAIT_MS, REWARD_AD_WAIT_MS } = await import("../src/offers.ts");
 
 TH.screens.buildLevels = () => {}; // the Adventure map draws on a real page only
 
@@ -91,6 +91,8 @@ beforeEach(() => {
   TH.profile.coins = 0;
   TH.profile.adventure = { stars: {}, bonusReplace: 0 };
   TH.profile.coinAd = { at: 0, day: -1, count: 0 };
+  rewardAds.lastAt = -Infinity;
+  rewardAds.now = () => Date.now();
 });
 
 const noon = new Date(2026, 11, 15, 12, 0);
@@ -309,4 +311,65 @@ test("no class, id or file name that ad blockers hide", () => {
   for (const file of ["src/screens.ts", "src/game.ts", "src/style.css", "index.html"]) {
     assert.doesNotMatch(readFileSync(new URL("../" + file, import.meta.url), "utf8"), /["'\s.#/]ads?-[a-z]/);
   }
+});
+
+test("2-minute wait between reward ads: only after an ad watched to the end, shared by Replace and Coin ads", async () => {
+  let t = Date.now(), result: object = viewed, asked = 0;
+  rewardAds.now = () => t;
+  assert.ok(REWARD_AD_WAIT_MS >= 120_000);
+  await connect({ enabled: true, rewarded: async () => { asked++; return result; } });
+  adventureWithoutReplaces();
+  TH.replacePieces();
+  await find(/Watch ad/).click();
+  assert.equal(rewardWaitMs(), REWARD_AD_WAIT_MS);
+  // the next try: the Replace ad waits and says so
+  const run = adventureWithoutReplaces();
+  TH.replacePieces();
+  const button = find(/Watch ad/);
+  assert.deepEqual([button.innerHTML, button.disabled], ["Next ad in 2:00", true]);
+  await button.click();
+  assert.deepEqual([asked, run.adReplaces], [1, 0]);
+  assert.deepEqual(coinAdNow(TH.profile.coinAd), { ready: false, left: 5, waitMs: REWARD_AD_WAIT_MS });
+  assert.equal(coinAdLabel(coinAdNow(TH.profile.coinAd)), "Next ad in 2:00");
+  t += REWARD_AD_WAIT_MS;
+  assert.equal(rewardWaitMs(), 0);
+  await button.click();
+  assert.deepEqual([asked, run.adReplaces], [2, 1]);
+  popups = [];
+  // closed early or no ad: no reward and no wait
+  t += REWARD_AD_WAIT_MS;
+  for (const r of [{ rewarded: false, shown: true, status: "dismissed" }, { rewarded: false, shown: false, status: "no_fill" }]) {
+    result = r;
+    const again = adventureWithoutReplaces();
+    TH.replacePieces();
+    await find(/Watch ad/).click();
+    assert.deepEqual([again.adReplaces, rewardWaitMs()], [0, 0]);
+    popups = [];
+  }
+});
+
+test("Coins popup: a guest sees 'Log in to use Coins' and Log in in place of the packs; signed in sees the packs", async () => {
+  await connect({ enabled: false }, { player: { login: async () => ({}) } });
+  await TH.screens.coins();
+  const texts = (from: any): string[] => (from?.children ?? []).flatMap((c: any) => [c.textContent, c.innerHTML, ...texts(c)]);
+  assert.ok(texts(popups[0].inner).includes("Log in to use Coins."));
+  assert.ok(find("Log in"));
+  popups = [];
+  await connect({ enabled: false }, {
+    init: async () => ({ player: { status: "signed_in" } }), player: { login: async () => ({}) },
+    economy: { getCoins: async () => ({ coins: 10 }), getPackages: async () => ({ packages: [{ id: "p1", title: "Small", coins: 100, credits: 10 }] }) },
+  });
+  (TH.sdk as any).capabilities = ["economy.exchange", "economy.balance.read"];
+  await TH.screens.coins();
+  assert.equal(find("Log in"), undefined);
+  assert.ok(texts(popups[0].inner).includes("100 Coins · 10 Credits"));
+  assert.ok(!texts(popups[0].inner).includes("Log in to use Coins."));
+});
+
+test("no other Log in: DareHop's login is opened only from the Coins popup", () => {
+  const read = (f: string) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  const files = ["src/core.ts", "src/game.ts", "src/screens.ts", "src/main.ts", "src/ui.ts", "src/offers.ts", "src/engine.ts", "src/state.ts"];
+  assert.deepEqual(files.filter(f => /TH\.login\(/.test(read(f))), ["src/screens.ts"]);
+  assert.equal(files.flatMap(f => read(f).match(/TH\.gb\("Log in"/g) ?? []).length, 1);
+  assert.doesNotMatch(read("index.html"), /log ?in/i);
 });

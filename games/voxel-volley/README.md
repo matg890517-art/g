@@ -1,4 +1,4 @@
-# Voxel Volley — v0.27.0
+# Voxel Volley — v0.28.1
 
 Turn-based 3D tank duels in a voxel world you can blow apart. Our own game for DareHop, built from the Tank Fury study: 25 missions in 7 worlds, bosses at 5, 10, 15, 20 and 25, 2 special shells, a daily chest.
 
@@ -76,7 +76,7 @@ Upload `public/cover.png` (1024×1024, no title, made from `art/store/1-cover-la
 
 ## Upload steps
 
-1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.27.0-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
+1. `pnpm release voxel-volley` (repo root) → `release/voxel-volley-0.28.1-darehop.zip` (index.html at the root) and the 6 checks (must say `6/6`).
 2. Developer console → **New game** → fill the form above → **Save and upload a build** → upload the zip.
 3. Wait for the 6 automatic checks → open the **preview** and play one mission (check pause and mute from DareHop's bar).
 4. **Coins** tab: type in the packages from [COIN_PACKS.md](COIN_PACKS.md). Ask ops for the grants `economy.balance.read` and `economy.exchange` (without them Coins stay in the save and the Coins popup shows no packs).
@@ -120,7 +120,7 @@ __tank.memory()       // GPU memory counters (should not grow across restarts)
 
 DareHop events in test mode: `DareHop.test.emit("pause", { reason: "dialog" })`, `DareHop.test.emit("resume")`, `DareHop.test.emit("settings", { muted: true, language: "en" })`. What they did: `__tank.status` (loop, sound, playing, paused, muted). Reset the test save: `__tank.resetSave()` or `DareHop.test.clearStorage()` and reload.
 
-Login: guests get **Log in** in the Coins popup. The game is saved first; DareHop then moves the save to the account (only if the account has no Voxel Volley save) and starts the game again. The Coins in that save go to the DareHop balance with the write that sets them to 0 (`SaveStore.takeGuestCoins`). Analytics: `login` (from, status).
+Login (0.28.0, like Poki and CrazyGames): no Log in button in the game; the DareHop site bar has one. A guest who opens the Coins popup (the Coin counter or its "+") sees "Log in to use Coins" and **Log in** in place of the packs; a cancelled login closes the popup. Ads (0.28.0): 2 minutes between reward ads (repair and Coin ad share it), counted only after an ad watched to the end, "Next ad in m:ss" on the button meanwhile; the ad repair shows no Coin price next to it. Login: The game is saved first; DareHop then moves the save to the account (only if the account has no Voxel Volley save) and starts the game again. The Coins in that save go to the DareHop balance with the write that sets them to 0 (`SaveStore.takeGuestCoins`). Analytics: `login` (from, status).
 
 Play time (0.27.0): DareHop keeps no rounds or scores (`game.start`/`game.end` are gone); stars and records stay in the save. It counts play time only between `gameplayStart()` and `gameplayStop()`: start when a battle runs (and again after a pause or popup), stop for the Pause menu, a popup over the battle, Tank down, DareHop's pause or a hidden tab, the result (before the break ad) and every menu (`syncGameplay` in `src/app.ts`).
 

@@ -1,4 +1,4 @@
-/** "Watch ad · +50 Coins" for the Coins popups (menu and stage), with its countdown. */
+/** "Watch ad · +40 Coins" for the Coins popups (menu and stage), with its countdown. */
 import type Phaser from "phaser";
 import { coinAdState, coinAdTexts } from "../core/coinAd";
 import { watchCoinAd } from "./ads";

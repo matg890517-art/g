@@ -8,6 +8,7 @@ import { newSave } from '../src/core/save';
 import { Game } from '../src/game';
 import { Platform } from '../src/platform/platform';
 import { chanceBtn } from '../src/ui/views';
+import { REWARD_AD_WAIT_MS } from '../src/core/coin-ad';
 
 describe('ad second chance offer', () => {
   it('only after the free one, once per match, and only where DareHop shows ads', () => {
@@ -16,11 +17,17 @@ describe('ad second chance offer', () => {
     expect(adChanceOffered(1, AD_CHANCES, true)).toBe(false);
     expect(adChanceOffered(1, 0, false)).toBe(false);
   });
-  it('the Coin button stays next to it', () => {
-    const both = chanceBtn(30, true, true);
-    expect(both).toContain('data-a="second-chance"');
-    expect(both).toContain('data-a="watch-chance"');
+  it('the ad one stands in place of the Coin one, never both', () => {
+    const ad = chanceBtn(30, true, true);
+    expect(ad).not.toContain('data-a="second-chance"');
+    expect(ad).not.toMatch(/Coins/);
+    expect(ad).toContain('data-a="watch-chance"');
+    expect(chanceBtn(30, true, false)).toContain('data-a="second-chance"');
     expect(chanceBtn(30, true, false)).not.toContain('watch-chance');
+  });
+  it('greyed with "Next ad in m:ss" while the wait runs', () => {
+    expect(chanceBtn(30, true, true, 119_100)).toMatch(/disabled>.*Next ad in 2:00/);
+    expect(chanceBtn(30, true, true, 0)).not.toContain('disabled');
   });
 });
 
@@ -166,4 +173,38 @@ describe('break ad between matches', () => {
 it('no class or id starts with ad-: ad blockers hide such elements', () => {
   const src = ['src/game.ts', 'src/ui/views.ts', 'src/ui/style.css'].map((f) => readFileSync(f, 'utf8')).join('\n');
   expect(src).not.toMatch(/["'\s.#]ads?-[a-z]/);
+});
+
+describe('2-minute wait between reward ads', () => {
+  afterEach(() => vi.useRealTimers());
+  const viewed = { rewarded: true, shown: true, status: 'viewed' };
+  it('starts only after an ad watched to the end, lasts 120 s, and blocks the next ad meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
+    expect(REWARD_AD_WAIT_MS).toBeGreaterThanOrEqual(120_000);
+    const adRewarded = vi.fn(async () => viewed);
+    const g = bareGame({ adRewarded });
+    await g.adChance(button());
+    expect(g.rewardWait()).toBe(REWARD_AD_WAIT_MS);
+    // the next lost match: the ad waits
+    const next = bareGame({ adRewarded });
+    Object.assign(next, { lastRewardAt: g.lastRewardAt });
+    await next.adChance(button());
+    expect(adRewarded).toHaveBeenCalledOnce();
+    expect(next.match.won).toBe(false);
+    expect(next.coinAdNow()).toMatchObject({ ready: false, waitMs: REWARD_AD_WAIT_MS });
+    vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS);
+    expect(next.rewardWait()).toBe(0);
+    await next.adChance(button());
+    expect(adRewarded).toHaveBeenCalledTimes(2);
+    expect(next.match.phase).toBe('serve');
+  });
+  it('closed early or no ad: no reward and no wait', async () => {
+    for (const r of [{ rewarded: false, shown: true, status: 'dismissed' }, { rewarded: false, shown: false, status: 'no_fill' }]) {
+      const g = bareGame({ adRewarded: async () => r });
+      await g.adChance(button());
+      expect(g.match.won).toBe(false);
+      expect(g.rewardWait()).toBe(0);
+    }
+  });
 });

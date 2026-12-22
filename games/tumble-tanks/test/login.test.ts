@@ -102,7 +102,7 @@ describe("login", () => {
   });
 
   it("cancelled or failed: what waited is written, and taps work again; a double tap asks once", async () => {
-    for (const [code, words] of [["cancelled", /go with you/], ["server_error", /try again/]] as const) {
+    for (const [code, words] of [["cancelled", /^$/], ["server_error", /try again/]] as const) {
       let t!: Awaited<ReturnType<typeof start>>;
       const dh = fakeDareHop({
         login: async () => {
@@ -215,5 +215,39 @@ describe("Coins of a guest save", () => {
     dh.revision++;
     await store.save();
     expect([dh.coins, dh.value!.coins]).toEqual([140, 0]);
+  });
+});
+
+describe("no Log in button in the game", () => {
+  it("the only Log in is the guest message in the Get Coins popups, in place of the packs", async () => {
+    // @ts-ignore no Node types in this game
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const dir = new URL("../src/", import.meta.url);
+    const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
+    const withButton = files.filter((f) => /label: "Log in"/.test(readFileSync(new URL(f.replace(/\\/g, "/"), dir), "utf8")));
+    expect(withButton.map((f) => f.replace(/\\/g, "/"))).toEqual(["ui/login.ts"]);
+    const login = readFileSync(new URL("ui/login.ts", dir), "utf8");
+    expect(login).toContain('"Log in to use Coins"');
+    for (const f of files) expect(readFileSync(new URL(f.replace(/\\/g, "/"), dir), "utf8")).not.toMatch(/save your progress|Log in to buy/i);
+    for (const scene of ["scenes/GarageScene.ts", "scenes/HudScene.ts"]) {
+      const src = readFileSync(new URL(scene, dir), "utf8");
+      // a guest's Get Coins popup: the login, then no packs
+      expect(src).toMatch(/if \(loginOn\(\)\) \{\s*addLogin\([^)]*\)[^}]*(return|break);/);
+    }
+  });
+  it("a guest's Log in saves first, then calls player.login(); a signed-in player gets no login", async () => {
+    const dh = fakeDareHop({ login: () => new Promise(() => {}) });
+    const t = await start(dh);
+    t.store.addCoins(3);
+    t.store.data.unlocked = 4;
+    (t.store as any).unsaved = true; // a change not written yet
+    void t.logIn(t.scene);
+    await idle();
+    expect(dh.calls).toEqual(["set", "login"]);
+    expect(dh.value!.unlocked).toBe(4);
+    const signed = fakeDareHop({ login: async () => ({}), player: "signed_in" });
+    const s = await start(signed);
+    expect([s.loginOn(), await s.logIn(s.scene)]).toEqual([false, null]);
+    expect(signed.calls).not.toContain("login");
   });
 });

@@ -38,7 +38,7 @@ const V1_STAGE = [0, 1, 2, 4, 7];
 const fromV1 = (n: number) => V1_STAGE[n] ?? n;
 
 export function freshSave(): SaveData {
-  return { v: 3, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, gear: freshGear(), muted: false, coinAdAt: 0, coinAdDay: -1, coinAdCount: 0, saveId: "" };
+  return { v: 3, coins: 0, best: 0, cleared: [], skipped: [], fails: {}, talents: {}, gear: freshGear(), muted: false, coinAdAt: 0, coinAdDay: -1, coinAdCount: 0, rewardAdAt: 0, saveId: "" };
 }
 
 export function sanitize(v: any): SaveData {
@@ -63,6 +63,7 @@ export function sanitize(v: any): SaveData {
   s.coinAdAt = whole(v.coinAdAt, 0);
   s.coinAdDay = whole(v.coinAdDay, -1);
   s.coinAdCount = whole(v.coinAdCount, 0);
+  s.rewardAdAt = whole(v.rewardAdAt, 0);
   s.saveId = typeof v.saveId === "string" ? v.saveId : "";
   return s;
 }

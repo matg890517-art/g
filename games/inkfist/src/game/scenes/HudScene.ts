@@ -8,9 +8,10 @@ import { touch, mouse, clearTouch, takeTap, clearTaps } from "../controls";
 import { platform } from "../platform";
 import { sfx } from "../audio";
 import { SW } from "../switches";
-import { adBusy, adsOn, BREAK_AD_MIN_SECONDS, runAd } from "../ads";
+import { adBusy, adsOn, adWaitMs, BREAK_AD_MIN_SECONDS, runAd } from "../ads";
+import { nextAdText, noteRewardAd } from "../../core/coinAd";
 import { addWatchCoins } from "../watchCoins";
-import { addLogin } from "../loginRow";
+import { addLogin, LOGIN_TEXT } from "../loginRow";
 import { art } from "../art";
 import { GEAR, gearDef } from "../../core/gear";
 
@@ -20,6 +21,9 @@ const ABILITY_COLORS: Record<string, number> = {
   lifesteal: 0xb3271c, toughskin: 0x5aa469, ironfists: 0x1d1b22, weapons: 0x8c8f99, thrower: 0x9c6a3a, guardup: 0x3a6ea5, quick: 0xe08a1e, lucky: 0xf2b632,
   twin: 0x2f6b4f, scholar: 0x6b4fa0,
 };
+
+/** The ad get-up button. */
+const AD_GET_UP = "Watch ad · Get up";
 
 export class HudScene extends Phaser.Scene {
   play!: PlayScene;
@@ -501,22 +505,30 @@ export class HudScene extends Phaser.Scene {
   }
 
   private buildRevive(c: Phaser.GameObjects.Container, W: number, H: number, sc: number) {
+    // The ad get-up takes the Coin one's place while it is on offer: never an ad and a Coin price for the same get-up.
     const ad = this.play.reviveAdOffered();
-    const off = ad ? 66 * sc : 0; // room for the ad button above the Coin one
-    const pw = Math.min(W - 30, 460 * sc), ph = 330 * sc + off;
+    const pw = Math.min(W - 30, 460 * sc), ph = 330 * sc;
     c.add(panel(this, W / 2, H / 2, pw, ph));
     c.add(txt(this, W / 2, H / 2 - ph / 2 + 50 * sc, "You're down!", 38 * sc, "#d6402f", "800").setOrigin(0.5));
     const cost = this.play.reviveCost();
     const coins = platform.coins();
-    c.add(txt(this, W / 2, H / 2 - ph / 2 + 100 * sc, this.reviveNote ? this.reviveNote : cost === 0 ? "One free get-up this run." : `You have ${coins} Coins.`, 20 * sc, "#4a4550", "600").setOrigin(0.5));
+    c.add(txt(this, W / 2, H / 2 - ph / 2 + 100 * sc, this.reviveNote ? this.reviveNote : cost === 0 ? "One free get-up this run." : ad ? "Watch a short ad to get up." : `You have ${coins} Coins.`, 20 * sc, "#4a4550", "600").setOrigin(0.5));
     const bw = Math.min(pw - 40, 340 * sc), bh = 58 * sc;
+    if (ad) {
+      const b = button(this, W / 2, H / 2 + 10 * sc, bw, bh, AD_GET_UP, () => void this.adRevive(), { fill: 0xfde7a8 });
+      c.add(b);
+      // one wait for all reward ads: "Next ad in m:ss", greyed, until 2 minutes after the last one watched to the end
+      const show = () => { const ms = adWaitMs(); b.label.setText(ms ? nextAdText(ms) : AD_GET_UP); b.setEnabled(ms === 0); };
+      show();
+      const timer = this.time.addEvent({ delay: 500, loop: true, callback: () => { if (!adBusy()) show(); } });
+      c.once("destroy", () => timer.remove());
+    }
     const label = cost === 0 ? "Get up (free)" : `Get up · ${cost} Coins`;
-    if (ad) c.add(button(this, W / 2, H / 2 - ph / 2 + 165 * sc, bw, bh, "Watch ad · Get up", () => void this.adRevive(), { fill: 0xfde7a8 }));
-    const b = button(this, W / 2, H / 2 + 10 * sc + off / 2, bw, bh, label, () => this.tryRevive(), { fill: 0xfde7a8 });
-    c.add(b);
-    if (cost > coins) {
+    const b = ad ? null : button(this, W / 2, H / 2 + 10 * sc, bw, bh, label, () => this.tryRevive(), { fill: 0xfde7a8 });
+    if (b) c.add(b);
+    if (b && cost > coins) {
       b.setEnabled(false);
-      if (platform.canBuy || adsOn() || platform.canLogin) c.add(button(this, W / 2, H / 2 + 76 * sc + off / 2, bw, bh * 0.85, "Get Coins", () => this.openPopup("shop")));
+      if (platform.canBuy || adsOn() || platform.canLogin) c.add(button(this, W / 2, H / 2 + 76 * sc, bw, bh * 0.85, "Get Coins", () => this.openPopup("shop")));
     }
     c.add(button(this, W / 2, H / 2 + ph / 2 - 48 * sc, bw, bh * 0.85, "End run (keep loot)", () => { this.closePopup(); this.play.giveUp(); }));
   }
@@ -528,9 +540,11 @@ export class HudScene extends Phaser.Scene {
   /** "Watch ad · Get up": only for an ad watched to the end, once per stage. */
   private async adRevive() {
     const play = this.play, sim = play.sim;
-    if (!play.reviveAdOffered()) return;
+    if (!play.reviveAdOffered() || adWaitMs() > 0) return;
     const r = await runAd(this, () => platform.adRewarded("get_up"));
     if (!r) return;
+    noteRewardAd(platform.save, r, Date.now()); // only an ad watched to the end starts the 2-minute wait
+    platform.persist();
     platform.event("ad_reward", { placement: "get_up", stage: play.stageIndex + 1, status: r.status });
     // the run this ad was for must still be waiting for its get-up
     if (play.sim !== sim || sim.status !== "dead") return;
@@ -626,8 +640,8 @@ export class HudScene extends Phaser.Scene {
 }
 
 /**
- * The Coins popup of the menu and of a stage: the Coin ad (where DareHop shows ads) above the packages, or above Log in
- * for guests. `bank` puts the run's Coins in the save before a login and returns the undo.
+ * The Coins popup of the menu and of a stage: the Coin ad (where DareHop shows ads) above the packages; a guest gets
+ * "Log in to use Coins" and Log in in their place (the game's only Log in, owner's rule 2026-12-19). `bank` puts the run's Coins in the save before a login and returns the undo.
  */
 export function buildShop(scene: Phaser.Scene, c: Phaser.GameObjects.Container, W: number, H: number, scale: number, back: () => void, bank?: () => () => void) {
   const ad = adsOn();
@@ -643,7 +657,7 @@ export function buildShop(scene: Phaser.Scene, c: Phaser.GameObjects.Container, 
   if (ad) addWatchCoins(scene, c, W / 2, T + at.ad * sc, pw, sc, () => info.setText(`You have ${platform.coins()} Coins`));
   c.add(button(scene, W / 2, T + at.back * sc, 200 * sc, BACK_H * sc, "Back", back));
   if (guest) {
-    info.setText("Log in to buy Coins. You earn Coins in every stage too.");
+    info.setText(LOGIN_TEXT);
     addLogin(scene, c, W / 2, T + guest.login * sc, T + guest.note * sc, pw, sc, bank);
   } else fillShop(scene, c, info, W / 2, T + shopLayout(ad).packs * sc, pw, sc, () => {});
 }

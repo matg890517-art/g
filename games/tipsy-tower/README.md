@@ -1,4 +1,4 @@
-# Tipsy Tower — v1.5.0
+# Tipsy Tower — v1.6.1
 
 A 3D rolling-block puzzle for DareHop (our own game in the Bloxorz genre): tip a two-block tower across floating tiles and stand it in the glowing hole. 80 levels in 4 worlds, thin ice, buttons, plates, bridges and a split pad. Three.js + TypeScript + Vite, HTML overlay for menus, built on the DareHop game shell 1.0. Art: the owner's UI kit and block sheets (`art/`), cut into sprites by `tools/cut-sprites.mjs`, plus code-drawn 3D textures.
 
@@ -19,8 +19,8 @@ pnpm release       # build + test + zips in release/ + DareHop's 6 checks
 
 | File | What it is |
 |---|---|
-| `tipsy-tower-1.5.0-darehop.zip` | Upload this to DareHop (index.html at the root) |
-| `tipsy-tower-1.5.0-source.zip` | This source, without node_modules |
+| `tipsy-tower-1.6.1-darehop.zip` | Upload this to DareHop (index.html at the root) |
+| `tipsy-tower-1.6.1-source.zip` | This source, without node_modules |
 
 To playtest, use the test site: https://matg890517-art.github.io/g/play.html?g=tipsy-tower
 
@@ -51,7 +51,7 @@ Values to type into the developer console's **New game** form (from `darehop.jso
 ## Upload steps
 
 1. Developer console → **New game** → fill the form above → **Save and upload a build**.
-2. Upload `release/tipsy-tower-1.5.0-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
+2. Upload `release/tipsy-tower-1.6.1-darehop.zip`. The 6 automatic checks run (structure, size, SDK, network, forbidden code, store page); `npm run release` already ran the same checks locally.
 3. Open **Preview** and play one level: pause the tab, mute in DareHop, check the game stops and goes silent.
 4. Coins tab: type the packages from [COIN_PACKS.md](COIN_PACKS.md) (games with Coins). Ask ops for the grants `economy.balance.read` and `economy.exchange`; without them Coins stay in the player's save.
 5. Send to review.
@@ -69,7 +69,7 @@ Run `npm install` then `npm run dev`, open http://localhost:5173. Switches can b
 | `?seed=N` | not used: Tipsy Tower has no randomness | http://localhost:5173/?seed=7 |
 | `?bg=flat` | plain background for slow computers | http://localhost:5173/?bg=flat |
 | `?edit` | level editor (see "Level editor" below) | http://localhost:5173/?edit |
-| `?darehop_player=guest` | SDK test mode: a guest, so Coins stay in the save and the Coins popups show **Log in** | http://localhost:5173/?darehop_player=guest |
+| `?darehop_player=guest` | SDK test mode: a guest, so Coins stay in the save and the Coins popups show "Log in to use Coins" in place of the packs | http://localhost:5173/?darehop_player=guest |
 
 Combined: http://localhost:5173/?unlock&level=9&autoplay&speed=4
 
@@ -126,9 +126,9 @@ Level text format (`src/core/parse.ts`): `.` sky, `o` floor, `@` start, `G` goal
 
 First clear +20, replay +5, first 3 stars +10 · hints after the free one cost 30, 60, 120 … · Packages: [COIN_PACKS.md](COIN_PACKS.md) · Help rule: one free hint per level then Coins (doubling); skip a level free after 5 fails; no revive (a fall restarts the level and Undo takes back the move); undo always free.
 
-**Ads (SDK 1.2):** a break ad may play between levels (after Next; DareHop paces it), and the Need more Coins popup offers "Watch an ad: free hint" when DareHop shows ads. The Shop and that popup also offer "Watch an ad: +30 Coins", 5 a day and 10 minutes apart (`src/core/coin-ad.ts`). Rewards only for an ad watched to the end. Locally, `pnpm dev` plays DareHop's 1.5 s pretend ad (test mode); add `?darehop_ads=nofill`, `dismiss` or `off` to try the other outcomes.
+**Ads (SDK 1.2):** a break ad may play between levels (after Next; DareHop paces it), and the Need more Coins popup offers "Watch an ad: free hint" when DareHop shows ads. The Shop and that popup also offer "Watch an ad: +30 Coins", 5 a day and 10 minutes apart (`src/core/coin-ad.ts`). Rewards only for an ad watched to the end. **Ad limit (1.6.0):** 2 minutes between reward ads (free hint and Coin ad share it; `src/core/ad-wait.ts`), counted only after an ad watched to the end; meanwhile the button is greyed with "Next ad in m:ss". The Coin ad keeps its own 10 minutes and 5 a day on top. Closed early or no ad: no reward, a short note, no wait. Locally, `pnpm dev` plays DareHop's 1.5 s pretend ad (test mode); add `?darehop_ads=nofill`, `dismiss` or `off` to try the other outcomes.
 
-**Login (1.4.0, SDK 1.3):** guests get **Log in** in the Shop and Need more Coins popups (`SaveStore.login()`), hidden where DareHop can't log players in from a game. The game saves first and writes nothing while the window is open or after a login: DareHop then moves the guest save to the account (only when the account has none) and starts the game again. At that start the Coins in the save go to the DareHop balance, in the same write that sets them to 0 in the save, so they count once. `coins` in the save never holds a copy of DareHop's balance, so this is safe for old saves too.
+**Login (1.6.0, like Poki and CrazyGames):** no Log in button in the game; the DareHop site's bar has one. A guest who opens the Shop, the "+" or the Need more Coins popup sees "Log in to use Coins" and a **Log in** button in place of the Coin packs (`SaveStore.login()`); not where DareHop can't log players in from a game (there the popup stays as before). A cancelled login just closes the popup. The game saves first and writes nothing while the window is open or after a login: DareHop then moves the guest save to the account (only when the account has none) and starts the game again. At that start the Coins in the save go to the DareHop balance, in the same write that sets them to 0 in the save, so they count once. `coins` in the save never holds a copy of DareHop's balance, so this is safe for old saves too.
 
 **Play time (1.5.0):** DareHop keeps no rounds or scores (`game.start`/`game.end` are gone). It counts play time only between `gameplayStart()` and `gameplayStop()`, and a player needs play time to vote for the game. `gameplayStart()` goes at the first move of a level and when play goes on after a pause or menu; `gameplayStop()` at the pause menu, the Coins popups, DareHop's own pause, a hidden tab, the level end (before the break ad) and back to the menus (`Platform.setPlaying` in `src/darehop/platform.ts`). Stars and best moves stay in the game's own save.
 

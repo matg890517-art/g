@@ -1,6 +1,6 @@
 {
   "name": "2048",
-  "version": "1.12.0",
+  "version": "1.13.1",
   "description": "2048 for DareHop: our own art and sounds, 4 board sizes, undo.",
   "scripts": {
     "dev": "vite",

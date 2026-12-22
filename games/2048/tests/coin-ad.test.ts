@@ -1,5 +1,5 @@
 /*
- * The coin ad in the Coins popup (coinAd.ts): 30 coins, 5 a day, 10 minutes apart; limits in the save.
+ * The coin ad in the Coins popup (coinAd.ts): 15 coins, 5 a day, 10 minutes apart; limits in the save.
  */
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -13,8 +13,8 @@ const after = (ms: number) => new Date(T.getTime() + ms);
 const DAY = 86_400_000;
 
 describe("limits", () => {
-  it("30 coins, 5 a day, 10 minutes", () => {
-    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([30, 5, 600_000]);
+  it("15 coins, 5 a day, 10 minutes", () => {
+    expect([COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS]).toEqual([15, 5, 600_000]);
   });
   it("new players and saves from 1.9 can watch one; the limit survives a save; damaged values are fixed", () => {
     const old = emptySave() as unknown as Record<string, unknown>;
@@ -28,15 +28,15 @@ describe("limits", () => {
   });
   it("waits 10 minutes, to the millisecond", () => {
     const s = emptySave();
-    expect(claimCoinAd(s, T)).toBe(30);
+    expect(claimCoinAd(s, T)).toBe(15);
     expect(claimCoinAd(s, after(COIN_AD_WAIT_MS - 1))).toBe(0);
-    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS))).toBe(30);
+    expect(claimCoinAd(s, after(COIN_AD_WAIT_MS))).toBe(15);
   });
   it("5 a day, then again the next day; midnight doesn't skip the wait", () => {
     const s = emptySave();
     let got = 0;
     for (let i = 0; i < 20; i++) got += claimCoinAd(s, after(i * COIN_AD_WAIT_MS));
-    expect(got).toBe(150);
+    expect(got).toBe(75);
     expect(coinAdState(s, after(6 * 3_600_000))).toEqual({ ready: false, left: 0, waitMs: 0 });
     expect(coinAdState(s, new Date(2026, 11, 16, 0, 1)).ready).toBe(true);
     const late = emptySave();
@@ -67,8 +67,8 @@ describe("limits", () => {
   });
   it("texts", () => {
     expect([600_000, 599_001, 61_000, 9_000, 1].map(clock)).toEqual(["10:00", "10:00", "1:01", "0:09", "0:01"]);
-    expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch an ad: +30 coins", note: "5 left today" });
-    expect(coinAdText({ ready: false, left: 4, waitMs: 599_000 }).label).toBe("Next coin ad in 9:59");
+    expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch an ad: +15 coins", note: "5 left today" });
+    expect(coinAdText({ ready: false, left: 4, waitMs: 599_000 }).label).toBe("Next ad in 9:59");
     expect(coinAdText({ ready: false, left: 0, waitMs: 0 }).label).toBe("Come back tomorrow");
   });
 });
@@ -80,7 +80,7 @@ describe("watching it", () => {
     const gate = { busy: false };
     const ask = vi.fn(async () => viewed);
     const [a, b] = await Promise.all([watchCoinAd(s, gate, ask, () => T), watchCoinAd(s, gate, ask, () => T)]);
-    expect([a?.coins, b]).toEqual([30, null]);
+    expect([a?.coins, b]).toEqual([15, null]);
     expect(await watchCoinAd(s, gate, ask, () => T)).toBeNull();
     expect(ask).toHaveBeenCalledOnce();
     expect(gate.busy).toBe(false);
@@ -112,7 +112,7 @@ describe("DareHop saves", () => {
       set: async (_k: string, value: Record<string, unknown>, opts: Record<string, number>) => {
         if (opts.expectedRevision !== 7) throw Object.assign(new Error("x"), { code: "save_conflict", details: { currentRevision: 7 } });
         sets.push({ value, opts });
-        return { revision: 8, coins: 30 };
+        return { revision: 8, coins: 15 };
       },
     } };
     platform.coinsOn = true;
@@ -120,9 +120,9 @@ describe("DareHop saves", () => {
     platform.changeCoins(COIN_AD_COINS);
     platform.save("k", mine);
     await vi.waitFor(() => expect(sets).toHaveLength(1));
-    expect(sets[0].opts).toEqual({ expectedRevision: 7, coinsDelta: 30 });
+    expect(sets[0].opts).toEqual({ expectedRevision: 7, coinsDelta: 15 });
     expect(sets[0].value).toMatchObject({ coinAdCount: 2, coinAdAt: other.coinAdAt, coinAdDay: other.coinAdDay });
-    await vi.waitFor(() => expect(platform.coins).toBe(30));
+    await vi.waitFor(() => expect(platform.coins).toBe(15));
     p.dh = null;
     platform.coinsOn = false;
   });

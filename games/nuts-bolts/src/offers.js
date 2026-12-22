@@ -2,7 +2,13 @@
 // tests run it. DareHop plays the ad over the game, paces break ads, and pauses and mutes the game
 // meanwhile. (Not called ads.js: ad blockers stop a file with that name.)
 
-// One continue for a watched ad per attempt at a level, next to the diamond price. It does not change the price.
+// Every reward ad (the continue and the diamond ad) waits 2 minutes after the last one watched to the end
+// (status "viewed"). A closed-early ad or no ad starts no wait. The diamond ad keeps its own 10 minutes too.
+export const REWARD_AD_WAIT_MS = 120_000;
+export const rewardAdWait = (s, now) => Math.min(REWARD_AD_WAIT_MS, Math.max(0, ((s && s.rewardAdAt) || 0) + REWARD_AD_WAIT_MS - now.getTime()));
+
+// One continue for a watched ad per attempt at a level. While it is offered, the Out of time / Out of moves
+// window has no diamond price beside it (an ad reward is given only by ad); after it, the 75-diamond price is back.
 export const AD_CONTINUES = 1;
 export const canWatchContinue = (session, adsEnabled) => !!adsEnabled && !!session && !session.ended && session.adContinues < AD_CONTINUES;
 
@@ -24,6 +30,7 @@ export function fixCoinAds(s) {
   if (!Number.isFinite(s.coinAdAt)) s.coinAdAt = 0;             // when the last one paid (ms, 0 = never)
   if (!Number.isFinite(s.coinAdDay)) s.coinAdDay = -1;          // its local day number
   if (!Number.isFinite(s.coinAdCount)) s.coinAdCount = 0;       // how many paid that day
+  if (!Number.isFinite(s.rewardAdAt)) s.rewardAdAt = 0;         // the last reward ad watched to the end (1.4.0)
   return s;
 }
 
@@ -31,7 +38,7 @@ export function fixCoinAds(s) {
 export function coinAdState(s, now) {
   // A clock set back never gives more: only a later day starts a new count, and the wait stays.
   const left = dayNumber(now) > s.coinAdDay ? COIN_AD_PER_DAY : Math.max(0, COIN_AD_PER_DAY - s.coinAdCount);
-  const waitMs = left > 0 ? Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime())) : 0;
+  const waitMs = left > 0 ? Math.max(Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime())), rewardAdWait(s, now)) : 0;
   return { ready: left > 0 && waitMs === 0, left, waitMs };
 }
 
@@ -41,18 +48,19 @@ export function claimCoinAd(s, now) {
   const today = dayNumber(now);
   s.coinAdCount = today > s.coinAdDay ? 1 : s.coinAdCount + 1;
   s.coinAdDay = Math.max(today, s.coinAdDay);
-  s.coinAdAt = now.getTime();
+  s.coinAdAt = s.rewardAdAt = now.getTime();
   return COIN_AD_COINS;
 }
 
 // Two tabs or devices: `into` takes the stricter limit of both.
 export function mergeCoinAds(into, from) {
   fixCoinAds(into);
-  const o = fixCoinAds({ coinAdAt: from.coinAdAt, coinAdDay: from.coinAdDay, coinAdCount: from.coinAdCount });
+  const o = fixCoinAds({ coinAdAt: from.coinAdAt, coinAdDay: from.coinAdDay, coinAdCount: from.coinAdCount, rewardAdAt: from.rewardAdAt });
   const day = Math.max(into.coinAdDay, o.coinAdDay);
   into.coinAdCount = Math.max(into.coinAdDay === day ? into.coinAdCount : 0, o.coinAdDay === day ? o.coinAdCount : 0);
   into.coinAdDay = day;
   into.coinAdAt = Math.max(into.coinAdAt, o.coinAdAt);
+  into.rewardAdAt = Math.max(into.rewardAdAt, o.rewardAdAt);
   return into;
 }
 
@@ -61,7 +69,8 @@ export const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floo
 
 // ---- the requests. One at a time; lock(true / false) turns the game's buttons off and on around it.
 // Answers for the player are translation keys (src/i18n.js).
-export function createOffers(platform, lock = () => {}) {
+// getSave: the progress save, where the shared 2-minute wait is kept (rewardAdAt).
+export function createOffers(platform, lock = () => {}, getSave = () => null) {
   const api = { busy: false };
   const ask = async request => {
     api.busy = true; lock(true);
@@ -83,9 +92,10 @@ export function createOffers(platform, lock = () => {}) {
   // "Watch ad" in Out of time / Out of moves. waiting(): the same popup is still open. Resolves to null when
   // it continued (or nothing is left to do), else to the line to show.
   api.continueLevel = async (session, add, waiting) => {
-    if (api.busy || !canWatchContinue(session, platform.adsEnabled)) return null;
+    if (api.busy || !canWatchContinue(session, platform.adsEnabled) || rewardAdWait(getSave(), new Date())) return null;
     const r = await ask(() => platform.adRewarded('continue'));
     platform.event('ad_reward', { placement: 'continue', level: session.levelNo, status: r.status });
+    if (r.rewarded && getSave()) getSave().rewardAdAt = Date.now();   // watched to the end: the wait starts
     if (session.ended || !waiting()) return null;
     if (!r.rewarded) return why(r);
     session.adContinues++;

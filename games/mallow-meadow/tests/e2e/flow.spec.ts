@@ -379,5 +379,5 @@ test("F18 coins stay in the save for a guest, and the Coins window says so", asy
   await page.waitForTimeout(800);
   const texts: string[] = await page.evaluate(() => (window as any).__mm.game.scene.getScene("Popup").children.list.flatMap((o: any) => (o.list ?? [o])).filter((o: any) => o.type === "Text").map((o: any) => o.text));
   expect(texts.join(" ")).toContain("coins are saved in this browser");
-  expect(texts.join(" ")).toContain("Log in to buy coin packages");
+  expect(texts.join(" ")).toContain("Log in to use Coins");
 });

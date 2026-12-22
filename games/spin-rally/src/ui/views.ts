@@ -211,11 +211,11 @@ const rankMove = (before: number, after: number) =>
   `<div class="rank-move">Rank <b>#${before}</b> → <b class="${after < before ? 'up' : after > before ? 'down' : ''}">#${after}</b></div>`;
 
 export function careerDoneView(o: {
-  won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; chancePrice: number | null; canAfford: boolean; adChance: boolean;
+  won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; chancePrice: number | null; canAfford: boolean; adChance: boolean; adWait?: number;
   opp: Opponent; coins: number; rankBefore: number; rankAfter: number; round: number; seasonDone: boolean; results: ('W' | 'L')[]; awards: AwardDef[];
 }) {
   const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu} in games` : `${o.you} – ${o.cpu}`;
-  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance);
+  const chance = o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance, o.adWait);
   return arcadeResultScreen(o.won ? 'Victory!' : `${esc(o.opp.name)} wins`, `
     <p class="result-subtitle">Career · Round ${o.round}</p>
     <div class="career-final">
@@ -434,14 +434,18 @@ export function worldRewardView(level: number, bat: BatDef) {
     </footer>`, 'world-reward');
 }
 
-/** The second chance; with `ad`, the same for a watched ad stands next to the Coin one. */
-export function chanceBtn(price: number, canAfford: boolean, ad: boolean) {
+/** The ad second chance: ready, or greyed with "Next ad in m:ss" while the wait between reward ads runs. */
+export const adChanceLabel = (waitMs: number) =>
+  waitMs > 0 ? `Second chance<small>Next ad in ${waitText(waitMs)}</small>` : 'Second chance<small>Watch an ad — take back the last point</small>';
+
+/** The second chance; with `ad`, the watched-ad one stands in place of the Coin one (never both for the same reward). */
+export function chanceBtn(price: number, canAfford: boolean, ad: boolean, adWaitMs = 0) {
+  if (ad) return `<button class="btn" data-a="watch-chance" ${adWaitMs > 0 ? 'disabled' : ''}>${adChanceLabel(adWaitMs)}</button>`;
   const pay = `<button class="btn green" data-a="second-chance" ${canAfford || price === 0 ? '' : 'data-need="1"'}>Second chance<small>${price === 0 ? 'Free this match — take back the last point' : `${fmt(price)} Coins — take back the last point`}</small></button>`;
-  if (!ad) return pay;
-  return `<div class="chance-row">${pay}<button class="btn" data-a="watch-chance">Second chance<small>Watch an ad — take back the last point</small></button></div>`;
+  return pay;
 }
 
-export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; adChance: boolean; stats: MatchStats }) {
+export function classicDoneView(o: { won: boolean; you: number; cpu: number; gamesYou: number; gamesCpu: number; bestOf: number; coins: number; balance: number; chancePrice: number | null; canAfford: boolean; adChance: boolean; adWait?: number; stats: MatchStats }) {
   const score = o.bestOf > 1 ? `${o.gamesYou} – ${o.gamesCpu}` : `${o.you} – ${o.cpu}`;
   const stat = (label: string, count: number) => `<div><dt>${label}</dt><dd>${fmt(count)}</dd></div>`;
   return `<div class="screen start-screen quick-screen"><section class="quick-layout">
@@ -454,7 +458,7 @@ export function classicDoneView(o: { won: boolean; you: number; cpu: number; gam
         <h1>${o.won ? 'Victory!' : 'CPU wins'}</h1>
         <div class="quick-score"><span>You</span><strong>${score}<small>${o.bestOf > 1 ? 'Games' : 'Points'}</small></strong><span>CPU</span></div>
         <dl class="quick-stats">${stat('Longest rally', o.stats.longestRally)}${stat('Aces', o.stats.aces)}${stat('Mistakes', o.stats.mistakes)}</dl>
-        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance)}
+        ${o.won ? `<p class="quick-coins">${coinChip(o.coins, '+')} Coins</p>` : o.chancePrice === null ? '' : chanceBtn(o.chancePrice, o.canAfford, o.adChance, o.adWait)}
       </div>
     </div>
     <footer class="result-actions">
@@ -470,12 +474,14 @@ export const coinAdLabel = (st: CoinAdState) =>
   st.ready ? `${v2Icon('play')} Watch ad · ${coinArt('ico')}+${COIN_AD_COINS}` : st.left ? `Next ad in ${waitText(st.waitMs)}` : 'Come back tomorrow';
 export const coinAdNote = (st: CoinAdState) => (st.left ? `${st.left} left today` : 'No more Coin ads today');
 
+/** What a guest sees in the Coin shop in place of the packs (the only place the game asks for a login). */
+export const GUEST_COINS_LINE = 'Log in to use Coins.';
 export const LOGIN_NOTE = 'Your progress and coins go with you. If your account already has a Spin Rally save, that one is used.';
 
 /** `watch`: the Coin ad's state, or null where no ads are shown. `login`: a guest who can log in from here. */
 export function coinsView(coins: number, packs: { id: string; title: string; credits: number; coins: number }[] | null, canBuy: boolean, watch: CoinAdState | null, login = false) {
   let body: string;
-  if (!canBuy) body = `<p>Coin packs are sold through your DareHop account. ${login ? 'Log in' : 'Sign in on DareHop'} to buy them.</p>${login ? `<div class="login-row"><button class="start-button" data-a="login"><span>Log in</span></button><small role="status">${LOGIN_NOTE}</small></div>` : ''}<p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
+  if (!canBuy) body = `<p>${login ? GUEST_COINS_LINE : 'Coin packs are sold through your DareHop account. Sign in on DareHop to buy them.'}</p>${login ? `<div class="login-row"><button class="start-button" data-a="login"><span>Log in</span></button><small role="status">${LOGIN_NOTE}</small></div>` : ''}<p>You also earn Coins by playing: arcade levels, career and quick matches, the two challenges, and awards.</p>`;
   else if (!packs) body = '<p>Loading…</p>';
   else if (!packs.length) body = '<p>No Coin packs are on sale right now.</p>';
   else body = `<div class="packs">${packs.map((p, i) => `<article class="design-card coin-pack">

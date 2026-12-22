@@ -1,4 +1,5 @@
 // Login from the game (SDK 1.3): saved first, nothing written while or after it, and guest Coins reach DareHop once.
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app";
 import { defaultSave, fixSave, mergeSaves, type GameSave } from "../src/core/economy";
@@ -108,7 +109,7 @@ describe("login", () => {
   });
 
   it("cancelled or failed: what waited is written, and the buttons work again", async () => {
-    for (const [code, words] of [["cancelled", /go with you/], ["server_error", /try again/]] as const) {
+    for (const [code, words] of [["cancelled", /^$/], ["server_error", /try again/]] as const) {
       let save!: SaveStore<GameSave>;
       const dh = fakeDareHop({
         login: async () => {
@@ -244,5 +245,33 @@ describe("Coins of a guest save", () => {
     save.addCoins(10);
     await save.save();
     expect([dh.coins, dh.value!.coins, save.coins]).toEqual([150, 0, 150]);
+  });
+});
+
+describe("Log in only from the Coin counter", () => {
+  async function bare(dh: ReturnType<typeof fakeDareHop>) {
+    const { platform, save } = await start(dh);
+    const app = Object.create(App.prototype);
+    Object.assign(app, { platform, save, adBusy: false, popupLayer: { inert: false }, layer: { inert: false } });
+    platform.event = vi.fn();
+    return { app, save, platform };
+  }
+  it("a guest's Log in saves first, then calls player.login(); cancelled closes the popup", async () => {
+    const dh = fakeDareHop({ login: async () => Promise.reject(Object.assign(new Error("x"), { code: "cancelled" })) });
+    const { app, save } = await bare(dh);
+    save.addCoins(9);
+    void save.save();
+    const close = vi.fn();
+    const note = { textContent: "" };
+    await app.logIn(note, close);
+    expect(dh.calls.slice(0, 2)).toEqual(["set", "login"]);
+    expect([close.mock.calls.length, note.textContent]).toEqual([1, ""]);
+  });
+  it("the guest message stands in place of the packs; a signed-in player gets the packs; no other Log in", () => {
+    const src = readFileSync("src/app.ts", "utf8");
+    expect(src).toMatch(/if \(this\.platform\.canLogin\) packs\.replaceWith\(this\.loginOffer\([^;]*;\s*else void this\.fillPacks\(packs\);/);
+    expect(src).toContain('"Log in to use Coins"');
+    expect(src.match(/btn\("Log in"/g)?.length).toBe(1);
+    expect(src).not.toMatch(/save your progress|Log in to buy|LOGIN_NOTE/i);
   });
 });

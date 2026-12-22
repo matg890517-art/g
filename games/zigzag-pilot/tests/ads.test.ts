@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdFlow } from '../src/adflow';
+import { REWARD_AD_WAIT_MS, RewardAdWait } from '../src/engine/adwait';
 import { AD_REVIVES, BREAK_AD_MIN_S, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, breakAdFits, canAdRevive, claimCoinAd, clock, coinAdState, mergeCoinAds, reviveCost } from '../src/engine/rules';
 import { type Mode, Run } from '../src/engine/run';
 import { defaultSave, migrate } from '../src/engine/save';
@@ -242,4 +243,43 @@ it('the result windows use the ad flow; Pause, Home and Shop do not', () => {
   const pause = src.slice(src.indexOf("case 'pause': {"), src.indexOf("case 'settings':"));
   expect(pause).not.toMatch(/after\(/);
   expect(src.match(/after\(\(\) =>/g)).toHaveLength(6);
+});
+
+describe('1.6: 2 minutes between reward ads', () => {
+  it('starts only after an ad watched to the end', () => {
+    const w = new RewardAdWait();
+    w.done('dismissed', 1000); w.done('no_fill', 1000);
+    expect([REWARD_AD_WAIT_MS, w.waitMs(1000), w.label(1000)]).toEqual([120_000, 0, null]);
+    w.done('viewed', 1000);
+    expect([w.label(1000), w.label(60_500), w.waitMs(121_000)]).toEqual(['Next ad in 2:00', 'Next ad in 1:01', 0]);
+  });
+  it('after an ad revive no reward ad plays for 2 minutes (revive or Coin ad)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const h = host(viewed), flow = new AdFlow(h);
+      await flow.revive(crashed(), () => true, vi.fn(), vi.fn(), vi.fn());
+      const r = crashed(), back = vi.fn();
+      await flow.revive(r, () => true, vi.fn(), back, vi.fn());
+      expect(await flow.coins(() => defaultSave(), vi.fn())).toBeNull();
+      expect([h.adRewarded.mock.calls.length, back.mock.calls.length, flow.wait.label()]).toEqual([1, 0, 'Next ad in 2:00']);
+      vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS);
+      await flow.revive(r, () => true, vi.fn(), back, vi.fn());
+      expect([h.adRewarded.mock.calls.length, back.mock.calls.length]).toEqual([2, 1]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('closed early: no revive, a short line, and no wait', async () => {
+    const h = host(dismissed), flow = new AdFlow(h), r = crashed(), say = vi.fn();
+    await flow.revive(r, () => true, vi.fn(), vi.fn(), say);
+    expect([say.mock.calls[0][0], flow.wait.ready]).toEqual(['The ad was closed early, so no revive.', true]);
+    await flow.revive(r, () => true, vi.fn(), vi.fn(), say);
+    expect(h.adRewarded).toHaveBeenCalledTimes(2);
+  });
+  it('the crash popup shows the ad revive alone (no Coin price next to it), greyed with the countdown', () => {
+    const src = readFileSync('src/scenes/Play.ts', 'utf8');
+    const part = src.slice(src.indexOf('private reviveButtons('), src.indexOf('private tickAdWait('));
+    const ad = part.slice(part.indexOf('const wait'));
+    expect(ad).toContain("badge: 'WATCH AD'");
+    expect(ad).toMatch(/label: wait, disabled: true/);
+    expect(ad).not.toMatch(/reviveButton\(|price/);
+  });
 });

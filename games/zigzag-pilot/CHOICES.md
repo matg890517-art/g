@@ -304,3 +304,9 @@ Owner, Dec 16: guests should be able to log in from the game; also check pause a
 
 ### Not changed
 Physics, levels, prices, rewards. The save has one optional new field (`id`).
+
+## 1.6.0: login and ad rules (owner, 2026-12-19/20)
+
+- **No Log in button** in the game (the DareHop site bar has one). A guest who opens the Coins window sees "Log in to use Coins" and Log in in place of the packs; it saves first, then opens DareHop's login; cancelled closes the window.
+- **Ad revive only by ad:** when it is offered, the crash popup shows it alone, with no Coin price next to it. Later revives (and runs where no ad is offered) cost Coins as before.
+- **2 minutes between reward ads**, one wait for the ad revive and the Coin ad, started only by an ad watched to the end; the button shows "Next ad in m:ss". The Coin ad keeps its 10 minutes and 5 a day.

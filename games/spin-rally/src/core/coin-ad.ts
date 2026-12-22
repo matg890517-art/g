@@ -1,11 +1,24 @@
 // The Coin ad in the Coin shop: how many Coins, how often, and the limit kept in the save.
 
 /** Coins for one ad watched to the end. */
-export const COIN_AD_COINS = 30;
+export const COIN_AD_COINS = 25;
 /** Coin ads per local day. */
 export const COIN_AD_PER_DAY = 5;
 /** Wait between two Coin ads. */
 export const COIN_AD_WAIT_MS = 10 * 60_000;
+
+/** At least this long between two reward ads (second chance and Coin ad share it), from the end of a watched one. */
+export const REWARD_AD_WAIT_MS = 120_000;
+
+/** Until the next reward ad may play, after one watched to the end at `lastAt` (ms; -Infinity = none yet). */
+export const rewardWaitMs = (lastAt: number, now: number) => Math.max(0, Math.min(REWARD_AD_WAIT_MS, lastAt + REWARD_AD_WAIT_MS - now));
+
+/** The Coin ad's own limit together with the shared wait between reward ads. */
+export function withRewardWait(st: CoinAdState, waitMs: number): CoinAdState {
+  if (!st.left) return st;
+  const w = Math.max(st.waitMs, waitMs);
+  return { ready: w === 0, left: st.left, waitMs: w };
+}
 
 /** Kept in the save. */
 export interface CoinAdSave {

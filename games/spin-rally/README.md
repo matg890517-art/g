@@ -1,4 +1,4 @@
-# Spin Rally — v0.17.0
+# Spin Rally — v0.18.1
 
 One-finger table tennis in real 3D (Three.js + TypeScript + Vite) for DareHop. Built from the Ping Pong Go! study (stage-1 doc: https://claude.ai/artifact/8mvQNvbLA59JtjDmCeTGoX), with our own name, worlds and numbers. The 3D scene is built in code; menus, icons, bats and the cover come from our own ChatGPT design package (`art/source/`). Nothing from the reference ships.
 
@@ -10,7 +10,7 @@ One-finger table tennis in real 3D (Three.js + TypeScript + Vite) for DareHop. B
   - **Bug Squash:** squash bugs walking on the far half in 60 seconds; clearing a wave adds 5 seconds and brings one more bug.
 - **30 bats** (looks only): 1 free, 10 world prizes, 19 for Coins (50–1,500). **16 awards** (25 Coins each). **Settings:** sound and 5 swing sensitivities.
 - **Coins** are earned by playing; see [COIN_PACKS.md](COIN_PACKS.md).
-- **Help:** in Quick match and Career, one free **second chance** per match (takes back the point that lost the match), then 30, 60, 120 Coins. Where DareHop shows ads, one more per match for a watched ad. The Coin shop there also has "Watch ad · +30" Coins (5 a day, 10 minutes apart). Arcade levels can't be lost, so they need no help.
+- **Help:** in Quick match and Career, one free **second chance** per match (takes back the point that lost the match), then 30, 60, 120 Coins. Where DareHop shows ads, one more per match for a watched ad; while that ad button shows, it stands in place of the Coin one (never both). The Coin shop there also has "Watch ad · +30" Coins (5 a day, 10 minutes apart). Both reward ads share a 2-minute wait that starts only after an ad watched to the end; meanwhile the button is grey and says "Next ad in m:ss". Closed early or no ad: no reward, a short line. Break ads only between matches. No Log in button in the game: a guest who opens the Coin shop (the Coin counter) sees "Log in to use Coins" and a Log in button in place of the packs. Arcade levels can't be lost, so they need no help.
 - Choices made without the requirements doc: [CHOICES.md](CHOICES.md).
 
 ## Run it
@@ -115,7 +115,7 @@ __pong.save, __pong.match, __pong.app   // the save, the running match, the app
 - `src/core` — rules, ball physics in metres, CPU, autoplay, content, save (no Three.js; runs in Node)
 - `src/render` — Three.js stage (table, bats, target ring, bugs), `envs.ts` (the 10 worlds built from code shapes), palette, synth sounds
 - `src/ui` — HTML/CSS screens and popups over the canvas
-- `src/platform` — DareHop SDK 1.3 wrapper (ads and login included) with local fallback, saves with coinsDelta, Coins
+- `src/platform` — DareHop SDK 1.3 wrapper (ads and login, which only the Coin shop uses) with local fallback, saves with coinsDelta, Coins
 - `src/test-tools` — URL switches and the `__pong` helper
 - `scripts` — postbuild scan, zips, DareHop's checks.ts, tuning sim, `bat-art.ts` (draws the 22 newer bat SVGs) and `render-art.mjs` (SVG → PNG for bats and world badges)
 - `public/art/` — UI art used by the game (bats, coin, world badges, stars, round buttons), sized down from the design package

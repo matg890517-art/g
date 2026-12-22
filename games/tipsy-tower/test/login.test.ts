@@ -3,6 +3,8 @@
  * reach the DareHop balance exactly once. Also: no save for a player who only opened the game.
  */
 import { describe, expect, it, vi } from "vitest";
+// @ts-ignore no Node types in this game
+import { readFileSync } from "node:fs";
 import { mergeProgress, newProgress, type Progress } from "../src/core/progress";
 import { LocalSdk, memoryStore, ShellError } from "../src/darehop/local-sdk";
 import { Platform } from "../src/darehop/platform";
@@ -93,19 +95,64 @@ describe("login", () => {
     expect(await save.login()).toMatch(/couldn't be saved/);
     expect(host.calls).toEqual([]);
   });
-  it("the popup stays shut to taps after a login, opens again otherwise, and waits for a running ad", async () => {
+  it("the popup stays shut to taps after a login, closes when cancelled, shows an error, and waits for a running ad", async () => {
     for (const [answer, busy] of [[null, [[true]]], ["", [[true], [false]]], ["Login didn't work.", [[true], [false]]]] as const) {
-      const ui = { setLogin: vi.fn(), setCoinsBusy: vi.fn() }, login = vi.fn(async () => answer);
+      const ui = { setLoginAsk: vi.fn(), setCoinsBusy: vi.fn(), popup: vi.fn() }, login = vi.fn(async () => answer);
       const game = Object.create(Game.prototype) as Game;
-      Object.assign(game, { shell: { platform: { canLogin: true, event: vi.fn() }, save: { login } }, ui, adBusy: true, test: null });
+      Object.assign(game, { shell: { platform: { canLogin: true, event: vi.fn(), setMenuPause: vi.fn() }, save: { login } }, ui, adBusy: true, test: null });
       await game.login();
       expect(login).not.toHaveBeenCalled();
       game.adBusy = false;
       await Promise.all([game.login(), game.login()]);
       expect(login).toHaveBeenCalledOnce();
       expect(ui.setCoinsBusy.mock.calls).toEqual(busy);
-      expect(ui.setLogin.mock.lastCall![0]).toMatch(answer === null ? /Loading/ : answer === "" ? /go with you/ : /didn't work/);
+      if (answer === "") { expect(ui.popup).toHaveBeenCalledWith(null); expect(ui.setLoginAsk).not.toHaveBeenCalled(); }
+      else expect(ui.setLoginAsk.mock.lastCall![0]).toMatch(answer === null ? /Loading/ : /didn't work/);
     }
+  });
+});
+
+/** Game.openCoins over a real platform and save: the UI calls only. */
+async function coinsPopup(host: Host, shop: boolean) {
+  const { platform, save } = await start(host);
+  (host as any).economy = { ...host.economy, getPackages: async () => ({ packages: [{ id: "p1", title: "Pack", coins: 100 }] }) };
+  const ui = { coins: vi.fn(), setLoginAsk: vi.fn(), setCoinAd: vi.fn(), setAdHint: vi.fn(), setCoinsBusy: vi.fn(), isOpen: () => false };
+  const game = Object.create(Game.prototype) as Game;
+  Object.assign(game, { shell: { platform, save, switches: { autoplay: false } }, ui, adBusy: false, test: null, help: { hintPrice: 30 } });
+  await game.openCoins(shop);
+  return { ui, game, save };
+}
+
+describe("Coin counter (Shop / + / Need more Coins)", () => {
+  it("a guest gets 'Log in to use Coins' in place of the packs, from every Coins popup", async () => {
+    for (const shop of [true, false]) {
+      const { ui } = await coinsPopup(new Host(true, null, async () => {}), shop);
+      expect(ui.setLoginAsk).toHaveBeenLastCalledWith("");
+      expect(ui.coins.mock.lastCall![2]).toEqual([]);
+    }
+  });
+  it("the guest's Log in saves first, then opens DareHop's login", async () => {
+    const host = new Host(true, null, () => new Promise(() => {}));
+    const { game, save } = await coinsPopup(host, true);
+    save.update((d) => { d.unlocked = 7; });
+    void game.login();
+    await settle();
+    expect(host.calls).toEqual(["set", "login"]);
+    expect(host.value.data.unlocked).toBe(7);
+  });
+  it("a signed-in player gets the packs, no login", async () => {
+    const host = new Host(false, null, async () => {});
+    (host as any).init = async () => { const i = await Host.prototype.init.call(host); return { ...i, capabilities: [...i.capabilities, "economy.exchange"] }; };
+    const { ui } = await coinsPopup(host, true);
+    expect(ui.setLoginAsk).toHaveBeenLastCalledWith(null);
+    expect(ui.coins.mock.lastCall![2]).toEqual([{ id: "p1", title: "Pack", coins: 100 }]);
+    expect(host.calls).not.toContain("login");
+  });
+  it("no in-game Log in button anywhere but the guest message in the Coins popup", () => {
+    const ui = readFileSync(new URL("../src/ui/ui.ts", import.meta.url), "utf8");
+    expect(ui.match(/data-a="login"/g)?.length).toBe(1);
+    expect(ui).toMatch(/id="login-ask"[\s\S]*Log in to use Coins[\s\S]*data-a="login"/);
+    expect(ui).not.toMatch(/offer-login|save your progress/i);
   });
 });
 

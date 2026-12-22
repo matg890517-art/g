@@ -1,10 +1,10 @@
 /**
- * "Watch ad: +25 coins" in the Coins popup: 5 a day, 10 minutes apart (rules only, tested).
+ * "Watch ad: +15 coins" in the Coins popup: 5 a day, 10 minutes apart (rules only, tested).
  * The limit is part of the save; when two saves meet, the stricter one stays.
  */
 
 /** Coins for one ad watched to the end: about one normal win. */
-export const COIN_AD_COINS = 25;
+export const COIN_AD_COINS = 15;
 /** Coin ads per local day. */
 export const COIN_AD_PER_DAY = 5;
 /** Wait between two Coin ads. */

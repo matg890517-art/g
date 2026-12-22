@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { claimCoinAd, coinAdState, coinAdWaitMs, countdown, hintOffer, keepStricterLimit } from './offers.js';
+import { claimCoinAd, coinAdState, coinAdWaitMs, countdown, hintOffer, keepStricterLimit, rewardAdWait, rewardAdWaitMs, rewardAdWatched } from './offers.js';
 
 const noon = new Date(2026, 11, 15, 12, 0);
 const after = ms => new Date(noon.getTime() + ms);
@@ -15,6 +15,25 @@ test('the ad hint comes after free and reserve hints, once per puzzle, only wher
   assert.equal(watch({hints: 0}, {reserveHints: 0}), true);
   assert.equal(watch({hints: 0}, {reserveHints: 0}, false), false);
   assert.equal(watch({hints: 0, adHints: 1}, {reserveHints: 0}), false);
+});
+
+test('reward ads: one 2-minute wait after a watched ad, shared by the hint and the Coin ad', () => {
+  assert.equal(rewardAdWaitMs, 120_000);
+  const shop = {};
+  assert.equal(hintOffer({hints: 0}, shop, true, noon).waitMs, 0);
+  rewardAdWatched(shop, noon);
+  assert.equal(hintOffer({hints: 0}, shop, true, after(1000)).waitMs, 119_000);
+  assert.equal(rewardAdWait(shop, after(rewardAdWaitMs)), 0);
+  assert.equal(rewardAdWait(shop, after(-3600_000)), rewardAdWaitMs, 'a clock set back never waits longer');
+  // a watched hint ad also holds the Coin ad, which is otherwise ready
+  assert.deepEqual(coinAdState(shop, after(30_000)), {ready: false, left: 5, waitMs: 90_000});
+  // and a Coin ad starts the shared wait too (its own 10 minutes are longer)
+  const other = {};
+  claimCoinAd(other, noon);
+  assert.equal(other.rewardAdAt, noon.getTime());
+  const merged = {};
+  keepStricterLimit(merged, shop);
+  assert.equal(merged.rewardAdAt, noon.getTime());
 });
 
 test('coin ads: 10 minutes apart, 5 a local day, again the next day', () => {
@@ -125,19 +144,22 @@ async function play({ads, hints = 0, reserve = 0, missing = 2, shop = {}, starte
   return game;
 }
 
-test('free hints first; then one ad hint, watched to the end, and the coin price stays 100', async () => {
+test('free hints first; then one ad hint (no coin price beside it), watched to the end; then the coin price, 100', async () => {
   const asked = [];
   const g = await play({hints: 1, missing: 4, ads: {enabled: true, rewarded: async place => { asked.push(place); return viewed; }}});
   g.$('hint').onclick();
   assert.equal(g.current().hints, 0);
   assert.equal(g.$('modal').open, false);
   g.$('hint').onclick();
-  assert.match(g.$('modal-body').innerHTML, /Reveal a number · 100 coins.*Watch ad · reveal a number/);
+  assert.match(g.$('modal-body').innerHTML, /id="hint-watch"/);
+  assert.doesNotMatch(g.$('modal-body').innerHTML, /hint-buy|Reveal a number · 100 coins/, 'never "ad or coins" for the same hint');
+  assert.equal(g.$('hint-watch').textContent, 'Watch ad · reveal a number');
   await g.$('hint-watch').onclick();
   assert.deepEqual(asked, ['hint']);
   assert.equal(g.current().values.filter(Boolean).length, 79);
   assert.equal(g.current().adHints, 1);
   assert.equal(g.coins(), 2450);
+  assert.ok(Math.abs(g.saved().shop.rewardAdAt - Date.now()) < 5000, 'the 2-minute wait starts after a watched ad');
   assert.equal(g.$('modal').open, false);
   g.$('hint').onclick();
   assert.match(g.$('modal-body').innerHTML, /100 coins/);
@@ -157,6 +179,30 @@ test('closed early or no ad: no hint, the offer stays, the player reads why', as
     assert.equal(g.current().adHints, undefined);
     assert.equal(g.current().values.filter(Boolean).length, 79);
     assert.equal(g.$('modal').open, true);
+    assert.equal(g.saved().shop.rewardAdAt, undefined, 'no wait after an ad that gave nothing');
+    assert.equal(g.$('hint-watch').disabled, false);
+  }
+});
+
+test('during the 2-minute wait the hint ad button is greyed with "Next ad in m:ss" and plays nothing', async () => {
+  let asked = 0;
+  const g = await play({shop: {rewardAdAt: Date.now() - 60_000}, ads: {enabled: true, rewarded: async () => { asked++; return viewed; }}});
+  g.$('hint').onclick();
+  assert.equal(g.$('hint-watch').disabled, true);
+  assert.match(g.$('hint-watch').textContent, /^Next ad in (1:00|0:59)$/);
+  await g.$('hint-watch').onclick();
+  assert.equal(asked, 0);
+  assert.equal(g.current().values.filter(Boolean).length, 79);
+  // the Coin ad waits too
+  g.$('modal').close();
+  g.$('main-menu').onclick();
+  g.$('coin-counter').onclick();
+  assert.match(g.$('shop-watch').textContent, /^Next ad in (1:00|0:59)$/);
+});
+
+test('no login: the game never asks for one and has no Log in text (its coins are its own, not DareHop Coins)', () => {
+  for (const file of ['game.js', 'platform.js', 'offers.js', 'index.html']) {
+    assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /player\.login|log ?in\b/i, file);
   }
 });
 
@@ -168,7 +214,6 @@ test('while an ad runs: one request, nothing reacts, and the host resume does no
   const before = g.calls.length;
   const first = g.$('hint-watch').onclick();
   g.$('hint-watch').onclick();
-  g.$('hint-buy').onclick();
   assert.equal(asked, 1);
   assert.equal(g.coins(), 2450);
   g.on.pause();

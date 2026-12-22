@@ -18,7 +18,7 @@ Each package fits inside one Credit pack (Handful 99, Pouch 549, Chest 1,199, Va
 | Welcome gift (once) | +50 |
 | Winning a level: each new star (first clear or a better result) | +10 per star (up to +30) |
 | Winning a level again without a new star | +5 |
-| Coin ad in the Coins popup (where DareHop shows ads) | +25, up to 5 a day, 10 minutes apart |
+| Coin ad in the Coins popup (where DareHop shows ads) | +15, up to 5 a day, 10 minutes apart |
 | Each chapter (20 levels) at 3 stars | about +600 (both chapters, 40 levels: about +1,200) |
 | Hint: first one in each try of a level | free |
 | Hint: paid ones in the same try | 30, then 60, 120, … (doubles) |

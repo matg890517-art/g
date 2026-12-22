@@ -136,13 +136,14 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - The start tip no longer sits over the shot path: landscape low in the middle above the controls, portrait mid-screen on the right; it goes away at the first touch on the battlefield or after 9 s.
 
 ## Ads (0.24.0, owner: "appropriate ad placements, rewarded bonuses … while preserving gameplay and FairPlay balance")
+- 0.28.0 (owner's rules, 19-20 Dec): when the ad repair is offered, the Tank down popup shows it alone, with no Coin repair next to it (an ad reward is only an ad); later repairs cost Coins as before. 2 minutes between reward ads, one wait for the repair and the Coin ad, started only by an ad watched to the end (`src/core/adWait.ts`); the button shows "Next ad in m:ss" meanwhile.
 - Rewarded ad = one repair per battle, offered only after the free one. It is help the player can already buy, it does not raise the Coin price, and it is the same 40% health.
 - No ad for Perfect Shot, upgrades or the daily chest. (0.25.0: the owner added a Coin ad, +50 Coins, 5 a day, 10 minutes apart. Started at 5, the lower of the owner's "5 or 10": 250 Coins a day is about 2–3 wins, and raising a limit later is easier than lowering it.)
 - Break ad only on the way from a result to the next battle, after 3+ shots by the player. No ad on Restart, Skip or leaving to Missions.
 - No class or id starts with `ad-`: ad blockers hide such elements.
 
-## Login (0.26.0)
-- "Log in" sits only in the Coins popup, as a small blue button where the packs would be: that is where a guest learns that packs need an account. The line under it says before the login that an account's own save wins.
+## Login (0.26.0; 0.28.0: owner's rule, no Log in button anywhere else)
+- "Log in to use Coins" and a small blue **Log in** button sit only in the Coins popup, where the packs would be: that is where a guest learns that packs need an account. A cancelled login closes the popup. No other Log in and no "save your progress" text: the DareHop site bar has Log in.
 - `coins` in the save was never a copy of the DareHop balance (checked back to 0.14.0), so Coins found in an account's save are guest Coins, in old saves too, and are moved once.
 - A login elsewhere on DareHop while the game runs changes nothing until the game starts again: DareHop keeps saves where they were until then.
 - The Coins popup and the reload question now hold the battle under them, like Pause.

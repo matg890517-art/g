@@ -6,7 +6,7 @@ import { LEVELS } from './levels.js';
 import { Renderer, loadImages, drawPreview, images, drawImg, viewBox } from './render.js';
 import { Board } from './board.js';
 import { Session, BOOSTERS, BOOSTER_NAMES } from './game.js';
-import { COIN_AD_COINS, canWatchContinue, clock, coinAdState, createOffers } from './offers.js';
+import { COIN_AD_COINS, canWatchContinue, clock, coinAdState, createOffers, rewardAdWait } from './offers.js';
 import { levelMode, limitOf, threeStarTarget, CONTINUE } from './modes.js';
 
 const M = window.Matter;
@@ -22,7 +22,7 @@ let modal = null;            // { onClose, back }
 let hostPaused = false;
 let curLevel = 1;
 // Ads: while one is asked for or playing, no button of the game answers (keys: see the keydown handler).
-const offers = createOffers(platform, () => lockUi());
+const offers = createOffers(platform, () => lockUi(), () => save);
 // The same while DareHop has the game paused.
 function lockUi() { stage.inert = offers.busy || hostPaused; }
 
@@ -437,19 +437,21 @@ function openBuy(name) {
 // and bought only through platform.js. Diamonds are added only after DareHop confirms the purchase.
 function openShop(back) {
   const packs = platform.canBuy ? platform.packages : [];
+  // A guest on DareHop: in place of the packs, "Log in to use diamonds" and a Log in button (the only Log in in
+  // the game). It saves first, then opens DareHop's login window; DareHop then starts the game again signed in.
   const login = platform.canLogin;
-  const why = login ? 'pm.logIn' : platform.mode === 'sdk' ? platform.coinsMsg : 'pm.openDareHop';
+  const why = platform.mode === 'sdk' ? platform.coinsMsg : 'pm.openDareHop';
   const w = openModal(`<div class="pop">${corners}${title('diamonds')}${closeBtn}
     <div class="icon-hero"><img src="${UI}diamond.png" alt=""></div>
     <div class="cost ol"><img src="${UI}diamond.png" alt=""><span class="dia-n">${shortNum(platform.coins())}</span></div>
     ${platform.adsEnabled ? `<div class="watch-offer"><button class="btn orange md" data-k="watch"></button><p class="note"></p></div>` : ''}
-    ${packs.map(p => `<div class="pack"><span class="amt"><img src="${UI}diamond.png" alt="">${p.coins.toLocaleString()}</span><button class="btn green sm" data-pack="${p.id}">${p.credits}&nbsp;<span data-i18n="credits"></span></button></div>`).join('')}
-    ${packs.length ? '' : `<p class="note" data-pm="${why}"></p>`}
-    ${login ? `<div class="watch-offer login-offer"><button class="btn cream md" data-k="login"><span data-i18n="logIn"></span></button><p class="note" data-pm="pm.loginNote"></p></div>` : ''}</div>`, { back });
+    ${login ? `<div class="watch-offer login-offer"><p class="note" data-pm="pm.logIn"></p><button class="btn cream md" data-k="login"><span data-i18n="logIn"></span></button><p class="note login-line"></p></div>` : packs.map(p => `<div class="pack"><span class="amt"><img src="${UI}diamond.png" alt="">${p.coins.toLocaleString()}</span><button class="btn green sm" data-pack="${p.id}">${p.credits}&nbsp;<span data-i18n="credits"></span></button></div>`).join('')}
+    ${login || packs.length ? '' : `<p class="note" data-pm="${why}"></p>`}</div>`, { back });
   on(w, '[data-k=login]', async () => {
-    const line = w.querySelector('.login-offer .note');
-    const msg = await offers.login();
-    line.dataset.pm = msg === null ? 'pm.loginDone' : msg || 'pm.loginNote';
+    const line = w.querySelector('.login-line');
+    const msg = await offers.login();                            // '': cancelled, the message just stays
+    if (msg === '') return;
+    line.dataset.pm = msg === null ? 'pm.loginDone' : msg;
     line.textContent = tm(line.dataset.pm);
     if (line.isConnected) fitModal();
   });
@@ -512,11 +514,13 @@ function openIntro() {
 function openContinue(kind) {
   if (!session || session.ended) return;
   const C = CONTINUE[kind], move = kind === 'move';
+  // The ad continue (once per attempt) is given only by ad: while it is offered there is no diamond price here.
+  const byAd = canWatchContinue(session, platform.adsEnabled);
   const w = openModal(`<div class="pop">${corners}${title(move ? 'outOfMoves' : 'outOfTime')}${closeBtn}
     <div class="icon-hero">${move ? `<div class="mode-ico move"><img src="${UI}screw.png" alt=""></div>` : `<img src="${UI}stopwatch.png" alt="" style="width:96px">`}</div>
-    <p class="desc" data-i18n="${move ? 'addMoves' : 'addTime'}"></p>${costPill(C.cost)}
-    <div class="row"><button class="btn green md" data-k="buy"><span>${move ? '+5' : '+1:00'}</span></button></div>
-    ${canWatchContinue(session, platform.adsEnabled) ? `<div class="row"><button class="btn orange md" data-k="watch"><img class="bi" src="${UI}ib_play.png" alt=""><span>${t('watchAd')} · ${move ? '+5' : '+1:00'}</span></button></div>` : ''}</div>`, { onClose: () => onFail(move ? 'moves' : 'time') });
+    <p class="desc" data-i18n="${move ? 'addMoves' : 'addTime'}"></p>
+    ${byAd ? `<div class="row"><button class="btn orange md" data-k="watch"></button></div>`
+      : `${costPill(C.cost)}<div class="row"><button class="btn green md" data-k="buy"><span>${move ? '+5' : '+1:00'}</span></button></div>`}</div>`, { onClose: () => onFail(move ? 'moves' : 'time') });
   on(w, '[data-k=buy]', () => {
     if (platform.coins() < C.cost) { openShop(() => openContinue(kind)); return; }
     spend(C.cost);
@@ -529,8 +533,24 @@ function openContinue(kind) {
     closeModal(true);
     updatePlaying();
   };
+  if (byAd) {
+    // "Watch ad · +5", or greyed with "Next ad in m:ss" during the 2-minute wait after a watched ad.
+    const b = w.querySelector('[data-k=watch]');
+    let shown = '';
+    const show = () => {
+      const wait = rewardAdWait(save, new Date());
+      b.disabled = wait > 0;
+      const html = wait ? `<span>${t('adNext').replace('{t}', clock(wait))}</span>`
+        : `<img class="bi" src="${UI}ib_play.png" alt=""><span>${t('watchAd')} · ${move ? '+5' : '+1:00'}</span>`;
+      if (html !== shown) { shown = html; b.innerHTML = html; }
+    };
+    show();
+    const timer = setInterval(() => { if (!b.isConnected) clearInterval(timer); else if (b.disabled) show(); }, 500);
+  }
   on(w, '[data-k=watch]', async () => {
+    if (rewardAdWait(save, new Date())) return;
     const line = await offers.continueLevel(s, goOn, () => session === s && modal === m);
+    platform.save();                                             // keeps the 2-minute wait
     if (!line || modal !== m) return;
     const d = w.querySelector('.desc');                          // no ad, or closed early: the offer stays
     d.dataset.i18n = line; d.textContent = t(line);

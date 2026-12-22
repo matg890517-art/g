@@ -1,4 +1,4 @@
-# Mallow Meadow v1.7.0
+# Mallow Meadow v1.8.0
 
 An original casual match-3 set in a magical candy greenhouse. Players swap candy-flower pieces, make special pieces, clear blockers and collect goals across handcrafted levels. The game is built for DareHop.
 
@@ -16,13 +16,13 @@ An original casual match-3 set in a magical candy greenhouse. Players swap candy
 ```bash
 npm install
 npm run dev            # http://localhost:5173  (DareHop SDK in test mode: saves in localStorage under dh:test:)
-npm test               # 89 unit tests: rules, economy, levels, saves, ads, login, pause and mute
+npm test               # 95 unit tests: rules, economy, levels, saves, ads, login, pause and mute
 npx playwright install chromium   # once, if no Chrome is installed (or set CHROME_PATH)
 npm run test:e2e       # 22 browser tests on the production build; writes the 24 screen shots to test-results/screens/
 npm run test:perf      # frame-time check with the CPU slowed 4x (roughly a mid-range phone)
 npm run compose        # write the music as MIDI from tools/songs.mjs (checks the writing first)
 npm run music          # render music-src/*.mid to the MP3 loops and jingles in public/art/music/
-pnpm release           # tests, build -> release/mallow-meadow-1.7.0-darehop.zip -> DareHop's six checks
+pnpm release           # tests, build -> release/mallow-meadow-1.8.0-darehop.zip -> DareHop's six checks
 ```
 
 - **Local SDK:** `npm run dev` and `vite preview` serve a copy of the DareHop SDK (`dev-sdk/sdk.js`) at `/__darehop/sdk.js`, so the game runs in the SDK's test mode, as on DareHop's localhost. The build and the zip do not contain the SDK, because DareHop serves it.
@@ -111,7 +111,7 @@ Description:
 **Upload steps (owner):**
 1. Run `npm run release` and confirm it prints `6/6 checks passed`.
 2. In the DareHop developer console, create the game with the form above.
-3. Upload `release/mallow-meadow-1.7.0-darehop.zip`.
+3. Upload `release/mallow-meadow-1.8.0-darehop.zip`.
 4. Upload `release/cover.jpg` as the cover (optional: the zip's own `cover.jpg` is used otherwise).
 5. Wait for the automatic checks, open the preview, play a level, then submit for review.
 6. **Coins (v1.4.0):** ask ops for the two Coin grants, `economy.balance.read` and `economy.exchange`. Then add Coin packages in the developer console (the game's page, **Coins** tab). Until both are done, players keep their coins in the save, and the Coins window explains why.
@@ -131,8 +131,8 @@ Description:
 | `storage.set(…, { expectedRevision, coinsDelta })` | Every save sends how the coins changed since DareHop's last answer (plus earned, minus spent); DareHop's answer becomes the balance shown. |
 | `economy.getPackages()` / `buyPackage(id)` | The Coins window lists the game's Coin packages; a tap opens DareHop's own purchase dialog. Needs `economy.exchange`. |
 | `ads.break("level_end")` | On Next or Retry after a level of at least 5 moves. DareHop decides whether an ad plays; the game goes on either way. |
-| `ads.rewarded("extra_moves" / "coins")` | "Watch ad · +5" on Out of Moves (after the free daily chance, once per level attempt) and "Watch ad · +50" in the Coins window (5 a day, 10 minutes apart). Reward only when `rewarded` is true; the buttons are hidden when `ads.enabled` is false and in tester mode. |
-| `player.login()` | **Log in** in the Coins window, for guests (see "Login"). |
+| `ads.rewarded("extra_moves" / "coins")` | "Watch ad · +5" on Out of Moves (after the free daily chance, once per level attempt; only by ad: while it is offered there is no Coin price beside it, after it the 300-coin price is back) and "Watch ad · +50" in the Coins window (5 a day, 10 minutes apart). Every reward ad waits **2 minutes** after the last one watched to the end (v1.8.0, `AD_RULES.rewardWaitMs`, `rewardAdAt` in the save, shared by both); meanwhile the button is greyed and shows "Next ad in m:ss". Reward only when `rewarded` is true; closed early or no ad gives nothing, starts no wait and shows a short line. The buttons are hidden when `ads.enabled` is false and in tester mode. |
+| `player.login()` | Only from the Coins window: a guest sees "Log in to use Coins" and **Log in** in place of the packages (see "Login"). |
 | `on("player")` | The player signed in or out: a banner offers a reload, since saves and coins stay where they were until then. |
 | `analytics.event` | `game_loaded`, `coins_source`, `level_start`, `level_complete`, `level_failed`, `extra_moves`, `booster_buy`, `booster_use`, `coin_package`, `undo`, `ad_reward`, `ad_break`, `login` |
 
@@ -141,7 +141,7 @@ Description:
 | Player | Where coins live | The Coins window says |
 | --- | --- | --- |
 | Signed in, game has `economy.balance.read` | DareHop's Coin balance for this game | "Your coins are saved to your DareHop account." |
-| Guest | The save in this browser (DareHop gives guests no Coins) | "Guest: coins are saved in this browser. Log in …", with the Log in button |
+| Guest | The save in this browser (DareHop gives guests no Coins) | "Guest: coins are saved in this browser.", then "Log in to use Coins" and the Log in button in place of the packages |
 | Game without the grant, or DareHop Coins fail to load | The save | "Coins are saved with your game progress." |
 | Page opened outside DareHop | This browser | "Coins are saved in this browser." |
 
@@ -151,7 +151,7 @@ Description:
 - **Getting coins:** clear levels (10 per star, plus 20 the first time), watch a Coin ad (50 coins, where DareHop shows ads), or buy a Coin package (Booster Shop → **Get Coins**, or tap the shop's coin counter). Coins pay for boosters and +5 moves, as before.
 - **Local test:** `npm run dev`, then open `http://localhost:5173/`. DareHop's test mode gives a signed-in player with 1,000 fake Coins and two demo packages; `?darehop_player=guest` makes a guest.
 
-**Login (v1.6.0, SDK 1.3).** Guests get a **Log in** button in the Coins window (`platform.login`). The game is saved first and saves nothing while the login window is open or after a login, because DareHop then moves the guest save to the account (only when the account has no Mallow Meadow save) and starts the game again. At that start the coins in the save go to the DareHop balance, in the same write that sets `dhCoins` in the save. For a new player nothing is saved until something really changes, so just opening the game never puts an empty save in an account.
+**Login (v1.6.0, SDK 1.3; v1.8.0: like Poki and CrazyGames).** There is no other Log in in the game (DareHop's own bar has one). A guest who opens the Coins window (the coin counter or **Get Coins**) sees "Log in to use Coins" and a **Log in** button in place of the packages (`platform.login`); closing DareHop's login window just leaves the message. The game is saved first and saves nothing while the login window is open or after a login, because DareHop then moves the guest save to the account (only when the account has no Mallow Meadow save) and starts the game again. At that start the coins in the save go to the DareHop balance, in the same write that sets `dhCoins` in the save. For a new player nothing is saved until something really changes, so just opening the game never puts an empty save in an account.
 
 If the SDK is missing, for example when the page is opened on its own somewhere other than localhost, the game still runs and saves to `localStorage`.
 
@@ -306,7 +306,7 @@ The doc has no numbered test cases, so each **specified rule** and each **Accept
 | Level design scope (120 levels, defined layouts, winnable, unique boards, progressive) | R-L1–L5 |
 | Music: our own pieces, checked writing, long gapless loops, level themes by page, win jingle | R-A1–A3, F15 |
 | Economy (no lives, gems or IAP; +5 for 300; free daily chance; coins; 4+3 boosters) | R-E1–E6, F5, F6, F7 |
-| DareHop ads: offers, limits, rewards only for a watched ad, break ad between levels | R-AD1–AD17 |
+| DareHop ads: offers, limits, rewards only for a watched ad, break ad between levels | R-AD1–AD20 |
 | Stars from remaining moves | R-ST1, F4 |
 | Undo (one per level, not on the HUD; two-finger tap on touch) | R-U1, R-U2, F10, F16 |
 | Speed on a slowed CPU (not in `test:e2e`) | P1 (`npm run test:perf`) |

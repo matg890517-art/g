@@ -8,6 +8,7 @@ import { cellX, cellY, BASE_LAUNCH_Y, FIELD_W, LAUNCH_X } from "../logic/hex";
 import { angleTo, launchPoint, MIN_ANGLE, MAX_ANGLE, Point, ShotPath } from "../logic/shot";
 import { bestMove } from "../logic/bot";
 import { randomSeed } from "../logic/rng";
+import { clock } from "../logic/coin-ad";
 import { switches } from "../platform/switches";
 import { platform } from "../platform/platform";
 import { store } from "./save";
@@ -1042,6 +1043,22 @@ export class PlayScene extends Phaser.Scene {
     else { this.loseNote = adMiss(r, "shots"); this.openLose(); }
   }
 
+  /** "Watch ad: +5 shots", or greyed "Next ad in m:ss" while the wait between reward ads runs. */
+  private adShotsButton(u: number, y: number): Button {
+    const ready = `Watch ad: +${HELP.reviveShots} shots`;
+    const b = new Button(this, 0, y, u * 6.6, u * 1.35, ready, () => void this.watchForShots(), { color: UI.orange, icon: "play", textSize: u * 0.5 });
+    let waiting: boolean | null = null;
+    const show = () => {
+      const ms = ads.rewardWaitMs();
+      b.setLabel(ms > 0 ? `Next ad in ${clock(ms)}` : ready);
+      if ((ms > 0) !== waiting) { waiting = ms > 0; b.setDisabled(waiting); }
+    };
+    show();
+    const timer = this.time.addEvent({ delay: 500, loop: true, callback: show });
+    b.once("destroy", () => timer.remove());
+    return b;
+  }
+
   /** The try goes on after +5 shots (free, bought or from an ad). */
   private playOn(): void {
     this.loseNote = "";
@@ -1058,19 +1075,20 @@ export class PlayScene extends Phaser.Scene {
     this.popupKind = "lose";
     const u = popupUnit(this);
     const fails = (store.p.fails[this.levelId] ?? 0) + 1; // this try counts once the player leaves it
+    // The ad's +5 shots take the place of the Coin-priced +5 (never both ways for the same reward in one window).
     const ad = ads.shotsOffered(this.run);
-    const dy = ad ? u * 0.8 : 0; // everything under the ad button moves down
-    const p = (this.popup = openPopup(this, "Out of shots!", 8.4, ad ? 12 : 10.4));
+    const dy = 0;
+    const p = (this.popup = openPopup(this, "Out of shots!", 8.4, 10.4));
     const left = this.run.creaturesLeft;
     p.body.add(new Mama(this, 0, -p.ph / 2 + u * 3.35, u * 2.5).setMood("sad"));
     const line = text(this, 0, -p.ph / 2 + u * 4.0, this.loseNote || `${left} puffling${left === 1 ? "" : "s"} still trapped`, u * 0.5, "#24324a", 700);
     fitText(line, p.pw * 0.9);
     p.body.add(line);
-    if (ad) p.body.add(new Button(this, 0, -u * 0.95, u * 6.6, u * 1.25, `Watch ad: +${HELP.reviveShots} shots`, () => void this.watchForShots(), { color: UI.orange, icon: "play", textSize: u * 0.5 }));
+    if (ad) p.body.add(this.adShotsButton(u, dy - u * 0.2));
     const price = this.run.revivePrice;
     const free = price === 0;
     const enough = store.coins >= price;
-    const revive = new Button(this, 0, dy - u * 0.2, u * 6.6, u * 1.35, free ? `+${HELP.reviveShots} shots, free` : `+${HELP.reviveShots} shots, ${price}`, () => {
+    const revive = ad ? null : new Button(this, 0, dy - u * 0.2, u * 6.6, u * 1.35, free ? `+${HELP.reviveShots} shots, free` : `+${HELP.reviveShots} shots, ${price}`, () => {
       if (!free && !store.spend(price)) {
         // Closing it shows this popup again with the new balance.
         openCoinsPopup(this, () => this.refreshHud(), { onClose: () => { if (this.popupKind === "lose") this.openLose(); } });
@@ -1081,7 +1099,7 @@ export class PlayScene extends Phaser.Scene {
       platform.event("revive", { level: this.levelId, price });
       this.playOn();
     }, { color: free || enough ? UI.green : UI.grey, icon: "plus", textSize: u * 0.5 });
-    if (!free) {
+    if (!revive) { /* the ad button stands there */ } else if (!free) {
       const coin = this.add.image(revive.x + (revive.label?.x ?? 0) + (revive.label?.width ?? 0) / 2 + u * 0.4, revive.y, "coin").setDisplaySize(u * 0.6, u * 0.6);
       p.body.add([revive, coin]);
       if (!enough) p.body.add(text(this, 0, dy + u * 0.75, `You have ${store.coins} coins: tap to get more`, u * 0.32, "#5b6475", 600));

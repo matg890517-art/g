@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ads, adMiss, BREAK_MIN_SHOTS } from "../src/game/ads";
+import { ads, adMiss, BREAK_MIN_SHOTS, REWARD_AD_WAIT_MS } from "../src/game/ads";
 import { store } from "../src/game/save";
 import { claimCoinAd, clock, coinAdState, coinAdText, COIN_AD_COINS, COIN_AD_PER_DAY, COIN_AD_WAIT_MS, dayNumber, mergeCoinAds } from "../src/logic/coin-ad";
 import { HELP, LevelRun } from "../src/logic/game";
@@ -58,6 +58,8 @@ beforeEach(async () => {
   platform.info = { environment: "test", signedIn: true, platformCoins: true, canBuy: true };
   Object.assign(switches, { autoplay: false, edit: false });
   ads.lockInput = () => undefined;
+  ads.lastRewardAt = -Infinity;
+  ads.now = () => Date.now();
   await store.load();
   await platform.save(store.p);
 });
@@ -204,7 +206,7 @@ describe("Coin ad", () => {
   });
 
   it("button texts", () => {
-    expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad: +25 coins", note: "5 left today" });
+    expect(coinAdText({ ready: true, left: 5, waitMs: 0 })).toEqual({ label: "Watch ad: +15 coins", note: "5 left today" });
     expect(coinAdText({ ready: false, left: 4, waitMs: 598_100 })).toEqual({ label: "Next ad in 9:59", note: "4 left today" });
     expect(clock(1)).toBe("0:01");
   });
@@ -234,5 +236,49 @@ describe("Coin ad", () => {
     expect(store.p.coinAdCount).toBe(5);
     expect((host.stored as { coinAdCount: number }).coinAdCount).toBe(5);
     expect(await ads.coins()).toBeNull();
+  });
+});
+
+describe("2-minute wait between reward ads (shared by +5 shots and the Coin ad)", () => {
+  let t = NOON.getTime();
+  beforeEach(() => { t = Date.now(); ads.now = () => t; });
+  const lost = () => { const r = lostRun(); r.revivesUsed = 1; return r; };
+
+  it("starts only after an ad watched to the end, and lasts 120 s", async () => {
+    expect(REWARD_AD_WAIT_MS).toBeGreaterThanOrEqual(120_000);
+    expect(ads.rewardWaitMs()).toBe(0);
+    expect((await ads.extraShots(lost()))?.rewarded).toBe(true);
+    expect(ads.rewardWaitMs()).toBe(REWARD_AD_WAIT_MS);
+    expect(await ads.extraShots(lost())).toBeNull(); // waiting: no ad asked
+    t += 1000;
+    expect(clock(ads.rewardWaitMs())).toBe("1:59"); // the button shows "Next ad in 1:59"
+    t += REWARD_AD_WAIT_MS - 1000;
+    expect(ads.rewardWaitMs()).toBe(0);
+    expect((await ads.extraShots(lost()))?.rewarded).toBe(true);
+    expect(host.asked).toEqual(["rewarded:extra_shots", "rewarded:extra_shots"]);
+  });
+
+  it.each(["dismissed", "no_fill", "error"])("%s gives no reward and starts no wait", async (status) => {
+    host.status = status;
+    const run = lost();
+    expect((await ads.extraShots(run))?.rewarded).toBe(false);
+    expect(run.shotsLeft).toBe(0);
+    expect(ads.rewardWaitMs()).toBe(0);
+    expect(ads.coinAd().ready).toBe(true);
+  });
+
+  it("the Coin ad waits for it too, and +5 shots waits after a Coin ad", async () => {
+    await ads.extraShots(lost());
+    expect(ads.coinAd()).toMatchObject({ ready: false, waitMs: REWARD_AD_WAIT_MS });
+    expect(coinAdText(ads.coinAd()).label).toBe("Next ad in 2:00");
+    expect(await ads.coins()).toBeNull();
+    t += REWARD_AD_WAIT_MS;
+    expect((await ads.coins())?.coins).toBe(COIN_AD_COINS);
+    expect(ads.rewardWaitMs()).toBe(REWARD_AD_WAIT_MS);
+    expect(await ads.extraShots(lost())).toBeNull();
+    // the Coin ad keeps its own, longer 10-minute wait
+    t += REWARD_AD_WAIT_MS;
+    expect(ads.rewardWaitMs()).toBe(0);
+    expect(ads.coinAd().ready).toBe(false);
   });
 });
