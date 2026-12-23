@@ -18,3 +18,4 @@
 - 0.27.0 — 18 Dec 2026: SDK: no rounds or scores; play time from gameplayStart/Stop (`game.start`/`game.end` and the mission score are gone). 165 tests (+26 balance, skipped).
 - 0.28.0 — 20 Dec 2026: Login only from the Coin counter (no Log in button; a guest's Coins popup says "Log in to use Coins"); the ad repair is only an ad (no Coin price next to it); 2-minute wait between reward ads ("Next ad in m:ss"). 171 tests (+26 balance, skipped).
 - 0.28.1 — 21 Dec 2026: Coin ad gives 25 Coins (was 50), so 5 a day (125) stays below the smallest pack (150); owner's ad rule of 2026-12-21.
+- 0.28.2 — 23 Dec 2026: No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.

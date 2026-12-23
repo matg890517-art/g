@@ -363,7 +363,7 @@ function openHintOffer() {
     reveal(true);
   };
 }
-// "Watch ad · reveal a number", or greyed with "Next ad in m:ss" during the 2-minute wait after a watched ad.
+// "Watch ad · reveal a number", or greyed with "Next ad in m:ss" while rewardAdWaitMs runs (now 0).
 function refreshHintAd(puzzle) {
   const {waitMs} = hintOffer(puzzle, shop, mayanPlatform.adsEnabled);
   $('hint-watch').disabled = waitMs > 0;

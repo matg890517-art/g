@@ -268,35 +268,24 @@ describe("garage keys", () => {
   });
 });
 
-describe("2 minutes between reward ads (DareHop's ad limit)", () => {
-  it("starts only after an ad watched to the end; m:ss rounded up", () => {
-    expect([REWARD_AD_WAIT_MS, clock(120_000), clock(61_001), clock(1)]).toEqual([120_000, "2:00", "1:02", "0:01"]);
+describe("no wait between reward ads (owner, 2026-12-23)", () => {
+  it("is ready at once after any ad; m:ss rounded up", () => {
+    expect([REWARD_AD_WAIT_MS, clock(120_000), clock(61_001), clock(1)]).toEqual([0, "2:00", "1:02", "0:01"]);
     adWait.done("dismissed");
     adWait.done("no_fill");
     expect([adWait.ready, adWait.label()]).toEqual([true, null]);
     adWait.done("viewed", Date.now());
-    expect(adWait.label()).toBe("Next ad in 2:00");
+    expect([adWait.ready, adWait.label()]).toEqual([true, null]);
   });
-  it("after a repair ad no reward ad plays for 2 minutes, the Coin ad neither", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      const ads = host(VIEWED);
-      const { h } = hud();
-      await h.adRevive();
-      expect(ads.rewarded).toHaveBeenCalledOnce();
-      expect(await watchCoinAd({ input: { enabled: true } })).toBeNull();
-      const next = hud();
-      await next.h.adRevive();
-      expect(next.battle.state).toBe("down");
-      expect(ads.rewarded).toHaveBeenCalledOnce();
-      vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS - 1000);
-      expect(adWait.label()).toBe("Next ad in 0:01");
-      vi.setSystemTime(Date.now() + 1000);
-      expect((await watchCoinAd({ input: { enabled: true } }))?.coins).toBe(25);
-      expect(ads.rewarded).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("after a repair ad the next repair ad and the Coin ad play at once", async () => {
+    const ads = host(VIEWED);
+    await hud().h.adRevive();
+    const next = hud();
+    await next.h.adRevive();
+    expect(next.battle.state).not.toBe("down");
+    expect(ads.rewarded).toHaveBeenCalledTimes(2);
+    expect((await watchCoinAd({ input: { enabled: true } }))?.coins).toBe(25);
+    expect(ads.rewarded).toHaveBeenCalledTimes(3);
   });
   it("closed early: no repair, a short note, and no wait", async () => {
     const ads = host(DISMISSED);

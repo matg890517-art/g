@@ -1,5 +1,6 @@
 # Tipsy Tower — versions
 
+- 1.6.2 — 23 Dec 2026: No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
 - 1.6.1 — 21 Dec 2026: A break ad after a level only after 20 s in it (`BREAK_MIN_MS`, `breakAllowed` in `src/core/ad-wait.ts`); owner's ad rule of 2026-12-21.
 - 1.6.0 — 20 Dec 2026: Login only from the Coin counter (no Log in button; a guest sees "Log in to use Coins" in place of the packs); 2-minute wait between reward ads ("Next ad in m:ss"). 152 tests.
 - 1.5.0 — 18 Dec 2026: SDK: no rounds or scores; play time from gameplayStart/Stop (first move of a level; stops at pause, menus, Coins popups and level end). 145 tests.

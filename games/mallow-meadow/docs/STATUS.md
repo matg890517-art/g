@@ -19,6 +19,7 @@ Match-3 for DareHop (original track). Source of truth for rules: GAME-REQUIREMEN
 - Not checked yet: buying a pack inside the live game.
 
 ## Versions
+- **1.8.1 (23 Dec 2026):** No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
 - **1.8.0 (repo, 20 Dec 2026):** owner's rules: login only from the Coins window ("Log in to use Coins" + Log in in place of the packages, `coins()` in `src/scenes/PopupScene.ts`); 2-minute wait between reward ads after one watched to the end (`rewardAdWait` in `src/state/ads.ts`, `rewardAdAt` in the save); Out of Moves: the ad +5 has no Coin price beside it (`outOfMovesWithAd`). Tests R-AD18–20 and the login checks in `tests/unit/login.test.ts`. Not seen in a browser yet.
 - **1.7.0 (repo, 18 Dec 2026):** SDK: no rounds or scores; play time from gameplayStart/Stop. Code: `gameplay` in `src/platform/darehop.ts`, `resumePlay` in `src/scenes/GameScene.ts`, tests `tests/unit/login.test.ts`.
 - **1.6.0 (repo, 16 Dec):** Log in button for guests in the Coins window (SDK 1.3), and DareHop's pause and mute checked and fixed. Code: `login` in `src/platform/darehop.ts`, `otherSaved` in `src/state/wallet.ts`, `open` and `followHost` in `src/state/store.ts`, tests `tests/unit/login.test.ts`.

@@ -9,7 +9,7 @@ import { button, C, text } from "./kit";
 /** Adds the button at `y` of a popup and its line under it. `onPaid` runs after Coins were added. */
 export function addWatchCoins(s: Phaser.Scene, root: Phaser.GameObjects.Container, y: number, onPaid: () => void): void {
   const now = () => coinAdState(store.data, new Date());
-  // The Coin ad's own 10 minutes, and the 2-minute wait after any reward ad (the longer one shows).
+  // The Coin ad's own 10 minutes, and the wait after any reward ad, now 0 (the longer one shows).
   const label = (st: ReturnType<typeof now>) => (st.left && adWait.waitMs() > st.waitMs ? adWait.label()! : coinAdTexts(st).label);
   const ready = (st: ReturnType<typeof now>) => st.ready && adWait.ready;
   const first = now();

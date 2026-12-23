@@ -299,41 +299,34 @@ describe("the reload question after signing in", () => {
 import { readFileSync } from "node:fs";
 import { nextAdText, noteRewardAd, REWARD_AD_WAIT_MS, rewardWaitMs, mergeCoinAds } from "../src/core/coinAd";
 
-describe("one wait for all reward ads (2 minutes, only after one watched to the end)", () => {
+describe("no wait between reward ads (owner, 2026-12-23)", () => {
   it("the rules", () => {
-    expect(REWARD_AD_WAIT_MS).toBe(120_000);
+    expect(REWARD_AD_WAIT_MS).toBe(0);
     const s = freshSave(), t = T.getTime();
     for (const r of [DISMISSED, NO_FILL, { status: "too_soon" }, { status: "error" }]) noteRewardAd(s, r, t);
     expect(rewardWaitMs(s, t)).toBe(0);
     noteRewardAd(s, VIEWED, t);
-    expect(rewardWaitMs(s, t + 1000)).toBe(119_000);
-    expect(rewardWaitMs(s, t + REWARD_AD_WAIT_MS)).toBe(0);
-    expect(rewardWaitMs(s, t - 3_600_000)).toBe(REWARD_AD_WAIT_MS);
+    expect(rewardWaitMs(s, t)).toBe(0);
+    expect(rewardWaitMs(s, t - 3_600_000)).toBe(0);
     expect([nextAdText(119_001), nextAdText(1)]).toEqual(["Next ad in 2:00", "Next ad in 0:01"]);
     expect(sanitize(JSON.parse(JSON.stringify(s))).rewardAdAt).toBe(t);
     expect(sanitize({ rewardAdAt: "x" }).rewardAdAt).toBe(0);
     expect(mergeCoinAds(freshSave(), s).rewardAdAt).toBe(t);
   });
 
-  it("a watched get-up ad starts it: no ad of any kind for 2 minutes, then again", async () => {
+  it("after a watched get-up ad the next get-up ad and the Coin ad are ready at once", async () => {
     vi.useFakeTimers({ now: T, toFake: ["Date"] });
     try {
       const { ads } = await host(VIEWED);
       const { sim, play, hud, down } = stage();
       await hud.adRevive();
       expect(sim.status).toBe("play");
-      expect(rewardWaitMs(platform.save, Date.now())).toBe(REWARD_AD_WAIT_MS);
-      const st = coinAdState(platform.save, new Date());
-      expect([st.ready, coinAdTexts(st).label]).toEqual([false, "Next ad in 2:00"]);
-      expect(await watchCoinAd({ input: { enabled: true } })).toBeNull();
-      // next stage, down again: the ad is on offer but waits
+      expect(rewardWaitMs(platform.save, Date.now())).toBe(0);
+      expect(coinAdState(platform.save, new Date()).ready).toBe(true);
+      // next stage, down again: the ad plays at once
       play.adRevives = 0;
       down();
       expect(play.reviveAdOffered()).toBe(true);
-      await hud.adRevive();
-      expect(ads.rewarded).toHaveBeenCalledOnce();
-      expect(sim.status).toBe("dead");
-      vi.setSystemTime(after(REWARD_AD_WAIT_MS));
       await hud.adRevive();
       expect(ads.rewarded).toHaveBeenCalledTimes(2);
       expect(sim.status).toBe("play");
@@ -350,15 +343,15 @@ describe("one wait for all reward ads (2 minutes, only after one watched to the 
     }
   });
 
-  it("a watched Coin ad starts it too; the Coin ad's own 10 minutes stay", async () => {
+  it("a watched Coin ad holds no other reward ad; the Coin ad's own 10 minutes stay", async () => {
     vi.useFakeTimers({ now: T, toFake: ["Date"] });
     try {
       await host(VIEWED);
       expect((await watchCoinAd({ input: { enabled: true } }))?.coins).toBe(COIN_AD_COINS);
-      expect(rewardWaitMs(platform.save, Date.now())).toBe(REWARD_AD_WAIT_MS);
-      expect(coinAdState(platform.save, after(REWARD_AD_WAIT_MS)).waitMs).toBe(COIN_AD_WAIT_MS - REWARD_AD_WAIT_MS);
+      expect(rewardWaitMs(platform.save, Date.now())).toBe(0);
+      expect(coinAdState(platform.save, new Date()).waitMs).toBe(COIN_AD_WAIT_MS);
       const { play } = stage();
-      expect(play.reviveAdOffered()).toBe(true); // offered, but its button reads "Next ad in"
+      expect(play.reviveAdOffered()).toBe(true);
       const hud = readFileSync("src/game/scenes/HudScene.ts", "utf8");
       expect(hud).toContain("b.label.setText(ms ? nextAdText(ms) : AD_GET_UP); b.setEnabled(ms === 0);");
     } finally { vi.useRealTimers(); }

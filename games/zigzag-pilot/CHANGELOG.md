@@ -2,6 +2,7 @@
 
 One line per version. Older versions: README "Versions", CHOICES.md and the project doc claude/zigzag-pilot-status.md.
 
+- 1.6.1 (2026-12-23): No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
 - 1.6.0 (2026-12-20): Login only from the Coin counter (no Log in button; a guest's Coins window says "Log in to use Coins"); the ad revive is only an ad (no Coin price next to it); 2-minute wait between reward ads ("Next ad in m:ss"). 285 tests.
 - 1.5.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop (only while the ship flies; `game.start`/`game.end` are gone). 279 tests.
 - 1.4.0 (2026-12-16): **Log in** button for guests in the Coins window (DareHop login, SDK 1.3; hidden where DareHop can't do it). The game is saved first and writes nothing more after a login. Guest coins go to the DareHop balance once, also after a save conflict with another tab or an answer that got lost (both could count them twice before). Pause and mute checked: mute is silent at once, the sound stops fully in a pause and quick pause / resume ends in the last state, a pause during loading holds, DareHop's pause also stops Home, menus, effects, keys and taps, and DareHop hears "gameplay stopped" at once. Local SDK copy 1.3 (test mode, signed in by default). 24 new tests.

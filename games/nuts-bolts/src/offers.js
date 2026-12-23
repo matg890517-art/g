@@ -2,9 +2,9 @@
 // tests run it. DareHop plays the ad over the game, paces break ads, and pauses and mutes the game
 // meanwhile. (Not called ads.js: ad blockers stop a file with that name.)
 
-// Every reward ad (the continue and the diamond ad) waits 2 minutes after the last one watched to the end
-// (status "viewed"). A closed-early ad or no ad starts no wait. The diamond ad keeps its own 10 minutes too.
-export const REWARD_AD_WAIT_MS = 120_000;
+// Wait between two reward ads (the continue and the diamond ad); 0 = none (owner, 2026-12-23). The diamond ad
+// keeps its own 10 minutes.
+export const REWARD_AD_WAIT_MS = 0;
 export const rewardAdWait = (s, now) => Math.min(REWARD_AD_WAIT_MS, Math.max(0, ((s && s.rewardAdAt) || 0) + REWARD_AD_WAIT_MS - now.getTime()));
 
 // One continue for a watched ad per attempt at a level. While it is offered, the Out of time / Out of moves
@@ -69,7 +69,7 @@ export const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floo
 
 // ---- the requests. One at a time; lock(true / false) turns the game's buttons off and on around it.
 // Answers for the player are translation keys (src/i18n.js).
-// getSave: the progress save, where the shared 2-minute wait is kept (rewardAdAt).
+// getSave: the progress save, where the time of the last reward ad is kept (rewardAdAt).
 export function createOffers(platform, lock = () => {}, getSave = () => null) {
   const api = { busy: false };
   const ask = async request => {

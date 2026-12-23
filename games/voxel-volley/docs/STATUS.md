@@ -6,6 +6,10 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.28.2 — 23 Dec 2026 (no wait between reward ads)
+
+- No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 ## 0.28.1 — 21 Dec 2026 (owner's ad rule)
 - Coin ad gives 25 Coins (was 50), so 5 a day (125) stays below the smallest pack (150); owner's ad rule of 2026-12-21.
 - Checks: tests, build and DareHop's 6 checks passed.

@@ -2,6 +2,7 @@
 
 One line per version. Details of 0.1.0–0.3.0: the project doc claude/inkfist-status.md.
 
+- 1.9.2 (2026-12-23): No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
 - 1.9.1 (2026-12-21): Coin ad gives 40 Coins (was 50), so 5 a day (200) stays below the smallest pack (250); owner's ad rule of 2026-12-21.
 - 1.9.0 (2026-12-20): Login only from the Coin counter (no Log in button; a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs); 2-minute wait between reward ads, counted only after an ad watched to the end ("Next ad in m:ss"); while the ad get-up is on offer the "You're down!" popup shows only the ad, no Coin price next to it (Coins pay the get-ups after it). 128 tests (8 new in `test/ads.test.ts`).
 - 1.8.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop. The result popup no longer shows DareHop's score note. 120 tests (4 new: `test/playtime.test.ts`).

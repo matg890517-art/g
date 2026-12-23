@@ -25,7 +25,7 @@ async function ask<T>(lock: Lock, call: () => Promise<T>): Promise<T | null> {
 /* ------------------------------------------------------------ the wait between reward ads */
 
 /**
- * Milliseconds until the next reward ad may play: AD_RULES.rewardWaitMs (2 minutes) after the last one watched to the
+ * Milliseconds until the next reward ad may play: AD_RULES.rewardWaitMs (now 0) after the last one watched to the
  * end, shared by +5 moves and the Coin ad. A closed-early ad or no ad starts no wait. A clock set back never waits longer.
  */
 export function rewardAdWait(p: Progress, now = Date.now()): number {

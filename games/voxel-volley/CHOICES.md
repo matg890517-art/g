@@ -147,3 +147,5 @@ The requirements doc is the Tank Fury study (https://claude.ai/artifact/SCsuqnmw
 - `coins` in the save was never a copy of the DareHop balance (checked back to 0.14.0), so Coins found in an account's save are guest Coins, in old saves too, and are moved once.
 - A login elsewhere on DareHop while the game runs changes nothing until the game starts again: DareHop keeps saves where they were until then.
 - The Coins popup and the reload question now hold the battle under them, like Pause.
+
+**0.28.2 (owner, 2026-12-23):** no wait between reward ads any more. This replaces the 2-minute wait described above; Coin ads keep 5 a day and 10 minutes apart.

@@ -253,7 +253,7 @@ export class UI {
   }
   /**
    * The ad button: "off" hidden, "ready" to press, "wait" while DareHop plays it, a short note why no hint came,
-   * or greyed with "Next ad in m:ss" during the 2-minute wait between reward ads.
+   * or greyed with "Next ad in m:ss" while the wait between reward ads runs (now 0).
    */
   setAdHint(state: "off" | "ready" | "wait" | { note: string } | { wait: string }) {
     const b = this.q('[data-a="watch-hint"]') as HTMLButtonElement, note = this.q("#reward-note");

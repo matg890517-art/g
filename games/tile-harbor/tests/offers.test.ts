@@ -313,31 +313,24 @@ test("no class, id or file name that ad blockers hide", () => {
   }
 });
 
-test("2-minute wait between reward ads: only after an ad watched to the end, shared by Replace and Coin ads", async () => {
-  let t = Date.now(), result: object = viewed, asked = 0;
-  rewardAds.now = () => t;
-  assert.ok(REWARD_AD_WAIT_MS >= 120_000);
+test("no wait between reward ads (owner, 2026-12-23): the next Replace ad and the Coin ad are ready at once", async () => {
+  let result: object = viewed, asked = 0;
+  assert.equal(REWARD_AD_WAIT_MS, 0);
   await connect({ enabled: true, rewarded: async () => { asked++; return result; } });
   adventureWithoutReplaces();
   TH.replacePieces();
   await find(/Watch ad/).click();
-  assert.equal(rewardWaitMs(), REWARD_AD_WAIT_MS);
-  // the next try: the Replace ad waits and says so
+  assert.equal(rewardWaitMs(), 0);
+  // the next try: the Replace ad plays at once
   const run = adventureWithoutReplaces();
   TH.replacePieces();
   const button = find(/Watch ad/);
-  assert.deepEqual([button.innerHTML, button.disabled], ["Next ad in 2:00", true]);
-  await button.click();
-  assert.deepEqual([asked, run.adReplaces], [1, 0]);
-  assert.deepEqual(coinAdNow(TH.profile.coinAd), { ready: false, left: 5, waitMs: REWARD_AD_WAIT_MS });
-  assert.equal(coinAdLabel(coinAdNow(TH.profile.coinAd)), "Next ad in 2:00");
-  t += REWARD_AD_WAIT_MS;
-  assert.equal(rewardWaitMs(), 0);
+  assert.ok(!button.disabled);
+  assert.deepEqual(coinAdNow(TH.profile.coinAd), { ready: true, left: 5, waitMs: 0 });
   await button.click();
   assert.deepEqual([asked, run.adReplaces], [2, 1]);
   popups = [];
-  // closed early or no ad: no reward and no wait
-  t += REWARD_AD_WAIT_MS;
+  // closed early or no ad: no reward
   for (const r of [{ rewarded: false, shown: true, status: "dismissed" }, { rewarded: false, shown: false, status: "no_fill" }]) {
     result = r;
     const again = adventureWithoutReplaces();

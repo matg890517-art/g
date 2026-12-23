@@ -32,7 +32,7 @@ import { BOARD_FACTOR, MILESTONE_MAX, boardNote, chancePrice, endBonus, mileston
 /** A CSS url() that is safe inside a double-quoted HTML attribute (data URIs carry quotes). */
 const cssUrl = (u: string) => `url(&quot;${u.replace(/"/g, "%22")}&quot;)`;
 
-export const VERSION = "1.13.1";
+export const VERSION = "1.13.2";
 
 // ---------- icons (inlined so they take the text colour) ----------
 const iconFiles = import.meta.glob("./assets/svg/icons/*.svg", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
@@ -774,7 +774,7 @@ const CHANCE_AD = "Watch an ad: free second chance";
 const UNDO_AD = "Watch an ad: +1 undo";
 
 /**
- * A reward ad button. All reward ads share one wait (rewards.ts): 2 minutes after an ad watched to the end. Meanwhile
+ * A reward ad button. All reward ads share one wait (rewards.ts), now 0. With a wait
  * the button is greyed and reads "Next ad in m:ss"; the timer ends with the button.
  */
 function adButton(btn: HTMLButtonElement | null, label: string) {

@@ -4,6 +4,10 @@
 
 One-button wave flyer for DareHop (hold = up 45°, release = down 45°). Original track: our requirements doc (Zigzag Pilot — Game Requirements v1, Dec 3 2026) → 36 WebP designs → asset sheets + manifest → build. Space Waves / Neon Challenge Legends were studied only for the genre; nothing from them is in the build. In the repo: 1.4.0. Test site: https://matg890517-art.github.io/g/play.html?g=zigzag-pilot
 
+## 1.6.1 — 23 Dec 2026 (no wait between reward ads)
+
+- No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 ## 1.6.0 — 2026-12-20: login only from the Coin counter, ad limit
 - A guest's Coins window shows "Log in to use Coins" and Log in in place of the packs; cancelled closes it (`loginOffer` in `src/ui/coins.ts`, `AdFlow.login`). No other Log in.
 - Crash popups: when the ad revive is offered it stands alone (no Coin revive next to it); without it the Coin revive / Get Coins is as before. 2 minutes between reward ads after an ad watched to the end (`src/engine/adwait.ts`, `AdFlow.wait`); the buttons show "Next ad in m:ss" (the crash popup redraws each second).

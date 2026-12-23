@@ -88,31 +88,32 @@ describe("watch ad for +5 moves", () => {
   });
 });
 
-describe("2 minutes between reward ads", () => {
-  it("R-AD18 starts only after an ad watched to the end, is shared by +5 moves and the Coin ad, and shows Next ad in", async () => {
-    expect(AD_RULES.rewardWaitMs).toBe(120_000);
+describe("no wait between reward ads (owner, 2026-12-23)", () => {
+  it("R-AD18 after a watched ad the next one is ready at once, for +5 moves and Coins", async () => {
+    expect(AD_RULES.rewardWaitMs).toBe(0);
     const a = ads(VIEWED); host(a);
     const p = newProgress(); p.freeChanceDay = DAY;
     const t0 = Date.now();
     expect((await watchForMoves(p, 3, () => true, lock))?.moves).toBe(5);
     expect(p.rewardAdAt).toBeGreaterThanOrEqual(t0);
     const l = movesAdLabel(p);
-    expect(l.ready).toBe(false);
-    expect(l.label).toMatch(/^Next ad in (2:00|1:59)$/);
-    // the next attempt has its +5 again, but the ad waits; so does the Coin ad
-    expect(await watchForMoves(p, 3, () => true, lock)).toBeNull();
-    expect(await watchForCoins(p, lock)).toBeNull();
-    expect(coinAdState(p).ready).toBe(false);
-    expect(coinAdLabel(coinAdState(p)).label).toMatch(/^Next ad in (2:00|1:59)$/);
-    expect(a.rewarded).toHaveBeenCalledTimes(1);
-    expect(rewardAdWait(p, p.rewardAdAt + AD_RULES.rewardWaitMs)).toBe(0);
-    expect(rewardAdWait(p, p.rewardAdAt - 3600_000)).toBe(AD_RULES.rewardWaitMs); // a clock set back never waits longer
+    expect(l.ready).toBe(true);
+    expect(l.label).not.toMatch(/Next ad in/);
+    expect(coinAdState(p).ready).toBe(true);
+    // the next attempt: its +5 ad plays at once
+    expect((await watchForMoves(p, 3, () => true, lock))?.moves).toBe(5);
+    expect(a.rewarded).toHaveBeenCalledTimes(2);
+    expect((await watchForCoins(p, lock))?.coins).toBe(AD_RULES.coins);
+    expect(rewardAdWait(p)).toBe(0);
+    expect(coinAdState(p).ready).toBe(false); // the Coin ad keeps its own 10 minutes
+    expect(coinAdLabel(coinAdState(p)).label).toMatch(/^Next ad in (10:00|9:59)$/);
+    expect(rewardAdWait(p, p.rewardAdAt - 3600_000)).toBe(0);
   });
-  it("R-AD19 a Coin ad starts it too; old saves have none; two saves keep the later one", () => {
+  it("R-AD19 a Coin ad holds no other reward ad; old saves have none; two saves keep the later one", () => {
     const p = newProgress();
     claimCoinAd(p, T);
     expect(p.rewardAdAt).toBe(T.getTime());
-    expect(rewardAdWait(p, T.getTime() + 1000)).toBe(119_000);
+    expect(rewardAdWait(p, T.getTime() + 1000)).toBe(0);
     const old = JSON.parse(JSON.stringify(newProgress())); delete old.rewardAdAt;
     expect(normalize(old).rewardAdAt).toBe(0);
     expect(merge(newProgress(), p).rewardAdAt).toBe(T.getTime());

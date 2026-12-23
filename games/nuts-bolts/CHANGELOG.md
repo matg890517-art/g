@@ -2,6 +2,7 @@
 
 One line per version. Older versions: README and the project docs claude/nuts-bolts-*.md.
 
+- 1.4.1 (2026-12-23): No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
 - 1.4.0 (2026-12-20): Login only from the Diamond Shop (a guest sees "Log in to use diamonds" and a Log in button in place of the packs); 2-minute wait between reward ads, shared by the continue ad and the diamond ad ("Next ad in m:ss"); Out of Time / Out of Moves gives the ad continue only by ad, with no diamond price beside it. 67 tests.
 - 1.3.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop (from the first tap of a level; stopped by any popup, DareHop's pause, a win or a fail).
 - 1.2.0 (2026-12-16): **Log in** button for guests in the Diamond Shop (SDK 1.3), in all 7 languages. The game is saved first; after a login DareHop starts the game again, signed in. Diamonds of a guest save move to the DareHop balance once (before, they stayed in the save and were not shown). Opening and closing the game without playing no longer writes a save. DareHop's pause and mute now stop the music instead of only turning it down; a pause while the game loads holds; buttons, keys and taps do nothing during a pause. An open popup fits again after the phone is turned.

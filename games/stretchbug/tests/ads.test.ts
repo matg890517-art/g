@@ -246,30 +246,23 @@ it('no file is named ad- or ads-: ad blockers hide such files', () => {
   expect(names.filter((n) => /^ads?-/.test(n))).toEqual([]);
 });
 
-describe('2-minute wait between reward ads (hint ad and Coin ad share it)', () => {
+describe('no wait between reward ads (owner, 2026-12-23)', () => {
   afterEach(() => vi.useRealTimers());
-  it('starts only after an ad watched to the end, lasts 120 s, and holds the next ad', async () => {
+  it('after a watched ad the next one plays at once; the Coin ad keeps its own 10 minutes', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(T);
     const ads = answers(VIEWED);
     const g = await game(ads);
-    expect(g.REWARD_AD_WAIT_MS).toBeGreaterThanOrEqual(120_000);
-    expect(g.rewardWaitMs()).toBe(0);
+    expect(g.REWARD_AD_WAIT_MS).toBe(0);
     expect((await g.watchForHint(g.newVisit(), 3, () => true, lock))?.hint).toBe(true);
-    expect(g.rewardWaitMs()).toBe(g.REWARD_AD_WAIT_MS);
-    vi.setSystemTime(after(1000));
-    expect(clock(g.rewardWaitMs())).toBe('1:59'); // the Hint button reads "Next ad in 1:59"
-    expect(await g.watchForHint(g.newVisit(), 4, () => true, lock)).toBeNull();
-    expect(g.coinAdNow()).toMatchObject({ ready: false, waitMs: g.REWARD_AD_WAIT_MS - 1000 });
-    expect(coinAdLabel(g.coinAdNow()).label).toBe('Next ad in 1:59');
-    expect(await g.watchForCoins(lock)).toBeNull();
-    expect(ads.rewarded).toHaveBeenCalledTimes(1);
-    vi.setSystemTime(after(g.REWARD_AD_WAIT_MS));
+    expect(g.rewardWaitMs()).toBe(0);
+    expect(g.coinAdNow().ready).toBe(true);
     expect((await g.watchForCoins(lock))?.coins).toBe(COIN_AD_COINS);
-    expect(await g.watchForHint(g.newVisit(), 4, () => true, lock)).toBeNull(); // the Coin ad started it again
-    vi.setSystemTime(after(2 * g.REWARD_AD_WAIT_MS));
     expect((await g.watchForHint(g.newVisit(), 4, () => true, lock))?.hint).toBe(true);
-    expect(g.coinAdNow().ready).toBe(false); // the Coin ad keeps its own 10 minutes
+    expect(ads.rewarded).toHaveBeenCalledTimes(3);
+    expect(g.coinAdNow().ready).toBe(false);
+    vi.setSystemTime(after(1000));
+    expect(coinAdLabel(g.coinAdNow()).label).toBe('Next ad in 9:59');
   });
   it('closed early or no ad: no reward and no wait', async () => {
     for (const r of [CLOSED, NO_FILL]) {

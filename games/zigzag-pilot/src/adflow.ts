@@ -1,5 +1,5 @@
 /**
- * 1.6: 2 minutes between reward ads (`wait`, engine/adwait.ts); the login is only for a guest in the Coins window.
+ * 1.6.1: no wait between reward ads (`wait`, engine/adwait.ts); 1.6: the login is only for a guest in the Coins window.
  * 1.4: the login from the Coins window is here too, so it never meets an ad.
  * 1.3 ads: the three requests and what follows them, without Phaser (tests run this file). One request at a time;
  * `lock` turns the scene's buttons off while it runs. DareHop plays the ad, pauses and mutes the game meanwhile.
@@ -29,7 +29,7 @@ const noReward = (r: AdResult, what: string) => (r.shown ? `The ad was closed ea
 export class AdFlow {
   /** An ad is asked for or playing, or the login is open. */
   busy = false;
-  /** 1.6: the 2-minute wait after a reward ad watched to the end, for the ad revive and the Coin ad alike. */
+  /** The wait (now 0) after a reward ad watched to the end, for the ad revive and the Coin ad alike. */
   readonly wait = new RewardAdWait();
   constructor(private host: AdHost) {}
 

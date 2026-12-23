@@ -76,7 +76,7 @@ export class App {
   private repairs: RepairUse = { freeUsed: false, bought: 0, ads: 0 };
   /** An ad request or the login window is open: everything waits for its answer. */
   private adBusy = false;
-  /** DareHop's ad limit: 2 minutes between reward ads watched to the end, shared by the repair and the Coin ad. */
+  /** The wait between reward ads (now 0), shared by the repair and the Coin ad. */
   private wait?: RewardAdWait;
   get adWait(): RewardAdWait {
     return (this.wait ??= new RewardAdWait());
@@ -822,7 +822,7 @@ export class App {
 
   // ---------------- Ads (DareHop plays, paces and covers them; docs/RULES.md) ----------------
 
-  /** "Watch ad · repair": the repair comes only for an ad watched to the end, once per battle, 2 minutes after the last. */
+  /** "Watch ad · repair": the repair comes only for an ad watched to the end, once per battle. */
   private async adRepair(b: Battle, text: HTMLElement, repair: () => void) {
     if (this.adBusy || !this.adWait.ready) return;
     this.setAdBusy(true);
@@ -1001,7 +1001,7 @@ export class App {
     const label = b.querySelector(".in")!;
     const show = () => {
       const st = coinAdState(this.save.data, new Date());
-      // The Coin ad's own 10 minutes and the 2-minute wait after any reward ad: the longer one shows.
+      // The Coin ad's own 10 minutes and the wait after any reward ad (now 0): the longer one shows.
       const wait = Math.max(st.waitMs, this.adWait.waitMs());
       const ready = st.ready && this.adWait.ready;
       b.classList.toggle("dis", !ready);

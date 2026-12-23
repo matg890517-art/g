@@ -36,7 +36,7 @@ export interface SaveData {
   coinAdAt: number;
   coinAdDay: number;
   coinAdCount: number;
-  /** Reward ads (rewards.ts): when the last one was watched to the end (ms); the next waits 2 minutes. */
+  /** Reward ads (rewards.ts): when the last one was watched to the end (ms). */
   rewardAdAt: number;
 }
 

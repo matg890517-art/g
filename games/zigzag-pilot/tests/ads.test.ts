@@ -245,27 +245,21 @@ it('the result windows use the ad flow; Pause, Home and Shop do not', () => {
   expect(src.match(/after\(\(\) =>/g)).toHaveLength(6);
 });
 
-describe('1.6: 2 minutes between reward ads', () => {
-  it('starts only after an ad watched to the end', () => {
+describe('no wait between reward ads (owner, 2026-12-23)', () => {
+  it('is ready at once after any ad', () => {
     const w = new RewardAdWait();
     w.done('dismissed', 1000); w.done('no_fill', 1000);
-    expect([REWARD_AD_WAIT_MS, w.waitMs(1000), w.label(1000)]).toEqual([120_000, 0, null]);
+    expect([REWARD_AD_WAIT_MS, w.waitMs(1000), w.label(1000)]).toEqual([0, 0, null]);
     w.done('viewed', 1000);
-    expect([w.label(1000), w.label(60_500), w.waitMs(121_000)]).toEqual(['Next ad in 2:00', 'Next ad in 1:01', 0]);
+    expect([w.label(1000), w.waitMs(1000), w.ready]).toEqual([null, 0, true]);
   });
-  it('after an ad revive no reward ad plays for 2 minutes (revive or Coin ad)', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      const h = host(viewed), flow = new AdFlow(h);
-      await flow.revive(crashed(), () => true, vi.fn(), vi.fn(), vi.fn());
-      const r = crashed(), back = vi.fn();
-      await flow.revive(r, () => true, vi.fn(), back, vi.fn());
-      expect(await flow.coins(() => defaultSave(), vi.fn())).toBeNull();
-      expect([h.adRewarded.mock.calls.length, back.mock.calls.length, flow.wait.label()]).toEqual([1, 0, 'Next ad in 2:00']);
-      vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS);
-      await flow.revive(r, () => true, vi.fn(), back, vi.fn());
-      expect([h.adRewarded.mock.calls.length, back.mock.calls.length]).toEqual([2, 1]);
-    } finally { vi.useRealTimers(); }
+  it('after an ad revive the next ad revive and the Coin ad play at once', async () => {
+    const h = host(viewed), flow = new AdFlow(h);
+    await flow.revive(crashed(), () => true, vi.fn(), vi.fn(), vi.fn());
+    const back = vi.fn();
+    await flow.revive(crashed(), () => true, vi.fn(), back, vi.fn());
+    expect([h.adRewarded.mock.calls.length, back.mock.calls.length, flow.wait.label()]).toEqual([2, 1, null]);
+    expect(await flow.coins(() => defaultSave(), vi.fn())).not.toBeNull();
   });
   it('closed early: no revive, a short line, and no wait', async () => {
     const h = host(dismissed), flow = new AdFlow(h), r = crashed(), say = vi.fn();

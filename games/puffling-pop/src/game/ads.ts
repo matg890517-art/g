@@ -6,8 +6,8 @@ import { store } from "./save";
 
 /** A try with fewer shots than this gets no break ad after it (a very short try is not a natural pause). */
 export const BREAK_MIN_SHOTS = 5;
-/** At least this long between two reward ads (+5 shots and the Coin ad share it), from the end of a watched one. */
-export const REWARD_AD_WAIT_MS = 120_000;
+/** Wait between two reward ads (+5 shots and the Coin ad); 0 = none (owner, 2026-12-23). */
+export const REWARD_AD_WAIT_MS = 0;
 
 /**
  * When the game asks DareHop for an ad, and what a watched one gives (no drawing here). DareHop plays the ad over

@@ -365,7 +365,7 @@ export class PopupScene extends BaseScene {
 
   /**
    * The same popup when +5 moves come from an ad: "Watch ad · +5" in place of the Coin price (never both for the same
-   * reward). During the 2-minute wait after a watched ad the button is greyed and shows "Next ad in m:ss".
+   * reward). While AD_RULES.rewardWaitMs runs (now 0) the button is greyed and shows "Next ad in m:ss".
    */
   private outOfMovesWithAd(run: GameScene) {
     const P = this.portrait;
@@ -390,7 +390,7 @@ export class PopupScene extends BaseScene {
     const waiting = () => this.spec.kind === "outOfMoves" && this.gs === run && run.g === attempt && !run.ended && attempt.movesLeft <= 0;
     const p = store.p, before = p.rewardAdAt;
     const r = await watchForMoves(p, run.levelId, waiting, this.adLock);
-    if (p.rewardAdAt !== before) store.commit(); // keeps the 2-minute wait after a watched ad
+    if (p.rewardAdAt !== before) store.commit(); // keeps when the ad was watched
     if (!r) return;
     if (!r.moves) { if (this.adNote?.active) this.adNote.setText(r.note); return; }
     run.movesAds++;

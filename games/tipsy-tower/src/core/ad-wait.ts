@@ -1,11 +1,11 @@
 /*
- * ad-wait.ts — DareHop's ad limit: at least 2 minutes between reward ads (pure, tested).
+ * ad-wait.ts — The wait between reward ads: none since 2026-12-23 (owner); pure, tested.
  * One wait for every reward ad of the game (free hint and Coin ad). It starts only after an ad watched to the end
  * (status "viewed"); an ad closed early or no ad starts nothing. The Coin ad keeps its own 10 minutes on top.
  */
 
-/** Wait after a reward ad watched to the end. */
-export const REWARD_AD_WAIT_MS = 120_000;
+/** Wait after a reward ad watched to the end; 0 = none. */
+export const REWARD_AD_WAIT_MS = 0;
 
 /** A break ad may follow a level only after this much time in it (DareHop rule: some real play first). */
 export const BREAK_MIN_MS = 20_000;

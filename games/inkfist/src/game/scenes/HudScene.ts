@@ -517,7 +517,7 @@ export class HudScene extends Phaser.Scene {
     if (ad) {
       const b = button(this, W / 2, H / 2 + 10 * sc, bw, bh, AD_GET_UP, () => void this.adRevive(), { fill: 0xfde7a8 });
       c.add(b);
-      // one wait for all reward ads: "Next ad in m:ss", greyed, until 2 minutes after the last one watched to the end
+      // one wait for all reward ads: "Next ad in m:ss", greyed, while REWARD_AD_WAIT_MS runs (now 0)
       const show = () => { const ms = adWaitMs(); b.label.setText(ms ? nextAdText(ms) : AD_GET_UP); b.setEnabled(ms === 0); };
       show();
       const timer = this.time.addEvent({ delay: 500, loop: true, callback: () => { if (!adBusy()) show(); } });
@@ -543,7 +543,7 @@ export class HudScene extends Phaser.Scene {
     if (!play.reviveAdOffered() || adWaitMs() > 0) return;
     const r = await runAd(this, () => platform.adRewarded("get_up"));
     if (!r) return;
-    noteRewardAd(platform.save, r, Date.now()); // only an ad watched to the end starts the 2-minute wait
+    noteRewardAd(platform.save, r, Date.now()); // only an ad watched to the end counts
     platform.persist();
     platform.event("ad_reward", { placement: "get_up", stage: play.stageIndex + 1, status: r.status });
     // the run this ad was for must still be waiting for its get-up

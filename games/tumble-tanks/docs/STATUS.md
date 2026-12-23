@@ -4,6 +4,10 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.11.1 — 23 Dec 2026 (no wait between reward ads)
+
+- No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 ## 0.11.0 — 20 Dec 2026 (login only from Get Coins, ad limit)
 - Login only from the Coin counter: a guest's Get Coins (garage and battle) shows "Log in to use Coins" and Log in in place of the packages; cancelled closes the popup (`src/ui/login.ts`, `logIn` in `src/game/ads.ts`).
 - Wrecked popup: when the ad repair is offered it stands alone (no Coin price next to it); without it the Coin repair is as before. 2 minutes between reward ads after an ad watched to the end (`src/core/adWait.ts`, `rewardedAd` in `src/game/ads.ts`); the buttons show "Next ad in m:ss".

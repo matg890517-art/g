@@ -1,4 +1,4 @@
-# 2048 for DareHop (v1.13.1)
+# 2048 for DareHop (v1.13.2)
 
 Classic 2048 rules with our own look: glazed ceramic tiles on a sea-teal table, drawn as SVG
 from code. Four board sizes (3×3 hard, 4×4 classic, 5×5 and 6×6 relaxed), undo, sounds,
@@ -17,7 +17,7 @@ npm install
 npm run dev          # http://localhost:5173 (DareHop SDK test mode, saves under dh:test:)
 npm test             # 46 tests: the doc's 11 test cases + rules, saves, controls, bot benchmark
 npm run build        # type-check + build to dist/
-npm run package      # build + release/2048-1.13.1-darehop.zip (upload this to DareHop)
+npm run package      # build + release/2048-1.13.2-darehop.zip (upload this to DareHop)
 ```
 
 Local test hook (localhost only): `window.__g2048` exposes the game, the save and `move(dir)`.
@@ -189,9 +189,8 @@ it pauses and mutes the game meanwhile. The game only asks (`src/rewards.ts` has
 | Rewarded (`ads.rewarded("undo")`) | Classic, free undos used up: Undo opens "Out of undos" with only the ad button; up to 3 per game, then undos cost Coins again | One undo, used at once |
 | Rewarded (`ads.rewarded("coins")`) | Coins popup, "Get coins"; 5 a day, 10 minutes apart (`src/coinAd.ts`) | 15 coins |
 
-All reward ads share one wait (v1.13): 2 minutes after an ad watched to the end (status `viewed`, saved as `rewardAdAt`);
-closed early or no ad starts no wait. Meanwhile the button is greyed and reads "Next ad in m:ss". The coin ad keeps
-its own 10 minutes and 5 a day as well. No ad ever doubles Coins.
+No wait between reward ads (v1.13.2; `REWARD_AD_WAIT_MS` is 0). The coin ad keeps its own 10 minutes and 5 a day, with
+"Next ad in m:ss" on its button. No ad ever doubles Coins.
 Rewards only for an ad watched to the end; closed early or no ad gives a short note. The buttons only show when
 `DareHop.ads.enabled` (never on older DareHop sites, the playtest page or without the SDK). Names avoid `ad-`
 (ad blockers hide such elements). Locally `npm run dev` plays the SDK's 1.5 s pretend ad; add `?darehop_ads=nofill`,
@@ -208,7 +207,7 @@ Coin packages: see [COIN_PACKS.md](COIN_PACKS.md).
 
 ## Upload
 
-1. `npm run package` → `release/2048-1.13.1-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
+1. `npm run package` → `release/2048-1.13.2-darehop.zip` (index.html at the zip root, 6 files, 0.7 MB).
 2. Fill the first submit form (table above) and press **Save and upload a build** (or open the game → **Versions** later) → upload the zip.
 3. Wait for the six automatic checks (structure, size, sdk, network, forbidden, manifest).
    Checked locally with DareHop's `checks.ts`: 6/6 pass.

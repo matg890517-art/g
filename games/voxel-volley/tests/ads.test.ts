@@ -159,38 +159,29 @@ it("no class or id starts with ad-: ad blockers hide such elements", () => {
   expect(src).not.toMatch(/["'\s.#]ads?-[a-z]/);
 });
 
-describe("2 minutes between reward ads (DareHop's ad limit)", () => {
+describe("no wait between reward ads (owner, 2026-12-23)", () => {
   const VIEWED = { rewarded: true, shown: true, status: "viewed" };
-  it("starts only after an ad watched to the end", () => {
+  it("is ready at once after any ad", () => {
     const w = new RewardAdWait();
     w.done("dismissed", 1000);
     w.done("no_fill", 1000);
-    expect([REWARD_AD_WAIT_MS, w.waitMs(1000), w.label(1000)]).toEqual([120_000, 0, null]);
+    expect([REWARD_AD_WAIT_MS, w.waitMs(1000), w.label(1000)]).toEqual([0, 0, null]);
     w.done("viewed", 1000);
-    expect([w.label(1000), w.label(60_500), w.waitMs(121_000)]).toEqual(["Next ad in 2:00", "Next ad in 1:01", 0]);
+    expect([w.label(1000), w.waitMs(1000), w.ready]).toEqual([null, 0, true]);
   });
-  it("after a repair ad no reward ad plays for 2 minutes (repair or Coin ad)", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      const adRewarded = vi.fn(async () => VIEWED);
-      const b = downed();
-      const app = bareApp({ adRewarded }, b);
-      app.save = { data: defaultSave() };
-      await app.adRepair(b, { textContent: "" }, () => b.revive());
-      const next = downed();
-      app.battle = next;
-      app.repairs = use();
-      const repair = vi.fn();
-      await app.adRepair(next, { textContent: "" }, repair);
-      await app.coinAd({ textContent: "" }, () => {});
-      expect([adRewarded.mock.calls.length, repair.mock.calls.length]).toEqual([1, 0]);
-      expect(app.adWait.label()).toBe("Next ad in 2:00");
-      vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS);
-      await app.adRepair(next, { textContent: "" }, repair);
-      expect([adRewarded.mock.calls.length, repair.mock.calls.length]).toEqual([2, 1]);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("after a repair ad the next repair ad plays at once", async () => {
+    const adRewarded = vi.fn(async () => VIEWED);
+    const b = downed();
+    const app = bareApp({ adRewarded }, b);
+    app.save = { data: defaultSave() };
+    await app.adRepair(b, { textContent: "" }, () => b.revive());
+    expect([app.adWait.ready, app.adWait.label()]).toEqual([true, null]);
+    const next = downed();
+    app.battle = next;
+    app.repairs = use();
+    const repair = vi.fn();
+    await app.adRepair(next, { textContent: "" }, repair);
+    expect([adRewarded.mock.calls.length, repair.mock.calls.length]).toEqual([2, 1]);
   });
   it("closed early: no repair, a short note, and no wait", async () => {
     const adRewarded = vi.fn(async () => ({ rewarded: false, shown: true, status: "dismissed" }));

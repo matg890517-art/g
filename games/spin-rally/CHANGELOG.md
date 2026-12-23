@@ -1,5 +1,7 @@
 # Spin Rally — versions
 
+- 0.18.2 — 23 Dec 2026: No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 - 0.18.1 — 21 Dec 2026: Coin ad gives 25 Coins (was 30), so 5 a day (125) stays below the smallest pack (150); owner's ad rule of 2026-12-21.
 
 - 0.18.0 — 20 Dec 2026: Login only from the Coin counter (guests see "Log in to use Coins"); 2-minute wait between reward ads, started only by an ad watched to the end, "Next ad in m:ss" meanwhile; the ad second chance stands in place of the Coin one (never both).

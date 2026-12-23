@@ -13,8 +13,8 @@ export const COIN_AD_PER_DAY = 5;
 export const COIN_AD_WAIT_MS = 10 * 60_000;
 /** Extra Replaces for ads, per run. */
 export const AD_REPLACES = 1;
-/** At least this long between two reward ads (Replace ad and Coin ad share it), from the end of a watched one. */
-export const REWARD_AD_WAIT_MS = 120_000;
+/** Wait between two reward ads (Replace ad and Coin ad); 0 = none (owner, 2026-12-23). */
+export const REWARD_AD_WAIT_MS = 0;
 /** When the last reward ad was watched to the end, and the clock (tests set both). */
 export const rewardAds = { lastAt: -Infinity, now: () => Date.now() };
 /** Milliseconds until the next reward ad may play (0: now). A closed-early or missing ad starts no wait. */

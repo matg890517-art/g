@@ -48,7 +48,7 @@ function coinAdRow(sc: Phaser.Scene, d: C, x: number, y: number, w: number, h: n
   const draw = () => {
     if (!part.scene) return;
     const st0 = coinAdState(app.save, new Date());
-    // 1.6: the Coin ad's own 10 minutes and the 2-minute wait after any reward ad; the longer one shows.
+    // 1.6: the Coin ad's own 10 minutes and the wait after any reward ad (now 0); the longer one shows.
     const st = { ...st0, ready: st0.ready && app.ads.wait.ready, waitMs: Math.max(st0.waitMs, app.ads.wait.waitMs()) };
     const label = st.ready ? `Watch ad  ·  +${COIN_AD_COINS}` : st.left ? `Next ad in ${clock(st.waitMs)}` : 'Come back tomorrow';
     const sub = line || (st.left ? `${st.left} left today` : 'No more Coin ads today');

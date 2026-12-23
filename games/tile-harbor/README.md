@@ -38,7 +38,7 @@ DareHop plays the ads (SDK 1.2); on older hosts and without the SDK the buttons 
 - **Between runs.** A break ad may play after a finished run, on the way to the next one (Restart, Play, Retry or Next on a result card), when the run had at least 20 seconds of play. Never during a run, from Pause, or on the way to the menu.
 - **Replace, Adventure only.** When the Replaces are used up, one ad per level try deals new pieces. The other modes keep best scores, and Daily is the same for everyone, so they have no such ad.
 - **Coins.** The Coins popup has an ad worth 50 Coins (a first clear of an Adventure level pays 50–70), 5 a day, 10 minutes apart.
-- **Wait between reward ads (1.5.0).** Both reward ads share a 2-minute wait (`REWARD_AD_WAIT_MS` in `src/offers.ts`) that starts only after an ad watched to the end; meanwhile the button is grey and says "Next ad in m:ss". Closed early or no ad: no reward and a short line. Rewards are only ever ads: no Coin price for the same reward.
+- **No wait between reward ads (1.5.1; `REWARD_AD_WAIT_MS` in `src/offers.ts` is 0).** The Coin ad keeps its own 10 minutes, with "Next ad in m:ss" on its button. Closed early or no ad: no reward and a short line. Rewards are only ever ads: no Coin price for the same reward.
 
 ## Art
 
@@ -72,7 +72,7 @@ The game screen is a portrait stage of 941×1672 design pixels, with the same co
 pnpm dev tile-harbor
 pnpm --filter tile-harbor test
 pnpm --filter tile-harbor build:pages
-pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.5.0-darehop.zip
+pnpm --filter tile-harbor release  # games/tile-harbor/release/tile-harbor-1.5.1-darehop.zip
 ```
 
 Manifest values for the developer console:
@@ -99,3 +99,4 @@ Manifest values for the developer console:
 - 2026-12-16 · 1.3.0 · Log in button for guests in the Coins popup. Guests' games are now in the DareHop save, so they move to the account, and their Coins become DareHop Coins once. An account's own save is always used; before, a newer copy in the browser replaced it. Saving goes on after a conflict or a lost answer. DareHop's pause also stops animations, end-of-run cards and keys, and mute is silent at once. Not seen in a browser yet.
 - 2026-12-18 · 1.4.0 · SDK: no rounds or scores; play time from gameplayStart/Stop. Best scores and rankings stay in the game's own save.
 - 2026-12-20 · 1.5.0 · Login only from the Coin counter (guests see "Log in to use Coins"); 2-minute wait between reward ads, started only by an ad watched to the end, "Next ad in m:ss" meanwhile.
+- 2026-12-23 · 1.5.1 · No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.

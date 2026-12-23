@@ -28,7 +28,7 @@ export async function runAd<T>(scene: { input: { enabled: boolean } }, ask: () =
   }
 }
 
-/** Milliseconds before the next reward ad may play: one wait for all of them (get-up and Coins), 2 minutes. */
+/** Milliseconds before the next reward ad may play: one wait for all of them (get-up and Coins), now 0. */
 export const adWaitMs = (): number => rewardWaitMs(platform.save, Date.now());
 
 /** Watches a Coin ad and pays it. Returns the Coins paid and the line to show, or null when none may be watched now. */

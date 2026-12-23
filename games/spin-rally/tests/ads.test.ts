@@ -175,26 +175,21 @@ it('no class or id starts with ad-: ad blockers hide such elements', () => {
   expect(src).not.toMatch(/["'\s.#]ads?-[a-z]/);
 });
 
-describe('2-minute wait between reward ads', () => {
+describe('no wait between reward ads (owner, 2026-12-23)', () => {
   afterEach(() => vi.useRealTimers());
   const viewed = { rewarded: true, shown: true, status: 'viewed' };
-  it('starts only after an ad watched to the end, lasts 120 s, and blocks the next ad meanwhile', async () => {
+  it('after a watched ad the next one plays at once', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 20, 12));
-    expect(REWARD_AD_WAIT_MS).toBeGreaterThanOrEqual(120_000);
+    expect(REWARD_AD_WAIT_MS).toBe(0);
     const adRewarded = vi.fn(async () => viewed);
     const g = bareGame({ adRewarded });
     await g.adChance(button());
-    expect(g.rewardWait()).toBe(REWARD_AD_WAIT_MS);
-    // the next lost match: the ad waits
+    expect(g.rewardWait()).toBe(0);
+    // the next lost match
     const next = bareGame({ adRewarded });
     Object.assign(next, { lastRewardAt: g.lastRewardAt });
-    await next.adChance(button());
-    expect(adRewarded).toHaveBeenCalledOnce();
-    expect(next.match.won).toBe(false);
-    expect(next.coinAdNow()).toMatchObject({ ready: false, waitMs: REWARD_AD_WAIT_MS });
-    vi.setSystemTime(Date.now() + REWARD_AD_WAIT_MS);
-    expect(next.rewardWait()).toBe(0);
+    expect(next.coinAdNow()).toMatchObject({ ready: true, waitMs: 0 });
     await next.adChance(button());
     expect(adRewarded).toHaveBeenCalledTimes(2);
     expect(next.match.phase).toBe('serve');

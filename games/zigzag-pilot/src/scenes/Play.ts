@@ -1233,7 +1233,7 @@ export class PlayScene extends Phaser.Scene {
 
   /**
    * 1.3: the Coin revive, or once per run the same revive for a watched ad. 1.6 (owner's rule): the ad revive stands
-   * alone, with no Coin price next to it; during the 2-minute ad wait it is greyed with "Next ad in m:ss".
+   * alone, with no Coin price next to it; while the ad wait runs (now 0) it is greyed with "Next ad in m:ss".
    */
   private reviveButtons(cost: number): MainButton[] {
     if (test.noAds || !canAdRevive(this.run, platform.adsEnabled)) return [this.reviveButton(cost)];

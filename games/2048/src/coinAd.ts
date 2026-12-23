@@ -32,7 +32,7 @@ export function dayNumber(d: Date): number {
 export function coinAdState(s: CoinAdSave, now: Date): CoinAdState {
   // A clock set back never gives more: only a later day starts a new count, and the wait stays.
   const left = dayNumber(now) > s.coinAdDay ? COIN_AD_PER_DAY : Math.max(0, COIN_AD_PER_DAY - s.coinAdCount);
-  // its own 10 minutes, and the 2 minutes every reward ad waits after the last one (rewards.ts)
+  // its own 10 minutes, and the wait every reward ad has after the last one (rewards.ts, now 0)
   const own = Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime()));
   const waitMs = left > 0 ? Math.max(own, rewardWaitMs(s, now.getTime())) : 0;
   return { ready: left > 0 && waitMs === 0, left, waitMs };

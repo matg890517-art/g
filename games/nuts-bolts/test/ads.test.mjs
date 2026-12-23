@@ -96,23 +96,19 @@ test('continue ad: two taps ask once, and a reward never reaches another level',
   assert.equal(added, 0); assert.equal(s.adContinues, 0);
 });
 
-// ---- the 2-minute wait between reward ads
-test('reward ads: 2 minutes after a continue watched to the end, shared with the diamond ad', async () => {
-  assert.equal(REWARD_AD_WAIT_MS, 120_000);
+// ---- no wait between reward ads (owner, 2026-12-23)
+test('reward ads: after a watched continue the next continue and the diamond ad are ready at once', async () => {
+  assert.equal(REWARD_AD_WAIT_MS, 0);
   const save = defaults(), s = newSession(), h = host(VIEWED), o = createOffers(h, () => {}, () => save);
   const t0 = Date.now();
   assert.equal(await o.continueLevel(s, () => {}, () => true), null);
-  assert.ok(save.rewardAdAt >= t0, 'the wait starts');
-  const wait = rewardAdWait(save, new Date());
-  assert.ok(wait > 119_000 && wait <= 120_000);
-  assert.equal(clock(wait), '2:00');
-  // a new attempt has its continue again, but the ad waits; the diamond ad waits too
+  assert.ok(save.rewardAdAt >= t0);
+  assert.equal(rewardAdWait(save, new Date()), 0);
+  assert.equal(coinAdState(save, new Date()).ready, true);
+  // a new attempt has its continue again: the ad plays at once
   assert.equal(await o.continueLevel(newSession(), () => {}, () => true), null);
-  assert.deepEqual(h.asked, ['rewarded:continue']);
-  assert.equal(coinAdState(save, new Date()).ready, false);
-  assert.equal(await o.diamonds(() => save), null);
-  assert.equal(rewardAdWait(save, new Date(save.rewardAdAt + REWARD_AD_WAIT_MS)), 0);
-  assert.equal(rewardAdWait(save, new Date(save.rewardAdAt - 3600_000)), REWARD_AD_WAIT_MS, 'a clock set back never waits longer');
+  assert.deepEqual(h.asked, ['rewarded:continue', 'rewarded:continue']);
+  assert.equal(rewardAdWait(save, new Date(save.rewardAdAt - 3600_000)), 0, 'a clock set back');
 });
 test('reward ads: a closed-early or missing ad starts no wait', async () => {
   for (const a of [EARLY, NO_FILL]) {
@@ -123,11 +119,11 @@ test('reward ads: a closed-early or missing ad starts no wait', async () => {
     assert.equal(rewardAdWait(save, new Date()), 0);
   }
 });
-test('reward ads: a diamond ad also starts the 2-minute wait, and two saves keep the later one', () => {
+test('reward ads: a diamond ad holds no other reward ad, and two saves keep the later one', () => {
   const a = defaults(), b = defaults();
   claimCoinAd(a, T);
   assert.equal(a.rewardAdAt, T.getTime());
-  assert.equal(rewardAdWait(a, after(1000)), 119_000);
+  assert.equal(rewardAdWait(a, after(1000)), 0);
   assert.equal(mergeCoinAds({ ...b }, a).rewardAdAt, T.getTime());
   assert.equal(mergeCoinAds({ ...a }, {}).rewardAdAt, T.getTime());
 });

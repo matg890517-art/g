@@ -6,6 +6,10 @@ Classic 2048 for DareHop with our own look (glazed ceramic tiles; Light and Dark
 
 Developer console (test site): https://dev.test.darehop.com/console/games/ccec238d-2f89-4e20-817b-d795b3332343 — **Live · 1.8.0** (first release Dec 7, 2026), Coins enabled. Test site: https://matg890517-art.github.io/g/play.html?g=2048
 
+## 1.13.2 — 23 Dec 2026 (no wait between reward ads)
+
+- No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 ## 1.13.1 — 21 Dec 2026 (owner's ad rule)
 - Coin ad gives 15 coins (was 30), so 5 a day (75) stays below the smallest pack (100); owner's ad rule of 2026-12-21.
 - Checks: tests, build and DareHop's 6 checks passed.

@@ -501,7 +501,7 @@ export class HudScene extends Phaser.Scene {
     return reviveOffer(this.bs.battle.revivesUsed - this.adRepairs, this.adRepairs, adsOn());
   }
 
-  /** "Watch ad · Repair": only for an ad watched to the end, once per level, and not during the 2-minute ad wait. */
+  /** "Watch ad · Repair": only for an ad watched to the end, once per level. */
   private async adRevive(): Promise<void> {
     const b = this.bs.battle;
     if (b.state !== "down" || !this.offer().ad) return;

@@ -4,9 +4,8 @@
 export const coinAdCoins = 50;
 export const coinAdsPerDay = 5;
 export const coinAdWaitMs = 10 * 60_000;
-// Every reward ad (the hint and the Coin ad): at least 2 minutes after the last one watched to the end. A closed-early
-// ad or no ad does not start it. The Coin ad keeps its own 10 minutes as well.
-export const rewardAdWaitMs = 120_000;
+// Wait between two reward ads (the hint and the Coin ad); 0 = none (owner, 2026-12-23). The Coin ad keeps its own 10 minutes.
+export const rewardAdWaitMs = 0;
 // One ad hint per puzzle.
 export const adHintsPerPuzzle = 1;
 // No break ad after less than a minute on the puzzle (for example a saved board that missed only a few numbers).

@@ -128,33 +128,26 @@ describe("watching it", () => {
   });
 });
 
-describe("2 minutes between reward ads (DareHop's ad limit)", () => {
-  it("starts only after an ad watched to the end", () => {
+describe("no wait between reward ads (owner, 2026-12-23)", () => {
+  it("is ready at once after any ad", () => {
     const w = new RewardAdWait();
-    expect([REWARD_AD_WAIT_MS, w.waitMs(0)]).toEqual([120_000, 0]);
+    expect([REWARD_AD_WAIT_MS, w.waitMs(0)]).toEqual([0, 0]);
     w.done("dismissed", 1000); w.done("no_fill", 1000); w.done("error", 1000);
     expect(w.waitMs(1000)).toBe(0);
     w.done("viewed", 1000);
-    expect([w.waitMs(1000), w.waitMs(61_000), w.waitMs(121_000)]).toEqual([120_000, 60_000, 0]);
+    expect([w.waitMs(1000), w.ready]).toEqual([0, true]);
   });
-  it("after a free-hint ad the button shows 'Next ad in 2:00' and no ad plays; the Coin ad waits too", async () => {
+  it("after a free-hint ad the next free hint and the Coin ad are ready at once", async () => {
     const { game, ui, rewarded } = await make(VIEWED);
     Object.assign(game, { level: LEVELS[0], state: startState(LEVELS[0]), showHintMove: vi.fn() });
     await game.adHint();
     expect(rewarded).toHaveBeenCalledOnce();
     expect((game as any).showHintMove).toHaveBeenCalledOnce();
     await game.openCoins();
-    expect(ui.setAdHint).toHaveBeenLastCalledWith({ wait: "Next ad in 2:00" });
-    expect(ui.setCoinAd.mock.lastCall![0]).toMatchObject({ ready: false, label: "Next ad in 2:00" });
-    await game.adHint(); await game.coinAd();
-    expect(rewarded).toHaveBeenCalledOnce();
-    vi.useFakeTimers({ now: Date.now() + 120_000, toFake: ["Date"] });
-    try {
-      await game.openCoins();
-      expect(ui.setAdHint).toHaveBeenLastCalledWith("ready");
-      await game.adHint();
-      expect(rewarded).toHaveBeenCalledTimes(2);
-    } finally { vi.useRealTimers(); }
+    expect(ui.setAdHint).toHaveBeenLastCalledWith("ready");
+    expect(ui.setCoinAd.mock.lastCall![0]).toMatchObject({ ready: true });
+    await game.adHint();
+    expect(rewarded).toHaveBeenCalledTimes(2);
   });
   it("closed early: no hint, a short note, and no wait", async () => {
     const { game, ui, rewarded } = await make({ rewarded: false, shown: true, status: "dismissed" });

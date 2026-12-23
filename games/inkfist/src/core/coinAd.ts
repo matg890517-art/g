@@ -19,8 +19,8 @@ export interface CoinAdSave {
   rewardAdAt: number;
 }
 
-/** At least this long between two reward ads (get-up, Coins), counted from one watched to the end. Owner's rule, 2026-12-20. */
-export const REWARD_AD_WAIT_MS = 120_000;
+/** Wait between two reward ads (get-up, Coins); 0 = none (owner, 2026-12-23). */
+export const REWARD_AD_WAIT_MS = 0;
 
 /** Milliseconds before the next reward ad may play (0 = now). A clock set back never makes it longer or ends it. */
 export function rewardWaitMs(s: Pick<CoinAdSave, "rewardAdAt">, now: number): number {
@@ -54,7 +54,7 @@ export const dayNumber = (d: Date): number => Math.floor((d.getTime() - d.getTim
 export function coinAdState(s: CoinAdSave, now: Date): CoinAdState {
   // A clock set back never gives more: only a later day starts a new count, and the wait stays.
   const left = dayNumber(now) > s.coinAdDay ? COIN_AD_PER_DAY : Math.max(0, COIN_AD_PER_DAY - s.coinAdCount);
-  // its own 10 minutes, and the 2 minutes after any reward ad
+  // its own 10 minutes, and the wait after any reward ad (now 0)
   const own = Math.min(COIN_AD_WAIT_MS, Math.max(0, s.coinAdAt + COIN_AD_WAIT_MS - now.getTime()));
   const waitMs = left > 0 ? Math.max(own, rewardWaitMs(s, now.getTime())) : 0;
   return { ready: left > 0 && waitMs === 0, left, waitMs };

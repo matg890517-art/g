@@ -352,7 +352,7 @@ export class Game {
     this.shell.platform.setMenuPause(false);
   }
 
-  /** DareHop's ad limit: 2 minutes between reward ads watched to the end (core/ad-wait.ts). */
+  /** The wait between reward ads, now 0 (core/ad-wait.ts). */
   private wait?: RewardAdWait;
   get adWait() { return (this.wait ??= new RewardAdWait()); }
 
@@ -372,7 +372,7 @@ export class Game {
       }
     }, 500);
   }
-  /** The free-hint button counts down "Next ad in m:ss" while the 2-minute wait runs. */
+  /** The free-hint button counts down "Next ad in m:ss" while REWARD_AD_WAIT_MS runs (now 0). */
   private hintWaiting = false;
   private showHintWait() {
     if (!this.hintOffered) return;

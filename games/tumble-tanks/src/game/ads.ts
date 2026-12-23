@@ -28,10 +28,10 @@ export async function runAd<T extends AdResult>(scene: { input: { enabled: boole
   }
 }
 
-/** DareHop's ad limit: 2 minutes between reward ads watched to the end, shared by the repair and the Coin ad. */
+/** The wait between reward ads (now 0), shared by the repair and the Coin ad. */
 export const adWait = new RewardAdWait();
 
-/** A reward ad, only when the 2-minute wait is over; a "viewed" answer starts the next wait. Null = not now. */
+/** A reward ad, only when the wait (now 0) is over. Null = not now. */
 export async function rewardedAd(scene: { input: { enabled: boolean } }, placement: string): Promise<RewardedResult | null> {
   if (!adWait.ready) return null;
   const r = await runAd(scene, () => platform.adRewarded(placement));

@@ -6,6 +6,7 @@ Session 6 of the 15-games week. Our bubble shooter from the Panda: Bubble Shoote
 
 | Date | Version | What changed | Checks | Open |
 |---|---|---|---|---|
+| Wed 23 Dec 2026 | 1.6.2 (no ad wait) | No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end. | | |
 | Mon 21 Dec 2026 | 1.6.1 (ad rule) | Coin ad gives 15 Coins (was 25), so 5 a day (75) stays below the smallest pack (100); owner's ad rule of 2026-12-21. | tests, build, 6/6 checks | none |
 | Sun 20 Dec 2026 | 1.6.0 (login + ad rules) | Login only from the Coin counter (guests: "Log in to use Coins" + Log in, which saves, then `player.login()`); one 2-minute wait for both reward ads after an ad watched to the end, "Next ad in m:ss" meanwhile (`REWARD_AD_WAIT_MS` in `src/game/ads.ts`); out of shots: the ad's +5 shots replace the Coin-priced +5 in that popup | 118/118 tests; tsc clean; build | Not seen in a browser: the greyed "Next ad in" button in the out-of-shots popup |
 | Fri 18 Dec 2026 | 1.5.0 (play time) | SDK: no rounds or scores; play time from gameplayStart/Stop. `game.start`/`game.end` removed from `src/platform/platform.ts`; play time starts on the first aim, swap or shot of a try (`firstInput` in `src/game/play.ts`) and after Resume or a closed popup, stops at pause (also DareHop's), tip, Coins popup, win, out of shots and menus. New `sdk.d.ts` | 110/110 tests; tsc clean | |

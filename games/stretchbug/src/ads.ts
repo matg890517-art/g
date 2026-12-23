@@ -24,8 +24,8 @@ export const BREAK_MIN_SLIDES = 5;
 /** Stops (true) and frees (false) the scene's input while an ad is loading or playing. */
 export type Lock = (on: boolean) => void;
 
-/** At least this long between two reward ads (the hint ad and the Coin ad share it), from the end of a watched one. */
-export const REWARD_AD_WAIT_MS = 120_000;
+/** Wait between two reward ads (the hint ad and the Coin ad); 0 = none (owner, 2026-12-23). */
+export const REWARD_AD_WAIT_MS = 0;
 let lastRewardAt = -Infinity;
 /** Milliseconds until the next reward ad may play (0: now). Only an ad watched to the end starts the wait. */
 export const rewardWaitMs = (now = Date.now()) => Math.max(0, Math.min(REWARD_AD_WAIT_MS, lastRewardAt + REWARD_AD_WAIT_MS - now));

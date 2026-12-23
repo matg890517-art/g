@@ -239,20 +239,14 @@ describe("Coin ad", () => {
   });
 });
 
-describe("2-minute wait between reward ads (shared by +5 shots and the Coin ad)", () => {
+describe("no wait between reward ads (owner, 2026-12-23)", () => {
   let t = NOON.getTime();
   beforeEach(() => { t = Date.now(); ads.now = () => t; });
   const lost = () => { const r = lostRun(); r.revivesUsed = 1; return r; };
 
-  it("starts only after an ad watched to the end, and lasts 120 s", async () => {
-    expect(REWARD_AD_WAIT_MS).toBeGreaterThanOrEqual(120_000);
-    expect(ads.rewardWaitMs()).toBe(0);
+  it("after a watched ad the next one plays at once", async () => {
+    expect(REWARD_AD_WAIT_MS).toBe(0);
     expect((await ads.extraShots(lost()))?.rewarded).toBe(true);
-    expect(ads.rewardWaitMs()).toBe(REWARD_AD_WAIT_MS);
-    expect(await ads.extraShots(lost())).toBeNull(); // waiting: no ad asked
-    t += 1000;
-    expect(clock(ads.rewardWaitMs())).toBe("1:59"); // the button shows "Next ad in 1:59"
-    t += REWARD_AD_WAIT_MS - 1000;
     expect(ads.rewardWaitMs()).toBe(0);
     expect((await ads.extraShots(lost()))?.rewarded).toBe(true);
     expect(host.asked).toEqual(["rewarded:extra_shots", "rewarded:extra_shots"]);
@@ -267,18 +261,14 @@ describe("2-minute wait between reward ads (shared by +5 shots and the Coin ad)"
     expect(ads.coinAd().ready).toBe(true);
   });
 
-  it("the Coin ad waits for it too, and +5 shots waits after a Coin ad", async () => {
+  it("+5 shots and the Coin ad do not hold each other; the Coin ad keeps its own 10 minutes", async () => {
     await ads.extraShots(lost());
-    expect(ads.coinAd()).toMatchObject({ ready: false, waitMs: REWARD_AD_WAIT_MS });
-    expect(coinAdText(ads.coinAd()).label).toBe("Next ad in 2:00");
-    expect(await ads.coins()).toBeNull();
-    t += REWARD_AD_WAIT_MS;
+    expect(ads.coinAd()).toMatchObject({ ready: true, waitMs: 0 });
     expect((await ads.coins())?.coins).toBe(COIN_AD_COINS);
-    expect(ads.rewardWaitMs()).toBe(REWARD_AD_WAIT_MS);
-    expect(await ads.extraShots(lost())).toBeNull();
-    // the Coin ad keeps its own, longer 10-minute wait
-    t += REWARD_AD_WAIT_MS;
-    expect(ads.rewardWaitMs()).toBe(0);
+    expect((await ads.extraShots(lost()))?.rewarded).toBe(true);
     expect(ads.coinAd().ready).toBe(false);
+    expect(coinAdText(ads.coinAd()).label).toBe("Next ad in 10:00");
+    t += 60_000;
+    expect(await ads.coins()).toBeNull();
   });
 });

@@ -63,3 +63,5 @@ Choices the owner did not specify, so they can be checked and changed. Owner dec
 - **`?autoplay`** goes on to the next level after 2.2 s on Level Complete, so the whole game can be watched.
 - **`?unlock`** also turns on tester mode (free Undo/Hint, TEST bar), because that is what a tester wants with it.
 - **`?seed`** is left out: there is no randomness that changes play.
+
+**1.7.1 (owner, 2026-12-23):** no wait between reward ads any more. This replaces the 2-minute wait described above; Coin ads keep 5 a day and 10 minutes apart.

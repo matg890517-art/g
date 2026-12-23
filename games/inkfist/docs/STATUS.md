@@ -4,6 +4,10 @@
 
 Session 4 of the 15-games week. Test site: https://matg890517-art.github.io/g/play.html?g=inkfist
 
+## 1.9.2 — 23 Dec 2026 (no wait between reward ads)
+
+- No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 ## 1.9.1 — 21 Dec 2026 (owner's ad rule)
 - Coin ad gives 40 Coins (was 50), so 5 a day (200) stays below the smallest pack (250); owner's ad rule of 2026-12-21.
 - Checks: tests, build and DareHop's 6 checks passed.

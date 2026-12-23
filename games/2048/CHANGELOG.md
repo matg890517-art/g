@@ -2,6 +2,7 @@
 
 One line per version. Older versions: README sections and the project doc claude/2048-status.md.
 
+- 1.13.2 (2026-12-23): No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
 - 1.13.1 (2026-12-21): Coin ad gives 15 coins (was 30), so 5 a day (75) stays below the smallest pack (100); owner's ad rule of 2026-12-21.
 - 1.13.0 (2026-12-20): Login only from the Coin counter (no Log in button; a guest's Coins popup shows "Log in to use Coins" and Log in in place of the packs); 2-minute wait between reward ads, counted only after an ad watched to the end ("Next ad in m:ss"); the second chance and extra undo come only from the ad while it is on offer, never next to a Coin price; the "+1 undo" ad left the Coins popup for its own "Out of undos" window. 88 tests (10 new: `tests/login-rules.test.ts`).
 - 1.12.0 (2026-12-18): SDK: no rounds or scores; play time from gameplayStart/Stop, starting at the first move (`src/playtime.ts`). 78 tests (4 new: `tests/playtime.test.ts`).

@@ -1,6 +1,6 @@
 /*
- * The owner's rules of 2026-12-19/20 (1.13.0): Log in only from the Coin counter, reward ads only by ad and at most one
- * every 2 minutes (counted only after an ad watched to the end).
+ * The owner's rules: Log in only from the Coin counter and reward ads only by ad (2026-12-19/20, 1.13.0); no wait
+ * between reward ads (2026-12-23, 1.14.0).
  */
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -42,17 +42,16 @@ describe("Log in", () => {
   });
 });
 
-describe("one wait for all reward ads", () => {
-  it("2 minutes, only after an ad watched to the end", () => {
-    expect(REWARD_AD_WAIT_MS).toBe(120_000);
+describe("no wait between reward ads", () => {
+  it("the next one is ready at once", () => {
+    expect(REWARD_AD_WAIT_MS).toBe(0);
     const s = emptySave();
     expect(rewardWaitMs(s, T)).toBe(0);
     for (const status of ["dismissed", "no_fill", "error", "too_soon", "disabled"]) noteRewardAd(s, { status, rewarded: false }, T);
     expect(rewardWaitMs(s, T)).toBe(0);
     noteRewardAd(s, { status: "viewed", rewarded: true }, T);
-    expect(rewardWaitMs(s, T + 1000)).toBe(119_000);
-    expect(rewardWaitMs(s, T + REWARD_AD_WAIT_MS)).toBe(0);
-    expect(rewardWaitMs(s, T - 3_600_000)).toBe(REWARD_AD_WAIT_MS); // clock set back: never longer, never gone
+    expect(rewardWaitMs(s, T)).toBe(0);
+    expect(rewardWaitMs(s, T - 3_600_000)).toBe(0); // clock set back
   });
 
   it("shows Next ad in m:ss", () => {
@@ -71,12 +70,10 @@ describe("one wait for all reward ads", () => {
     expect(other.rewardAdAt).toBe(T);
   });
 
-  it("the coin ad waits for it too, and a watched coin ad starts it; closed early starts nothing", async () => {
+  it("a reward ad does not hold the coin ad, nor the other way round; the coin ad keeps its own 10 minutes", async () => {
     const s = emptySave();
     noteRewardAd(s, { status: "viewed" }, T);
-    const st = coinAdState(s, new Date(T + 30_000));
-    expect(st.ready).toBe(false);
-    expect(coinAdText(st).label).toBe("Next ad in 1:30");
+    expect(coinAdState(s, new Date(T)).ready).toBe(true);
     const fresh = emptySave();
     const gate = { busy: false };
     const closed = await watchCoinAd(fresh, gate, async () => ({ rewarded: false, shown: true, status: "dismissed" }), () => new Date(T));
@@ -84,9 +81,10 @@ describe("one wait for all reward ads", () => {
     expect(rewardWaitMs(fresh, T)).toBe(0);
     const watched = await watchCoinAd(fresh, gate, async () => ({ rewarded: true, shown: true, status: "viewed" }), () => new Date(T));
     expect(watched?.coins).toBe(15);
-    expect(rewardWaitMs(fresh, T + 1000)).toBe(119_000);
-    // its own 10 minutes stay the longer wait
-    expect(coinAdState(fresh, new Date(T + REWARD_AD_WAIT_MS)).waitMs).toBe(COIN_AD_WAIT_MS - REWARD_AD_WAIT_MS);
+    expect(rewardWaitMs(fresh, T + 1000)).toBe(0);
+    const st = coinAdState(fresh, new Date(T));
+    expect([st.ready, st.waitMs]).toEqual([false, COIN_AD_WAIT_MS]);
+    expect(coinAdText(st).label).toBe("Next ad in 10:00");
   });
 
   it("main.ts: every reward ad checks the wait first and notes the answer", () => {

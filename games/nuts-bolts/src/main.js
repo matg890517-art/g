@@ -534,7 +534,7 @@ function openContinue(kind) {
     updatePlaying();
   };
   if (byAd) {
-    // "Watch ad · +5", or greyed with "Next ad in m:ss" during the 2-minute wait after a watched ad.
+    // "Watch ad · +5", or greyed with "Next ad in m:ss" while REWARD_AD_WAIT_MS runs (now 0).
     const b = w.querySelector('[data-k=watch]');
     let shown = '';
     const show = () => {
@@ -550,7 +550,7 @@ function openContinue(kind) {
   on(w, '[data-k=watch]', async () => {
     if (rewardAdWait(save, new Date())) return;
     const line = await offers.continueLevel(s, goOn, () => session === s && modal === m);
-    platform.save();                                             // keeps the 2-minute wait
+    platform.save();                                             // keeps when the ad was watched
     if (!line || modal !== m) return;
     const d = w.querySelector('.desc');                          // no ad, or closed early: the offer stays
     d.dataset.i18n = line; d.textContent = t(line);

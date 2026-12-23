@@ -43,7 +43,7 @@ Shop then says to open the game on DareHop, and no ads are offered.
 ## Release on DareHop
 
 ```bash
-pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.4.0-darehop.zip (6/6 checks)
+pnpm release nuts-bolts     # → games/nuts-bolts/release/nuts-bolts-1.4.1-darehop.zip (6/6 checks)
 ```
 
 The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `vendor/` (about 2.9 MB unpacked,
@@ -76,7 +76,7 @@ The zip has `index.html` at its root with `style.css`, `src/`, `assets/` and `ve
    are multiples of the game's prices: Undo, Unscrew, +1 Hole 50, +1 min / +5 moves 75, Hammer 100 (a win
    pays 5, new players get 50 once). Prices live in DareHop, not in the game: change them any time, and
    recheck them if ops changes the Credit rate or the Credit packs.
-3. Upload `release/nuts-bolts-1.4.0-darehop.zip`, wait for the checks, submit for review.
+3. Upload `release/nuts-bolts-1.4.1-darehop.zip`, wait for the checks, submit for review.
 4. Ops console (:3002) → review and approve, and grant `economy.balance.read` and `economy.exchange`
    (without them every player uses the game's own diamonds, and the shop shows no packs).
 
@@ -317,7 +317,6 @@ game holds no ad network code. Nothing is offered on hosts without ads or withou
 | Continue | **Watch ad · +1:00** / **+5** in Out of Time / Out of Moves | Once per attempt, from the first time. Only by ad: while it is offered the window has no diamond price (1.4.0); after it, the 75-diamond continue is back |
 | Diamonds | **Watch ad · +25** in the Diamond Shop | 10 minutes apart, 5 per local day, kept in the save |
 
-A reward comes only for an ad watched to the end. Every reward ad waits **2 minutes** after the last one watched
-to the end (1.4.0, `REWARD_AD_WAIT_MS`, `rewardAdAt` in the save; shared by both ads, the diamond ad keeps its
-10 minutes too). Meanwhile the button is greyed and shows "Next ad in m:ss". A closed-early ad or no ad gives
-nothing, starts no wait and shows a short line.
+A reward comes only for an ad watched to the end. No wait between reward ads (1.4.1,
+`REWARD_AD_WAIT_MS` is 0); the diamond ad keeps its 10 minutes, with "Next ad in m:ss" on its button. A closed-early
+ad or no ad gives nothing and shows a short line.

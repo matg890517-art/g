@@ -1,5 +1,9 @@
 # Spin Rally (Ping Pong Go lane, session 2) — status
 
+## 0.18.2 — 23 Dec 2026 (no wait between reward ads)
+
+- No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.
+
 ## 0.18.1 — 21 Dec 2026 (owner's ad rule)
 - Coin ad gives 25 Coins (was 30), so 5 a day (125) stays below the smallest pack (150); owner's ad rule of 2026-12-21.
 - Checks: tests, build and DareHop's 6 checks passed.

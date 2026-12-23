@@ -49,10 +49,10 @@ export function rewardUndo(g: Game): void {
   g.undoRewards += 1;
 }
 
-// ---------- one wait for all reward ads (owner's rule, 2026-12-20) ----------
+// ---------- the wait between reward ads (owner, 2026-12-23: none) ----------
 
-/** At least this long between two reward ads (second chance, undo, coins); the coin ad keeps its own 10 minutes too. */
-export const REWARD_AD_WAIT_MS = 120_000;
+/** Wait between two reward ads (second chance, undo, coins); 0 = none. The coin ad keeps its own 10 minutes. */
+export const REWARD_AD_WAIT_MS = 0;
 
 /** The save's part for the wait: when the last reward ad was watched to the end (ms). */
 export interface RewardWaitSave { rewardAdAt: number }
