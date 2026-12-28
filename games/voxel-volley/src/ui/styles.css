@@ -1525,3 +1525,490 @@ button {
   background: #2c1d40;
   z-index: 60;
 }
+
+/* ---------- Versus (duels) ----------
+   The 3D islands with the two tanks stand left and right (landscape) or low and high (portrait); the text and
+   buttons use the free middle and bottom. Sizes in --s like Home. */
+.home .versus {
+  --bh: calc(var(--s) * 9.2);
+  width: 100%;
+  padding: 0;
+  font-size: calc(var(--s) * 3.9);
+}
+.vs {
+  --s: var(--s-menu);
+}
+.vs .topbar .b.ib {
+  --bh: max(38px, calc(var(--s) * 6.5));
+}
+.vs-title {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--s0) * 1.6 + var(--safe-t));
+  width: calc(var(--s0) * 40);
+  aspect-ratio: 360 / 94;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 calc(var(--s0) * 0.5) 0 rgba(0, 0, 0, 0.16));
+}
+.vs-title .ui-img {
+  width: 100%;
+  height: auto;
+}
+.vs-title .txt {
+  position: absolute;
+  inset: 6% 0 30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--s0) * 5);
+  color: var(--yellow);
+}
+/* Menu: QUICK MATCH big in the middle, the two others beside it. */
+.vs-menu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--s0) * 3 + var(--safe-b));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: end;
+  gap: calc(var(--s) * 2);
+  width: calc(var(--s0) * 82);
+}
+.vs-mark {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  font-size: calc(var(--s0) * 10);
+  line-height: 1;
+  color: var(--yellow);
+  pointer-events: none;
+  animation: vsbeat 1.8s ease-in-out infinite;
+}
+@keyframes vsbeat {
+  0%, 60%, 100% { scale: 1; }
+  12% { scale: 1.12; }
+}
+.vs-quick {
+  --s: var(--s0);
+  --bh: calc(var(--s) * 12);
+  grid-column: 2;
+  grid-row: 1;
+  font-size: calc(var(--s) * 3.8);
+}
+.vs-quick .in {
+  flex-direction: column;
+  gap: calc(var(--s) * 0.5);
+}
+.vs-quick .row1 {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  line-height: 0.95;
+}
+.vs-quick .row1 .ico {
+  height: 0.85em;
+}
+.vs-quick .mission {
+  font-size: 0.4em;
+  background: #2e8c1c;
+  box-shadow: inset 0 0.12em 0 rgba(0, 0, 0, 0.18);
+  border-radius: 999px;
+  padding: 0.16em 1.1em 0.12em;
+}
+.vs-side {
+  --bh: calc(var(--s0) * 8.4);
+  grid-row: 1;
+  font-size: calc(var(--s0) * 2.8);
+  padding: 0;
+}
+/* Name plates under the tanks. */
+.plate {
+  --ch: calc(var(--s0) * 7.6);
+  --bh: var(--ch);
+  --pw: calc(var(--s0) * 2.6);
+  position: absolute;
+  bottom: calc(var(--s0) * 5 + var(--safe-b));
+  width: calc(var(--s0) * 25);
+  height: var(--ch);
+}
+.plate.player {
+  left: calc(50% - var(--s0) * 45);
+}
+.plate.enemy {
+  right: calc(50% - var(--s0) * 45);
+}
+.plate .portrait {
+  position: absolute;
+  left: 2%;
+  top: 4%;
+  height: 88%;
+  width: auto;
+}
+.plate .who {
+  position: absolute;
+  left: 34%;
+  right: 5%;
+  top: 9%;
+  font-size: calc(var(--ch) * 0.36);
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plate .sub {
+  position: absolute;
+  left: 34%;
+  right: 5%;
+  top: 48%;
+  font-size: calc(var(--ch) * 0.25);
+  color: #fff6d8;
+}
+.plate.empty .who,
+.plate.empty .sub {
+  left: 4%;
+  right: 4%;
+  text-align: center;
+}
+.plate.empty .sub {
+  color: #c9d4f5;
+}
+.plate.empty i {
+  font-style: normal;
+  animation: dotwait 1.2s infinite;
+}
+.plate.empty i:nth-of-type(2) {
+  animation-delay: 0.2s;
+}
+.plate.empty i:nth-of-type(3) {
+  animation-delay: 0.4s;
+}
+@keyframes dotwait {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+/* Room: the code on six white tiles between the tanks, arena and START under it. */
+.room-code {
+  --pw: calc(var(--s0) * 2.6);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--s0) * 14 + var(--safe-t));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--s0) * 1);
+  padding: calc(var(--s0) * 0.6) calc(var(--s0) * 1.1) calc(var(--s0) * 1);
+}
+.room-code.small {
+  --bh: calc(var(--s0) * 4.2);
+  top: calc(var(--s0) * 12.6 + var(--safe-t));
+  padding: 0 calc(var(--bh) * 0.6);
+  font-size: calc(var(--s0) * 2.1);
+}
+/* Room name plates leave the arena's row free. */
+.room-mode .vs-mark {
+  top: 45%;
+}
+.room-code .lbl {
+  font-size: calc(var(--s0) * 1.9);
+  line-height: 1;
+  color: #c9d4f5;
+}
+.room-code .tiles {
+  display: flex;
+  gap: calc(var(--s0) * 0.5);
+}
+.room-code .tiles .b {
+  --bh: calc(var(--s0) * 4.2);
+  width: calc(var(--s0) * 3.7);
+  padding: 0;
+  cursor: default;
+  font-size: calc(var(--s0) * 2.7);
+}
+.room-code .tiles .b .in {
+  color: var(--ink);
+  text-shadow: none;
+}
+.room-code .copy {
+  --bh: calc(var(--s0) * 4.6);
+  font-size: calc(var(--s0) * 2);
+}
+.room-foot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--s0) * 3.4 + var(--safe-b));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--s0) * 1.3);
+}
+.room-foot .arena {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--s0) * 0.7);
+}
+.room-foot .arena .b.ib {
+  --bh: calc(var(--s0) * 5);
+}
+.room-foot .arena .pill {
+  --bh: calc(var(--s0) * 4.8);
+  width: calc(var(--s0) * 23);
+  font-size: calc(var(--s0) * 2.4);
+}
+.room-foot .go {
+  --bh: calc(var(--s0) * 9.4);
+  width: calc(var(--s0) * 30);
+  font-size: calc(var(--s0) * 5);
+}
+.room-foot .go .ico {
+  height: 0.95em;
+}
+.room-foot .go.alone {
+  --bh: calc(var(--s0) * 7);
+  font-size: calc(var(--s0) * 2.7);
+}
+.room-foot .wait {
+  font-size: calc(var(--s0) * 2.6);
+}
+/* Friend popup */
+.friend-box .big {
+  --bh: calc(var(--pu) * 17);
+  font-size: calc(var(--pu) * 7.2);
+}
+.friend-box .ribbon .txt {
+  font-size: calc(var(--pu) * 8.4);
+}
+.friend-box .joinrow {
+  display: flex;
+  gap: calc(var(--pu) * 2.4);
+}
+.friend-box .joinrow .b {
+  --bh: calc(var(--pu) * 15);
+  font-size: calc(var(--pu) * 6.4);
+  flex: none;
+  width: calc(var(--pu) * 26);
+}
+.codein {
+  --pw: calc(var(--pu) * 4);
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--pu) * 15);
+  background: none;
+  outline: none;
+  color: var(--ink);
+  font: 800 calc(var(--pu) * 6.6) "Baloo 2", sans-serif;
+  text-align: center;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#ui .codein,
+#ui .codein::placeholder {
+  text-shadow: none;
+}
+/* Duel HUD: no Perfect Shot; whose turn it is with the seconds; the active tank's card stands out. */
+.hud.duel .hintbtn {
+  display: none;
+}
+.hud.duel .hcard {
+  transition: filter 0.25s, transform 0.25s;
+}
+.hud.duel .hcard:not(.active) {
+  filter: saturate(0.7) brightness(0.82);
+}
+.hud.duel .hcard.active {
+  transform: scale(1.05);
+}
+.mission-pill.duel {
+  min-width: 0;
+}
+.turnclock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.12em 0.2em 0.12em 0.8em;
+  border-radius: 999px;
+  border: 0.14em solid var(--ink);
+  background: linear-gradient(#ffe46b, #ffbf1f);
+  box-shadow: 0 0.14em 0 var(--ink);
+  font-size: calc(var(--s) * 2.3);
+  line-height: 1;
+}
+.turnclock .t {
+  color: var(--ink);
+  text-shadow: none;
+}
+.turnclock b {
+  min-width: 1.9em;
+  padding: 0.2em 0.3em 0.12em;
+  border-radius: 999px;
+  background: var(--ink);
+  text-align: center;
+  text-shadow: none;
+}
+.turnclock.theirs {
+  background: linear-gradient(#ff8d78, #e8402e);
+}
+.turnclock.theirs .t {
+  color: #fff;
+}
+.turnclock.low b {
+  background: #d92b1c;
+  animation: chestpulse 0.5s ease-in-out infinite alternate;
+}
+.turnclock.none {
+  visibility: hidden;
+}
+/* Duel result: both tanks with the health they had left. */
+.duel-result.has-ribbon {
+  padding-top: calc(var(--pu) * 17);
+}
+.score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--pu) * 2);
+}
+.score .vs {
+  position: static;
+  font-size: calc(var(--pu) * 7);
+  color: var(--yellow);
+}
+.score .sc {
+  --bh: calc(var(--pu) * 20);
+  flex: 1;
+  min-width: 0;
+  padding: calc(var(--pu) * 1.4) calc(var(--pu) * 1) calc(var(--pu) * 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  line-height: 1.1;
+}
+.score .sc .ui-img {
+  height: calc(var(--pu) * 13);
+  width: auto;
+}
+.score .n {
+  font-size: calc(var(--pu) * 4.6);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.score .h {
+  font-size: calc(var(--pu) * 7);
+}
+@media (orientation: portrait) {
+  .home .versus {
+    --bh: calc(var(--s) * 17);
+    font-size: calc(var(--s) * 6.6);
+  }
+  .vs .topbar .b.ib {
+    --bh: max(38px, calc(var(--s) * 12.5));
+  }
+  .vs-title {
+    top: calc(var(--s0) * 13 + var(--safe-t));
+    width: calc(var(--s0) * 78);
+  }
+  .vs-title .txt {
+    font-size: calc(var(--s0) * 10);
+  }
+  .vs-menu {
+    grid-template-columns: 1fr 1fr;
+    gap: calc(var(--s0) * 2.4);
+    width: calc(var(--s0) * 90);
+    bottom: calc(var(--s0) * 7 + var(--safe-b));
+  }
+  .vs-mark {
+    top: 47%;
+    left: 73%;
+    font-size: calc(var(--s0) * 19);
+  }
+  .room-mode .vs-mark {
+    top: 47%;
+  }
+  .room-code.small {
+    --bh: calc(var(--s0) * 9.4);
+    top: calc(var(--s0) * 33 + var(--safe-t));
+    left: 26%;
+    padding: 0 calc(var(--bh) * 0.6);
+    font-size: calc(var(--s0) * 4.4);
+  }
+  .vs-quick {
+    --bh: calc(var(--s0) * 23);
+    grid-column: 1 / 3;
+    font-size: calc(var(--s0) * 9);
+  }
+  .vs-side {
+    --bh: calc(var(--s0) * 14);
+    grid-row: 2;
+    font-size: calc(var(--s0) * 5);
+  }
+  .plate {
+    --ch: calc(var(--s0) * 14);
+    --pw: calc(var(--s0) * 5);
+    width: calc(var(--s0) * 45);
+    bottom: auto;
+  }
+  .plate.player {
+    left: calc(50% - var(--s0) * 47);
+    top: 66%;
+  }
+  .plate.enemy {
+    right: calc(50% - var(--s0) * 47);
+    top: 66%;
+  }
+  .room-code:not(.small) {
+    top: calc(var(--s0) * 34 + var(--safe-t));
+    gap: calc(var(--s0) * 2);
+    padding: calc(var(--s0) * 2) calc(var(--s0) * 4) calc(var(--s0) * 3);
+    --pw: calc(var(--s0) * 5);
+  }
+  .room-code .lbl {
+    font-size: calc(var(--s0) * 4);
+  }
+  .room-code .tiles .b {
+    --bh: calc(var(--s0) * 11);
+    width: calc(var(--s0) * 10);
+    font-size: calc(var(--s0) * 7);
+  }
+  .room-code .copy {
+    --bh: calc(var(--s0) * 10);
+    font-size: calc(var(--s0) * 4.4);
+  }
+  .room-foot {
+    bottom: calc(var(--s0) * 6 + var(--safe-b));
+    gap: calc(var(--s0) * 3);
+  }
+  .room-foot .arena {
+    gap: calc(var(--s0) * 2);
+  }
+  .room-foot .arena .b.ib {
+    --bh: calc(var(--s0) * 12);
+  }
+  .room-foot .arena .pill {
+    --bh: calc(var(--s0) * 11);
+    width: calc(var(--s0) * 54);
+    font-size: calc(var(--s0) * 5.4);
+  }
+  .room-foot .go {
+    --bh: calc(var(--s0) * 19);
+    width: calc(var(--s0) * 80);
+    font-size: calc(var(--s0) * 9.6);
+  }
+  .room-foot .go.alone {
+    --bh: calc(var(--s0) * 15);
+    font-size: calc(var(--s0) * 6);
+  }
+  .room-foot .wait {
+    font-size: calc(var(--s0) * 5.6);
+  }
+  .turnclock {
+    font-size: calc(var(--s) * 4.8);
+  }
+}

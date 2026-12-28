@@ -25,16 +25,24 @@ import {
 import { Rng } from "../core/rng";
 import { CameraRig } from "./cameraRig";
 import type { Engine } from "./engine";
-import { SKINS, THEMES } from "./palette";
+import { ENEMY_COLORS, SKINS, THEMES } from "./palette";
 import { buildTank, type TankView } from "./tankModel";
 
-export type HomeMode = "home" | "hangar";
+export type HomeMode = "home" | "hangar" | "versus";
 
 export class HomeView {
   private root = new Group();
   private island = new Group();
   private platform = new Group();
   private tank: TankView | null = null;
+  /** Versus: a second island with the rival's tank, facing the player's. */
+  private island2: Group | null = null;
+  private rival: TankView | null = null;
+  private rivalOn = true;
+  /** The player's flag: red as in the menu art, green in Versus (the rival's stays red). */
+  private cloth!: Mesh;
+  private flagRed: MeshLambertMaterial | null = null;
+  private flagGreen: MeshLambertMaterial | null = null;
   private rig: CameraRig;
   private t = 0;
   private box = new BoxGeometry(1, 1, 1);
@@ -163,6 +171,7 @@ export class HomeView {
     cloth.scale.set(1.6, 1.1, 0.08);
     cloth.position.set(-2.75, 3.0, -2.6);
     cloth.castShadow = true;
+    this.cloth = cloth;
     const star = this.starMesh(0.32, 0xffffff);
     star.position.set(-2.75, 3.0, -2.55);
     this.island.add(pole, cloth, star);
@@ -234,9 +243,32 @@ export class HomeView {
     this.root.add(this.tank.root);
   }
 
+  /** Versus: shows or hides the rival's tank (its island stays: the place is free). */
+  setRival(on: boolean) {
+    this.rivalOn = on;
+  }
+
+  private buildRival() {
+    if (this.island2) return;
+    this.island2 = this.island.clone(true);
+    this.root.add(this.island2);
+    this.rival = buildTank(ENEMY_COLORS);
+    this.rival.root.scale.setScalar(1.35);
+    this.rival.barrel.rotation.x = -0.45;
+    this.root.add(this.rival.root);
+  }
+
   setMode(mode: HomeMode, snap = false) {
     this.mode = mode;
-    this.island.visible = mode === "home";
+    if (mode === "versus") {
+      if (this.flagRed) this.cloth.material = this.flagRed;
+      this.buildRival();
+    }
+    this.flagRed ??= this.cloth.material as MeshLambertMaterial;
+    this.flagGreen ??= this.mat(0x3fae35);
+    this.cloth.material = mode === "versus" ? this.flagGreen : this.flagRed;
+    this.island.visible = mode !== "hangar";
+    if (this.island2) this.island2.visible = mode === "versus";
     this.platform.visible = mode === "hangar";
     this.frame(snap);
   }
@@ -250,6 +282,10 @@ export class HomeView {
       // Landscape: close on the island so the tank is big on the left, as in 4-home.png.
       pos = p ? new Vector3(0, 9, 19) : new Vector3(-0.6, 6.6, 12.2);
       look = p ? new Vector3(0, -1.2, 0) : new Vector3(4.3, 0.4, 0);
+    } else if (this.mode === "versus") {
+      // Both islands in view, the space between and under them free for the text and buttons.
+      pos = p ? new Vector3(0, 8, 25) : new Vector3(0, 6.4, 20);
+      look = p ? new Vector3(0, -3.4, 0) : new Vector3(0, -1.1, 0);
     } else {
       // Hangar: tank on the left in landscape, at the top in portrait (the panel covers the rest).
       pos = p ? new Vector3(0, 8, 15) : new Vector3(-1, 6.5, 14);
@@ -262,19 +298,46 @@ export class HomeView {
   update(dt: number) {
     this.t += dt;
     if (this.engine.portrait !== this.portrait) this.frame();
-    if (this.tank) {
+    if (this.mode === "versus") this.updateVersus(dt);
+    else if (this.tank) {
+      this.tank.root.position.x = this.tank.root.position.z = 0;
       this.tank.root.rotation.y = this.t * 0.45;
       this.tank.turret.rotation.y = Math.sin(this.t * 0.8) * 0.5;
       // Turning on the stand: the two tracks run opposite ways; idle engine rumble and antenna.
       this.tank.animate(dt, 0, 0.45);
       this.tank.root.position.y = this.mode === "home" ? Math.sin(this.t * 1.6) * 0.05 : 0.2;
     }
-    this.island.position.y = Math.sin(this.t * 0.9) * 0.15;
+    if (this.mode !== "versus") this.island.position.set(0, Math.sin(this.t * 0.9) * 0.15, 0);
     this.glow.color.setHSL(0.1, 1, 0.55 + Math.sin(this.t * 3) * 0.08);
     this.rig.update(dt);
   }
 
+  /** The two tanks face each other, a little towards the camera, and size each other up. */
+  private updateVersus(dt: number) {
+    const p = !!this.portrait;
+    // Portrait: side by side does not fit, so the player stands lower left and the rival upper right.
+    const a = p ? { x: -3.1, y: -1.6, z: 3 } : { x: -7.6, y: 0, z: 0 };
+    const b = p ? { x: 3.3, y: 3.2, z: -3.5 } : { x: 7.6, y: 0, z: 0 };
+    const set = (isl: Group | null, t: TankView | null, at: typeof a, side: 1 | -1, phase: number, on: boolean) => {
+      const y = at.y + Math.sin(this.t * 0.9 + phase) * 0.15;
+      isl?.position.set(at.x, y, at.z);
+      if (!t) return;
+      t.root.visible = on;
+      t.root.position.set(at.x, y + 0.02, at.z);
+      t.root.rotation.y = side * (Math.PI / 2 - 0.5);
+      t.turret.rotation.y = side * 0.25 + Math.sin(this.t * 0.7 + phase) * 0.16;
+      t.barrel.rotation.x = -0.45 + Math.sin(this.t * 0.9 + phase * 2) * 0.09;
+      t.animate(dt, 0, 0);
+    };
+    set(this.island, this.tank, a, 1, 0, true);
+    set(this.island2, this.rival, b, -1, 2, this.rivalOn);
+    // Portrait, free place: the room code stands where the rival will come.
+    if (this.island2) this.island2.visible = this.rivalOn || !p;
+  }
+
   dispose() {
+    this.rival?.dispose();
+    this.island2?.traverse((o) => o instanceof InstancedMesh && o.dispose());
     this.sun.shadow.dispose();
     this.engine.scene.remove(this.root);
     this.tank?.dispose();
