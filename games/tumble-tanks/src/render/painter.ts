@@ -3,6 +3,7 @@
  * enemy health bars and effects (explosion frames, muzzle flash, smoke, sparks, floating numbers).
  * Every sprite follows a physics body; nothing here changes the game.
  */
+import { dpr } from "../ui/dpr";
 import Phaser from "phaser";
 import { Vec2 } from "planck";
 import { PPM } from "../shared/physics/world";
@@ -162,7 +163,7 @@ export class BattleView {
     const g = (this.tagG ??= this.s.add.graphics().setDepth(31));
     g.clear();
     // the camera is zoomed out: keep names and bars readable on screen
-    const k = Math.max(1, Math.min(2.4, 0.9 / this.s.cameras.main.zoom));
+    const k = Math.max(1, Math.min(2.4, (0.9 * dpr()) / this.s.cameras.main.zoom));
     for (const h of b.heroes) {
       let t = this.tagT.get(h.index);
       if (!t) {

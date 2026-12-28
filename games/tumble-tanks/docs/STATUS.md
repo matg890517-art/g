@@ -4,6 +4,13 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.13.0 — 28 Dec 2026 (sharper, nicer UI)
+- Owner's pictures: a soft arrow badge, the grey "Selected" button, the Garage booster line breaking before "s". Cause of the softness: the canvas was the page's CSS size and the browser stretched it on high-resolution screens.
+- Fix: `src/ui/dpr.ts` + `index.html`: the canvas is `dpr` (1–2) times the page and shown scaled down; `uiScale()` contains the factor; all texts are drawn at 2–3 × (`main.ts`). The room code box divides by `dpr()`.
+- New UI pictures from `tools/make-ui-art.mjs` (26 PNGs at 2 × the kit size, drawn with Chrome's canvas; the kit's look: navy outline, cream, glossy colours). Sizes in `src/data/art-sizes.json`; long buttons are 640 × 224 with 112 px caps (`INSETS.button`). The kit's other pictures (tanks, cards, panels, bars, icons) are unchanged.
+- Checks: `pnpm test` 207, tsc clean, build and the 6 checks. Screenshots at 2 × (900 × 600), phone portrait 3 × (390 × 844) and 1 × (1000 × 620): map, garage, Versus, battle HUD, card picker, pause popup. No console errors.
+- Not checked: speed on a real slow phone at 2 × (if it is slow, lower the cap in `dpr.ts`); the Get Coins and win popups by eye.
+
 ## 0.12.0 — 28 Dec 2026 (Versus: duel and co-op, online with DareHop rooms)
 - Boss's order (2026-12-28): make the tank game multiplayer first; "support all" = duel and co-op.
 - `src/core/battle.ts` now holds several player tanks (`heroes`) in three modes: `journey` (the campaign, unchanged: the 191 old tests pass as they were), `coop`, `duel`. `src/core/bot.ts` drives a tank on either side. Arenas: `src/data/arenas.ts`.

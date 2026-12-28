@@ -11,6 +11,7 @@ import { button, C, dim, iconButton, panel, popIn, text, uiScale } from "../ui/k
 import { ICON, size } from "../art/art";
 import { tankPicture } from "../art/tankRig";
 import { sfx } from "../audio/sfx";
+import { dpr } from "../ui/dpr";
 
 export class GarageScene extends Phaser.Scene {
   private idx = 0;
@@ -73,13 +74,13 @@ export class GarageScene extends Phaser.Scene {
     iconButton(this, 44 * sc, 44 * sc, "ui/back_badge", () => this.scene.start("map"), 30 * sc);
     this.add.image(W - 150 * sc, 44 * sc, "ui/coin").setDisplaySize(34 * sc, 35 * sc);
     text(this, W - 104 * sc, 44 * sc, `${store.coins}`, { size: Math.round(26 * sc), color: "#ffe066" });
-    if (coinsOffered()) iconButton(this, W - 40 * sc, 44 * sc, "+", () => this.coins(), 18 * sc);
+    if (coinsOffered()) iconButton(this, W - 42 * sc, 44 * sc, "ui/plus_badge", () => this.coins(), 22 * sc);
 
     const t = PLAYER_TANKS[this.idx];
     const owned = store.data.tanks.includes(t.id) || SW.unlock;
     const selected = store.data.tank === t.id;
     const tx = portrait ? W / 2 : W * 0.28;
-    const ppm = Math.min(64, (portrait ? W * 0.5 : W * 0.24) / t.spec.w);
+    const ppm = Math.min(64 * dpr(), (portrait ? W * 0.5 : W * 0.24) / t.spec.w);
     const ty = floorY - (t.spec.h / 2 + t.spec.wheelR * 1.6) * ppm;
     tankPicture(this, t.id, t.spec, tx, ty, ppm, !owned);
     if (!owned) {
@@ -112,10 +113,11 @@ export class GarageScene extends Phaser.Scene {
     });
     const bo = BOOSTERS[t.booster];
     card.add(this.add.image(-118, 74, ICON[t.booster]).setDisplaySize(46, 46));
-    card.add(text(this, -86, 64, `Booster: ${bo.name}`, { size: 22, color: C.inkS, stroke: 0 }).setOrigin(0, 0.5));
-    card.add(text(this, -86, 92, `${bo.text} · every ${bo.cooldown} s`, { size: 16, color: "#5d6475", stroke: 0, wrap: 300 }).setOrigin(0, 0.5));
+    card.add(text(this, -86, 62, `Booster: ${bo.name}`, { size: 22, color: C.inkS, stroke: 0 }).setOrigin(0, 0.5));
+    // "every 18 s" never breaks in the middle (no-break spaces), and the lines stay inside the card
+    card.add(text(this, -86, 80, `${bo.text} · every\u00a0${bo.cooldown}\u00a0s`, { size: 16, color: "#5d6475", stroke: 0, wrap: 262, align: "left" }).setOrigin(0, 0));
     let btn;
-    if (selected) btn = button(this, 0, 168, { w: 270, label: "Selected", disabled: true }, () => undefined);
+    if (selected) btn = selectedTag(this, 0, 168);
     else if (owned)
       btn = button(this, 0, 168, { w: 270, label: "Select" }, () => {
         store.data.tank = t.id;
@@ -178,4 +180,23 @@ export class GarageScene extends Phaser.Scene {
       );
     });
   }
+}
+
+/** "Selected": a soft green tag with a tick, not a greyed-out button (this is the tank you drive). */
+function selectedTag(s: Phaser.Scene, x: number, y: number): Phaser.GameObjects.Container {
+  const c = s.add.container(x, y);
+  const w = 270;
+  const h = 64;
+  const g = s.add.graphics();
+  g.fillStyle(0x1a2240, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.fillStyle(0xd9f2cf, 1).fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, h / 2 - 4);
+  g.fillStyle(0xffffff, 0.55).fillRoundedRect(-w / 2 + 14, -h / 2 + 9, w - 28, 14, 7);
+  // tick in a green disc
+  const tx = -74;
+  g.fillStyle(0x1a2240, 1).fillCircle(tx, 0, 19);
+  g.fillStyle(0x4fb83f, 1).fillCircle(tx, 0, 15.5);
+  g.lineStyle(5.5, 0xffffff, 1).beginPath().moveTo(tx - 7.5, 0.5).lineTo(tx - 2, 6).lineTo(tx + 8, -6).strokePath();
+  c.add(g);
+  c.add(text(s, 18, -2, "Selected", { size: 28, color: "#2c7d2b", stroke: 0 }));
+  return c;
 }

@@ -3,6 +3,7 @@
  * The ground is baked once per level into 512-px canvas chunks (dirt pattern clipped to the
  * terrain, pebbles, grass strip laid along the surface); below the textured band a flat colour fills.
  */
+import { dpr } from "../ui/dpr";
 import Phaser from "phaser";
 import { PPM } from "../shared/physics/world";
 import type { Terrain } from "../shared/physics/terrain";
@@ -53,8 +54,8 @@ export function buildBackdrop(s: Phaser.Scene, night: boolean, flat: boolean, th
     const k = Math.max(W / sk.w, H / sk.h);
     sky.setPosition(W / 2, H / 2).setScale(k);
     hazeRect.setSize(W, H);
-    fsc = Math.max(1.4, H / 380);
-    nsc = Math.max(1.6, H / 330);
+    fsc = Math.max(1.4 * dpr(), H / 380);
+    nsc = Math.max(1.6 * dpr(), H / 330);
     farY = H * 0.56;
     nearY = H * 0.7;
     far.forEach((o) => o.setScale(fsc));

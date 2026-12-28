@@ -264,28 +264,28 @@
 96
 ],
 "ui/arrow_left_badge": [
-96,
-92
+192,
+192
 ],
 "ui/arrow_right": [
-96,
-96
+192,
+192
 ],
 "ui/arrow_right_badge": [
-96,
-94
+192,
+192
 ],
 "ui/back": [
 96,
 96
 ],
 "ui/back_badge": [
-96,
-94
+192,
+192
 ],
 "ui/booster_button": [
-160,
-160
+320,
+320
 ],
 "ui/booster_button_ring": [
 160,
@@ -296,52 +296,52 @@
 160
 ],
 "ui/buttons/blue_normal": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/blue_pressed": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/gold_normal": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/gold_pressed": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/green_normal": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/green_pressed": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/grey_disabled_normal": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/grey_disabled_pressed": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/orange_normal": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/orange_pressed": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/red_normal": [
-320,
-112
+640,
+224
 ],
 "ui/buttons/red_pressed": [
-320,
-112
+640,
+224
 ],
 "ui/card_tall": [
 300,
@@ -356,24 +356,24 @@
 96
 ],
 "ui/close_badge": [
-94,
-96
+192,
+192
 ],
 "ui/coin": [
 94,
 96
 ],
 "ui/drive_left": [
-160,
-130
+320,
+260
 ],
 "ui/drive_right": [
-160,
-130
+320,
+260
 ],
 "ui/fire_button": [
-160,
-160
+320,
+320
 ],
 "ui/fire_button_ring": [
 160,
@@ -444,12 +444,12 @@
 96
 ],
 "ui/pause_badge": [
-94,
-96
+192,
+192
 ],
 "ui/round_icon_button": [
-96,
-96
+192,
+192
 ],
 "ui/skull_boss_badge": [
 96,
@@ -460,16 +460,16 @@
 96
 ],
 "ui/sound_off_badge": [
-96,
-94
+192,
+192
 ],
 "ui/sound_on": [
 96,
 96
 ],
 "ui/sound_on_badge": [
-96,
-96
+192,
+192
 ],
 "ui/star_empty": [
 94,
@@ -538,5 +538,9 @@
 "world/sky_night": [
 1280,
 720
+],
+"ui/plus_badge": [
+192,
+192
 ]
 }

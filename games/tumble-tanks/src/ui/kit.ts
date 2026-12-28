@@ -3,6 +3,7 @@
  * popup panels (sliced kit panel with a coloured title band), stars, dim layer.
  * Every button is at least 64 px on a phone.
  */
+import { dpr } from "./dpr";
 import Phaser from "phaser";
 import { sfx } from "../audio/sfx";
 import { buttonKey, INSETS, nine, panelKey, size, type ArtColor } from "../art/art";
@@ -220,9 +221,10 @@ export function dim(s: Phaser.Scene, alpha = 0.55): Phaser.GameObjects.Rectangle
 
 /** Scale factor for UI so it fits small phones and big monitors. */
 export function uiScale(s: Phaser.Scene): number {
-  const W = s.scale.width;
-  const H = s.scale.height;
-  return Math.max(0.55, Math.min(1.25, Math.min(W / 960, H / 600)));
+  const d = dpr();
+  const W = s.scale.width / d;
+  const H = s.scale.height / d;
+  return d * Math.max(0.55, Math.min(1.25, Math.min(W / 960, H / 600)));
 }
 
 /** Pops an object in. */

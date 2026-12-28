@@ -73,3 +73,6 @@ Requirements: "Hills of Steel — play study and requirements (DareHop)" https:/
 | 60 | A player who leaves is driven by the computer; when the host leaves, the next player's game is the referee | The battle always ends. |
 | 61 | Computer tanks: the campaign's autoplay driver plus cannon aiming and a short "line up" delay before each shot | Reuses tested code; the delay keeps them beatable. |
 | 62 | Room: up to 4 players; quick match (public), make a room (private, code + invite link), join by code; the host presses Start; the room closes to joiners during a battle | DareHop rooms rules. |
+| 63 | 0.13.0: drawn at the screen's real pixels, at most 2 per CSS pixel | Sharp on phones and good monitors; 3 × costs speed and can't be seen. `?bg=flat` keeps 1. |
+| 64 | 0.13.0: buttons, round badges and battle controls redrawn in code as PNGs at double size, in the kit's look | Owner: "you can generate more beautiful UI, some buttons are poor". The kit's pictures were 96–320 px and soft when enlarged. Still only PNGs ship. |
+| 65 | 0.13.0: the selected tank shows a green "Selected" tag with a tick | A grey disabled button looked broken. |

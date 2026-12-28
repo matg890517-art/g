@@ -9,6 +9,7 @@
  *
  * Use: const p = new CardPicker(scene, cards, { title: "Choose an upgrade", onPick: (i) => … });
  */
+import { dpr } from "../../ui/dpr";
 import Phaser from "phaser";
 import type { CardDef } from "./offer";
 
@@ -163,22 +164,23 @@ export class CardPicker {
     const n = this.cards.length;
     const portrait = this.portrait;
     const { w: cw, h: ch } = this.size();
+    const D = dpr();
     if (!portrait) {
-      const gap = 24;
-      const s = Math.min(1.25, (W * 0.92 - gap * (n - 1)) / (cw * n), (H * 0.62) / (ch + 40));
+      const gap = 24 * D;
+      const s = Math.min(1.25 * D, (W * 0.92 - gap * (n - 1)) / (cw * n), (H * 0.62) / (ch + 40));
       const total = n * cw * s + (n - 1) * gap;
-      this.title.setPosition(W / 2, H * 0.14).setFontSize(Math.round(Math.max(24, 34 * Math.min(1.2, s))));
+      this.title.setPosition(W / 2, H * 0.14).setFontSize(Math.round(Math.max(24 * D, 34 * Math.min(1.2 * D, s))));
       this.cards.forEach((c, i) => {
         c.setData("s", s).setScale(s);
         c.setPosition(W / 2 - total / 2 + cw * s * (i + 0.5) + gap * i, H * 0.56);
       });
     } else {
       // portrait: a column of wide, short cards
-      const gap = 20;
-      const s = Math.min(1.2, (H * 0.7 - gap * (n - 1)) / (ch * n), (W * 0.86) / (cw + 40));
+      const gap = 20 * D;
+      const s = Math.min(1.2 * D, (H * 0.7 - gap * (n - 1)) / (ch * n), (W * 0.86) / (cw + 40));
       const total = n * ch * s + (n - 1) * gap;
-      const top = H / 2 - total / 2 + 24;
-      this.title.setPosition(W / 2, Math.max(36, top - 44)).setFontSize(Math.round(Math.min(34, W / 12)));
+      const top = H / 2 - total / 2 + 24 * D;
+      this.title.setPosition(W / 2, Math.max(36 * D, top - 44 * D)).setFontSize(Math.round(Math.min(34 * D, W / 12)));
       this.cards.forEach((c, i) => {
         c.setData("s", s).setScale(s);
         c.setPosition(W / 2 + 14 * s, top + ch * s * (i + 0.5) + gap * i);

@@ -7,7 +7,9 @@
     <link rel="icon" href="data:," />
     <style>
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #8fd0f0; touch-action: none; -webkit-user-select: none; user-select: none; }
-      #game { position: fixed; inset: 0; }
+      /* Drawn at the screen's real pixels: the canvas is --dpr times the page and shown scaled down (src/ui/dpr.ts). */
+      #game { position: fixed; left: 0; top: 0; width: calc(100% * var(--dpr, 1)); height: calc(100% * var(--dpr, 1)); }
+      #game canvas { transform: scale(calc(1 / var(--dpr, 1))); transform-origin: 0 0; }
       #boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 28px sans-serif; color: #1a2240; }
     </style>
     <script src="/__darehop/sdk.js"></script>

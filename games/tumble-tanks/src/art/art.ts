@@ -211,7 +211,7 @@ export const INSETS: Record<string, Insets> = {
   panel: { l: 60, r: 60, t: 124, b: 40 },
   card_tall: { l: 44, r: 44, t: 122, b: 36 },
   card_wide: { l: 44, r: 44, t: 60, b: 36 },
-  button: { l: 56, r: 56, t: 0, b: 0 },
+  button: { l: 112, r: 112, t: 0, b: 0 }, // tools/make-ui-art.mjs: 640 × 224, round caps of 112
 };
 
 function ensureFrames(scene: Phaser.Scene, key: string, ins: Insets): void {

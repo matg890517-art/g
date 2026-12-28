@@ -3,6 +3,7 @@
  * ?level=N → that level; first launch → straight into level 1; else the map.
  */
 import Phaser from "phaser";
+import { dpr } from "../ui/dpr";
 import { onlineBlocked } from "../game/online";
 import { platform } from "../platform/platform";
 import { SW } from "../debug/switches";
@@ -18,14 +19,15 @@ export class BootScene extends Phaser.Scene {
   preload(): void {
     const W = this.scale.width;
     const H = this.scale.height;
-    const bw = Math.min(420, W * 0.7);
-    this.add.text(W / 2, H / 2 - 52, "Tumble Tanks", { fontFamily: FONT, fontSize: "44px", fontStyle: "800", color: "#ffd84a" }).setOrigin(0.5).setStroke("#1a2240", 8);
+    const D = dpr();
+    const bw = Math.min(420 * D, W * 0.7);
+    this.add.text(W / 2, H / 2 - 52 * D, "Tumble Tanks", { fontFamily: FONT, fontSize: `${44 * D}px`, fontStyle: "800", color: "#ffd84a" }).setOrigin(0.5).setStroke("#1a2240", 8 * D);
     const g = this.add.graphics();
     const draw = (p: number) => {
       g.clear();
-      g.fillStyle(0x1a2240, 1).fillRoundedRect(W / 2 - bw / 2 - 4, H / 2 - 4, bw + 8, 30, 15);
-      g.fillStyle(0x2a3460, 1).fillRoundedRect(W / 2 - bw / 2, H / 2, bw, 22, 11);
-      if (p > 0) g.fillStyle(0x58b04a, 1).fillRoundedRect(W / 2 - bw / 2, H / 2, Math.max(22, bw * p), 22, 11);
+      g.fillStyle(0x1a2240, 1).fillRoundedRect(W / 2 - bw / 2 - 4 * D, H / 2 - 4 * D, bw + 8 * D, 30 * D, 15 * D);
+      g.fillStyle(0x2a3460, 1).fillRoundedRect(W / 2 - bw / 2, H / 2, bw, 22 * D, 11 * D);
+      if (p > 0) g.fillStyle(0x58b04a, 1).fillRoundedRect(W / 2 - bw / 2, H / 2, Math.max(22 * D, bw * p), 22 * D, 11 * D);
     };
     draw(0);
     this.load.on("progress", (p: number) => {

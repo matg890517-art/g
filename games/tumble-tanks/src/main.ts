@@ -12,6 +12,7 @@ import { BattleScene } from "./scenes/BattleScene";
 import { HudScene } from "./scenes/HudScene";
 import { OnlineScene } from "./scenes/OnlineScene";
 import { installConsole } from "./debug/console";
+import { initDpr, textResolution } from "./ui/dpr";
 
 async function start(): Promise<void> {
   platform.loading(0.1);
@@ -34,11 +35,19 @@ async function start(): Promise<void> {
   }
   platform.loading(0.5);
   document.getElementById("boot")?.remove();
+  const ratio = initDpr(SW.flat);
+  // every text is drawn finely enough for the sharp canvas and the scaled-up popups it sits in
+  const res = textResolution();
+  const factory = Phaser.GameObjects.GameObjectFactory.prototype as unknown as { text: (...a: unknown[]) => Phaser.GameObjects.Text };
+  const makeText = factory.text;
+  factory.text = function (this: unknown, ...a: unknown[]) {
+    return makeText.apply(this, a).setResolution(res);
+  };
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
     backgroundColor: "#8fd0f0",
-    scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
+    scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth * ratio, height: window.innerHeight * ratio },
     render: { antialias: true, roundPixels: false },
     input: { activePointers: 4 },
     banner: false,

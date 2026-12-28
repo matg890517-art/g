@@ -14,6 +14,7 @@ import { platform } from "../platform/platform";
 import { randomSeed } from "../shared/rng";
 import { sfx } from "../audio/sfx";
 import { button, C, text, uiScale } from "../ui/kit";
+import { dpr } from "../ui/dpr";
 import type { HeroOpt } from "../core/battle";
 
 const CPU = ["Rusty", "Bolt", "Pepper"];
@@ -174,8 +175,10 @@ export class OnlineScene extends Phaser.Scene {
       });
       document.body.appendChild(el);
     }
+    // the scene works in real pixels; the page in CSS pixels
+    const d = dpr();
     const r = this.game.canvas.getBoundingClientRect();
-    el.style.cssText = `position:fixed;left:${r.left + cx - w / 2}px;top:${r.top + cy - h / 2}px;width:${w}px;height:${h}px;box-sizing:border-box;border:4px solid #1a2240;border-radius:${14 * sc}px;background:#fdf8ec;color:#1a2240;font:800 ${Math.round(24 * sc)}px 'Baloo 2',sans-serif;text-align:center;letter-spacing:.14em;text-transform:uppercase;outline:none;z-index:5`;
+    el.style.cssText = `position:fixed;left:${r.left + (cx - w / 2) / d}px;top:${r.top + (cy - h / 2) / d}px;width:${w / d}px;height:${h / d}px;box-sizing:border-box;border:4px solid #1a2240;border-radius:${(14 * sc) / d}px;background:#fdf8ec;color:#1a2240;font:800 ${Math.round((24 * sc) / d)}px 'Baloo 2',sans-serif;text-align:center;letter-spacing:.14em;text-transform:uppercase;outline:none;z-index:5`;
   }
 
   // ───────────────────────────── in a room
