@@ -51,6 +51,8 @@ export class Tank {
     x: number,
     groundY: number,
     public readonly ref: unknown,
+    /** A player's tank on the right-hand team (duel): like the left team, it passes through its team-mates. */
+    private readonly ghostMates = false,
   ) {
     this.stats = spec;
     this.hp = spec.hp;
@@ -83,7 +85,7 @@ export class Tank {
     const pw = this.pw;
     const isPlayer = this.team === "player";
     const cat = isPlayer ? CAT.PLAYER : CAT.ENEMY;
-    const mask = CAT.GROUND | CAT.WALL | (isPlayer ? CAT.ENEMY | CAT.ENEMY_SHOT : CAT.PLAYER | CAT.PLAYER_SHOT | CAT.ENEMY);
+    const mask = CAT.GROUND | CAT.WALL | (isPlayer ? CAT.ENEMY | CAT.ENEMY_SHOT : CAT.PLAYER | CAT.PLAYER_SHOT | (this.ghostMates ? 0 : CAT.ENEMY));
     const wheelDrop = h / 2 + s.wheelR * 0.55;
     const hullY = groundY - wheelDrop - s.wheelR - 0.05;
     const tag: Tag = { tag: "tank", ref: this, color: s.color, line: s.trim };
@@ -248,6 +250,30 @@ export class Tank {
     });
     this.tippedFor = 0;
     this.righting = 0;
+  }
+
+  /**
+   * Online play: pulls the tank toward where the referee's game has it. `k` is the share of the gap closed now
+   * (1 = jump there); a gap over `snapDist` metres always jumps. Wheels move with the hull.
+   */
+  nudge(x: number, y: number, a: number, vx: number, vy: number, av: number, k: number, snapDist: number): void {
+    const p = this.hull.getPosition();
+    const dx = x - p.x;
+    const dy = y - p.y;
+    const jump = Math.hypot(dx, dy) > snapDist;
+    const f = jump ? 1 : k;
+    if (f <= 0) return;
+    const da = wrapAngle(a - this.angle);
+    this.hull.setTransform(new Vec2(p.x + dx * f, p.y + dy * f), this.angle + da * f);
+    for (const w of this.wheels) {
+      const wp = w.getPosition();
+      w.setTransform(new Vec2(wp.x + dx * f, wp.y + dy * f), w.getAngle());
+    }
+    if (jump || k >= 0.25) {
+      this.hull.setLinearVelocity(new Vec2(vx, vy));
+      this.hull.setAngularVelocity(av);
+      if (jump) for (const w of this.wheels) w.setLinearVelocity(new Vec2(vx, vy));
+    }
   }
 
   destroy(): void {

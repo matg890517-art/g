@@ -57,3 +57,19 @@ Requirements: "Hills of Steel — play study and requirements (DareHop)" https:/
 | 51 | Level 1 counts as played from its first result (win or fail), not from its opening (0.9.0) | Saving at the opening wrote an empty save, and DareHop moves a guest save only to an account that has none. |
 
 **0.11.1 (owner, 2026-12-23):** no wait between reward ads any more. This replaces the 2-minute wait described above; Coin ads keep 5 a day and 10 minutes apart.
+
+**0.12.0 — Versus (boss, 2026-12-28: "update tank game to multiplayer", "support all"):**
+
+| # | Choice | Why / alternative |
+|---|---|---|
+| 52 | Two modes: **Duel** (team against team, 1v1 or 2v2) and **Co-op** (2–4 against a campaign level's enemy tanks), both online and as practice against computer tanks | "Support all." Practice works without rooms, so the mode can be tried and tuned anywhere. |
+| 53 | Online uses DareHop rooms as a relay; the room host's game is the referee; the others run the same battle as a puppet and send only their controls | Matches the rooms design (DareHop runs no game code). A puppet moving its own tank at once keeps driving smooth; health, hits and wrecks always come from the referee. |
+| 54 | Duel: first to 5 wrecks or most after 2:30; back after 3 s at your own end with a 3 s shield; tanks 1.8 × health; no cards; your own Garage tank | Short matches; without the extra health a fight is two or three shells. Cards would make it unfair. Numbers in `battle.ts` (`DUEL_*`). |
+| 55 | Duel teams by seat: 1st and 3rd player left, 2nd and 4th right; team-mates pass through each other; the other team is tinted red | Simple and the same on every screen. No team picking in the lobby yet. |
+| 56 | Co-op never pauses: a card offer waits on your screen (shielded, first card taken after 12 s); wrecked tanks come back after 6 s at 60% health while a team-mate drives; all wrecked at once = lost; no repairs for Coins or ads | You can't pause other people's game. Alternative: pause everyone during picks. |
+| 57 | Co-op enemy health +70% per extra player; any level the host has opened | Three players finished a level in 13 s without it. |
+| 58 | Online and practice give **no Coins and no campaign progress** | A player-hosted match can be cheated, and DareHop Coins are sold. Later, with a referee on DareHop's side, rewards can be added. |
+| 59 | In a room nothing pauses: Pause opens a menu over the running battle; a hidden tab keeps the battle going on a timer (the tank stands still) | The others are playing; if the hidden tab is the referee, everyone depends on it. |
+| 60 | A player who leaves is driven by the computer; when the host leaves, the next player's game is the referee | The battle always ends. |
+| 61 | Computer tanks: the campaign's autoplay driver plus cannon aiming and a short "line up" delay before each shot | Reuses tested code; the delay keeps them beatable. |
+| 62 | Room: up to 4 players; quick match (public), make a room (private, code + invite link), join by code; the host presses Start; the room closes to joiners during a battle | DareHop rooms rules. |

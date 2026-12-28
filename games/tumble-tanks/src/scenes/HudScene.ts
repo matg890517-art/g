@@ -21,7 +21,7 @@ import { button, C, dim, FONT, iconButton, panel, popIn, starImg, text, uiScale,
 import { ICON, size } from "../art/art";
 import { drawArtCard } from "../ui/cards";
 
-type PopupKind = "pause" | "revive" | "win" | "lose" | "leave" | "coins";
+type PopupKind = "pause" | "revive" | "win" | "lose" | "leave" | "coins" | "vsmenu" | "vsend";
 
 interface Control {
   x: number;
@@ -71,6 +71,8 @@ export class HudScene extends Phaser.Scene {
   /** Why the last ad gave no repair (shown in the Wrecked popup). */
   private reviveNote = "";
   private sc = 1;
+  /** Co-op and duel: "Wrecked! Back in a moment…" / "Waiting for the host…". */
+  private noteText: Phaser.GameObjects.Text | null = null;
 
   constructor() {
     super("hud");
@@ -132,9 +134,14 @@ export class HudScene extends Phaser.Scene {
       this.muteBtn.setLabel(this.muteKey());
     });
     if (SW.active) this.testTag = text(this, 0, 0, "TEST", { size: 18, color: "#ffe066" });
-    const lv = LEVELS[this.bs.levelN - 1];
-    this.levelText.setText(`Level ${lv.n} · ${lv.name}`);
-    if (lv.n === 1) {
+    const lv = this.bs.level;
+    const vs = this.bs.versus;
+    this.levelText.setText(vs ? (vs.setup.mode === "duel" ? `Duel · ${lv.name}` : `Co-op · Level ${lv.n} · ${lv.name}`) : `Level ${lv.n} · ${lv.name}`);
+    if (vs) {
+      this.noteText = text(this, 0, 0, "", { size: 30, color: "#ffe066" }).setVisible(false);
+      if (vs.setup.mode === "duel") for (const o of [this.xpFrame, this.xpFill, this.lvBadge, this.lvText]) o.setVisible(false);
+    }
+    if (lv.n === 1 && !vs) {
       const line = this.showTouch ? "The hill aims your cannon. The ▲ ▼ buttons raise and lower it!" : "The hill aims your cannon. W and S raise and lower it!";
       this.hint = text(this, 0, 0, line, { size: 20 });
       this.time.delayedCall(14000, () => {
@@ -219,6 +226,7 @@ export class HudScene extends Phaser.Scene {
     this.bossSkull.setPosition(W / 2 - bw / 2 - 6 * sc, bby + bh / 2).setDisplaySize(58 * sc, 35 * sc);
     this.bossText.setPosition(W / 2, bby - 14 * sc).setScale(sc);
     this.hint?.setPosition(W / 2, portrait ? H * 0.3 : (portrait ? 186 : 122) * sc).setScale(Math.min(sc, (W * 0.9) / 760));
+    this.noteText?.setPosition(W / 2, H * 0.3).setScale(Math.min(sc, (W * 0.9) / 560));
     // touch controls
     const m = 22 * sc;
     const big = 62 * sc;
@@ -255,7 +263,7 @@ export class HudScene extends Phaser.Scene {
     // keyboard players in level 1: key caps beside the on-screen buttons (like the reference's tutorial)
     this.ctrlTexts.forEach((t) => t.destroy());
     this.ctrlTexts = [];
-    if (!this.showTouch && this.bs.levelN === 1 && !this.capsGone) {
+    if (!this.showTouch && this.bs.levelN === 1 && !this.capsGone && !this.bs.versus) {
       const L = this.controls[0];
       const R = this.controls[1];
       const cap = (x: number, y: number, label: string) => this.ctrlTexts.push(keyCap(this, x, y, label, sc));
@@ -295,6 +303,10 @@ export class HudScene extends Phaser.Scene {
     this.readControls();
     this.drawHud();
 
+    if (this.bs.versus) {
+      this.updateVersus(dms);
+      return;
+    }
     // cards
     if (b.state === "pick" && !this.picker && !this.popup) this.showPicker();
     if (this.picker && SW.autoplay && !this.bs.isPaused()) {
@@ -311,6 +323,43 @@ export class HudScene extends Phaser.Scene {
       this.finishLevel();
     }
     if (SW.autoplay && this.popup && !this.bs.isPaused()) this.autoPopup(dms / 1000);
+  }
+
+  /** Co-op and duel: card offers that don't stop the fight, the wreck note, the end popup. */
+  private updateVersus(dms: number): void {
+    const b = this.bs.battle;
+    if (this.picker && (!b.offer || b.state !== "play")) {
+      // taken for the player (time ran out), or the tank was wrecked
+      this.picker.destroy();
+      this.picker = null;
+    }
+    if (b.offer && !this.picker && !this.popup && b.state === "play") this.showPicker();
+    if (this.picker && SW.autoplay) {
+      this.autoTimer += dms / 1000;
+      if (this.autoTimer > 0.7) {
+        this.autoTimer = 0;
+        this.picker.pickNow(0);
+      }
+    }
+    const quiet = (this.bs.session?.quiet ?? 0) > 3;
+    const note = b.state !== "play" ? "" : quiet ? "Waiting for the host…" : b.hero.down ? "Wrecked! Back in a moment…" : "";
+    if (this.noteText) {
+      if (this.noteText.text !== note) this.noteText.setText(note);
+      this.noteText.setVisible(!!note && !this.popup && !this.picker);
+    }
+    if ((b.state === "won" || b.state === "lost") && !this.endShown) {
+      this.endShown = true;
+      const v = this.bs.versus!;
+      platform.event("versus_end", { mode: v.setup.mode, online: v.online, won: b.state === "won", draw: b.winner === "draw", time: Math.round(b.time) });
+      this.time.delayedCall(900, () => {
+        if (this.picker) {
+          this.picker.destroy();
+          this.picker = null;
+        }
+        if (this.popup) this.closePopup();
+        this.buildPopup("vsend");
+      });
+    }
   }
 
   private readControls(): void {
@@ -351,7 +400,12 @@ export class HudScene extends Phaser.Scene {
     const xf = size("ui/xp_fill");
     this.xpFill.setCrop(0, 0, xf.w * Math.min(1, b.xp / b.xpNeed), xf.h);
     this.lvText.setText("" + b.runLevel);
-    this.leftText.setText(`Enemies left: ${b.enemiesLeft}`);
+    if (b.mode === "duel") {
+      const mine = b.score[b.hero.team];
+      const theirs = b.score[b.hero.team === "player" ? "enemy" : "player"];
+      const t = Math.ceil(b.timeLeft);
+      this.leftText.setText(`You ${mine} – ${theirs} Them   ·   ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}   ·   first to ${b.duelTarget}`);
+    } else this.leftText.setText(`Enemies left: ${b.enemiesLeft}`);
     // boss bar
     const boss = b.boss;
     const showBoss = !!boss && (boss.awake || !!b.level.boss);
@@ -440,18 +494,26 @@ export class HudScene extends Phaser.Scene {
   // ───────────────────────────── pause
 
   private togglePause(): void {
-    if (this.popup?.kind === "pause") this.closePopup();
+    if (this.popup?.kind === "pause" || this.popup?.kind === "vsmenu") this.closePopup();
     else this.openPause();
   }
 
   private openPause(): void {
     const b = this.bs.battle;
-    if (this.popup || this.picker || b.state === "won" || b.state === "lost") return;
+    if (this.popup || b.state === "won" || b.state === "lost") return;
+    // in a room the fight goes on: a menu, not a pause (and it may open over a card offer)
+    if (this.bs.live) {
+      if (this.picker) return;
+      this.buildPopup("vsmenu");
+      return;
+    }
+    if (this.picker) return;
     this.buildPopup("pause");
   }
 
   /** DareHop asked to pause (tab hidden / dialog). */
   platformPause(): void {
+    if (this.bs.live) return;
     if (!this.popup && !this.picker && this.bs.battle.state === "play") {
       this.pausedByPlatform = true;
       this.buildPopup("pause", false); // drawn at once: DareHop's pause stops the tweens
@@ -600,6 +662,40 @@ export class HudScene extends Phaser.Scene {
           this.muteBtn.setLabel(this.muteKey());
         });
         root.add(snd);
+        break;
+      }
+      case "vsmenu": {
+        root = panel(this, pw, 380, "Menu");
+        root.add(text(this, 0, -92, "The battle goes on while this is open.", { size: 20, color: "#5d6475", stroke: 0, wrap: pw - 60 }));
+        root.add(button(this, 0, -30, { w: 280, label: "Back to battle", icon: "▶" }, () => this.closePopup()));
+        root.add(button(this, 0, 58, { w: 280, label: "Leave room", color: C.red, dark: C.redD }, () => this.bs.toOnline(true)));
+        const snd2 = button(this, 0, 136, { w: 200, h: 56, label: isMuted() ? "Sound off" : "Sound on", color: C.grey, dark: C.greyD, size: 22 }, () => {
+          toggleMute();
+          snd2.setLabel(isMuted() ? "Sound off" : "Sound on");
+          this.muteBtn.setLabel(this.muteKey());
+        });
+        root.add(snd2);
+        break;
+      }
+      case "vsend": {
+        const v = this.bs.versus!;
+        const duel = v.setup.mode === "duel";
+        const won = b.state === "won";
+        const draw = b.winner === "draw";
+        const title = duel ? (draw ? "Draw!" : won ? "Victory!" : "Defeated") : won ? "Level clear!" : "Team wrecked";
+        root = panel(this, pw, 360, title, draw ? C.orange : won ? C.green : C.red);
+        const mine = b.score[b.hero.team];
+        const theirs = b.score[b.hero.team === "player" ? "enemy" : "player"];
+        root.add(text(this, 0, -58, duel ? `You ${mine} – ${theirs} Them` : won ? `Level ${b.level.n} · ${b.level.name}` : `Enemies left: ${b.enemiesLeft}`, { size: 30, color: C.inkS, stroke: 0 }));
+        if (v.online) {
+          root.add(text(this, 0, -14, "The host starts the next battle from the room.", { size: 19, color: "#5d6475", stroke: 0, wrap: pw - 60 }));
+          root.add(button(this, 90, 70, { w: 230, label: "Back to room", icon: "▶" }, () => this.bs.toOnline()));
+          root.add(button(this, -130, 70, { w: 150, label: "Leave", color: C.red, dark: C.redD }, () => this.bs.toOnline(true)));
+        } else {
+          root.add(text(this, 0, -14, "Practice against computer tanks.", { size: 19, color: "#5d6475", stroke: 0, wrap: pw - 60 }));
+          root.add(button(this, 90, 70, { w: 220, label: "Again", icon: "↻" }, () => this.bs.restartVersus()));
+          root.add(button(this, -130, 70, { w: 150, label: "Back", color: C.blue, dark: C.blueD }, () => this.bs.toOnline()));
+        }
         break;
       }
       case "leave": {

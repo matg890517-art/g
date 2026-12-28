@@ -1,4 +1,4 @@
-# Tumble Tanks (DareHop) — v0.11.1
+# Tumble Tanks (DareHop) — v0.12.0
 
 2D side-view tank brawler on bumpy hills: drive, let the slope aim your cannon, blast enemy tanks, pick 1 of 3 upgrades at every level-up, beat a boss every 5th level.
 Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 4 + TypeScript + Vite, physics with Planck.js.
@@ -9,7 +9,7 @@ Our own game (reference studied: Hills of Steel; nothing from it ships). Phaser 
 - Art prompts for ChatGPT: [docs/CHATGPT_PROMPTS.md](docs/CHATGPT_PROMPTS.md)
 - Status: [docs/STATUS.md](docs/STATUS.md) · versions: [CHANGELOG.md](CHANGELOG.md)
 
-v0.11.1 has no wait between reward ads. v0.11.0 follows the owner's login and ad rules: no Log in button (a guest who opens Get Coins sees "Log in to use Coins" in place of the packages), the ad repair has no Coin price next to it. v0.10.0 follows the DareHop SDK change: no rounds or scores, play time from gameplayStart/Stop. v0.9.0 added a "Log in" button for guests in Get Coins. v0.8.0 added DareHop ads: a repair and Coins for a watched ad, and a break ad between levels. v0.7.0 added on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), a wider camera (~42 m across in landscape, ~27 m in portrait), a journey map rebuilt on the owner's map pack, new player turrets and a new muzzle flash. v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
+v0.12.0 adds **Versus**: duel (1v1, 2v2) and co-op (2–4 players in a campaign level), online through DareHop rooms and as practice against computer tanks (see "Versus" below). v0.11.1 has no wait between reward ads. v0.11.0 follows the owner's login and ad rules: no Log in button (a guest who opens Get Coins sees "Log in to use Coins" in place of the packages), the ad repair has no Coin price next to it. v0.10.0 follows the DareHop SDK change: no rounds or scores, play time from gameplayStart/Stop. v0.9.0 added a "Log in" button for guests in Get Coins. v0.8.0 added DareHop ads: a repair and Coins for a watched ad, and a break ad between levels. v0.7.0 added on-screen ▲ ▼ buttons above the fire button to raise and lower the cannon (touch and mouse), a wider camera (~42 m across in landscape, ~27 m in portrait), a journey map rebuilt on the owner's map pack, new player turrets and a new muzzle flash. v0.6.0 has the doc's full v1 content: 30 levels in 3 worlds (Green Ridge, Dust Flats, Frost Peaks) with a boss every 5th level and a third boss, the Iron Warden; 4 player tanks (Rookie, Bastion, Sapper with Mine Toss, Skyhook with Airstrike); 16 abilities (CHOICES.md 34–45). v0.3.0 added what we learned from the original's play-study pack: land mines in every normal level, a wider camera with the ground lower on screen, on-screen controls on desktop too (with key caps in level 1), Big Shell as a trade-off, bigger kill explosions, a "Boss defeated!" banner and lighter late levels (details in CHOICES.md 27–33). v0.2.0 was the **art build**: every screen uses the ChatGPT production kit (tanks, world, battle effects, icons, UI, logo, cover). v0.1.0 was the plain-shapes build. v1.0.0 is due Friday 11 Dec.
 
 ## Art
 
@@ -74,6 +74,16 @@ The build checks use `darehop.json`. Use the table above for the store listing.
 3. Wait for the 6 automatic checks (all pass locally: `pnpm check`), open the **preview**, play a level, send to review.
 4. Coins: ask ops for `economy.balance.read` + `economy.exchange`, then enter the packages from [COIN_PACKS.md](COIN_PACKS.md) in the **Coins** tab. Without the grants the game keeps coins in its own save and hides the packages.
 
+## Versus (duel and co-op)
+
+The map's **Versus** button opens "Play together".
+
+- **Practice** works everywhere (also without DareHop): Duel 1 against 1, Duel 2 against 2, Co-op with a partner, all with computer tanks.
+- **Online** needs DareHop rooms (SDK 1.4) and the **`rooms.use`** grant from ops. Without the grant the buttons are grey with "Online play isn't switched on for this game yet"; in SDK test mode (`pnpm dev`, the game opened alone) there are no rooms and it says "Online play works on DareHop".
+- To try online play locally: build the Game kit from the darehop branch with rooms (`pnpm kit`), run `npm start -- http://localhost:5173` in `packages/game-kit/dist/game-kit`, and open http://localhost:5600 in **two tabs of the same browser** (one tab per player). Tab 1: Versus → Make a room. Tab 2: Versus → type the code → Join. Tab 1: Start.
+- Rules: CHANGELOG 0.12.0 and CHOICES 52–62. Console: `__tanks.versus()` shows the room, the score and every player tank; `__tanks.room()` is the room object.
+- No Coins and no campaign progress in Versus.
+
 ## Testing levels and rounds
 
 Run locally with `pnpm install` then `pnpm dev` (or `pnpm dev tumble-tanks` from the repo root), open **http://localhost:5173**. The same switches work on the test site (https://matg890517-art.github.io/g/play.html?g=tumble-tanks). On DareHop for real players they are ignored.
@@ -117,10 +127,11 @@ __tanks.app, __tanks.save  // the Phaser game and the save data
 ## Code map
 
 ```
-src/core/       battle.ts (the rules, no Phaser) · tank.ts · bot.ts · stats.ts · store.ts + progress.ts (save, coins) · economy.ts · headless.ts
-src/data/       levels.ts · tanks.ts (player tanks, enemies, bosses, boosters) · abilities.ts
+src/net/        session.ts (online battle: referee ↔ players, no Phaser) · rooms.ts (DareHop rooms + lobby)
+src/core/       battle.ts (the rules, no Phaser; modes journey / coop / duel) · tank.ts · bot.ts · stats.ts · store.ts + progress.ts (save, coins) · economy.ts · headless.ts
+src/data/       arenas.ts (duel) · levels.ts · tanks.ts (player tanks, enemies, bosses, boosters) · abilities.ts
 src/shared/     physics/ (Planck world, terrain, plain-shape drawing) · cards/ (pick 1 of 3) · rng.ts   ← shared with Stickman Archero
-src/scenes/     Boot · Map · Garage · Battle (world) · Hud (controls, cards, popups)
+src/scenes/     Boot · Map · Garage · Online (Versus menu, room lobby) · Battle (world) · Hud (controls, cards, popups)
 src/art/        art.ts (loading, 9-slices, icon map) · tankRig.ts (tank sprites from 4 parts + track)
 src/render/     world.ts (sky, parallax hills, baked ground) · painter.ts (sprites for tanks, shells, debris, crates, shields, bars; effects)
 src/ui/         kit.ts (buttons, icon buttons, panels, stars) · cards.ts (art card faces)

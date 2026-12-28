@@ -10,6 +10,7 @@ import { MapScene } from "./scenes/MapScene";
 import { GarageScene } from "./scenes/GarageScene";
 import { BattleScene } from "./scenes/BattleScene";
 import { HudScene } from "./scenes/HudScene";
+import { OnlineScene } from "./scenes/OnlineScene";
 import { installConsole } from "./debug/console";
 
 async function start(): Promise<void> {
@@ -41,7 +42,7 @@ async function start(): Promise<void> {
     render: { antialias: true, roundPixels: false },
     input: { activePointers: 4 },
     banner: false,
-    scene: [BootScene, MapScene, GarageScene, BattleScene, HudScene],
+    scene: [BootScene, MapScene, GarageScene, OnlineScene, BattleScene, HudScene],
   });
   const hold = () => {
     game.input.enabled = !app.platformPaused;

@@ -186,7 +186,9 @@ export class MapScene extends Phaser.Scene {
     // bottom buttons
     const by = H - 56 * sc;
     button(this, W / 2 + (portrait ? 0 : 100 * sc), by, { w: 250, h: 84, label: `Play ${next}`, icon: "▶" }, () => this.play(next)).setScale(sc);
-    button(this, portrait ? W / 2 : W / 2 - 170 * sc, portrait ? by - 100 * sc : by, { w: 210, h: 74, label: "Garage", color: "blue" }, () => this.scene.start("garage")).setScale(sc);
+    button(this, portrait ? W / 2 - 112 * sc : W / 2 - 170 * sc, portrait ? by - 100 * sc : by, { w: 210, h: 74, label: "Garage", color: "blue" }, () => this.scene.start("garage")).setScale(sc);
+    // duel and co-op: practice against computer tanks, or with friends in a room
+    button(this, portrait ? W / 2 + 112 * sc : W / 2 + 362 * sc, portrait ? by - 100 * sc : by, { w: 210, h: 74, label: "Versus", color: "orange" }, () => this.scene.start("online")).setScale(sc);
     if (SW.active) text(this, 60 * sc, H - 24 * sc, "TEST", { size: Math.round(18 * sc), color: "#ffe066" });
   }
 

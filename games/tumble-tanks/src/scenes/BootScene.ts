@@ -3,6 +3,7 @@
  * ?level=N → that level; first launch → straight into level 1; else the map.
  */
 import Phaser from "phaser";
+import { onlineBlocked } from "../game/online";
 import { platform } from "../platform/platform";
 import { SW } from "../debug/switches";
 import { store } from "../game/app";
@@ -38,7 +39,9 @@ export class BootScene extends Phaser.Scene {
     makeAnims(this);
     makeRuntimeArt(this);
     platform.loading(1);
-    if (SW.level !== null) this.scene.start("battle", { level: SW.level });
+    // an invite link opens the room it names
+    if ((window as any).DareHop?.rooms?.invite && !onlineBlocked()) this.scene.start("online");
+    else if (SW.level !== null) this.scene.start("battle", { level: SW.level });
     else if (!store.data.played && !SW.unlock) this.scene.start("battle", { level: 1 });
     else this.scene.start("map");
   }

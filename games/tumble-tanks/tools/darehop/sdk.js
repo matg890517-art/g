@@ -44,7 +44,11 @@
  *   DareHop.ads.enabled -> whether this portal shows ads (known after init)
  *   DareHop.ads.break(placement) -> { shown, status }  (between levels; DareHop paces it, pauses and mutes the game; never rejects)
  *   DareHop.ads.rewarded(placement) -> { rewarded, shown, status }  (the player chose to watch; reward only if rewarded; never rejects)
- *   DareHop.on(name, fn) -> (pause, resume, settings, player)
+ *   DareHop.rooms.create({ maxPlayers, public, meta }) -> room  (multiplayer: a room other players join with room.code; needs the rooms.use grant)
+ *   DareHop.rooms.join(code) / quickJoin({ maxPlayers, meta }) / list() / update({ joinable, meta }) / leave() / inviteLink()
+ *   DareHop.rooms.send(data, to) -> (a message to the other players of the room; to = one member id, or everyone)
+ *   DareHop.rooms.invite -> the room code of the invite link the page was opened from, or null
+ *   DareHop.on(name, fn) -> (pause, resume, settings, player, rooms.message, rooms.joined, rooms.left, rooms.host, rooms.closed, rooms.connection)
  */
 (function () {
   "use strict";
@@ -56,7 +60,7 @@
   // Message format number on every message (the `v` field; docs/SDK_Protocol.md §2).
   var PROTOCOL = 1;
   // Internal build number of this script, sent at init so a host can refuse an SDK newer than itself.
-  var VERSION = "1.3";
+  var VERSION = "1.4";
   // Default time a request may take, in ms (protocol §4).
   var TIMEOUT_MS = 30000;
   // Error codes worth retrying after a delay (protocol §9).
@@ -67,7 +71,8 @@
   var METHODS = ["core.init", "player.get", "storage.get", "storage.set", "storage.remove", "game.loading",
     "game.gameplayStart", "game.gameplayStop", "settings.get",
     "analytics.event", "diagnostics.error", "economy.getCoins", "economy.getPackages", "economy.buyPackage",
-    "ads.break", "ads.rewarded"];
+    "ads.break", "ads.rewarded",
+    "rooms.create", "rooms.join", "rooms.quickJoin", "rooms.list", "rooms.send", "rooms.update", "rooms.leave", "rooms.inviteLink"];
   // Largest save value, serialized (matches the server).
   var MAX_SAVE = 64 * 1024;
   // An ad placement name: 1 to 32 letters, digits, "_" or "-" (the host checks the same).
@@ -120,7 +125,8 @@
   // ---------- state ----------
 
   // Request counter, open requests, and event listeners.
-  var seq = 0, pending = {}, listeners = { pause: [], resume: [], settings: [], player: [] };
+  var seq = 0, pending = {}, listeners = { pause: [], resume: [], settings: [], player: [],
+    "rooms.message": [], "rooms.joined": [], "rooms.left": [], "rooms.host": [], "rooms.closed": [], "rooms.connection": [] };
   // The init promise (one per page), its result once it succeeded, and the latest settings/player.
   var initPromise = null, ready = null, settings = null, player = null;
 
@@ -657,6 +663,10 @@
         testLog("buyPackage " + pack.id + ": +" + pack.coins + " Coins (no Credits are spent)");
         return Promise.resolve({ purchaseId: "test_" + Date.now().toString(36), packageId: pack.id, coins: pack.coins, coinsTotal: total, creditsSpent: pack.credits });
       }
+      // Rooms need two players, so they are tested where two can play: the Game kit or the console preview, open in two tabs.
+      case "rooms.create": case "rooms.join": case "rooms.quickJoin": case "rooms.list": case "rooms.send":
+      case "rooms.update": case "rooms.leave": case "rooms.inviteLink":
+        return fail("not_supported", "Rooms are not in test mode. Test them in the Game kit or the developer console preview: open it in two tabs, one for each player.");
       // A test ad, with the host's events (see testAd).
       case "ads.break": case "ads.rewarded": {
         var place = p.placement === undefined ? "default" : p.placement;
@@ -668,6 +678,22 @@
   }
 
   // ---------- public API ----------
+
+  /**
+   * A rooms call with the given options, without the ones left out (so the host's defaults apply).
+   * @param {string} method Protocol method.
+   * @param {Object} [o] The options.
+   * @param {Array<string>} keys The options the call has.
+   * @returns {Promise<*>}
+   */
+  function roomCall(method, o, keys) {
+    var p = {};
+    if (o !== undefined && o !== null) {
+      if (typeof o !== "object") return fail("invalid_request", "Room options must be an object, such as { maxPlayers: 2 }");
+      for (var i = 0; i < keys.length; i++) if (o[keys[i]] !== undefined) p[keys[i]] = o[keys[i]];
+    }
+    return call(method, p);
+  }
 
   /**
    * Rejects calls made before init succeeded, without a round trip.
@@ -912,6 +938,53 @@
       rewarded: function (placement) { return adCall("ads.rewarded", placement, function (s) { return { rewarded: false, shown: false, status: s }; }); },
     }),
 
+    rooms: Object.freeze({
+      /**
+       * The room code of the invite link this page was opened from (e.g. "K7QX2M"), or null. Offer to join it:
+       * `if (DareHop.rooms.invite) DareHop.rooms.join(DareHop.rooms.invite)`. Known after init.
+       */
+      get invite() { return (ready && ready.room && ready.room.invite) || null; },
+      /**
+       * Makes a room and joins it as its host. Other players join with room.code, an invite link, or quickJoin (public rooms).
+       * @param {{maxPlayers?: number, public?: boolean, meta?: *}} [opts] maxPlayers 2 to 8 (default 2); public: listed and
+       *   found by quickJoin (default false); meta: what the room is, such as { mode: "duel" } (at most 512 characters as JSON).
+       * @returns {Promise<Object>} The room: { code, you, hostId, members, maxPlayers, joinable, public, meta }.
+       */
+      create: function (opts) { return roomCall("rooms.create", opts, ["maxPlayers", "public", "meta"]); },
+      /**
+       * Joins a room by its code. Rejects with room_not_found, room_full, room_closed or wrong_build (another version of the game).
+       * @param {string} code The 6-character code.
+       * @returns {Promise<Object>} The room.
+       */
+      join: function (code) { return call("rooms.join", { code: String(code) }); },
+      /**
+       * Joins the oldest open public room of this version of the game, or makes a public one when none has a place.
+       * @param {{maxPlayers?: number, meta?: *}} [opts] For the room made when none is open.
+       * @returns {Promise<Object>} The room.
+       */
+      quickJoin: function (opts) { return roomCall("rooms.quickJoin", opts, ["maxPlayers", "meta"]); },
+      /** @returns {Promise<{rooms: Array<{code: string, players: number, maxPlayers: number, meta: *}>}>} Open public rooms with a free place. */
+      list: function () { return call("rooms.list"); },
+      /**
+       * Sends a message to the other players in the room (not to yourself). At most 20 a second and 4096 characters as JSON:
+       * send what changed a few times a second, not every frame.
+       * @param {*} data Any JSON value.
+       * @param {string} [to] One member's id; without it, everyone else in the room.
+       * @returns {Promise<null>}
+       */
+      send: function (data, to) { var p = { data: data === undefined ? null : data }; if (to !== undefined && to !== null) p.to = String(to); return call("rooms.send", p); },
+      /**
+       * The host changes the room: joinable false when the match starts, so no one joins in the middle.
+       * @param {{joinable?: boolean, meta?: *}} changes
+       * @returns {Promise<Object>} The room.
+       */
+      update: function (changes) { return roomCall("rooms.update", changes, ["joinable", "meta"]); },
+      /** Leaves the room. @returns {Promise<null>} */
+      leave: function () { return call("rooms.leave"); },
+      /** @returns {Promise<{url: string}>} A link that opens this game on DareHop with the room's code, for the player to share. */
+      inviteLink: function () { return call("rooms.inviteLink"); },
+    }),
+
     rewards: Object.freeze({
       /**
        * @deprecated Reward tables are gone. Add the Coins the player earned to `coinsDelta` on your next
@@ -922,7 +995,10 @@
 
     /**
      * Listens to a host event.
-     * @param {"pause"|"resume"|"settings"|"player"} name Event name.
+     * Rooms: "rooms.message" { from, data }, "rooms.joined" { member }, "rooms.left" { memberId, reason },
+     * "rooms.host" { hostId } (the host left: this member is host now), "rooms.closed" { reason } (the player is in no room
+     * now), "rooms.connection" { state: "reconnecting" | "connected" } (show "Reconnecting…" meanwhile).
+     * @param {string} name Event name: pause, resume, settings, player, or a rooms event.
      * @param {function(Object): void} fn Called with the event data.
      * @returns {function(): void} Call it to stop listening.
      */

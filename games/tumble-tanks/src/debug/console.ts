@@ -9,6 +9,8 @@
  *   __tanks.setCoins(n) / give(n)  set / add coins
  *   __tanks.unlockAll()    open every level (writes the save, unless test switches are on)
  *   __tanks.resetSave()    delete the save and reload
+ *   __tanks.versus()       duel / co-op: the room, the score, every player tank
+ *   __tanks.room()         the online room object (null where there are no rooms)
  *   __tanks.app, __tanks.save   the Phaser game and the save data
  */
 import type Phaser from "phaser";
@@ -20,6 +22,7 @@ import { LEVEL_COUNT } from "../data/levels";
 import { ABILITY_IDS } from "../data/abilities";
 import { ENEMIES, type EnemyKind } from "../data/tanks";
 import type { BattleScene } from "../scenes/BattleScene";
+import { onlineBlocked, roomOrNull, theRoom } from "../game/online";
 
 export function installConsole(game: Phaser.Game): void {
   if (platform.isLivePortal) return;
@@ -39,6 +42,20 @@ export function installConsole(game: Phaser.Game): void {
     },
     get save() {
       return store.data;
+    },
+    /** The online room (made on first use where rooms exist), and a short picture of an online or practice battle. */
+    room() {
+      return onlineBlocked() ? null : theRoom();
+    },
+    versus() {
+      const bs = battle();
+      const b = bs?.battle;
+      const r = roomOrNull();
+      return {
+        screen: game.scene.getScenes(true).map((s) => s.scene.key),
+        room: r?.data ? { code: r.data.code, host: r.isHost, members: r.data.members.map((m) => m.name), seat: r.seat } : null,
+        battle: b && bs?.versus ? { mode: b.mode, state: b.state, referee: !b.puppet, score: b.score, timeLeft: +b.timeLeft.toFixed(1), winner: b.winner, enemiesLeft: b.enemiesLeft, heroes: b.heroes.map((h) => ({ name: h.name, team: h.team, x: +h.tank.x.toFixed(1), hp: Math.round(h.tank.hp), down: h.down, cards: h.taken.length })) } : null,
+      };
     },
     state() {
       const b = battle()?.battle;

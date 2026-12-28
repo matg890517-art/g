@@ -96,7 +96,25 @@ export class TankRig {
     const wd = s.wheelR * 2 * art.wheelK * PPM;
     this.wheels = tank.wheels.map(() => scene.add.image(0, 0, k + "wheel").setDepth(12).setDisplaySize(wd, wd));
     this.tread = scene.add.graphics().setDepth(11);
-    if (night) for (const o of this.imgs()) o.setTint(0xb8c0e8);
+    this.rest();
+  }
+
+  /** Colour wash over the whole tank (duel: the other team is reddish); null = none. */
+  private tone: number | null = null;
+  private wasWreck = false;
+  setTone(c: number | null): void {
+    if (c === this.tone) return;
+    this.tone = c;
+    if (!this.flash && !this.wasWreck) this.rest();
+  }
+  /** The tank's normal look: team tone, else the night wash, else the plain art. */
+  private rest(): void {
+    for (const o of this.imgs()) {
+      o.setTintMode(Phaser.TintModes.MULTIPLY);
+      if (this.tone !== null) o.setTint(this.tone);
+      else if (this.night) o.setTint(0xb8c0e8);
+      else o.clearTint();
+    }
   }
 
   private imgs(): Phaser.GameObjects.Image[] {
@@ -136,16 +154,11 @@ export class TankRig {
     const flash = t.hitFlash > 0;
     if (wreck) {
       for (const o of this.imgs()) o.setTint(0x6a6a72).setTintMode(Phaser.TintModes.MULTIPLY);
-    } else if (flash !== this.flash) {
-      for (const o of this.imgs()) {
-        if (flash) o.setTint(0x8a6a60).setTintMode(Phaser.TintModes.ADD);
-        else {
-          o.setTintMode(Phaser.TintModes.MULTIPLY);
-          if (this.night) o.setTint(0xb8c0e8);
-          else o.clearTint();
-        }
-      }
+    } else if (flash !== this.flash || this.wasWreck) {
+      if (flash) for (const o of this.imgs()) o.setTint(0x8a6a60).setTintMode(Phaser.TintModes.ADD);
+      else this.rest();
     }
+    this.wasWreck = wreck;
     this.flash = flash;
   }
 

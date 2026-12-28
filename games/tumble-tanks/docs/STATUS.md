@@ -4,6 +4,14 @@
 
 Working name Tumble Tanks (owner may rename). Choices Claude made: `CHOICES.md`. Test site: https://matg890517-art.github.io/g/play.html?g=tumble-tanks (`?god`, `?pick=<id>`, `?debug` work by URL; no portal checkbox).
 
+## 0.12.0 — 28 Dec 2026 (Versus: duel and co-op, online with DareHop rooms)
+- Boss's order (2026-12-28): make the tank game multiplayer first; "support all" = duel and co-op.
+- `src/core/battle.ts` now holds several player tanks (`heroes`) in three modes: `journey` (the campaign, unchanged: the 191 old tests pass as they were), `coop`, `duel`. `src/core/bot.ts` drives a tank on either side. Arenas: `src/data/arenas.ts`.
+- Online: `src/net/session.ts` (referee sends state 10 times a second + events; others send controls; no Phaser), `src/net/rooms.ts` (DareHop rooms + the lobby), `src/scenes/OnlineScene.ts`, `src/game/online.ts`. A non-referee game runs the same battle as a "puppet" (smooth, decides nothing) and becomes the referee when the host leaves (`Battle.promote`).
+- Checks: `pnpm test` 207 (16 new in `test/versus.test.ts`: duels and co-op with computer tanks, online through a fake room with the host leaving, message size and rate inside the rooms limits), tsc clean, build and the 6 checks. Browser: practice duel on desktop; a real two-tab online duel and co-op battle in the Game kit built from darehop `feat/rooms` (same score, clock and result on both, tanks within about 0.4 m of each other).
+- Not checked: feel with real players on two devices and a slow connection; 2v2 and 3–4 player co-op by hand; phone portrait layout of the Versus screens by hand; sound by ear.
+- Open: online needs darehop `feat/rooms` merged (SDK 1.4) and ops to grant `rooms.use` for this game; until then only Practice works on DareHop. `tools/darehop/sdk.js` is the SDK 1.4 file from `feat/rooms` (dev only). Based on 0.11.1 (`all-games/no-reward-ad-wait`, not in main yet). Tuning to decide by playtest: duel length (5 wrecks, 2:30, 1.8 × health), co-op enemy health (+70% per player), computer tank skill.
+
 ## 0.11.1 — 23 Dec 2026 (no wait between reward ads)
 
 - No wait between reward ads (owner, 2026-12-23): the next one can be watched at once. The 2-minute wait is gone. Coin ads keep 5 a day and 10 minutes apart. Rewards still come only for an ad watched to the end.

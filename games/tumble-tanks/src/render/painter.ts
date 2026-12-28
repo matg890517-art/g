@@ -32,11 +32,16 @@ export class BattleView {
     this.mineG = s.add.graphics().setDepth(9);
   }
 
+  /** Mine Toss mines of the local player's team are "ours" (green light). */
+  private ours(team: string | undefined): boolean {
+    return !!team && team === this.b.hero.team;
+  }
+
   update(): void {
     const b = this.b;
     this.drawMines();
     // tanks
-    const alive = new Set<Tank>([b.player, ...b.enemies.filter((e) => e.tank.alive).map((e) => e.tank)]);
+    const alive = new Set<Tank>([...b.heroes.map((h) => h.tank), ...b.enemies.filter((e) => e.tank.alive).map((e) => e.tank)]);
     for (const [t, rig] of this.rigs)
       if (!alive.has(t)) {
         rig.destroy();
@@ -44,12 +49,13 @@ export class BattleView {
       }
     for (const t of alive) {
       let rig = this.rigs.get(t);
+      const en = t.ref as Enemy | null;
       if (!rig) {
-        const en = t.ref as Enemy | null;
-        rig = new TankRig(this.s, t, en ? en.def.kind : b.player === t ? this.playerArt() : "scout", this.night);
+        rig = new TankRig(this.s, t, en ? en.def.kind : (b.heroOf(t)?.tankId ?? this.playerArt()), this.night);
         this.rigs.set(t, rig);
       }
-      rig.update(t === b.player && (b.state === "down" || b.state === "lost"));
+      if (b.mode === "duel") rig.setTone(t.team === b.hero.team ? null : this.night ? 0xe8a8b0 : 0xffb0a4);
+      rig.update(en ? false : b.mode === "journey" ? b.state === "down" || b.state === "lost" : !!b.heroOf(t)?.down);
       this.shield(t);
     }
     for (const [t, img] of this.shields)
@@ -59,6 +65,7 @@ export class BattleView {
       }
     // enemy bars
     for (const en of b.enemies) this.bar(en);
+    if (b.mode !== "journey") this.tags();
     // shells
     this.sync(
       this.shells,
@@ -126,7 +133,7 @@ export class BattleView {
         const a = Math.PI + (i / 12) * Math.PI;
         dome.push(P((Math.cos(a) * w) / 2, Math.sin(a) * h));
       }
-      const ours = m.team === "player"; // Mine Toss: olive with a green light
+      const ours = this.ours(m.team); // Mine Toss: olive with a green light
       g.fillStyle(0x1a2240, 1).fillPoints(dome.map((p) => ({ x: p.x + (p.x - x) * 0.08, y: p.y + (p.y - y) * 0.12 + 1 })), true);
       g.fillStyle(ours ? (this.night ? 0x4f5f22 : 0x6f8a2e) : this.night ? 0x3a3f5a : 0x4d5574, 1).fillPoints(dome, true);
       const hi = P(-w * 0.18, -h * 0.62);
@@ -145,6 +152,33 @@ export class BattleView {
 
   private playerArt(): string {
     return this.b.tankId;
+  }
+
+  /** Co-op and duel: a name and a health bar over every player tank (green = my team, red = the other). */
+  private tagG: Phaser.GameObjects.Graphics | null = null;
+  private tagT = new Map<number, Phaser.GameObjects.Text>();
+  private tags(): void {
+    const b = this.b;
+    const g = (this.tagG ??= this.s.add.graphics().setDepth(31));
+    g.clear();
+    // the camera is zoomed out: keep names and bars readable on screen
+    const k = Math.max(1, Math.min(2.4, 0.9 / this.s.cameras.main.zoom));
+    for (const h of b.heroes) {
+      let t = this.tagT.get(h.index);
+      if (!t) {
+        t = this.s.add.text(0, 0, h.index === b.me ? "You" : h.name.slice(0, 14), { fontFamily: FONT, fontSize: "20px", fontStyle: "800", color: "#ffffff" }).setOrigin(0.5, 1).setDepth(32).setStroke("#1a2240", 5);
+        this.tagT.set(h.index, t);
+      }
+      const x = h.tank.x * PPM;
+      const y = (h.tank.y - h.tank.spec.h - 1.55) * PPM;
+      const mate = h.team === b.hero.team;
+      t.setScale(k).setPosition(x, y - 9 * k).setAlpha(h.down ? 0.45 : 1).setColor(h.index === b.me ? "#ffe066" : mate ? "#bfffc6" : "#ffb3a6");
+      if (h.down) continue;
+      const w = 76 * k;
+      const hp = Math.max(0, Math.min(1, h.tank.hp / h.tank.maxHp));
+      g.fillStyle(0x1a2240, 1).fillRoundedRect(x - w / 2 - 2 * k, y - 5 * k, w + 4 * k, 12 * k, 5 * k);
+      g.fillStyle(mate ? 0x58d06a : 0xff5a4a, 1).fillRoundedRect(x - w / 2, y - 3 * k, Math.max(2, w * hp), 8 * k, 3 * k);
+    }
   }
 
   private sync<T>(map: Map<T, Phaser.GameObjects.Image>, list: readonly T[], make: (o: T) => Phaser.GameObjects.Image, place: (o: T, img: Phaser.GameObjects.Image) => void): void {
@@ -166,7 +200,7 @@ export class BattleView {
 
   private shield(t: Tank): void {
     let img = this.shields.get(t);
-    const on = t.shield > 0 && !(t === this.b.player && (this.b.state === "down" || this.b.state === "lost"));
+    const on = t.shield > 0 && !(t === this.b.player && (this.b.state === "down" || this.b.state === "lost")) && !this.b.heroOf(t)?.down;
     if (!on) {
       img?.setVisible(false);
       return;
@@ -217,6 +251,8 @@ export class BattleView {
       b.fill.destroy();
     }
     this.mineG.destroy();
+    this.tagG?.destroy();
+    for (const t of this.tagT.values()) t.destroy();
   }
 }
 
