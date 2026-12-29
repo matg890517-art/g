@@ -6,6 +6,11 @@ Our own 3D voxel tank duel. Three.js + TypeScript + Vite. 25 missions in 7 world
 
 **Owner rule (7 Dec): Roblox-style — everything except the UI is 3D.** No 2D sprites in the world (effects, aim line, markers). UI follows the design images in `art/store` (4-home, 5-hud-option-a, 6-hangar, 6-victory). The tank follows the owner's voxel tank reference image.
 
+## 0.29.0 — 28 Dec 2026 (Versus screens and practice duel)
+- Screens `src/ui/versus.ts` (built only from the game's own art), 3D scene `HomeView` mode "versus", arenas and turn time `src/core/duel.ts`, flow in `src/app.ts`.
+- Placeholders until online is built: Quick Match and Join (a toast), the sample room (`sampleRoom`), `previewRoom` / `previewDuel` (design pictures). **Not ready to upload to DareHop.**
+- Next: a battle seen from the right-hand tank, the room host decides hits, DareHop rooms (SDK 1.4, grant `rooms.use`); then 2 against 2. In landscape the turn clock covers the far tank while the rival aims.
+
 ## 0.28.1 — 21 Dec 2026 (owner's ad rule)
 - Coin ad gives 25 Coins (was 50), so 5 a day (125) stays below the smallest pack (150); owner's ad rule of 2026-12-21.
 - Checks: tests, build and DareHop's 6 checks passed.

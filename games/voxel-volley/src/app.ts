@@ -28,6 +28,7 @@ import {
   type RepairUse,
   type UpgradeId,
 } from "./core/economy";
+import { ARENAS, duelMission, TURN_TIME, type Arena } from "./core/duel";
 import { MISSIONS, MISSION_COUNT, WORLDS } from "./core/missions";
 import { Platform } from "./platform/darehop";
 import type { SaveStore } from "./platform/saveStore";
@@ -40,7 +41,9 @@ import type { Switches } from "./test-tools/switches";
 import { el, fmt } from "./ui/dom";
 import { badge, btn, coinIcon, healthCard, icon, iconBtn, img, installKitCss, levelTrack, setMeter, starsHtml, type BtnColor } from "./ui/kit";
 
-type Screen = "home" | "missions" | "hangar" | "battle";
+import { plate, roomPanel, scoreRow, versusMenu, vsMark, vsTitle, type RoomData, type Seat } from "./ui/versus";
+
+type Screen = "versus" | "home" | "missions" | "hangar" | "battle";
 
 /** Fuel bar segments (the design shows a segmented green bar). */
 const FUEL_SEGS = 8;
@@ -89,6 +92,9 @@ export class App {
   private resultShown = false;
   private autoNextTimer = 0;
   private missionIndex = 0;
+  /** The battle is a duel, not a mission: equal tanks, a turn clock, no Coins, hints or repairs. */
+  private duel: { arena: Arena; rival: Seat; freeze?: boolean } | null = null;
+  private arenaIndex = 0;
   /** The daily chest pops up by itself once per session (on the home screen). */
   private chestOffered = false;
 
@@ -135,7 +141,12 @@ export class App {
     if (this.battle && this.view) {
       if (!this.waiting) {
         this.applyKeys(dt);
-        this.battle.update(sdt);
+        if (!this.duel?.freeze) this.battle.update(sdt);
+        // Duel: the turn clock ran out, the shot goes off as it is aimed.
+        if (this.duel && !this.duel.freeze && this.battle.canAim() && this.battle.phaseTime >= TURN_TIME) {
+          this.drag = null;
+          this.fire();
+        }
         for (const e of this.battle.events.splice(0)) this.onEvent(e);
         this.view.update(sdt);
         if (this.sw.autoplay && this.resultShown) {
@@ -247,13 +258,120 @@ export class App {
     menu.append(btn(`<span class="row1">${icon("play")}PLAY</span><span class="mission">Mission ${m.n} · ${m.name}</span>`, "green", "cta", () => this.startMission(next), "play"));
     const row = el("div", "row");
     row.append(btn(`${icon("missions")}Missions`, "blue", "wide", () => this.showMissions()), btn(`${icon("wrench")}Hangar`, "orange", "wide", () => this.showHangar()));
-    menu.append(row);
+    menu.append(row, btn(`${icon("crosshair")}Versus`, "red", "wide", () => this.showVersus(), "versus"));
     s.append(top, menu);
     this.layer.append(s);
     if (!this.chestOffered && !this.sw.autoplay && chestState(this.save.data, dayNumber()).ready) {
       this.chestOffered = true;
       this.showChest();
     }
+  }
+
+  // ---------------- Versus (duels) ----------------
+
+  private mySeat(note: string): Seat {
+    return { name: "You", note, tint: SKIN_FILTER[this.save.data.skin] ?? "none" };
+  }
+
+  private versusScreen(title: string, rival: boolean, cls: string): HTMLElement {
+    this.screen = "versus";
+    this.platform.gameplayStop();
+    this.ensureHome();
+    this.home!.setRival(rival);
+    this.home!.setMode("versus");
+    this.clear();
+    const s = el("div", "screen vs " + cls);
+    const top = el("div", "topbar");
+    top.append(this.homeButton(), this.soundButton());
+    s.append(top, vsTitle(title));
+    this.layer.append(s);
+    return s;
+  }
+
+  showVersus() {
+    const s = this.versusScreen("VERSUS", true, "menu-mode");
+    s.append(
+      vsMark(),
+      versusMenu({
+        quick: () => this.toast("Online duels come next"),
+        friend: () => this.showFriend(),
+        practice: () => this.startDuel(ARENAS[this.arenaIndex], { name: "Bot · Rusty", note: "Computer", tint: "none" }),
+      }),
+    );
+  }
+
+  /** Make a room, or join one by its code. */
+  private showFriend() {
+    const wrap = this.popup((box) => {
+      box.classList.add("has-ribbon", "friend-box");
+      box.append(this.ribbon("PLAY A FRIEND"), iconBtn("close", "red", () => wrap.remove(), "close"));
+      box.append(btn(`${icon("plus")}Make a room`, "green", "wide", () => this.showRoom({ ...this.sampleRoom(), rival: null }), "big"));
+      box.append(el("p", "or", "or join with a code"));
+      const row = el("div", "joinrow");
+      const code = el("input", "codein p-up-row") as HTMLInputElement;
+      code.maxLength = 6;
+      code.placeholder = "CODE";
+      code.autocomplete = "off";
+      code.spellcheck = false;
+      code.setAttribute("aria-label", "Room code");
+      row.append(code, btn("Join", "blue", "wide", () => (code.value.trim().length === 6 ? this.toast("Online duels come next") : this.toast("A room code has 6 letters"))));
+      box.append(row);
+    }, () => wrap.remove());
+  }
+
+  private sampleRoom(): RoomData {
+    return { code: "K7PX4M", host: true, me: this.mySeat("Host"), rival: { name: "Max", note: "Ready", tint: "none" }, arena: ARENAS[this.arenaIndex] };
+  }
+
+  private showRoom(r: RoomData) {
+    this.closePopups();
+    const s = this.versusScreen("ROOM", !!r.rival, "room-mode");
+    s.append(
+      plate("player", r.me),
+      plate("enemy", r.rival),
+      ...roomPanel(r, {
+        copy: () => this.toast("Invite link copied"),
+        arena: (d) => {
+          this.arenaIndex = (this.arenaIndex + d + ARENAS.length) % ARENAS.length;
+          this.showRoom({ ...r, arena: ARENAS[this.arenaIndex] });
+        },
+        start: () => this.startDuel(r.arena, r.rival!),
+        computer: () => this.startDuel(r.arena, { name: "Bot · Rusty", note: "Computer", tint: "none" }),
+      }),
+    );
+  }
+
+  private startDuel(arena: Arena, rival: Seat) {
+    this.duel = { arena, rival };
+    this.openBattle(
+      new Battle(duelMission(arena, rival.name), {
+        seed: this.sw.seed ?? Math.floor(Math.random() * 1e9),
+        upgrades: { armor: 0, damage: 0, fuel: 0 },
+        unlockedShells: ["shell", "rocket", "cluster"],
+        autoplay: this.sw.autoplay,
+      }),
+    );
+    this.platform.event("duel_start", { arena: arena.id });
+  }
+
+  private duelResult() {
+    const b = this.battle!;
+    const d = this.duel!;
+    const won = b.result!.won;
+    if (won) this.sfx.win();
+    else this.sfx.lose();
+    this.platform.event(won ? "duel_win" : "duel_lose", { arena: d.arena.id, shots: b.stats.playerShots });
+    const pct = (t: { hp: number; maxHp: number }) => Math.max(0, Math.round((t.hp / t.maxHp) * 100));
+    this.popup((box) => {
+      box.classList.add("has-ribbon", "duel-result");
+      box.append(this.ribbon(won ? "VICTORY!" : "DEFEATED", !won), scoreRow(this.mySeat(""), pct(b.player), d.rival, pct(b.enemy)));
+      const btns = el("div", "btns");
+      btns.append(
+        btn(`${icon("crosshair")}Rematch`, "green", "wide", () => this.startDuel(d.arena, d.rival)),
+        btn("Versus", "blue", "wide", () => this.showVersus()),
+      );
+      box.append(btns);
+    });
   }
 
   // ---------------- Daily chest ----------------
@@ -456,6 +574,23 @@ export class App {
     n = Math.max(1, Math.min(MISSION_COUNT, n));
     if (n > this.reached()) n = this.reached();
     this.missionIndex = n;
+    this.duel = null;
+    const m = MISSIONS[n - 1];
+    const seed = this.sw.seed ?? Math.floor(Math.random() * 1e9);
+    this.openBattle(
+      new Battle(m, {
+        seed,
+        upgrades: { ...this.save.data.upgrades },
+        unlockedShells: unlockedShells(Math.max(n, this.sessionUnlock ? MISSION_COUNT : this.save.data.reached)),
+        autoplay: this.sw.autoplay,
+        startAtBoss: this.sw.boss,
+      }),
+    );
+    this.platform.event("mission_start", { mission: n });
+  }
+
+  /** Shows a battle (a mission or a duel) from its start. */
+  private openBattle(battle: Battle) {
     if (this.home) {
       this.home.dispose();
       this.home = null;
@@ -464,15 +599,7 @@ export class App {
       this.view.dispose();
       this.view = null;
     }
-    const m = MISSIONS[n - 1];
-    const seed = this.sw.seed ?? Math.floor(Math.random() * 1e9);
-    this.battle = new Battle(m, {
-      seed,
-      upgrades: { ...this.save.data.upgrades },
-      unlockedShells: unlockedShells(Math.max(n, this.sessionUnlock ? MISSION_COUNT : this.save.data.reached)),
-      autoplay: this.sw.autoplay,
-      startAtBoss: this.sw.boss,
-    });
+    this.battle = battle;
     this.view = new BattleView(this.engine, this.battle, this.save.data.skin, {
       onDamage: (side, amount, at, direct) => this.showDamage(side, amount, at, direct),
     });
@@ -486,23 +613,27 @@ export class App {
     this.screen = "battle";
     this.buildHud();
     this.syncGameplay();
-    this.platform.event("mission_start", { mission: n });
   }
 
   private buildHud() {
     this.clear();
     const b = this.battle!;
-    const hud = el("div", "hud");
+    const hud = el("div", this.duel ? "hud duel" : "hud");
     const top = el("div", "hud-top");
     const pc = healthCard("player", "You");
     const ec = healthCard("enemy", b.enemy.name);
     const mid = el("div", "hud-mid");
     // HUD design A: yellow-rim Mission pill; under it the wind as just an arrow and a number (no
     // pill, so it never hides the enemy).
-    const label = el("div", "pill p-pill-wide mission-pill", `<span class="txt">Mission ${b.mission.n} · ${b.mission.name}</span>`);
+    const label = el("div", "pill p-pill-wide mission-pill", `<span class="txt">${this.duel ? b.mission.name : `Mission ${b.mission.n} · ${b.mission.name}`}</span>`);
     const wind = el("div", "wind-ind", `${icon("wind")}<span class="wv">0</span>`);
     if (!b.mission.wind) wind.style.display = "none";
-    mid.append(label, wind);
+    // Duel: whose turn it is and the seconds left, under the arena's name.
+    const clock = el("div", "turnclock");
+    if (this.duel) {
+      label.classList.add("duel");
+      mid.append(label, clock, wind);
+    } else mid.append(label, wind);
     const pause = iconBtn("pause", "yellow", () => this.showPause(), "pause");
     top.append(pc, mid, ec, pause);
 
@@ -556,6 +687,9 @@ export class App {
     this.layer.append(hud);
     this.hud = {
       root: hud,
+      clock,
+      pcard: pc,
+      ecard: ec,
       pm: pc.querySelector(".meter")!,
       em: ec.querySelector(".meter")!,
       ename: ec.querySelector(".who")!,
@@ -594,6 +728,7 @@ export class App {
       h.fuel.dataset.v = String(on);
       Array.from(h.fuel.children).forEach((seg, i) => seg.classList.toggle("off", i >= on));
     }
+    if (this.duel) this.updateClock(b);
     const canAim = b.canAim();
     h.root.classList.toggle("locked", !canAim);
     const turn = `Turn ${b.player.yaw > 0.5 ? "◀ " : b.player.yaw < -0.5 ? "▶ " : ""}${Math.abs(b.player.yaw).toFixed(0)}°`;
@@ -620,11 +755,34 @@ export class App {
       h.hb.dataset.v = hb;
       h.hb.innerHTML = hb;
     }
+    // A duel has no repairs: a wrecked tank has lost.
+    if (this.duel && b.phase === "revive") b.giveUp();
     if (b.phase === "revive" && !this.revivePromptShown) {
       this.revivePromptShown = true;
       this.platform.gameplayStop();
       this.showRevive();
     }
+  }
+
+  private updateClock(b: Battle) {
+    const h = this.hud;
+    const mine = b.phase === "aim" && !b.firedThisTurn;
+    const theirs = b.phase === "enemyAim";
+    const left = Math.max(0, Math.ceil(TURN_TIME - b.phaseTime));
+    const v = mine ? `YOUR TURN|${left}` : theirs ? `${b.enemy.name.replace("Bot · ", "").toUpperCase()} AIMS|${left}` : "";
+    if (h.clock.dataset.v !== v) {
+      h.clock.dataset.v = v;
+      const [t, n] = v.split("|");
+      h.clock.textContent = "";
+      if (v) {
+        const s = el("span", "t");
+        s.textContent = t;
+        h.clock.append(s, el("b", "", n));
+      }
+      h.clock.className = `turnclock ${mine ? "mine" : "theirs"}${v ? "" : " none"}${left <= 5 ? " low" : ""}`;
+    }
+    h.pcard.classList.toggle("active", mine || b.phase === "flight");
+    h.ecard.classList.toggle("active", theirs || b.phase === "enemyFlight");
   }
 
   private hintPrice() {
@@ -633,7 +791,7 @@ export class App {
 
   private useHint() {
     const b = this.battle;
-    if (!b || this.waiting || !b.canAim() || !this.view || this.view.hint) return;
+    if (!b || this.duel || this.waiting || !b.canAim() || !this.view || this.view.hint) return;
     const price = this.hintPrice();
     if (price > 0) {
       if (!this.save.spend(price)) return this.showCoins(true);
@@ -751,12 +909,16 @@ export class App {
       const btns = el("div", "btns");
       btns.append(
         btn(`${icon("play")}Resume`, "green", "wide", resume),
-        btn("Restart mission", "blue", "wide", () => {
-          this.startMission(this.missionIndex);
-        }),
-        btn(`${icon("missions")}Missions`, "white", "wide", () => {
-          this.showMissions();
-        }),
+        ...(this.duel
+          ? [btn("Leave duel", "red", "wide", () => this.showVersus())]
+          : [
+              btn("Restart mission", "blue", "wide", () => {
+                this.startMission(this.missionIndex);
+              }),
+              btn(`${icon("missions")}Missions`, "white", "wide", () => {
+                this.showMissions();
+              }),
+            ]),
       );
       const snd = el("div", "");
       snd.append(this.soundButton());
@@ -869,6 +1031,7 @@ export class App {
     const r = b.result!;
     this.resultShown = true;
     this.platform.gameplayStop();
+    if (this.duel) return this.duelResult();
     const n = b.mission.n;
     const d = this.save.data;
     let coins = 0;
@@ -928,6 +1091,7 @@ export class App {
   private autoNext() {
     const b = this.battle;
     if (!b || !b.result) return;
+    if (this.duel) return this.startDuel(this.duel.arena, this.duel.rival);
     const n = b.mission.n;
     if (b.result.won && n < MISSION_COUNT) this.startMission(n + 1);
     else if (!b.result.won) this.startMission(n);
@@ -1167,6 +1331,29 @@ export class App {
   }
 
   // ---------------- Test helpers (console) ----------------
+
+  /** Design pictures: a room with a free place, or full. */
+  previewRoom(which: "host" | "full") {
+    const r = this.sampleRoom();
+    this.showRoom(which === "full" ? r : { ...r, rival: null });
+  }
+
+  /** Design pictures: a duel held at one moment. */
+  previewDuel(at: "mine" | "theirs" | "win" | "lose") {
+    this.startDuel(ARENAS[this.arenaIndex], { name: "Max", note: "", tint: "none" });
+    const b = this.battle!;
+    for (let i = 0; i < 400 && b.phase === "intro"; i++) b.update(1 / 60);
+    b.events.length = 0;
+    b.player.hp = 64;
+    b.enemy.hp = 41;
+    if (at === "win" || at === "lose") b.forceResult(at === "win");
+    else {
+      if (at === "theirs") b.phase = "enemyAim";
+      b.phaseTime = at === "mine" ? 5.4 : 8;
+      b.wind = 1.5;
+      this.duel!.freeze = true;
+    }
+  }
 
   unlockAll() {
     this.sessionUnlock = true;
